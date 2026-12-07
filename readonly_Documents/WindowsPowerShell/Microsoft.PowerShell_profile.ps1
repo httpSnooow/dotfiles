@@ -1,8 +1,13 @@
+if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'dumb' -and -not [Console]::IsOutputRedirected)) {
+    if (Get-Command starship -ErrorAction SilentlyContinue) {
+        Invoke-Expression (&starship init powershell)
+    }
 
-Invoke-Expression (&starship init powershell)
-
-Import-Module PSFzf
-Set-PsFzfOption -EnableKeybinding
+    if (Get-Module -ListAvailable -Name PSFzf) {
+        Import-Module PSFzf
+        Set-PsFzfOption -EnableKeybinding
+    }
+}
 
 function y {
     $tmp = [System.IO.Path]::GetTempFileName()
@@ -15,4 +20,5 @@ function y {
         Remove-Item -Path $tmp
     }
 }
+
 
