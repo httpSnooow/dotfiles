@@ -21,7 +21,8 @@ config.font = wezterm.font("JetBrainsMono Nerd Font")
 -- config.font = wezterm.font("Monocraft Nerd Font")
 -- config.font = wezterm.font("FiraCode Nerd Font Mono")
 -- config.font = wezterm.font("JetBrains Mono Regular")
-config.cell_width = 0.9
+-- config.cell_width = 0.9
+config.cell_width = 1.0
 -- config.font = wezterm.font("Menlo Regular")
 -- config.font = wezterm.font("Hasklig")
 -- config.font = wezterm.font("Monoid Retina")
@@ -34,13 +35,21 @@ config.cell_width = 0.9
 config.window_background_opacity = 0.7
 config.win32_system_backdrop = "Disable"
 config.prefer_egl = false
-config.font_size = 13.0
+-- config.font_size = 13.0
+config.font_size = 12.0
+config.adjust_window_size_when_changing_font_size = false
 
+-- config.window_padding = {
+--   left = 0,
+--   right = 0,
+--   top = 0,
+--   bottom = 0,
+-- }
 config.window_padding = {
-  left = 0,
-  right = 0,
-  top = 0,
-  bottom = 0,
+  left = 10,
+  right = 10,
+  top = 8,
+  bottom = 8,
 }
 
 -- tabs
@@ -128,22 +137,40 @@ config.keys = {
   },
 }
 
--- For example, changing the color scheme:
-config.color_scheme = "Cloud (terminal.sexy)"
+-- Rose Pine / Nebula palette (source of truth: ~/.config/colors/palette.yaml)
+-- config.color_scheme = "Cloud (terminal.sexy)"
 config.colors = {
   -- background = '#3b224c',
   -- background = "#181616", -- vague.nvim bg
   -- background = "#080808", -- almost black
-  background = "#0c0b0f", -- dark purple
-  -- background = "#020202", -- dark purple
-  -- background = "#17151c", -- brighter purple
-  -- background = "#16141a",
-  -- background = "#0e0e12", -- bright washed lavendar
-  -- background = 'rgba(59, 34, 76, 100%)',
-  cursor_border = "#bea3c7",
-  -- cursor_fg = "#281733",
-  cursor_bg = "#bea3c7",
-  -- selection_fg = '#281733',
+  background = "#0c0b0f", -- base.background (dark purple)
+  foreground = "#f8f2f5", -- base.text
+  cursor_border = "#bea3c7", -- accent.rose
+  cursor_bg = "#bea3c7", -- accent.rose
+  cursor_fg = "#0c0b0f", -- base.background
+  selection_bg = "#26222f", -- base.overlay
+  selection_fg = "#f8f2f5", -- base.text
+
+  ansi = {
+    "#26222f", -- black   (base.overlay)
+    "#eb6f92", -- red     (accent.love)
+    "#31748f", -- green   (accent.pine)
+    "#f6c177", -- yellow  (accent.gold)
+    "#9ccfd8", -- blue    (accent.foam)
+    "#c4a7e7", -- magenta (accent.iris)
+    "#bea3c7", -- cyan    (accent.rose)
+    "#f8f2f5", -- white   (base.text)
+  },
+  brights = {
+    "#6e6a86", -- bright black   (base.muted)
+    "#eb6f92", -- bright red     (accent.love)
+    "#3e8fb0", -- bright green   (pine soft)
+    "#f6c177", -- bright yellow  (accent.gold)
+    "#9ccfd8", -- bright blue    (accent.foam)
+    "#c4a7e7", -- bright magenta (accent.iris)
+    "#d4bddb", -- bright cyan    (rose soft)
+    "#f8f2f5", -- bright white   (base.text)
+  },
 
   tab_bar = {
     background = "#0c0b0f",

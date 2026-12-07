@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Bootstrap script para restaurar o setup completo em uma máquina nova.
@@ -95,9 +95,13 @@ function Add-ScoopBuckets {
 function Install-Apps {
     Write-Step "Instalando aplicativos..."
 
-    # Descobrir packages.json (pode estar no repo local ou usar lista hardcoded)
-    $packagesFile = Join-Path $PSScriptRoot ".config\scoop\packages.json"
-    if (Test-Path $packagesFile) {
+    # Descobrir packages.json (no repo chezmoi fica em dot_config\scoop\packages.json)
+    $packagesFile = @(
+        (Join-Path $PSScriptRoot "dot_config\scoop\packages.json"),
+        (Join-Path $PSScriptRoot ".config\scoop\packages.json"),
+        (Join-Path $env:USERPROFILE ".config\scoop\packages.json")
+    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($packagesFile) {
         $packages = Get-Content $packagesFile | ConvertFrom-Json
         $apps = $packages.apps
         Write-Host "  Usando lista de $($apps.Count) pacotes de packages.json" -ForegroundColor DarkGray
@@ -106,6 +110,7 @@ function Install-Apps {
         $apps = @(
             @{ Source = "main";       Name = "chezmoi"            },
             @{ Source = "main";       Name = "git"                },
+            @{ Source = "main";       Name = "neovim"             },
             @{ Source = "main";       Name = "starship"           },
             @{ Source = "main";       Name = "fastfetch"          },
             @{ Source = "main";       Name = "fzf"                },
@@ -117,6 +122,7 @@ function Install-Apps {
             @{ Source = "extras";     Name = "whkd"               },
             @{ Source = "extras";     Name = "komorebi"           },
             @{ Source = "extras";     Name = "flow-launcher"      },
+            @{ Source = "extras";     Name = "powertoys"          },
             @{ Source = "extras";     Name = "yasb"               },
             @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF"   },
             @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF-Mono" }
@@ -186,8 +192,8 @@ function Install-Extensions {
     $agyExtFile     = Join-Path $env:USERPROFILE ".local\share\chezmoi\AppData\Roaming\Antigravity IDE\User\extensions.json"
 
     foreach ($pair in @(
-        @{ Editor = "code";    File = $extensionsFile; Name = "VSCode" },
-        @{ Editor = "agy";     File = $agyExtFile;     Name = "Antigravity IDE" }
+        @{ Editor = "code";            File = $extensionsFile; Name = "VSCode" },
+        @{ Editor = "antigravity-ide"; File = $agyExtFile;     Name = "Antigravity IDE" }
     )) {
         $editorCmd = $pair.Editor
         $editorName = $pair.Name
@@ -209,7 +215,7 @@ function Install-Extensions {
             & $editorCmd --install-extension $ext --force 2>&1 | Out-Null
             if ($LASTEXITCODE -eq 0) { $ok++ } else { $fail++ }
         }
-        Write-Success "$editorName: $ok extensões instaladas ($fail falharam)"
+        Write-Success "${editorName}: $ok extensões instaladas ($fail falharam)"
     }
 }
 

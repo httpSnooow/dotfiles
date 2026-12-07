@@ -1,4 +1,15 @@
-﻿# Logs e arquivos temporários
+﻿# Arquivos apenas do repositório (não aplicar no $HOME)
+README.md
+bootstrap.ps1
+assets/**
+obs/**
+powertoys/**
+windhawk/**
+windows-terminal/**
+AppData/Roaming/Code/User/extensions.json
+AppData/Roaming/Antigravity IDE/User/extensions.json
+
+# Logs e arquivos temporários
 *.log
 *.bak
 *.tmp

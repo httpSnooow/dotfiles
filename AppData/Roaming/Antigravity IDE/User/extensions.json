@@ -1,5 +1,5 @@
 {
-  "_readme": "Extensões reais instaladas no Antigravity IDE. Para reinstalar todas: foreach ($ext in (Get-Content extensions.json | ConvertFrom-Json).recommendations) { agy --install-extension $ext --force }",
+  "_readme": "Extensões reais instaladas no Antigravity IDE. Para reinstalar todas: foreach ($ext in (Get-Content extensions.json | ConvertFrom-Json).recommendations) { antigravity-ide --install-extension $ext --force }",
   "recommendations": [
     "github.github-vscode-theme",
     "pkief.material-icon-theme",
@@ -9,6 +9,10 @@
     "s-nlf-fh.glassit",
     "usernamehw.errorlens",
     "fwcd.kotlin",
-    "sonarsource.sonarlint-vscode"
+    "sonarsource.sonarlint-vscode",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "github.copilot",
+    "github.copilot-chat"
   ]
 }
