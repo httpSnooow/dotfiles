@@ -228,5 +228,61 @@ config.initial_cols = 80
 -- 	-- window:gui_window():set_position(0, 0)
 -- end)
 
+-- Config anterior: sem handler "open-uri" nem "config.mouse_bindings" customizados
+-- (usava o comportamento padrao do WezTerm para links).
+-- Para voltar ao comportamento anterior, basta comentar o bloco abaixo.
+
+-- Abre links file:// em um split lateral com Neovim read-only (-R) sem sair do chat
+wezterm.on("open-uri", function(window, pane, uri)
+  local ok, url = pcall(wezterm.url.parse, uri)
+  if ok and url and url.scheme == "file" and url.file_path and url.file_path ~= "" then
+    local path = url.file_path:gsub("^/(%a:)", "%1")
+    local args = { "nvim", "-R" }
+
+    if url.fragment then
+      local line = url.fragment:match("^L(%d+)")
+      if line then
+        table.insert(args, "+" .. line)
+      end
+    end
+    table.insert(args, path)
+
+    pane:split({
+      direction = "Right",
+      size = 0.45,
+      args = args,
+    })
+    return false
+  end
+end)
+
+-- Faz Ctrl+Clique abrir links mesmo quando um TUI (como o agy) captura o mouse
+config.mouse_bindings = {
+  {
+    event = { Down = { streak = 1, button = "Left" } },
+    mods = "CTRL",
+    mouse_reporting = false,
+    action = act.Nop,
+  },
+  {
+    event = { Up = { streak = 1, button = "Left" } },
+    mods = "CTRL",
+    mouse_reporting = false,
+    action = act.OpenLinkAtMouseCursor,
+  },
+  {
+    event = { Down = { streak = 1, button = "Left" } },
+    mods = "CTRL",
+    mouse_reporting = true,
+    action = act.Nop,
+  },
+  {
+    event = { Up = { streak = 1, button = "Left" } },
+    mods = "CTRL",
+    mouse_reporting = true,
+    action = act.OpenLinkAtMouseCursor,
+  },
+}
+
 -- and finally, return the configuration to wezterm
 return config
