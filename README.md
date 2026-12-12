@@ -63,7 +63,7 @@
 | **Bar** | YASB | `.config/yasb/config.yaml` + `styles.css` |
 | **Browser** | Zen Browser | `chrome/userChrome.css` + tema **Nebula** (15 CSS modules) + `zen-keyboard-shortcuts.json` |
 | **Editor** | Neovim | `AppData/Local/nvim/` (80+ arquivos Lua, plugins, keymaps, snippets) |
-| **Editor** | VSCode | `AppData/Roaming/Code/User/settings.json` + `extensions.json` |
+| **Editor** | VSCode | `AppData/Roaming/Code/User/settings.json` + `keybindings.json` + `extensions.json` |
 | **Editor** | Antigravity IDE | `settings.json` + `keybindings.json` + `extensions.json` |
 | **Git** | Git Config | `.gitconfig` + `.gitignore_global` |
 | **System** | PowerToys | `powertoys/settings.json` + Keyboard Manager + Run *(restore manual)* |

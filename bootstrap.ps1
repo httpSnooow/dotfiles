@@ -228,6 +228,11 @@ function Show-ManualChecklist {
     Write-Host "  📋 CHECKLIST — Ações manuais necessárias" -ForegroundColor Yellow
     Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor DarkGray
     Write-Host ""
+    Write-Host "  [ ] VSCode — ativar Custom UI Style (barra estilo macOS):" -ForegroundColor White
+    Write-Host "      1. Execute no PowerShell como Admin (se VSCode estiver em Program Files):" -ForegroundColor DarkGray
+    Write-Host "         icacls 'C:\Program Files\Microsoft VS Code' /grant `"`$env:USERNAME:(OI)(CI)F`" /T" -ForegroundColor DarkGray
+    Write-Host "      2. No VSCode, rode Ctrl+Shift+P -> 'Custom UI Style: Reload' e reinicie" -ForegroundColor DarkGray
+    Write-Host ""
     Write-Host "  [ ] Windhawk — restaurar perfil de mods:" -ForegroundColor White
     Write-Host "      1. Instale o Windhawk: https://windhawk.net" -ForegroundColor DarkGray
     Write-Host "      2. Execute como Admin:" -ForegroundColor DarkGray
