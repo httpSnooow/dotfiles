@@ -8,6 +8,13 @@
     "s-nlf-fh.glassit",
     "usernamehw.errorlens",
     "sonarsource.sonarlint-vscode",
-    "adpyke.codesnap"
+    "adpyke.codesnap",
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+    "dart-code.flutter",
+    "dart-code.dart-code",
+    "mhutchie.git-graph",
+    "bradlc.vscode-tailwindcss",
+    "subframe7536.custom-ui-style"
   ]
 }

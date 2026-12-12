@@ -5,31 +5,128 @@
     "workbench.activityBar.location": "hidden",
     "workbench.statusBar.visible": false,
     "workbench.editor.showTabs": "none",
+    "workbench.editor.editorActionsLocation": "hidden",
+    "workbench.secondarySideBar.defaultVisibility": "hidden",
+    "workbench.startupEditor": "none",
+    "workbench.tips.enabled": false,
+    "workbench.layoutControl.enabled": false,
+    "workbench.panel.showLabels": false,
+    "workbench.browser.showInTitleBar": false,
+    "chat.titleBar.openInAgentsWindow.enabled": false,
     "breadcrumbs.enabled": false,
     "window.titleBarStyle": "custom",
+    "window.controlsStyle": "custom",
     "window.customTitleBarVisibility": "never",
-    "editor.minimap.enabled": false,
-    "workbench.layoutControl.enabled": false,
     "window.commandCenter": false,
-    "window.menuBarVisibility": "compact",
+    "window.menuBarVisibility": "hidden",
     "window.title": " ",
+    "editor.minimap.enabled": false,
     "workbench.colorTheme": "GitHub Dark Default",
+    "workbench.iconTheme": "material-icon-theme",
+    "workbench.productIconTheme": "material-product-icons",
+    "material-icon-theme.hidesExplorerArrows": true,
+    "glassit.alpha": 200,
     "workbench.colorCustomizations": {
         "editorGroup.border": "#555555",
-        "editorGroup.dropBackground": "#33333388"
+        "editorGroup.dropBackground": "#33333388",
+        "titleBar.activeBackground": "#0d1117",
+        "titleBar.inactiveBackground": "#0d1117",
+        "titleBar.border": "#00000000"
+    },
+    "custom-ui-style.stylesheet": {
+        ".monaco-workbench .part.titlebar": {
+            "box-shadow": "none !important"
+        },
+        ".monaco-workbench .part.titlebar > .titlebar-container": {
+            "position": "relative !important"
+        },
+        ".monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .window-appicon": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container, .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-right > .center-adjacent-toolbar-container": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container": {
+            "position": "absolute !important",
+            "left": "12px !important",
+            "top": "0 !important",
+            "height": "100% !important",
+            "width": "auto !important",
+            "display": "flex !important",
+            "align-items": "center !important",
+            "gap": "8px !important",
+            "z-index": "3000 !important",
+            "-webkit-app-region": "no-drag !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon": {
+            "width": "12px !important",
+            "height": "12px !important",
+            "min-width": "12px !important",
+            "border-radius": "50% !important",
+            "padding": "0 !important",
+            "margin": "0 !important",
+            "font-size": "0 !important",
+            "cursor": "pointer !important",
+            "transition": "background-color 0.15s ease, transform 0.15s ease, filter 0.15s ease !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon::before": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close": {
+            "order": "1 !important",
+            "background-color": "#ff5f56 !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-minimize": {
+            "order": "2 !important",
+            "background-color": "#ffbd2e !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-max-restore": {
+            "order": "3 !important",
+            "background-color": "#27c93f !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon:hover": {
+            "filter": "brightness(1.15) !important",
+            "transform": "scale(1.08) !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close:hover": {
+            "background-color": "#ff5f56 !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-minimize:hover": {
+            "background-color": "#ffbd2e !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-max-restore:hover": {
+            "background-color": "#27c93f !important"
+        },
+        ".monaco-workbench .part.titlebar.inactive .window-controls-container > .window-icon": {
+            "background-color": "#3c4149 !important"
+        },
+        ".monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-close": {
+            "background-color": "#ff5f56 !important"
+        },
+        ".monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-minimize": {
+            "background-color": "#ffbd2e !important"
+        },
+        ".monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-max-restore": {
+            "background-color": "#27c93f !important"
+        }
     },
 
     // ==========================================
-    // EDITOR — Fonte, cursor e scroll
+    // EDITOR — Fonte, cursor, scroll e respiração
     // ==========================================
     "editor.fontFamily": "'JetBrainsMono Nerd Font', 'Fira Code', monospace",
     "editor.fontLigatures": true,
+    "editor.lineHeight": 1.6,
+    "editor.padding.top": 12,
+    "editor.lineNumbers": "relative",
     "editor.cursorStyle": "block",
     "editor.cursorBlinking": "solid",
     "editor.cursorSmoothCaretAnimation": "on",
     "editor.hideCursorInOverviewRuler": true,
     "accessibility.cursor.useIBeamCursor": false,
     "editor.renderLineHighlight": "none",
+    "editor.stickyScroll.enabled": false,
+    "editor.showFoldingControls": "never",
     "editor.smoothScrolling": true,
     "editor.scrollbar.vertical": "hidden",
     "editor.scrollbar.horizontal": "hidden",
@@ -37,15 +134,28 @@
     "workbench.list.smoothScrolling": true,
 
     // ==========================================
-    // PRODUTIVIDADE E CÓDIGO
+    // PRODUTIVIDADE, FORMATTER, NEOVIM E ERROR LENS
     // ==========================================
     "editor.formatOnSave": true,
-    "files.autoSave": "onFocusChange",
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "[dart]": {
+        "editor.defaultFormatter": "Dart-Code.dart-code"
+    },
+    "files.autoSave": "off",
     "editor.inlayHints.enabled": "onUnlessPressed",
     "editor.bracketPairColorization.enabled": true,
     "editor.guides.bracketPairs": "active",
     "explorer.autoReveal": false,
-    "vim.useCtrlKeys": false,
+    "explorer.confirmDelete": false,
+    "explorer.confirmDragAndDrop": false,
+    "extensions.experimental.affinity": {
+        "asvetliakov.vscode-neovim": 1
+    },
+    "errorLens.enabledDiagnosticLevels": [
+        "error",
+        "warning"
+    ],
+    "errorLens.delay": 400,
 
     // ==========================================
     // TERMINAL INTEGRADO
@@ -72,14 +182,12 @@
     // ==========================================
     // GITHUB COPILOT — Instruções Globais
     // ==========================================
-
     // Rules (sempre ativas em qualquer conversa)
     "github.copilot.chat.codeGeneration.instructions": [
         {
             "file": "C:\\Users\\forro\\.github\\copilot\\copilot-instructions.md"
         }
     ],
-
     // Skills disponíveis (referenciar no chat com #<nome-do-arquivo>)
     // Exemplo: #analisar-padroes, #code-review-critico, #gate-pr
     "github.copilot.chat.testGeneration.instructions": [
