@@ -1,25 +1,24 @@
-{
-  "_readme": "Extensões reais instaladas no VSCode. Para reinstalar todas: foreach ($ext in (Get-Content extensions.json | ConvertFrom-Json).recommendations) { code --install-extension $ext --force }",
-  "recommendations": [
-    "github.github-vscode-theme",
-    "pkief.material-icon-theme",
-    "pkief.material-product-icons",
-    "asvetliakov.vscode-neovim",
-    "s-nlf-fh.glassit",
-    "usernamehw.errorlens",
-    "sonarsource.sonarlint-vscode",
-    "adpyke.codesnap",
-    "esbenp.prettier-vscode",
-    "dbaeumer.vscode-eslint",
-    "dart-code.flutter",
-    "dart-code.dart-code",
-    "mhutchie.git-graph",
-    "bradlc.vscode-tailwindcss",
-    "subframe7536.custom-ui-style",
-    "mvllow.rose-pine",
-    "naumovs.color-highlight",
-    "albert.tabout",
-    "ms-azuretools.vscode-docker",
-    "yzhang.markdown-all-in-one"
-  ]
+﻿{
+    "recommendations":  [
+                            "albert.tabout",
+                            "asvetliakov.vscode-neovim",
+                            "bradlc.vscode-tailwindcss",
+                            "dart-code.dart-code",
+                            "dart-code.flutter",
+                            "dbaeumer.vscode-eslint",
+                            "esbenp.prettier-vscode",
+                            "github.github-vscode-theme",
+                            "mhutchie.git-graph",
+                            "ms-azuretools.vscode-containers",
+                            "ms-azuretools.vscode-docker",
+                            "mvllow.rose-pine",
+                            "naumovs.color-highlight",
+                            "pkief.material-icon-theme",
+                            "pkief.material-product-icons",
+                            "s-nlf-fh.glassit",
+                            "sonarsource.sonarlint-vscode",
+                            "subframe7536.custom-ui-style",
+                            "usernamehw.errorlens",
+                            "yzhang.markdown-all-in-one"
+                        ]
 }

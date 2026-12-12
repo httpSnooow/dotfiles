@@ -10,7 +10,7 @@ vim.cmd("autocmd FileType sql setlocal nosmartindent")
 vim.cmd("autocmd FileType sql setlocal nocindent")
 vim.cmd("set signcolumn=no")
 vim.cmd("set foldmethod=expr")
-vim.cmd("set foldexpr=nvim_treesitter#foldexpr()")
+vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 vim.cmd("set foldlevel=99")
 vim.cmd("set foldnestmax=1")
 vim.cmd("set foldopen-=hor")

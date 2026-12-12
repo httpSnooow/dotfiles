@@ -10,16 +10,22 @@ return {
       local dapui = require("dapui")
       dapui.setup()
 
-      dap.adapters.codelldb = {
-        type = "executable",
-        port = "${port}",
-        command = "codelldb",
-        name = "codelldb",
-        executable = {
-          command = "$HOME/.local/share/nvim/mason/bin/codelldb",
-          args = { "--port", "${port}" }
+      local codelldb_bin = vim.fn.stdpath("data") .. "/mason/bin/codelldb"
+      if vim.fn.has("win32") == 1 then
+        codelldb_bin = codelldb_bin .. ".cmd"
+      end
+      local codelldb_cmd = vim.fn.executable(codelldb_bin) == 1 and codelldb_bin or "codelldb"
+
+      if vim.fn.executable(codelldb_cmd) == 1 then
+        dap.adapters.codelldb = {
+          type = "server",
+          port = "${port}",
+          executable = {
+            command = codelldb_cmd,
+            args = { "--port", "${port}" },
+          },
         }
-      }
+      end
 
       dap.configurations.c = {
         {

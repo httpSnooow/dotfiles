@@ -1,8 +1,5 @@
 return {
   {
-    "kdheepak/cmp-latex-symbols",
-  },
-  {
     "saghen/blink.cmp",
     dependencies = {
       {
