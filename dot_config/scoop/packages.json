@@ -2,7 +2,10 @@
   "_readme": "Lista de pacotes do setup. Instale todos de uma vez com: foreach ($app in (Get-Content packages.json | ConvertFrom-Json).apps) { scoop install \"$($app.Source)/$($app.Name)\" }",
   "apps": [
     { "Source": "main",       "Name": "7zip"                 },
+    { "Source": "main",       "Name": "btop"                 },
     { "Source": "main",       "Name": "chezmoi"              },
+    { "Source": "main",       "Name": "fd"                   },
+    { "Source": "main",       "Name": "gh"                   },
     { "Source": "main",       "Name": "git"                  },
     { "Source": "main",       "Name": "mingw"                },
     { "Source": "main",       "Name": "neovim"               },
@@ -11,6 +14,7 @@
     { "Source": "main",       "Name": "fzf"                  },
     { "Source": "main",       "Name": "ripgrep"              },
     { "Source": "main",       "Name": "yazi"                 },
+    { "Source": "main",       "Name": "zoxide"               },
     { "Source": "extras",     "Name": "wezterm"              },
     { "Source": "extras",     "Name": "glazewm"              },
     { "Source": "extras",     "Name": "zebar"                },

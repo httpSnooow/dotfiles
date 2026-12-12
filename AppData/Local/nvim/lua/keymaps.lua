@@ -94,14 +94,16 @@ end)
 
 km({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, {})
 
-km({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, {})
-
 -- see error
 km("n", "<leader>e", vim.diagnostic.open_float)
 
 -- go to errors
-km("n", "[e", vim.diagnostic.goto_next)
-km("n", "]e", vim.diagnostic.goto_next)
+km("n", "[e", function()
+  vim.diagnostic.jump({ count = 1 })
+end)
+km("n", "]e", function()
+  vim.diagnostic.jump({ count = -1 })
+end)
 
 M.after_lazy_keymaps = function()
   -- notes and related

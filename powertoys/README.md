@@ -1,22 +1,29 @@
 # PowerToys — Config Backup
 
 As configurações do PowerToys ficam em `%LOCALAPPDATA%\Microsoft\PowerToys\`.
-Como o chezmoi gerencia o `$HOME`, estes arquivos são mantidos aqui como backup de restauração manual.
+Estes arquivos são restaurados automaticamente pelo `bootstrap.ps1` ou manualmente abaixo.
 
-## Conteúdo reservado
-- `settings.json` (configurações gerais)
-- `PowerToys Run/settings.json` (PowerToys Run)
-- `Keyboard Manager/settings.json` (remapeamento de teclas)
+## Conteúdo versionado
+- `settings.json` (configurações gerais e módulos habilitados)
+- `PowerToys Run/settings.json` + `PowerToys Run/Settings/PowerToysRunSettings.json`
+- `Keyboard Manager/settings.json`
+- `FancyZones/settings.json`
+- `ColorPicker/settings.json`
+- `AltWindowCycle/settings.json`
+- `AutoHideCursor/settings.json`
+- `GrabAndMove/settings.json`
+- `MouseButtonLock/settings.json`
+- `PowerDisplay/settings.json`
 
-## Como restaurar em uma nova máquina
+## Como restaurar manualmente
 
 1. Instale o PowerToys via Scoop ou Winget:
    ```powershell
    scoop install extras/powertoys
    ```
 2. Feche o PowerToys se estiver rodando.
-3. Copie os arquivos de backup:
+3. Copie os arquivos de backup (excluindo o README):
    ```powershell
-   Copy-Item -Recurse -Force ".\powertoys\*" "$env:LOCALAPPDATA\Microsoft\PowerToys\"
+   Get-ChildItem ".\powertoys" -Exclude "README.md" | Copy-Item -Destination "$env:LOCALAPPDATA\Microsoft\PowerToys\" -Recurse -Force
    ```
 4. Inicie o PowerToys.

@@ -40,7 +40,7 @@
 
 **System Customization**
 
-![Windhawk](https://img.shields.io/badge/Windhawk-24_mods-F59E0B?style=for-the-badge&logoColor=white)
+![Windhawk](https://img.shields.io/badge/Windhawk-26_mods-F59E0B?style=for-the-badge&logoColor=white)
 ![Fastfetch](https://img.shields.io/badge/Fastfetch-system_info-22D3EE?style=for-the-badge&logoColor=white)
 
 </div>
@@ -52,25 +52,28 @@
 | Categoria | Programa | Arquivo(s) |
 | :--- | :--- | :--- |
 | **Terminal** | WezTerm | `.wezterm.lua` |
-| **Terminal** | Windows Terminal | `windows-terminal/settings.json` *(restore manual)* |
+| **Terminal** | Windows Terminal | `windows-terminal/settings.json` *(restaurado pelo `bootstrap.ps1`)* |
 | **Terminal** | Starship | `.config/starship.toml` |
-| **Shell** | PowerShell | `Documents/WindowsPowerShell/profile.ps1` |
+| **Shell** | PowerShell | `Documents/WindowsPowerShell/profile.ps1` + `Microsoft.PowerShell_profile.ps1` (`PSFzf`, `yazi`, `starship`) |
 | **Shell** | whkd | `.config/whkdrc` |
 | **Fetch** | Fastfetch | `.config/fastfetch/` (config + ascii art) |
 | **WM** | GlazeWM | `.glzr/glazewm/config.yaml` |
-| **Bar** | Zebar | `.glzr/zebar/settings.json` + temas `rose-pine-custom`, `vanilla-clear` |
+| **Bar** | Zebar | `.glzr/zebar/settings.json` + pack ativo `joarieldev.syszebar` + temas `rose-pine-custom`, `vanilla-clear` |
 | **WM** | Komorebi | `.config/komorebi/komorebi.json` |
 | **Bar** | YASB | `.config/yasb/config.yaml` + `styles.css` |
-| **Browser** | Zen Browser | `chrome/userChrome.css` + tema **Nebula** (15 CSS modules) + `zen-keyboard-shortcuts.json` |
+| **Browser** | Zen Browser | `chrome/userChrome.css` + tema **Nebula** (15 CSS modules) + **7 Zen Mods** (`zen-themes.json` + `chrome/zen-themes/`) + `containers.json` + `user.js` |
 | **Editor** | Neovim | `AppData/Local/nvim/` (80+ arquivos Lua, plugins, keymaps, snippets) |
 | **Editor** | VSCode | `AppData/Roaming/Code/User/settings.json` + `keybindings.json` + `extensions.json` |
 | **Editor** | Antigravity IDE | `settings.json` + `keybindings.json` + `extensions.json` |
-| **Git** | Git Config | `.gitconfig` + `.gitignore_global` |
-| **System** | PowerToys | `powertoys/settings.json` + Keyboard Manager + Run *(restore manual)* |
-| **System** | Windhawk | `userprofile.json` — 24 mods ativos *(restore manual)* |
+| **Editor** | Cursor | `AppData/Roaming/Cursor/User/settings.json` |
+| **AI / CLI** | Antigravity / Claude / Copilot | `.gemini/` (regras, skills, hooks, workflows, CLI settings) + `.agy-powerline/statusline.config.json` + `.claude/settings.json` + `.github/copilot/` |
+| **Git** | Git & GitHub CLI | `.gitconfig` + `.gitignore_global` + `AppData/Roaming/GitHub CLI/config.yml` |
+| **System** | PowerToys | `powertoys/` (`settings.json`, `PowerToys Run`, `Keyboard Manager`, `FancyZones`, `ColorPicker`, etc.) *(restaurado pelo `bootstrap.ps1`)* |
+| **System** | Windhawk | `windhawk/userprofile.json` + `windhawk/mods-settings.reg` — **26 mods + configurações/temas** *(restore manual)* |
+| **System** | Windows Themes & Cursors | `windows-themes/` — Niivu **AYU Dark (Night) mac NA** + **Windows 11 Concept Light cursors** + `Custom.theme` *(restore manual)* |
 | **System** | Docker | `.docker/daemon.json` |
 | **Streaming**| OBS Studio | `obs/` (scenes, profiles, settings) *(restore manual)* |
-| **Package** | Scoop | `.config/scoop/config.json` + `packages.json` |
+| **Package** | Scoop | `.config/scoop/config.json` + `packages.json` (`btop`, `fd`, `zoxide`, `gh`, `fzf`, `yazi`, `ripgrep`, etc.) |
 | **Colors** | Paleta global | `.config/colors/palette.yaml` |
 | **Bootstrap** | Script de restore | `bootstrap.ps1` |
 
@@ -195,21 +198,22 @@ Baseada em **Rose Pine** com customizações do tema Nebula (Zen Browser) e WezT
 
 ## ⚠️ Windhawk — Restore Manual
 
-O Windhawk armazena o perfil em `C:\ProgramData\Windhawk\` — fora do `$HOME`, portanto fora do escopo automático do chezmoi. O arquivo está salvo em [`windhawk/userprofile.json`](./windhawk/userprofile.json).
+O Windhawk armazena a lista de mods em `C:\ProgramData\Windhawk\userprofile.json` e **todas as configurações/temas** no Registro em `HKLM\SOFTWARE\Windhawk\Engine\Mods`. Ambos ficam salvos em [`windhawk/`](./windhawk/).
 
 **Para restaurar em uma nova máquina:**
 
-1. Instale o [Windhawk](https://windhawk.net)
+1. Instale o [Windhawk](https://windhawk.net) e feche o aplicativo (inclusive no tray)
 2. Execute como **Administrador**:
 
 ```powershell
 Copy-Item ".\windhawk\userprofile.json" "C:\ProgramData\Windhawk\userprofile.json" -Force
+reg import ".\windhawk\mods-settings.reg"
 ```
 
-3. Reinicie o Windhawk — todos os 24 mods serão reimportados.
+3. Reinicie o Windhawk — todos os **26 mods** e suas configurações/temas (`WindowGlass`, `Catppuccin Blue`, etc.) serão restaurados.
 
 <details>
-<summary>📋 Mods ativos (24)</summary>
+<summary>📋 Mods salvos (26)</summary>
 
 | Mod | Descrição |
 | :--- | :--- |
@@ -220,18 +224,20 @@ Copy-Item ".\windhawk\userprofile.json" "C:\ProgramData\Windhawk\userprofile.jso
 | `taskbar-dock-animation-plus` | Animação de dock aprimorada |
 | `taskbar-elastic-pill` | Pill elástica na taskbar |
 | `taskbar-tray-system-icon-tweaks` | Tweaks no system tray |
-| `windows-11-taskbar-styler` | Estilo da taskbar |
+| `windows-11-taskbar-styler` | Estilo da taskbar (`WindowGlass`) |
 | `windows-11-start-menu-styler` | Estilo do menu Start |
 | `windows-11-start-menu-buttons` | Botões do menu Start |
 | `windows-11-notification-center-styler` | Estilo do centro de notificações |
+| `windows-11-settings-styler` | Estilo do app Configurações |
 | `windows-11-file-explorer-styler` | Estilo do File Explorer |
 | `translucent-windows` | Janelas translúcidas |
 | `windows-animations` | Controle de animações do Windows |
+| `macos-minimize-animation` | Animação de minimizar estilo macOS |
 | `dark-menus` | Menus escuros |
 | `invisible-borders` | Bordas invisíveis |
 | `custom-corner-radius` | Border radius customizado nas janelas |
 | `uxtheme-hook` | Hook para temas customizados |
-| `icon-resource-redirect` | Redirecionamento de ícones |
+| `icon-resource-redirect` | Redirecionamento de ícones (`Catppuccin Blue`) |
 | `hide-start-button` | Oculta botão Start original |
 | `shell-flyout-positions` | Posição dos flyouts do shell |
 | `simple-window-switcher` | Alt+Tab alternativo mais simples |
@@ -239,6 +245,12 @@ Copy-Item ".\windhawk\userprofile.json" "C:\ProgramData\Windhawk\userprofile.jso
 | `explorer-details-better-file-sizes` | Melhora exibição de tamanhos de arquivo |
 
 </details>
+
+---
+
+## 🎨 Windows Themes & Cursors — Restore Manual
+
+Tema ativo **Niivu AYU — Dark (Night) mac NA** + pacote de cursores **Windows 11 Concept Light** estão salvos em [`windows-themes/`](./windows-themes/) (requer Windhawk com `uxtheme-hook` ativo). Veja instruções completas em [`windows-themes/README.md`](./windows-themes/README.md).
 
 ---
 

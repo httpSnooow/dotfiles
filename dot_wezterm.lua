@@ -16,7 +16,7 @@ config.animation_fps = 1
 config.cursor_blink_rate = 500
 config.term = "xterm-256color" -- Set the terminal type
 
-config.font_dirs = { "C:/Users/forro/.wezterm_fonts" }
+config.font_dirs = { wezterm.home_dir .. "/.wezterm_fonts" }
 config.font = wezterm.font("JetBrainsMono Nerd Font")
 -- config.font = wezterm.font("Monocraft Nerd Font")
 -- config.font = wezterm.font("FiraCode Nerd Font Mono")

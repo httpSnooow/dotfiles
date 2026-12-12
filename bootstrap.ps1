@@ -108,7 +108,10 @@ function Install-Apps {
     } else {
         Write-Warn "packages.json não encontrado. Usando lista padrão."
         $apps = @(
+            @{ Source = "main";       Name = "btop"               },
             @{ Source = "main";       Name = "chezmoi"            },
+            @{ Source = "main";       Name = "fd"                 },
+            @{ Source = "main";       Name = "gh"                 },
             @{ Source = "main";       Name = "git"                },
             @{ Source = "main";       Name = "neovim"             },
             @{ Source = "main";       Name = "starship"           },
@@ -116,6 +119,7 @@ function Install-Apps {
             @{ Source = "main";       Name = "fzf"                },
             @{ Source = "main";       Name = "ripgrep"            },
             @{ Source = "main";       Name = "yazi"               },
+            @{ Source = "main";       Name = "zoxide"             },
             @{ Source = "extras";     Name = "wezterm"            },
             @{ Source = "extras";     Name = "glazewm"            },
             @{ Source = "extras";     Name = "zebar"              },
@@ -183,7 +187,68 @@ function Apply-Dotfiles {
 }
 
 # ---------------------------------------------------------------------------
-# 5. Instalar extensões do VSCode e Antigravity IDE
+# 5. Instalar módulos do PowerShell (PSFzf)
+# ---------------------------------------------------------------------------
+function Install-PowerShellModules {
+    Write-Step "Instalando módulos do PowerShell..."
+    if (Get-Module -ListAvailable -Name PSFzf) {
+        Write-Warn "PSFzf já está instalado"
+        return
+    }
+    try {
+        Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser 2>&1 | Out-Null
+        Install-Module -Name PSFzf -Scope CurrentUser -Force -AllowClobber 2>&1 | Out-Null
+        Write-Success "PSFzf instalado com sucesso"
+    } catch {
+        Write-Err "Falha ao instalar PSFzf: $_"
+    }
+}
+
+# ---------------------------------------------------------------------------
+# 6. Restaurar configs fora do escopo automático do chezmoi
+# ---------------------------------------------------------------------------
+function Restore-ExtraConfigs {
+    Write-Step "Restaurando configs extras (Windows Terminal, PowerToys, Zen Browser)..."
+    $chezmoiSrc = Join-Path $env:USERPROFILE ".local\share\chezmoi"
+
+    # Windows Terminal
+    $wtSrc = Join-Path $chezmoiSrc "windows-terminal\settings.json"
+    $wtDir = Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal*\LocalState" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ((Test-Path $wtSrc) -and $wtDir) {
+        Copy-Item $wtSrc (Join-Path $wtDir.FullName "settings.json") -Force
+        Write-Success "Windows Terminal settings.json restaurado"
+    } else {
+        Write-Warn "Windows Terminal não encontrado — restaure windows-terminal/settings.json manualmente se necessário."
+    }
+
+    # PowerToys
+    $ptSrc = Join-Path $chezmoiSrc "powertoys"
+    $ptDst = Join-Path $env:LOCALAPPDATA "Microsoft\PowerToys"
+    if (Test-Path $ptSrc) {
+        New-Item -ItemType Directory -Force $ptDst | Out-Null
+        Get-ChildItem $ptSrc -Exclude "README.md" | Copy-Item -Destination $ptDst -Recurse -Force
+        Write-Success "PowerToys settings restaurados em $ptDst"
+    }
+
+    # Zen Browser — sincronizar para o perfil ativo real caso o ID aleatório seja diferente
+    $zenProfilesRoot = Join-Path $env:APPDATA "zen\Profiles"
+    $zenDefaultSrc   = Join-Path $zenProfilesRoot "6lejpm5c.Default (release)"
+    if (Test-Path $zenProfilesRoot) {
+        $otherProfiles = Get-ChildItem -Directory $zenProfilesRoot | Where-Object { $_.Name -ne "6lejpm5c.Default (release)" -and $_.Name -like "*.Default*" }
+        foreach ($prof in $otherProfiles) {
+            foreach ($item in @("chrome", "zen-themes.json", "containers.json", "user.js")) {
+                $srcItem = Join-Path $zenDefaultSrc $item
+                if (Test-Path $srcItem) {
+                    Copy-Item $srcItem -Destination $prof.FullName -Recurse -Force
+                }
+            }
+            Write-Success "Zen Browser theme/mods sincronizados para o perfil '$($prof.Name)'"
+        }
+    }
+}
+
+# ---------------------------------------------------------------------------
+# 7. Instalar extensões do VSCode e Antigravity IDE
 # ---------------------------------------------------------------------------
 function Install-Extensions {
     Write-Step "Instalando extensões dos editores..."
@@ -233,15 +298,31 @@ function Show-ManualChecklist {
     Write-Host "         icacls 'C:\Program Files\Microsoft VS Code' /grant `"`$env:USERNAME:(OI)(CI)F`" /T" -ForegroundColor DarkGray
     Write-Host "      2. No VSCode, rode Ctrl+Shift+P -> 'Custom UI Style: Reload' e reinicie" -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "  [ ] Windhawk — restaurar perfil de mods:" -ForegroundColor White
+    Write-Host "  [ ] Windhawk — restaurar perfil e configurações dos 26 mods:" -ForegroundColor White
     Write-Host "      1. Instale o Windhawk: https://windhawk.net" -ForegroundColor DarkGray
-    Write-Host "      2. Execute como Admin:" -ForegroundColor DarkGray
+    Write-Host "      2. Feche o Windhawk e execute como Admin na pasta do repo chezmoi:" -ForegroundColor DarkGray
     Write-Host "         Copy-Item '.\windhawk\userprofile.json' 'C:\ProgramData\Windhawk\userprofile.json' -Force" -ForegroundColor DarkGray
-    Write-Host "      3. Reinicie o Windhawk para reimportar os 24 mods" -ForegroundColor DarkGray
+    Write-Host "         reg import '.\windhawk\mods-settings.reg'" -ForegroundColor DarkGray
+    Write-Host "      3. Reinicie o Windhawk para reimportar os 26 mods + temas (WindowGlass, Catppuccin Blue, etc.)" -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "  [ ] Zen Browser — instalar e configurar o tema Nebula:" -ForegroundColor White
-    Write-Host "      Os arquivos CSS já foram aplicados pelo chezmoi." -ForegroundColor DarkGray
-    Write-Host "      Ative 'toolkit.legacyUserProfileCustomizations.stylesheets' no about:config" -ForegroundColor DarkGray
+    Write-Host "  [ ] Windows Themes & Cursors (Niivu AYU + Windows 11 Concept Light):" -ForegroundColor White
+    Write-Host "      (Com Windhawk + uxtheme-hook já ativos) execute como Admin na pasta do repo chezmoi:" -ForegroundColor DarkGray
+    Write-Host "      Copy-Item '.\windows-themes\AYU - Dark (Night) mac NA.theme' 'C:\Windows\Resources\Themes\' -Force" -ForegroundColor DarkGray
+    Write-Host "      Copy-Item '.\windows-themes\AYU' 'C:\Windows\Resources\Themes\AYU' -Recurse -Force" -ForegroundColor DarkGray
+    Write-Host "      New-Item -ItemType Directory -Force `"`$env:USERPROFILE\.config\cursors\windows-11-concept-light`" | Out-Null" -ForegroundColor DarkGray
+    Write-Host "      Copy-Item '.\windows-themes\cursors\windows-11-concept-light\*' `"`$env:USERPROFILE\.config\cursors\windows-11-concept-light\`" -Force" -ForegroundColor DarkGray
+    Write-Host "      Copy-Item '.\windows-themes\Custom.theme' `"`$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme`" -Force" -ForegroundColor DarkGray
+    Write-Host "      Start-Process `"`$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme`"" -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host "  [ ] Zen Browser — Nebula + Mods:" -ForegroundColor White
+    Write-Host "      Os arquivos CSS, mods (zen-themes) e user.js já foram aplicados automaticamente." -ForegroundColor DarkGray
+    Write-Host "      Se instalar o Zen depois deste script, rode o bootstrap novamente para copiar ao perfil criado." -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host "  [ ] OBS Studio — restaurar cenas e perfis (se usar OBS):" -ForegroundColor White
+    Write-Host "      Get-ChildItem '.\obs' -Exclude 'README.md' | Copy-Item -Destination `"`$env:APPDATA\obs-studio\`" -Recurse -Force" -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host "  [ ] Antigravity CLI — reinstalar plugins (se aplicável):" -ForegroundColor White
+    Write-Host "      Plugins usados: agy-powerline, figma, superpowers (config do statusline já está em ~/.agy-powerline/)" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] GlazeWM — iniciar na sessão:" -ForegroundColor White
     Write-Host "      Adicione glazewm.exe ao Task Scheduler ou Startup Folder" -ForegroundColor DarkGray
@@ -268,5 +349,7 @@ Install-Scoop
 Add-ScoopBuckets
 Install-Apps
 Apply-Dotfiles
+Install-PowerShellModules
+Restore-ExtraConfigs
 Install-Extensions
 Show-ManualChecklist

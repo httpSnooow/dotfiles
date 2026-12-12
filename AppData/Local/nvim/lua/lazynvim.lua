@@ -26,4 +26,7 @@ require("lazy").setup("plugins", {
   defaults = {
     lazy = false,
   },
+  rocks = {
+    enabled = vim.fn.has("win32") == 0,
+  },
 })

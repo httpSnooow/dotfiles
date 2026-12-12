@@ -1,0 +1,85 @@
+{
+  "$schema": "https://agy-powerline.com/schema/v1.json",
+  "theme": "dark-tokyo-night",
+  "emojis": false,
+  "ascii": false,
+  "color": "auto",
+  "layout": "lines",
+  "language": "en",
+  "pacing": true,
+  "minimalist": true,
+  "rowGap": false,
+  "alignment": "left",
+  "overflow": "fit",
+  "log": true,
+  "resetFormat": "countdown",
+  "quotaMode": "used",
+  "zeroFiveHourWhenWeeklyEmpty": false,
+  "clock": {
+    "hour12": null,
+    "timeZone": "",
+    "locale": ""
+  },
+  "thresholds": {
+    "quotaWarn": 30,
+    "quotaCrit": 10,
+    "contextWarn": 70,
+    "contextCrit": 90,
+    "blink": false
+  },
+  "powerline": {
+    "enabled": true,
+    "separators": [
+      "E0B4"
+    ],
+    "separatorInvert": [
+      false
+    ],
+    "startCaps": [
+      "E0B6"
+    ],
+    "endCaps": [
+      "E0B4"
+    ]
+  },
+  "widgets": [
+    {
+      "id": "agentState"
+    },
+    {
+      "id": "tasks"
+    },
+    {
+      "id": "model",
+      "short": true
+    },
+    {
+      "id": "contextPct"
+    },
+    {
+      "id": "fiveHourPct",
+      "raw": false,
+      "label": "5h"
+    },
+    {
+      "id": "fiveHourReset"
+    },
+    {
+      "id": "weeklyPct",
+      "raw": false,
+      "label": "7d"
+    },
+    {
+      "id": "weeklyReset"
+    },
+    {
+      "id": "separator"
+    },
+    {
+      "id": "git"
+    },
+    {
+      "id": "gitChanges"
+    }
+  ]
+}

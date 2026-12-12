@@ -1,5 +1,6 @@
 {
   "agentMode": "accept-edits",
+  "allowNonWorkspaceAccess": true,
   "altScreenMode": "always",
   "artifactReviewPolicy": "agent-decides",
   "editor": "nvim",
@@ -28,7 +29,7 @@
   "showTips": false,
   "statusLine": {
     "type": "command",
-    "command": "node %USERPROFILE%\\.gemini\\antigravity-cli\\statusline.mjs"
+    "command": "C:/Users/forro/.agy-powerline/statusline.cmd"
   },
   "title": {
     "type": "command",
@@ -36,7 +37,10 @@
   },
   "trustedWorkspaces": [
     "C:\\Users\\forro",
-    "C:\\Users\\forro\\downloads\\redes"
+    "C:\\Users\\forro\\downloads\\redes",
+    "C:\\Users\\forro\\desktop\\CostDeSoft",
+    "C:\\Users\\forro\\desktop\\PIASI 2026_2 - 2027_1",
+    "C:\\Users\\forro\\Desktop\\shortcuts"
   ],
   "useTerminalCursor": true
 }
