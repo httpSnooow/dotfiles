@@ -1,6 +1,6 @@
 {
     // ==========================================
-    // VISUAL — Layout minimalista (espelhado do Antigravity IDE)
+    // VISUAL — Layout minimalista + Rose Pine (palette.yaml)
     // ==========================================
     "workbench.activityBar.location": "hidden",
     "workbench.statusBar.visible": false,
@@ -21,18 +21,40 @@
     "window.menuBarVisibility": "hidden",
     "window.title": " ",
     "editor.minimap.enabled": false,
-    "workbench.colorTheme": "GitHub Dark Default",
+    "workbench.colorTheme": "Rosé Pine",
     "workbench.iconTheme": "material-icon-theme",
     "workbench.productIconTheme": "material-product-icons",
     "material-icon-theme.hidesExplorerArrows": true,
     "glassit.alpha": 200,
     "workbench.colorCustomizations": {
-        "editorGroup.border": "#555555",
-        "editorGroup.dropBackground": "#33333388",
-        "titleBar.activeBackground": "#0d1117",
-        "titleBar.inactiveBackground": "#0d1117",
-        "titleBar.border": "#00000000"
+        "editor.background": "#0c0b0f",
+        "editorGutter.background": "#0c0b0f",
+        "editorOverviewRuler.background": "#0c0b0f",
+        "editorOverviewRuler.border": "#00000000",
+        "scrollbar.shadow": "#00000000",
+        "scrollbarSlider.background": "#00000000",
+        "scrollbarSlider.hoverBackground": "#26222f66",
+        "scrollbarSlider.activeBackground": "#26222faa",
+        "sideBar.background": "#0c0b0f",
+        "sideBar.border": "#1a1720",
+        "panel.background": "#0c0b0f",
+        "panel.border": "#1a1720",
+        "terminal.background": "#0c0b0f",
+        "titleBar.activeBackground": "#0c0b0f",
+        "titleBar.inactiveBackground": "#0c0b0f",
+        "titleBar.border": "#00000000",
+        "editorGroup.border": "#26222f",
+        "editorGroup.dropBackground": "#26222f88",
+        "editorCursor.foreground": "#bea3c7",
+        "terminalCursor.foreground": "#bea3c7",
+        "quickInput.background": "#1a1720",
+        "quickInputList.focusBackground": "#26222f",
+        "focusBorder": "#bea3c766",
+        "list.activeSelectionBackground": "#26222f",
+        "list.hoverBackground": "#1a1720"
     },
+    "custom-ui-style.font.sansSerif": "'JetBrainsMono NFP', 'Segoe UI Variable Text', 'Segoe UI', sans-serif",
+    "custom-ui-style.font.monospace": "'JetBrainsMono NF', 'JetBrainsMono Nerd Font', monospace",
     "custom-ui-style.stylesheet": {
         ".monaco-workbench .part.titlebar": {
             "box-shadow": "none !important"
@@ -108,17 +130,37 @@
         },
         ".monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-max-restore": {
             "background-color": "#27c93f !important"
+        },
+        ".quick-input-widget": {
+            "top": "18vh !important",
+            "border-radius": "12px !important",
+            "border": "1px solid rgba(190, 163, 199, 0.18) !important",
+            "box-shadow": "0 24px 64px rgba(0, 0, 0, 0.72) !important",
+            "padding": "6px !important"
+        },
+        ".quick-input-widget .quick-input-header": {
+            "padding": "4px 6px 8px 6px !important"
+        },
+        ".quick-input-widget .quick-input-filter .monaco-inputbox": {
+            "border-radius": "8px !important",
+            "padding": "4px 8px !important"
+        },
+        ".quick-input-widget .quick-input-list .monaco-list-row": {
+            "border-radius": "6px !important"
         }
     },
 
     // ==========================================
-    // EDITOR — Fonte, cursor, scroll e respiração
+    // EDITOR — Fonte, cursor, scroll e paridade Neovim
     // ==========================================
-    "editor.fontFamily": "'JetBrainsMono Nerd Font', 'Fira Code', monospace",
+    "editor.fontFamily": "'JetBrainsMono NF', 'JetBrainsMono Nerd Font', 'Fira Code', monospace",
     "editor.fontLigatures": true,
     "editor.lineHeight": 1.6,
     "editor.padding.top": 12,
+    "editor.tabSize": 2,
     "editor.lineNumbers": "relative",
+    "editor.cursorSurroundingLines": 5,
+    "editor.glyphMargin": false,
     "editor.cursorStyle": "block",
     "editor.cursorBlinking": "solid",
     "editor.cursorSmoothCaretAnimation": "on",
@@ -131,6 +173,7 @@
     "editor.scrollbar.vertical": "hidden",
     "editor.scrollbar.horizontal": "hidden",
     "editor.overviewRulerBorder": false,
+    "editor.overviewRulerLanes": 0,
     "workbench.list.smoothScrolling": true,
 
     // ==========================================
@@ -151,6 +194,7 @@
     "extensions.experimental.affinity": {
         "asvetliakov.vscode-neovim": 1
     },
+    "vscode-neovim.neovimInitVimPaths.win32": "C:\\Users\\forro\\AppData\\Local\\nvim\\init_vscode.lua",
     "errorLens.enabledDiagnosticLevels": [
         "error",
         "warning"
@@ -160,7 +204,7 @@
     // ==========================================
     // TERMINAL INTEGRADO
     // ==========================================
-    "terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font'",
+    "terminal.integrated.fontFamily": "'JetBrainsMono NF', 'JetBrainsMono Nerd Font'",
     "terminal.integrated.cursorStyle": "block",
     "terminal.integrated.cursorBlinking": true,
     "terminal.integrated.smoothScrolling": true,

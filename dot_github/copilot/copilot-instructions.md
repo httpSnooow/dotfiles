@@ -235,13 +235,24 @@ Sempre definir TTL máximo e estratégia de invalidação. Cache sem invalidaç�
 
 ## Limites de Execução e Terminal (Proibições Absolutas)
 
+### 0. Protocolo de Auto-Revisão antes de Executar Comandos
+
+O terminal neste ambiente roda no Windows **sem sandbox de SO** e com **auto-aprovação ampla**. Você é a primeira linha de segurança antes de chamar qualquer comando no terminal:
+
+1. **Ferramenta dedicada primeiro:** prefira ferramentas nativas de leitura/edição de arquivos ao invés de shell sempre que atenderem ao objetivo.
+2. **Revisão prévia obrigatória:** antes de executar qualquer comando, verifique se é somente leitura ou estritamente reversível dentro do workspace, se tem efeitos colaterais no sistema/rede e se respeita as proibições abaixo.
+3. **Na dúvida, pergunte no chat:** se o comando modificar estado fora do workspace, apagar/mover arquivos, acessar rede/serviços externos ou alterar configurações do Windows, **não execute** — apresente o comando e aguarde aprovação explícita do usuário.
+4. **Comandos limpos e sem contorno:** prefira comandos curtos e transparentes; nunca ofusque comandos e, se uma permissão bloquear ou o usuário negar um comando, **nunca tente reescrevê-lo para contornar o bloqueio** — informe o bloqueio e pare.
+
+### Proibições
+
 1. **Operações de Git** — **NUNCA** execute `git add`, `git commit`, `git push`, `git rebase`, etc. A gestão de versionamento é 100% manual e de responsabilidade do usuário. Exceção: fornecer sugestões de mensagem de commit em texto puro quando explicitamente solicitado.
 
 2. **Execução de Servidores e Build** — **NUNCA** inicie servidores de desenvolvimento (front/back) no terminal. **NUNCA** execute comandos de build ou compilação autônoma.
 
 3. **Execução de Testes** — **NUNCA** rode suítes de testes no terminal. Escrever ou corrigir arquivos de teste é permitido. Aguardar o usuário executar e fornecer resultados.
 
-4. **Instalação de Dependências** — **NUNCA** instale pacotes sem listá-los e aguardar aprovação explícita. Listar: nome, versão mínima, motivo, e se existe alternativa nativa.
+4. **Instalação de Dependências** — **NUNCA** instale pacotes sem listá-los e aguardar aprovação explícita. Listar: nome, versão mínima, motivo, e se existe alternativa nativa. **Exceção:** instalar dependências de desenvolvimento listadas num `package.json` já existente (ex: `npm install` puro para restaurar `node_modules`) é permitido.
 
 ---
 
