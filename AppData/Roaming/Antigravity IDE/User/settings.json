@@ -1,60 +1,248 @@
 {
-  "antigravity.showMigrationPrompt": false,
-  "dart.flutterSdkPath": "C:\\flutter",
-  "glassit.alpha": 200,
-  // Esconde a Activity Bar (aquela barra lateral de ícones gigante)
-  "workbench.activityBar.location": "hidden",
-  // Esconde a barra de status inferior (menos poluição visual)
-  "workbench.statusBar.visible": false,
-  // Esconde as abas superiores (já que você navega via teclado/buscas)
-  "workbench.editor.showTabs": "none",
-  // Remove a trilha de navegação (breadcrumbs) do topo do arquivo
-  "breadcrumbs.enabled": false,
-  "window.titleBarStyle": "custom",
-  "editor.minimap.enabled": false,
-  "workbench.layoutControl.enabled": false,
-  "window.commandCenter": false,
-  "editor.fontFamily": "'JetBrainsMono Nerd Font', 'Fira Code', monospace",
-  "editor.fontLigatures": true, // Junta símbolos (ex: -> vira uma seta)
-  "editor.cursorStyle": "block", // Cursor em bloco (padrão Vim)
-  "editor.cursorBlinking": "solid", // Cursor não pisca (foco total)
-  "editor.cursorSmoothCaretAnimation": "on", // Movimento fluido do cursor
-  "editor.hideCursorInOverviewRuler": true, // Esconde o cursor na régua lateral
-  "accessibility.cursor.useIBeamCursor": false, // Não usa cursor I-Beam
-  "editor.renderLineHighlight": "none", // Remove o destaque da linha atual enquanto digita
-  // Customização de cores para splits (janelas lado a lado)
-  "workbench.colorCustomizations": {
-    "editorGroup.border": "#555555", // Destaca a linha divisória entre arquivos abertos
-    "editorGroup.dropBackground": "#33333388", // Cor ao arrastar um painel
-  },
-  "editor.smoothScrolling": true,
-  "workbench.list.smoothScrolling": true,
-  "terminal.integrated.smoothScrolling": true, // Oculta a barra de rolagem vertical e horizontal do editor
-  "editor.scrollbar.vertical": "hidden",
-  "editor.scrollbar.horizontal": "hidden",
-  "editor.overviewRulerBorder": false,
-  // ==========================================
-  // 3. PRODUTIVIDADE E CÓDIGO (Ideal para Java/Kotlin/C++)
-  // ==========================================
-  "editor.formatOnSave": true, // Formata automaticamente ao salvar
-  "files.autoSave": "off", // Salva sozinho ao mudar de janela ou terminal
-  "editor.inlayHints.enabled": "onUnlessPressed", // Mostra o tipo da variável sutilmente (ajuda muito em Kotlin/Java)
-  "editor.bracketPairColorization.enabled": true, // Colore chaves e parênteses nativamente
-  "editor.guides.bracketPairs": "active", // Destaca a linha vertical do bloco de código atual
-  "explorer.autoReveal": false,
-  "vim.useCtrlKeys": false,
-  // Garante que o terminal use a JetBrainsMono com os ícones
-  "terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font'",
-  "terminal.integrated.cursorStyle": "block",
-  "terminal.integrated.cursorBlinking": true,
-  "telemetry.telemetryLevel": "off",
-  "workbench.enableExperiments": false,
-  "kotlin.languageServer.enabled": false,
-  "kotlin.debugAdapter.enabled": false,
-  "window.customTitleBarVisibility": "never",
-  "extensions.ignoreRecommendations": true,
-  "window.menuBarVisibility": "compact",
-  "window.title": " ",
-  "workbench.colorTheme": "GitHub Dark Default",
-  "workbench.panel.showLabels": false,
+    // ==========================================
+    // ANTIGRAVITY IDE
+    // ==========================================
+    "antigravity.showMigrationPrompt": false,
+
+    // ==========================================
+    // VISUAL — Layout minimalista + Rose Pine (palette.yaml)
+    // ==========================================
+    "workbench.activityBar.location": "hidden",
+    "workbench.statusBar.visible": false,
+    "workbench.editor.showTabs": "none",
+    "workbench.editor.editorActionsLocation": "hidden",
+    "workbench.secondarySideBar.defaultVisibility": "hidden",
+    "workbench.startupEditor": "none",
+    "workbench.tips.enabled": false,
+    "workbench.layoutControl.enabled": false,
+    "workbench.panel.showLabels": false,
+    "breadcrumbs.enabled": false,
+    "window.titleBarStyle": "custom",
+    "window.controlsStyle": "custom",
+    "window.customTitleBarVisibility": "never",
+    "window.commandCenter": false,
+    "window.menuBarVisibility": "hidden",
+    "window.title": " ",
+    "editor.minimap.enabled": false,
+    "workbench.colorTheme": "Rosé Pine",
+    "workbench.iconTheme": "material-icon-theme",
+    "workbench.productIconTheme": "material-product-icons",
+    "material-icon-theme.hidesExplorerArrows": true,
+    "glassit.alpha": 200,
+    "workbench.colorCustomizations": {
+        "editor.background": "#0c0b0f",
+        "editorGutter.background": "#0c0b0f",
+        "editorOverviewRuler.background": "#0c0b0f",
+        "editorOverviewRuler.border": "#00000000",
+        "scrollbar.shadow": "#00000000",
+        "scrollbarSlider.background": "#00000000",
+        "scrollbarSlider.hoverBackground": "#26222f66",
+        "scrollbarSlider.activeBackground": "#26222faa",
+        "sideBar.background": "#0c0b0f",
+        "sideBar.border": "#1a1720",
+        "panel.background": "#0c0b0f",
+        "panel.border": "#1a1720",
+        "terminal.background": "#0c0b0f",
+        "titleBar.activeBackground": "#0c0b0f",
+        "titleBar.inactiveBackground": "#0c0b0f",
+        "titleBar.border": "#00000000",
+        "editorGroup.border": "#26222f",
+        "editorGroup.dropBackground": "#26222f88",
+        "editorCursor.foreground": "#bea3c7",
+        "terminalCursor.foreground": "#bea3c7",
+        "quickInput.background": "#1a1720",
+        "quickInputList.focusBackground": "#26222f",
+        "focusBorder": "#bea3c766",
+        "list.activeSelectionBackground": "#26222f",
+        "list.hoverBackground": "#1a1720"
+    },
+    "custom-ui-style.webview.enable": false,
+    "custom-ui-style.font.sansSerif": "'JetBrainsMono NFP', 'Segoe UI Variable Text', 'Segoe UI', sans-serif",
+    "custom-ui-style.font.monospace": "'JetBrainsMono NF', 'JetBrainsMono Nerd Font', monospace",
+    "custom-ui-style.stylesheet": {
+        ".monaco-workbench .part.titlebar": {
+            "box-shadow": "none !important"
+        },
+        ".monaco-workbench .part.titlebar > .titlebar-container": {
+            "position": "relative !important"
+        },
+        ".monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .window-appicon": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container, .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-right > .center-adjacent-toolbar-container": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container": {
+            "position": "absolute !important",
+            "left": "12px !important",
+            "top": "0 !important",
+            "height": "100% !important",
+            "width": "auto !important",
+            "display": "flex !important",
+            "align-items": "center !important",
+            "gap": "8px !important",
+            "z-index": "3000 !important",
+            "-webkit-app-region": "no-drag !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon": {
+            "width": "12px !important",
+            "height": "12px !important",
+            "min-width": "12px !important",
+            "border-radius": "50% !important",
+            "padding": "0 !important",
+            "margin": "0 !important",
+            "font-size": "0 !important",
+            "cursor": "pointer !important",
+            "transition": "background-color 0.15s ease, transform 0.15s ease, filter 0.15s ease !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon::before": {
+            "display": "none !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close": {
+            "order": "1 !important",
+            "background-color": "#ff5f56 !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-minimize": {
+            "order": "2 !important",
+            "background-color": "#ffbd2e !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-max-restore": {
+            "order": "3 !important",
+            "background-color": "#27c93f !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon:hover": {
+            "filter": "brightness(1.15) !important",
+            "transform": "scale(1.08) !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close:hover": {
+            "background-color": "#ff5f56 !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-minimize:hover": {
+            "background-color": "#ffbd2e !important"
+        },
+        ".monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-max-restore:hover": {
+            "background-color": "#27c93f !important"
+        },
+        ".monaco-workbench .part.titlebar.inactive .window-controls-container > .window-icon": {
+            "background-color": "#3c4149 !important"
+        },
+        ".monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-close": {
+            "background-color": "#ff5f56 !important"
+        },
+        ".monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-minimize": {
+            "background-color": "#ffbd2e !important"
+        },
+        ".monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-max-restore": {
+            "background-color": "#27c93f !important"
+        },
+        ".quick-input-widget": {
+            "top": "18vh !important",
+            "border-radius": "12px !important",
+            "border": "1px solid rgba(190, 163, 199, 0.18) !important",
+            "box-shadow": "0 24px 64px rgba(0, 0, 0, 0.72) !important",
+            "padding": "6px !important"
+        },
+        ".quick-input-widget .quick-input-header": {
+            "padding": "4px 6px 8px 6px !important"
+        },
+        ".quick-input-widget .quick-input-filter .monaco-inputbox": {
+            "border-radius": "8px !important",
+            "padding": "4px 8px !important"
+        },
+        ".quick-input-widget .quick-input-list .monaco-list-row": {
+            "border-radius": "6px !important"
+        }
+    },
+
+    // ==========================================
+    // EDITOR — Fonte, cursor, scroll e paridade Neovim
+    // ==========================================
+    "editor.fontFamily": "'JetBrainsMono NF', 'JetBrainsMono Nerd Font', 'Fira Code', monospace",
+    "editor.fontLigatures": true,
+    "editor.lineHeight": 1.6,
+    "editor.padding.top": 12,
+    "editor.tabSize": 2,
+    "editor.lineNumbers": "relative",
+    "editor.cursorSurroundingLines": 5,
+    "editor.glyphMargin": false,
+    "editor.cursorStyle": "block",
+    "editor.cursorBlinking": "solid",
+    "editor.cursorSmoothCaretAnimation": "on",
+    "editor.hideCursorInOverviewRuler": true,
+    "accessibility.cursor.useIBeamCursor": false,
+    "editor.renderLineHighlight": "none",
+    "editor.stickyScroll.enabled": false,
+    "editor.showFoldingControls": "never",
+    "editor.smoothScrolling": true,
+    "editor.scrollbar.vertical": "hidden",
+    "editor.scrollbar.horizontal": "hidden",
+    "editor.overviewRulerBorder": false,
+    "editor.overviewRulerLanes": 0,
+    "workbench.list.smoothScrolling": true,
+
+    // ==========================================
+    // PRODUTIVIDADE, FORMATTER, NEOVIM E ERROR LENS
+    // ==========================================
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.codeActionsOnSave": {
+        "source.fixAll.eslint": "explicit"
+    },
+    "editor.linkedEditing": true,
+    "editor.acceptSuggestionOnEnter": "off",
+    "[dart]": {
+        "editor.defaultFormatter": "Dart-Code.dart-code"
+    },
+    "files.autoSave": "off",
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    "files.exclude": {
+        "**/node_modules": true
+    },
+    "search.exclude": {
+        "**/node_modules": true,
+        "**/dist": true,
+        "**/.next": true,
+        "**/coverage": true,
+        "**/package-lock.json": true,
+        "**/pnpm-lock.yaml": true
+    },
+    "editor.inlayHints.enabled": "onUnlessPressed",
+    "editor.bracketPairColorization.enabled": true,
+    "editor.guides.bracketPairs": "active",
+    "explorer.autoReveal": false,
+    "explorer.confirmDelete": false,
+    "explorer.confirmDragAndDrop": false,
+    "vim.useCtrlKeys": false,
+    "extensions.experimental.affinity": {
+        "asvetliakov.vscode-neovim": 1
+    },
+    "vscode-neovim.neovimInitVimPaths.win32": "C:\\Users\\forro\\AppData\\Local\\nvim\\init_vscode.lua",
+    "errorLens.enabledDiagnosticLevels": [
+        "error",
+        "warning"
+    ],
+    "errorLens.delay": 400,
+
+    // ==========================================
+    // TERMINAL INTEGRADO
+    // ==========================================
+    "terminal.integrated.fontFamily": "'JetBrainsMono NF', 'JetBrainsMono Nerd Font'",
+    "terminal.integrated.cursorStyle": "block",
+    "terminal.integrated.cursorBlinking": true,
+    "terminal.integrated.smoothScrolling": true,
+
+    // ==========================================
+    // FLUTTER / DART / KOTLIN
+    // ==========================================
+    "dart.flutterSdkPath": "C:\\flutter",
+    "kotlin.languageServer.enabled": false,
+    "kotlin.debugAdapter.enabled": false,
+
+    // ==========================================
+    // PRIVACIDADE E PERFORMANCE
+    // ==========================================
+    "telemetry.telemetryLevel": "off",
+    "workbench.enableExperiments": false,
+    "extensions.ignoreRecommendations": true
 }

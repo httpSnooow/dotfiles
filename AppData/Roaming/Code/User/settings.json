@@ -181,10 +181,28 @@
     // ==========================================
     "editor.formatOnSave": true,
     "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.codeActionsOnSave": {
+        "source.fixAll.eslint": "explicit"
+    },
+    "editor.linkedEditing": true,
+    "editor.acceptSuggestionOnEnter": "off",
     "[dart]": {
         "editor.defaultFormatter": "Dart-Code.dart-code"
     },
     "files.autoSave": "off",
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    "files.exclude": {
+        "**/node_modules": true
+    },
+    "search.exclude": {
+        "**/node_modules": true,
+        "**/dist": true,
+        "**/.next": true,
+        "**/coverage": true,
+        "**/package-lock.json": true,
+        "**/pnpm-lock.yaml": true
+    },
     "editor.inlayHints.enabled": "onUnlessPressed",
     "editor.bracketPairColorization.enabled": true,
     "editor.guides.bracketPairs": "active",
