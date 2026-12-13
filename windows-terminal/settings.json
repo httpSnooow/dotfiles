@@ -44,7 +44,8 @@
     "alwaysOnTop": false,
     "copyFormatting": "none",
     "copyOnSelect": false,
-    "defaultProfile": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
+    // anterior: "defaultProfile": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}", (Windows PowerShell 5.1)
+    "defaultProfile": "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
     "newTabMenu": 
     [
         {
@@ -55,29 +56,39 @@
     {
         "defaults": 
         {
-            "colorScheme": "Catppuccin Mocha",
+            // anterior: "colorScheme": "Catppuccin Mocha", (scheme preservado abaixo em schemes[])
+            "colorScheme": "Rose Pine Nebula",
+            "cursorColor": "#bea3c7",
             "cursorShape": "filledBox",
             "experimental.retroTerminalEffect": false,
             "font": 
             {
                 "cellHeight": "1.2",
                 "face": "JetBrainsMono Nerd Font",
-                "size": 10.0,
-                "weight": "extra-black"
+                // anterior: "size": 10.0, "weight": "extra-black"
+                "size": 12.0,
+                "weight": "normal"
             },
             "intenseTextStyle": "all",
-            "opacity": 40,
-            "padding": "8",
+            // anterior: "opacity": 40,
+            "opacity": 70,
+            "padding": "10, 8, 10, 8",
             "useAcrylic": true
         },
         "list": 
         [
             {
-                "commandline": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                "commandline": "pwsh.exe -NoLogo",
+                "guid": "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
+                "hidden": false,
+                "name": "PowerShell 7"
+            },
+            {
+                "commandline": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoLogo",
                 "guid": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
                 "hidden": false,
-                "name": "Windows PowerShell",
-                "opacity": 40
+                "name": "Windows PowerShell"
+                // anterior: "opacity": 40
             },
             {
                 "commandline": "%SystemRoot%\\System32\\cmd.exe",
@@ -95,6 +106,29 @@
     },
     "schemes": 
     [
+        {
+            "name": "Rose Pine Nebula",
+            "background": "#0c0b0f",
+            "foreground": "#f8f2f5",
+            "cursorColor": "#bea3c7",
+            "selectionBackground": "#26222f",
+            "black": "#26222f",
+            "red": "#eb6f92",
+            "green": "#31748f",
+            "yellow": "#f6c177",
+            "blue": "#9ccfd8",
+            "purple": "#c4a7e7",
+            "cyan": "#bea3c7",
+            "white": "#f8f2f5",
+            "brightBlack": "#6e6a86",
+            "brightRed": "#eb6f92",
+            "brightGreen": "#3e8fb0",
+            "brightYellow": "#f6c177",
+            "brightBlue": "#9ccfd8",
+            "brightPurple": "#c4a7e7",
+            "brightCyan": "#d4bddb",
+            "brightWhite": "#f8f2f5"
+        },
         {
             "background": "#0C0C0C",
             "black": "#0C0C0C",

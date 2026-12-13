@@ -1,0 +1,130 @@
+# =============================================================================
+# Yazi Theme — Rose Pine x Nebula (source of truth: ~/.config/colors/palette.yaml)
+# Anterior: nenhum theme.toml existia (usava tema padrão do Yazi).
+# Para voltar ao padrão: remova ou renomeie este arquivo.
+# =============================================================================
+
+[mgr]
+cwd = { fg = "#9ccfd8", bold = true }
+
+# Hovered
+hovered         = { fg = "#f8f2f5", bg = "#26222f", bold = true }
+preview_hovered = { underline = true }
+
+# Find
+find_keyword  = { fg = "#0c0b0f", bg = "#f6c177", bold = true }
+find_position = { fg = "#c4a7e7", bg = "reset", bold = true }
+
+# Marker
+marker_copied   = { fg = "#9ccfd8", bg = "#9ccfd8" }
+marker_cut      = { fg = "#eb6f92", bg = "#eb6f92" }
+marker_marked   = { fg = "#c4a7e7", bg = "#c4a7e7" }
+marker_selected = { fg = "#bea3c7", bg = "#bea3c7" }
+
+# Count
+count_copied   = { fg = "#0c0b0f", bg = "#9ccfd8" }
+count_cut      = { fg = "#0c0b0f", bg = "#eb6f92" }
+count_selected = { fg = "#0c0b0f", bg = "#bea3c7" }
+
+# Border
+border_symbol = "│"
+border_style  = { fg = "#26222f" }
+
+# Syntax highlighting in preview
+syntect_theme = "C:\\Users\\forro\\.config\\bat\\themes\\Rose-Pine-Nebula.tmTheme"
+
+[tabs]
+active   = { fg = "#0c0b0f", bg = "#bea3c7", bold = true }
+inactive = { fg = "#908caa", bg = "#1a1720" }
+
+[mode]
+normal_main = { fg = "#0c0b0f", bg = "#bea3c7", bold = true }
+normal_alt  = { fg = "#bea3c7", bg = "#1a1720" }
+select_main = { fg = "#0c0b0f", bg = "#c4a7e7", bold = true }
+select_alt  = { fg = "#c4a7e7", bg = "#1a1720" }
+unset_main  = { fg = "#0c0b0f", bg = "#eb6f92", bold = true }
+unset_alt   = { fg = "#eb6f92", bg = "#1a1720" }
+
+[status]
+overall   = { fg = "#f8f2f5", bg = "#1a1720" }
+sep_left  = { open = "", close = "" }
+sep_right = { open = "", close = "" }
+
+progress_label  = { fg = "#f8f2f5", bold = true }
+progress_normal = { fg = "#31748f", bg = "#26222f" }
+progress_error  = { fg = "#eb6f92", bg = "#26222f" }
+
+perm_sep   = { fg = "#6e6a86" }
+perm_type  = { fg = "#9ccfd8" }
+perm_read  = { fg = "#f6c177" }
+perm_write = { fg = "#eb6f92" }
+perm_exec  = { fg = "#c4a7e7" }
+
+[pick]
+border   = { fg = "#bea3c7" }
+active   = { fg = "#c4a7e7", bold = true }
+inactive = { fg = "#908caa" }
+
+[input]
+border   = { fg = "#bea3c7" }
+title    = { fg = "#f8f2f5" }
+value    = { fg = "#f8f2f5" }
+selected = { bg = "#26222f" }
+
+[cmp]
+border   = { fg = "#bea3c7" }
+active   = { fg = "#0c0b0f", bg = "#bea3c7" }
+inactive = { fg = "#f8f2f5" }
+
+[tasks]
+border  = { fg = "#bea3c7" }
+title   = { fg = "#f8f2f5" }
+hovered = { fg = "#c4a7e7", underline = true }
+
+[which]
+cols            = 3
+mask            = { bg = "#0c0b0f" }
+cand            = { fg = "#9ccfd8" }
+rest            = { fg = "#6e6a86" }
+desc            = { fg = "#bea3c7" }
+separator       = "  "
+separator_style = { fg = "#6e6a86" }
+
+[help]
+on      = { fg = "#9ccfd8" }
+run     = { fg = "#c4a7e7" }
+desc    = { fg = "#908caa" }
+hovered = { fg = "#f8f2f5", bg = "#26222f", bold = true }
+footer  = { fg = "#0c0b0f", bg = "#bea3c7" }
+
+[notify]
+title_info  = { fg = "#9ccfd8" }
+title_warn  = { fg = "#f6c177" }
+title_error = { fg = "#eb6f92" }
+
+[confirm]
+border     = { fg = "#bea3c7" }
+title      = { fg = "#f8f2f5" }
+content    = { fg = "#908caa" }
+list       = { fg = "#908caa" }
+btn_yes    = { fg = "#0c0b0f", bg = "#bea3c7", bold = true }
+btn_no     = { fg = "#f8f2f5", bg = "#26222f" }
+btn_labels = [ "  [Y]es  ", "  (N)o  " ]
+
+[spot]
+border = { fg = "#bea3c7" }
+title  = { fg = "#bea3c7" }
+tbl_col  = { fg = "#9ccfd8" }
+tbl_cell = { fg = "#f8f2f5", bg = "#26222f" }
+
+[filetype]
+rules = [
+  { mime = "image/*", fg = "#9ccfd8" },
+  { mime = "{audio,video}/*", fg = "#f6c177" },
+  { mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "#eb6f92" },
+  { mime = "application/{pdf,doc,rtf}", fg = "#c4a7e7" },
+  { url = "*", is = "orphan", bg = "#eb6f92", fg = "#0c0b0f" },
+  { url = "*", is = "exec", fg = "#9ccfd8" },
+  { url = "*/", fg = "#bea3c7", bold = true },
+  { url = "*", fg = "#f8f2f5" },
+]

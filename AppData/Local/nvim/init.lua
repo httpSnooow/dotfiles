@@ -16,7 +16,10 @@ require("autocmds")
 
 utils.color_overrides.setup_colorscheme_overrides()
 
-vim.cmd.colorscheme("custom")
+-- anterior: vim.cmd.colorscheme("custom")
+if not pcall(vim.cmd.colorscheme, "rose-pine") then
+  vim.cmd.colorscheme("rose-pine-nebula")
+end
 
 utils.fix_telescope_parens_win()
 utils.dashboard.setup_dashboard_image_colors()

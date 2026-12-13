@@ -1,0 +1,8 @@
+# =============================================================================
+# bat config — Rose Pine x Nebula (source: ~/.config/colors/palette.yaml)
+# (Anterior: bat não estava instalado/configurado; remova este arquivo para usar defaults)
+# =============================================================================
+
+--theme="Rose-Pine-Nebula"
+--style="numbers,changes,grid"
+--italic-text="always"

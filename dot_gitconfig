@@ -1,6 +1,75 @@
+# =============================================================================
+# Git Config — Rose Pine x Nebula + Delta (source: ~/.config/colors/palette.yaml)
+# =============================================================================
+#
+# === VERSAO ANTERIOR (descomente este bloco e comente o resto para voltar) ===
+# [user]
+# 	name = httpSnooow
+# 	email = seu@email.com
+#
+# [core]
+# 	excludesfile = ~/.gitignore_global
+# =============================================================================
+
 [user]
 	name = httpSnooow
-	email = seu@email.com
+	# anterior: email = seu@email.com
+	email = gededeus@gmail.com
+
+[init]
+	defaultBranch = main
 
 [core]
 	excludesfile = ~/.gitignore_global
+	editor = nvim
+	pager = delta
+	autocrlf = input
+
+[interactive]
+	diffFilter = delta --color-only
+
+[delta]
+	navigate = true
+	dark = true
+	line-numbers = true
+	side-by-side = false
+	syntax-theme = Rose-Pine-Nebula
+	file-style = bold "#bea3c7"
+	file-decoration-style = "#26222f" ul
+	hunk-header-style = file line-number syntax
+	hunk-header-decoration-style = "#26222f" box
+	hunk-header-file-style = "#9ccfd8"
+	hunk-header-line-number-style = "#c4a7e7"
+	minus-style = syntax "#2d1a26"
+	minus-emph-style = syntax "#4a2238"
+	plus-style = syntax "#16262f"
+	plus-emph-style = syntax "#214050"
+	line-numbers-left-style = "#6e6a86"
+	line-numbers-right-style = "#6e6a86"
+	line-numbers-minus-style = "#eb6f92"
+	line-numbers-plus-style = "#9ccfd8"
+	line-numbers-zero-style = "#6e6a86"
+	zero-style = syntax
+
+[merge]
+	conflictStyle = zdiff3
+
+[diff]
+	algorithm = histogram
+	colorMoved = default
+
+[pull]
+	rebase = true
+
+[rerere]
+	enabled = true
+
+[alias]
+	st = status -sb
+	co = checkout
+	sw = switch
+	br = branch
+	cm = commit -m
+	lg = "log --graph --abbrev-commit --decorate --format=format:'%C(bold #c4a7e7)%h%C(reset) - %C(#9ccfd8)(%ar)%C(reset) %C(#f8f2f5)%s%C(reset) %C(#6e6a86)- %an%C(reset)%C(auto)%d%C(reset)' --all"
+	last = log -1 HEAD --stat
+	unstage = reset HEAD --

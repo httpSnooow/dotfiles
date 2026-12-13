@@ -1,0 +1,30 @@
+# =============================================================================
+# Yazi Config — Rose Pine x Nebula
+# Anterior: nenhuma config customizada (%APPDATA%\yazi\config não existia).
+# Para voltar ao padrão: remova ou renomeie este arquivo.
+# =============================================================================
+
+[mgr]
+ratio          = [1, 4, 3]
+sort_by        = "alphabetical"
+sort_sensitive = false
+sort_reverse   = false
+sort_dir_first = true
+linemode       = "size"
+show_hidden    = true
+show_symlink   = true
+scrolloff      = 5
+
+[preview]
+tab_size   = 2
+max_width  = 600
+max_height = 900
+
+[opener]
+edit = [
+  { run = 'nvim "%*"', block = true, desc = "nvim", for = "windows" },
+  { run = 'code "%*"', orphan = true, desc = "VS Code", for = "windows" },
+]
+open = [
+  { run = 'start "" "%1"', orphan = true, desc = "Open", for = "windows" },
+]
