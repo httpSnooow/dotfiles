@@ -1,11 +1,14 @@
 ﻿# Arquivos apenas do repositório (não aplicar no $HOME)
 README.md
 bootstrap.ps1
+.superpowers/**
 agy-plugins/**
 assets/**
 btop/**
+docs/**
 obs/**
 powertoys/**
+scripts/**
 windhawk/**
 windows-terminal/**
 windows-themes/**

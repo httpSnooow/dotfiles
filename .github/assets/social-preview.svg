@@ -1,18 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
-  <!-- Background -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="social-title">
+  <title id="social-title">httpSnooow/dotfiles — Windows 11 · Rosé Pine × Nebula</title>
+  <defs>
+    <clipPath id="sp-clip">
+      <rect x="40" y="36" width="1200" height="568" rx="18" ry="18"/>
+    </clipPath>
+    <radialGradient id="sp-iris" cx="84%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#c4a7e7" stop-opacity="0.13"/>
+      <stop offset="100%" stop-color="#0c0b0f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sp-foam" cx="14%" cy="86%" r="45%">
+      <stop offset="0%" stop-color="#9ccfd8" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#0c0b0f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sp-sheen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#bea3c7" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#bea3c7" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#bea3c7" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    .mono { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+
   <rect width="1280" height="640" fill="#0c0b0f"/>
-  
-  <!-- Main Title -->
-  <text x="640" y="320" font-family="Consolas, 'Courier New', monospace" font-size="120" font-weight="bold" fill="#f8f2f5" text-anchor="middle">dotfiles</text>
-  
-  <!-- Subtitle -->
-  <text x="640" y="420" font-family="Consolas, 'Courier New', monospace" font-size="36" fill="#6e6a86" text-anchor="middle">windows 11 · rose pine · glazewm</text>
-  
-  <!-- Color Blocks -->
-  <g transform="translate(480, 500)">
-    <rect x="0" y="0" width="60" height="20" fill="#eb6f92" rx="4"/>
-    <rect x="80" y="0" width="60" height="20" fill="#f6c177" rx="4"/>
-    <rect x="160" y="0" width="60" height="20" fill="#31748f" rx="4"/>
-    <rect x="240" y="0" width="60" height="20" fill="#c4a7e7" rx="4"/>
+  <g clip-path="url(#sp-clip)">
+    <rect x="40" y="36" width="1200" height="568" fill="#0c0b0f"/>
+    <rect x="40" y="36" width="1200" height="568" fill="url(#sp-iris)"/>
+    <rect x="40" y="36" width="1200" height="568" fill="url(#sp-foam)"/>
+    <rect x="40" y="36" width="1200" height="54" fill="#1a1720" fill-opacity="0.55"/>
+    <line x1="40" y1="37" x2="1240" y2="37" stroke="url(#sp-sheen)" stroke-width="1.5"/>
+    <line x1="40" y1="90" x2="1240" y2="90" stroke="#bea3c7" stroke-opacity="0.16" stroke-width="1"/>
   </g>
+  <rect x="40" y="36" width="1200" height="568" rx="18" ry="18" fill="none" stroke="#bea3c7" stroke-opacity="0.28" stroke-width="1.5"/>
+
+  <!-- Traffic lights -->
+  <circle cx="76" cy="63" r="8" fill="#ff5f56"/>
+  <circle cx="104" cy="63" r="8" fill="#ffbd2e"/>
+  <circle cx="132" cy="63" r="8" fill="#27c93f"/>
+  <text x="640" y="68" text-anchor="middle" class="mono" font-size="16" fill="#908caa">~/dotfiles — wezterm</text>
+  <text x="1208" y="68" text-anchor="end" class="mono" font-size="14" fill="#6e6a86">rose-pine · nebula</text>
+
+  <!-- Centerpiece -->
+  <text x="640" y="290" text-anchor="middle" class="mono" font-size="96" font-weight="700" letter-spacing="-2" fill="#f8f2f5">dotfiles</text>
+  <text x="640" y="352" text-anchor="middle" class="mono" font-size="26" font-weight="500" fill="#bea3c7">Windows 11 · Rosé Pine × Nebula · Keyboard-First</text>
+  <text x="640" y="424" text-anchor="middle" class="mono" font-size="20">
+    <tspan fill="#9ccfd8">└[</tspan><tspan fill="#908caa">httpSnooow/dotfiles</tspan><tspan fill="#9ccfd8">]</tspan><tspan fill="#c4a7e7" font-weight="700"> λ </tspan><tspan fill="#f8f2f5">chezmoi init --apply</tspan>
+  </text>
+
+  <!-- Accent swatches -->
+  <rect x="448" y="510" width="52" height="16" rx="5" fill="#eb6f92"/>
+  <rect x="516" y="510" width="52" height="16" rx="5" fill="#f6c177"/>
+  <rect x="584" y="510" width="52" height="16" rx="5" fill="#bea3c7"/>
+  <rect x="652" y="510" width="52" height="16" rx="5" fill="#31748f"/>
+  <rect x="720" y="510" width="52" height="16" rx="5" fill="#9ccfd8"/>
+  <rect x="788" y="510" width="52" height="16" rx="5" fill="#c4a7e7"/>
 </svg>

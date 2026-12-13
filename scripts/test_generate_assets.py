@@ -1,0 +1,114 @@
+import pathlib
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+
+import generate_assets as ga
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class TestGenerateAssets(unittest.TestCase):
+    def test_load_nebula_palette_reads_all_12_tokens(self):
+        p = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        self.assertEqual(
+            set(p["base"].keys()),
+            {"background", "surface", "overlay", "muted", "subtle", "text"},
+        )
+        self.assertEqual(
+            set(p["accent"].keys()),
+            {"love", "gold", "rose", "pine", "foam", "iris"},
+        )
+        self.assertEqual(p["base"]["background"], "#0c0b0f")
+        self.assertEqual(p["accent"]["rose"], "#bea3c7")
+
+    def test_load_nebula_palette_rejects_missing_or_bad_hex(self):
+        with tempfile.TemporaryDirectory() as td:
+            bad = pathlib.Path(td) / "palette.yaml"
+            bad.write_text("base:\n  background:\n    hex: not-a-hex\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                ga.load_nebula_palette(bad)
+
+    def test_xml_escaping_and_valid_xml(self):
+        nebula = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        sample = {
+            "slug": "test-card",
+            "badge": "A & B ↗",
+            "accent_key": "iris",
+            "lines": ["Line with & <chars>", "Second line > fine", "Third bold line"],
+            "pills": [("VS Code", "iris"), ("C++", "foam")],
+        }
+        svg = ga.render_layer_card(sample, "dark", nebula)
+        root = ET.fromstring(svg)
+        self.assertEqual(root.attrib["role"], "img")
+        self.assertIn("aria-labelledby", root.attrib)
+
+    def test_hero_dark_and_light_contract(self):
+        nebula = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        for mode, bg in [("dark", "#0c0b0f"), ("light", "#faf4ed")]:
+            svg = ga.render_hero(mode, nebula)
+            root = ET.fromstring(svg)
+            self.assertEqual((root.attrib["width"], root.attrib["height"]), ("860", "270"))
+            self.assertIn(bg, svg)
+            self.assertIn("prefers-reduced-motion", svg)
+            self.assertIn("~/dotfiles — wezterm", svg)
+            self.assertIn("chezmoi status --summary", svg)
+
+    def test_layer_cards_pills_fit_within_card(self):
+        nebula = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        self.assertEqual(len(ga.LAYERS), 4)
+        for layer in ga.LAYERS:
+            for mode in ("dark", "light"):
+                svg = ga.render_layer_card(layer, mode, nebula)
+                root = ET.fromstring(svg)
+                self.assertEqual((root.attrib["width"], root.attrib["height"]), ("412", "148"))
+                pill_rects = [
+                    r
+                    for r in root.iter("{http://www.w3.org/2000/svg}rect")
+                    if r.attrib.get("height") == "21"
+                ]
+                self.assertEqual(len(pill_rects), len(layer["pills"]))
+                for r in pill_rects:
+                    right = float(r.attrib["x"]) + float(r.attrib["width"])
+                    self.assertLessEqual(
+                        right, 394.0, f"Pill overflow in {layer['slug']}-{mode}: {right}"
+                    )
+
+    def test_palette_light_preserves_nebula_hexes_with_swatch_borders(self):
+        nebula = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        for mode, frame_bg in [("dark", "#0c0b0f"), ("light", "#faf4ed")]:
+            svg = ga.render_palette_card(mode, nebula)
+            root = ET.fromstring(svg)
+            self.assertEqual((root.attrib["width"], root.attrib["height"]), ("860", "214"))
+            self.assertIn(frame_bg, svg)
+            for group in ("base", "accent"):
+                for hex_val in nebula[group].values():
+                    self.assertIn(hex_val, svg)
+            if mode == "light":
+                self.assertIn('stroke="#907aa9" stroke-opacity="0.24"', svg)
+
+    def test_social_preview_contract(self):
+        nebula = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        svg = ga.render_social_preview(nebula)
+        root = ET.fromstring(svg)
+        self.assertEqual((root.attrib["width"], root.attrib["height"]), ("1280", "640"))
+        self.assertIn("#ff5f56", svg)
+        for hex_val in nebula["accent"].values():
+            self.assertIn(hex_val, svg)
+
+    def test_generate_all_writes_13_deterministic_svgs(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp_root = pathlib.Path(td)
+            (tmp_root / "dot_config/colors").mkdir(parents=True)
+            (tmp_root / "dot_config/colors/palette.yaml").write_text(
+                (REPO_ROOT / "dot_config/colors/palette.yaml").read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            paths1 = ga.generate_all(tmp_root)
+            snap1 = {p.relative_to(tmp_root).as_posix(): p.read_bytes() for p in paths1}
+            paths2 = ga.generate_all(tmp_root)
+            snap2 = {p.relative_to(tmp_root).as_posix(): p.read_bytes() for p in paths2}
+            self.assertEqual(len(paths1), 13)
+            self.assertEqual(snap1, snap2)
+            for content in snap1.values():
+                ET.fromstring(content.decode("utf-8"))
