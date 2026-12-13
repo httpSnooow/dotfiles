@@ -4,7 +4,7 @@
   "emojis": false,
   "ascii": false,
   "color": "auto",
-  "layout": "lines",
+  "layout": "pills",
   "language": "en",
   "pacing": true,
   "minimalist": true,
