@@ -1,263 +1,210 @@
-<div align="center">
+<!-- ═══════════════════════════════════════════════════════════════════
+     Hero — Terminal Dossier (Rosé Pine × Nebula / Dawn)
+     ═══════════════════════════════════════════════════════════════════ -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg" />
+    <img src="./assets/hero-dark.svg" alt="dotfiles — Windows 11 · Rosé Pine × Nebula · Keyboard-First" width="860" />
+  </picture>
+</p>
 
-# 🏠 dotfiles
+<!-- ═══════════════════════════════════════════════════════════════════
+     Philosophy & Core Pillars
+     ═══════════════════════════════════════════════════════════════════ -->
+Minimal, keyboard-first **Windows 11** environment built around a single color source of truth ([`palette.yaml`](./dot_config/colors/palette.yaml)) and managed reproducibly with **chezmoi** + **Scoop**.  
+Every surface — tiling WM, terminal, shell, editors, browser, chat, and AI CLI — speaks the same **Rosé Pine × Nebula** visual language with zero chrome clutter.
 
-![chezmoi](https://img.shields.io/badge/chezmoi-managed-1F6FEB?style=for-the-badge&logo=git&logoColor=white)
-![Windows](https://img.shields.io/badge/Windows_11-0078D4?style=for-the-badge&logo=windows11&logoColor=white)
-![GlazeWM](https://img.shields.io/badge/GlazeWM-tiling_wm-8B5CF6?style=for-the-badge&logoColor=white)
-![Zen Browser](https://img.shields.io/badge/Zen_Browser-FF6611?style=for-the-badge&logo=firefox&logoColor=white)
-
-### My personal dotfiles — managed with chezmoi
-*One command to restore the entire setup on any machine.*
-
-</div>
-
----
-
-## 🛠️ Stack
-
-<div align="left">
-
-**Terminal & Shell**
-
-![WezTerm](https://img.shields.io/badge/WezTerm-4E9A06?style=for-the-badge&logo=windowsterminal&logoColor=white)
-![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?style=for-the-badge&logo=powershell&logoColor=white)
-![Starship](https://img.shields.io/badge/Starship-DD0B78?style=for-the-badge&logo=starship&logoColor=white)
-
-**Window Manager & Bar**
-
-![GlazeWM](https://img.shields.io/badge/GlazeWM-8B5CF6?style=for-the-badge&logoColor=white)
-![Zebar](https://img.shields.io/badge/Zebar-status_bar-6366F1?style=for-the-badge&logoColor=white)
-
-**Browser**
-
-![Zen Browser](https://img.shields.io/badge/Zen_Browser-FF6611?style=for-the-badge&logo=firefox&logoColor=white)
-
-**Editors**
-
-![VSCode](https://img.shields.io/badge/VSCode-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)
-![Antigravity IDE](https://img.shields.io/badge/Antigravity_IDE-1F6FEB?style=for-the-badge&logo=visualstudiocode&logoColor=white)
-
-**System Customization**
-
-![Windhawk](https://img.shields.io/badge/Windhawk-26_mods-F59E0B?style=for-the-badge&logoColor=white)
-![Fastfetch](https://img.shields.io/badge/Fastfetch-system_info-22D3EE?style=for-the-badge&logoColor=white)
-
-</div>
+<p align="left">
+  <img src="https://img.shields.io/badge/OS-Windows_11-1a1720?style=flat-square&logo=windows11&logoColor=0c0b0f&labelColor=9ccfd8" alt="Windows 11" />
+  <img src="https://img.shields.io/badge/Managed_with-chezmoi-1a1720?style=flat-square&logo=git&logoColor=0c0b0f&labelColor=bea3c7" alt="chezmoi" />
+  <img src="https://img.shields.io/badge/WM-GlazeWM_+_Zebar-1a1720?style=flat-square&labelColor=c4a7e7" alt="GlazeWM + Zebar" />
+  <img src="https://img.shields.io/badge/Theme-Rosé_Pine_×_Nebula-1a1720?style=flat-square&labelColor=f6c177" alt="Rosé Pine x Nebula" />
+</p>
 
 ---
 
-## 📂 O que está versionado
+## Environment
 
-| Categoria | Programa | Arquivo(s) |
-| :--- | :--- | :--- |
-| **Terminal** | WezTerm | `.wezterm.lua` |
-| **Terminal** | Windows Terminal | `windows-terminal/settings.json` *(restaurado pelo `bootstrap.ps1`)* |
-| **Terminal** | Starship | `.config/starship.toml` (paleta `rose_pine_nebula`) |
-| **Shell** | PowerShell 5.1 & 7 (`pwsh`) | `Documents/WindowsPowerShell/` + `Documents/PowerShell/` (`PSReadLine`, `PSFzf`, `zoxide`, `eza`, `yazi`, `starship`) |
-| **CLI** | bat / Yazi / btop | `.config/bat/` (`Rose-Pine-Nebula.tmTheme`) + `AppData/Roaming/yazi/config/` + `btop/` *(restaurado pelo `bootstrap.ps1`)* |
-| **Shell** | whkd | `.config/whkdrc` |
-| **Fetch** | Fastfetch | `.config/fastfetch/` (config + ascii art) |
-| **WM** | GlazeWM | `.glzr/glazewm/config.yaml` |
-| **Bar** | Zebar | `.glzr/zebar/settings.json` + pack ativo `joarieldev.syszebar` + temas `rose-pine-custom`, `vanilla-clear` |
-| **WM** | Komorebi | `.config/komorebi/komorebi.json` |
-| **Bar** | YASB | `.config/yasb/config.yaml` + `styles.css` |
-| **Browser** | Zen Browser | `chrome/userChrome.css` + tema **Nebula** (15 CSS modules) + **7 Zen Mods** (`zen-themes.json` + `chrome/zen-themes/`) + `containers.json` + `user.js` |
-| **Editor** | Neovim | `AppData/Local/nvim/` (80+ arquivos Lua, `rose-pine` + fallback `rose-pine-nebula`, lualine temática, `init_vscode.lua`) |
-| **Editor** | VSCode | `AppData/Roaming/Code/User/settings.json` + `keybindings.json` + `extensions.json` + `.config/vscode/custom.css` |
-| **Editor** | Antigravity IDE | `settings.json` + `keybindings.json` + `extensions.json` (compartilha `.config/vscode/custom.css`) |
-| **Editor** | Cursor | `AppData/Roaming/Cursor/User/settings.json` (compartilha `.config/vscode/custom.css`) |
-| **Chat** | Discord (Vencord) | `AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css` + `settings/settings.json` |
-| **AI / CLI** | Antigravity / Claude / Copilot | `.gemini/` (regras, skills, hooks, workflows, CLI settings) + `agy-plugins/agy-notify/` (toast Windows no `Stop`) + MCP `context7` + `.agy-powerline/statusline.config.json` (`dark-rose-pine` + `pills` + gradiente) + `.claude/settings.json` + `.github/copilot/` |
-| **Git** | Git & GitHub CLI | `.gitconfig` (`delta` Rosé Pine × Nebula) + `.gitignore_global` + `AppData/Roaming/GitHub CLI/config.yml` |
-| **System** | PowerToys | `powertoys/` (`settings.json`, `PowerToys Run`, `CmdPal` Acrylic `#1a1720`, `Keyboard Manager`, `FancyZones`, etc.) *(restaurado pelo `bootstrap.ps1`)* |
-| **System** | Windhawk | `windhawk/userprofile.json` + `windhawk/mods-settings.reg` — **26 mods + configurações/temas** *(restore manual)* |
-| **System** | Windows Themes & Cursors | `windows-themes/` — Niivu **AYU Dark (Night) mac NA** + **Windows 11 Concept Light cursors** + `Custom.theme` *(restore manual)* |
-| **System** | Docker | `.docker/daemon.json` |
-| **Streaming**| OBS Studio | `obs/` (scenes, profiles, settings) *(restore manual)* |
-| **Package** | Scoop | `.config/scoop/config.json` + `packages.json` (`bat`, `btop`, `delta`, `eza`, `fd`, `fzf`, `gh`, `pwsh`, `ripgrep`, `vencord-installer-cli`, `yazi`, `zoxide`, etc.) |
-| **Colors** | Paleta global | `.config/colors/palette.yaml` |
-| **Bootstrap** | Script de restore | `bootstrap.ps1` |
+<p align="center">
+  <a href="./dot_wezterm.lua"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/terminal-shell-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/terminal-shell-light.svg" /><img src="./assets/layers/terminal-shell-dark.svg" alt="terminal-shell — WezTerm, PowerShell 7, Starship, Fastfetch & CLI" width="48.8%" /></picture></a>&nbsp;
+  <a href="./dot_config/vscode/custom.css"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/editors-ai-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/editors-ai-light.svg" /><img src="./assets/layers/editors-ai-dark.svg" alt="editors-ai — VS Code, Neovim, Antigravity CLI & Copilot" width="48.8%" /></picture></a>
+</p>
+
+<p align="center">
+  <a href="./dot_glzr/glazewm/config.yaml"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/wm-desktop-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/wm-desktop-light.svg" /><img src="./assets/layers/wm-desktop-dark.svg" alt="wm-desktop — GlazeWM, Zebar, Windhawk & PowerToys" width="48.8%" /></picture></a>&nbsp;
+  <a href="./AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/browser-chat-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/browser-chat-light.svg" /><img src="./assets/layers/browser-chat-dark.svg" alt="browser-chat — Zen Browser Nebula, Discord Vencord & Git Delta" width="48.8%" /></picture></a>
+</p>
 
 ---
 
-## ⚡ Instalação
+## Color System
 
-### 🚀 Método preferido — bootstrap completo
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/palette-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/palette-light.svg" />
+    <img src="./assets/palette-dark.svg" alt="Rosé Pine × Nebula Color System from palette.yaml" width="860" />
+  </picture>
+</p>
 
-Em uma instalação limpa do Windows 11, abra o **PowerShell** e execute:
+<sub>Defined in <a href="./dot_config/colors/palette.yaml"><code>dot_config/colors/palette.yaml</code></a> · All README SVGs regenerate deterministically from it via <a href="./scripts/generate_assets.py"><code>python scripts/generate_assets.py</code></a>.</sub>
+
+---
+
+## Bootstrap
+
+On a clean Windows 11 installation, run PowerShell to install Scoop, all 29 CLI/desktop packages, PowerShell modules (`PSFzf` on PS 5.1 & `pwsh`), editor extensions, and apply every config via [`bootstrap.ps1`](./bootstrap.ps1):
 
 ```powershell
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
 irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | iex
 ```
 
-O script cuida de tudo: instala Scoop, todos os apps, aplica os dotfiles via chezmoi e instala as extensões dos editores.
-
-### Manual — passo a passo
+**Daily `chezmoi` workflow**
 
 ```powershell
-# 1. Instalar Scoop
+chezmoi edit ~/.wezterm.lua     # edit a managed file
+chezmoi diff                    # preview pending changes
+chezmoi apply -v                # apply to $HOME
+chezmoi cd && git push          # sync changes back to GitHub
+```
+
+<details>
+<summary><strong>Manual Step-by-Step Install</strong></summary>
+<br />
+
+```powershell
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
 irm get.scoop.sh | iex
-
-# 2. Instalar chezmoi
 scoop install chezmoi
-
-# 3. Restaurar dotfiles
 chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 ```
 
----
-
-## 🔄 Fluxo de trabalho
-
-```powershell
-# Editar um arquivo gerenciado
-chezmoi edit ~/.wezterm.lua
-
-# Ver o que mudou antes de aplicar
-chezmoi diff
-
-# Aplicar mudanças
-chezmoi apply -v
-
-# Salvar no GitHub
-chezmoi cd
-git add .
-git commit -m "update: descrição"
-git push
-```
+</details>
 
 ---
 
-## ⌨️ Keybindings
+## Reference
 
-### GlazeWM
+<details>
+<summary><strong>Full Inventory</strong> · every tracked configuration across shell, editors, WM, browser &amp; AI CLI</summary>
+<br />
 
-| Atalho | Ação |
+| Domain | Tool | Tracked Path(s) |
+| :--- | :--- | :--- |
+| **Terminal** | WezTerm | `.wezterm.lua` (`pwsh.exe`, Nebula palette, `file://` → `nvim -R` split) |
+| **Terminal** | Windows Terminal | `windows-terminal/settings.json` *(restored by `bootstrap.ps1`)* |
+| **Prompt** | Starship | `.config/starship.toml` (`rose_pine_nebula` palette) |
+| **Shell** | PowerShell 5.1 &amp; 7 (`pwsh`) | `Documents/WindowsPowerShell/` + `Documents/PowerShell/` (`PSReadLine`, `PSFzf`, `zoxide`, `eza`, `yazi`, `starship`) |
+| **CLI** | bat / Yazi / btop | `.config/bat/` (`Rose-Pine-Nebula.tmTheme`), `AppData/Roaming/yazi/config/`, `btop/` *(restored by `bootstrap.ps1`)* |
+| **Fetch** | Fastfetch | `.config/fastfetch/` (Nebula `config.jsonc` + ASCII art) |
+| **WM &amp; Bar** | GlazeWM &amp; Zebar | `.glzr/glazewm/config.yaml`, `.glzr/zebar/settings.json` (`joarieldev.syszebar` + `rose-pine-custom`) |
+| **WM (Legacy)** | Komorebi / whkd / YASB | `.config/komorebi/`, `.config/whkdrc`, `.config/yasb/` |
+| **Browser** | Zen Browser | `chrome/userChrome.css`, **Nebula** (15 CSS modules), 7 Zen Mods, `containers.json`, `user.js` |
+| **Editors** | VS Code | `AppData/Roaming/Code/User/` (`settings.json`, `keybindings.json`, `extensions.json`) + `.config/vscode/custom.css` |
+| **Editors** | Neovim | `AppData/Local/nvim/` (`rose-pine` + fallback `rose-pine-nebula.lua`, themed lualine, `init_vscode.lua`) |
+| **Editors** | Antigravity IDE &amp; Cursor | `AppData/Roaming/Antigravity IDE/User/` + `AppData/Roaming/Cursor/User/` (sharing `.config/vscode/custom.css`) |
+| **Chat** | Discord (Vencord) | `AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css` + `settings/settings.json` |
+| **AI &amp; CLI** | Antigravity / Claude / Copilot | `.gemini/` (rules, skills, hooks), [`agy-plugins/agy-notify/`](./agy-plugins/agy-notify/) (Windows toast on `Stop`), MCP `context7`, `.agy-powerline/statusline.config.json` (`dark-rose-pine` + `pills` + Nebula gradient), `.claude/settings.json`, `.github/copilot/` |
+| **Git** | Git &amp; GitHub CLI | `.gitconfig` (`delta` Rosé Pine × Nebula, `histogram`, `zdiff3`, `rerere`), `.gitignore_global`, `AppData/Roaming/GitHub CLI/config.yml` |
+| **System** | PowerToys | `powertoys/` (`settings.json`, `PowerToys Run` Dark, `CmdPal` Acrylic `#1a1720`, `Keyboard Manager`, `FancyZones`) *(restored by `bootstrap.ps1`)* |
+| **System** | Windhawk | [`windhawk/`](./windhawk/) (`userprofile.json` + `mods-settings.reg` — 26 mods) *(manual restore)* |
+| **System** | Windows Themes &amp; Cursors | [`windows-themes/`](./windows-themes/) — Niivu **AYU Dark (Night) mac NA** + **Windows 11 Concept Light** cursors *(manual restore)* |
+| **System** | Docker &amp; OBS Studio | `.docker/daemon.json`, [`obs/`](./obs/) *(manual restore)* |
+| **Packages** | Scoop | `.config/scoop/packages.json` (29 packages) + `config.json` |
+| **Colors** | Global Palette | [`dot_config/colors/palette.yaml`](./dot_config/colors/palette.yaml) |
+
+</details>
+
+<details>
+<summary><strong>Keybindings</strong> · GlazeWM tiling, VS Code + Neovim leader maps &amp; legacy whkd</summary>
+<br />
+
+#### GlazeWM
+
+| Shortcut | Action |
 | :--- | :--- |
-| `Alt + H/J/K/L` | Mover foco ← ↓ ↑ → |
-| `Alt + ←/↓/↑/→` | Mover foco (arrow keys) |
-| `Alt + Shift + H/J/K/L` | Mover janela ← ↓ ↑ → |
-| `Alt + Enter` | Abrir WezTerm |
-| `Alt + Shift + Q` | Fechar janela |
-| `Alt + F` | Toggle fullscreen |
-| `Alt + T` | Toggle tiling |
-| `Alt + Shift + Space` | Toggle floating |
-| `Alt + M` | Minimizar janela |
-| `Alt + V` | Alternar direção de tiling |
-| `Alt + R` | Entrar em modo resize |
-| `Alt + U/I/O/P` | Redimensionar janela |
-| `Alt + 1–9` | Focar workspace 1–9 |
-| `Alt + Shift + 1–9` | Mover janela para workspace 1–9 |
-| `Alt + S / Alt + A` | Próximo / anterior workspace |
-| `Alt + D` | Workspace recente |
-| `Alt + Shift + R` | Recarregar config |
-| `Alt + Shift + E` | Sair do GlazeWM |
-| `Alt + Shift + P` | Toggle modo pause |
+| `Alt + H / J / K / L` | Focus window ← ↓ ↑ → *(arrows also bound)* |
+| `Alt + Shift + H / J / K / L` | Move window ← ↓ ↑ → |
+| `Alt + Enter` | Launch WezTerm |
+| `Alt + Shift + Q` | Close focused window |
+| `Alt + F` / `Alt + T` / `Alt + Shift + Space` | Toggle fullscreen / tiling / floating |
+| `Alt + M` / `Alt + V` | Minimize / toggle tiling direction |
+| `Alt + R` / `Alt + U I O P` | Resize mode / step resize |
+| `Alt + 1–9` / `Alt + Shift + 1–9` | Switch workspace / move window to workspace |
+| `Alt + A` / `Alt + S` / `Alt + D` | Previous / next / recent workspace |
+| `Alt + Shift + R` / `Alt + Shift + P` / `Alt + Shift + E` | Reload config / pause bindings / exit GlazeWM |
 
-### whkd (Komorebi)
+#### VS Code + Neovim (`init_vscode.lua`, `<leader> = Space`)
 
-| Atalho | Ação |
+| Shortcut | Action |
 | :--- | :--- |
-| `Alt + Q` | Fechar janela (`komorebic close`) |
-| `Alt + F` | Toggle float (`komorebic toggle-float`) |
-| `Alt + Return` | Abrir terminal |
-| `Alt + ←/↓/↑/→` | Mover foco entre janelas |
-| `Alt + Shift + ←/↓/↑/→` | Mover janela |
+| `Ctrl + H / J / K / L` | Navigate editor splits (Normal/Visual) |
+| `<leader>vs` / `<leader>hs` / `<leader>wc` | Split right / split down / close active editor |
+| `<leader>ff` / `<leader>fg` / `<leader>fs` | Quick Open / Find in Files / Go to Symbol |
+| `<leader>rn` / `<leader>ca` / `<leader>fm` | Rename / Quick Fix / Format Document |
+| `[d` / `]d` *(and `[e` / `]e`)* | Previous / next diagnostic marker |
+| `<leader>b` / `<leader>tt` | Toggle sidebar / toggle integrated terminal |
 
----
+#### whkd (Komorebi legacy)
 
-## 🎨 Color Palette
+| Shortcut | Action |
+| :--- | :--- |
+| `Alt + Return` / `Alt + Q` / `Alt + F` | Open terminal / close window / toggle float |
+| `Alt + ←/↓/↑/→` / `Alt + Shift + ←/↓/↑/→` | Focus / move window |
 
-Paleta centralizada em [`.config/colors/palette.yaml`](./.config/colors/palette.yaml).  
-Baseada em **Rose Pine** com customizações do tema Nebula (Zen Browser) e WezTerm.
+</details>
 
-### Base
+<details>
+<summary><strong>Manual Restore</strong> · Windhawk (26 mods), Windows Themes &amp; Cursors, Discord Vencord &amp; OBS</summary>
+<br />
 
-| Nome | Hex | Preview | Uso |
-| :--- | :--- | :---: | :--- |
-| `background` | `#0c0b0f` | ![#0c0b0f](https://via.placeholder.com/16/0c0b0f/0c0b0f.png) | WezTerm bg, tab bar |
-| `surface` | `#1a1720` | ![#1a1720](https://via.placeholder.com/16/1a1720/1a1720.png) | Painéis, cards |
-| `overlay` | `#26222f` | ![#26222f](https://via.placeholder.com/16/26222f/26222f.png) | Modais, menus |
-| `muted` | `#6e6a86` | ![#6e6a86](https://via.placeholder.com/16/6e6a86/6e6a86.png) | Comentários, ícones inativos |
-| `text` | `#f8f2f5` | ![#f8f2f5](https://via.placeholder.com/16/f8f2f5/f8f2f5.png) | Texto principal |
-| `subtle` | `#908caa` | ![#908caa](https://via.placeholder.com/16/908caa/908caa.png) | Delimitadores |
-
-### Acentos
-
-| Nome | Hex | Preview | Uso |
-| :--- | :--- | :---: | :--- |
-| `rose` ⭐ | `#bea3c7` | ![#bea3c7](https://via.placeholder.com/16/bea3c7/bea3c7.png) | **Acento primário** — cursor, border ativo |
-| `iris` | `#c4a7e7` | ![#c4a7e7](https://via.placeholder.com/16/c4a7e7/c4a7e7.png) | Keywords, funções |
-| `foam` | `#9ccfd8` | ![#9ccfd8](https://via.placeholder.com/16/9ccfd8/9ccfd8.png) | Links, info |
-| `pine` | `#31748f` | ![#31748f](https://via.placeholder.com/16/31748f/31748f.png) | Sucesso, git add |
-| `gold` | `#f6c177` | ![#f6c177](https://via.placeholder.com/16/f6c177/f6c177.png) | Warnings, git mod |
-| `love` | `#eb6f92` | ![#eb6f92](https://via.placeholder.com/16/eb6f92/eb6f92.png) | Erros, git del |
-
----
-
-## ⚠️ Windhawk — Restore Manual
-
-O Windhawk armazena a lista de mods em `C:\ProgramData\Windhawk\userprofile.json` e **todas as configurações/temas** no Registro em `HKLM\SOFTWARE\Windhawk\Engine\Mods`. Ambos ficam salvos em [`windhawk/`](./windhawk/).
-
-**Para restaurar em uma nova máquina:**
-
-1. Instale o [Windhawk](https://windhawk.net) e feche o aplicativo (inclusive no tray)
-2. Execute como **Administrador**:
+#### Windhawk (26 mods)
+Install [Windhawk](https://windhawk.net), exit it completely (including tray), then run as **Administrator** inside the repo root:
 
 ```powershell
 Copy-Item ".\windhawk\userprofile.json" "C:\ProgramData\Windhawk\userprofile.json" -Force
 reg import ".\windhawk\mods-settings.reg"
 ```
 
-3. Reinicie o Windhawk — todos os **26 mods** e suas configurações/temas (`WindowGlass`, `Catppuccin Blue`, etc.) serão restaurados.
+Restart Windhawk to reload all 26 mods (`windows-11-taskbar-styler`, `windows-11-start-menu-styler`, `windows-11-file-explorer-styler`, `windows-11-notification-center-styler`, `windows-11-settings-styler`, `translucent-windows`, `uxtheme-hook`, `icon-resource-redirect`, `macos-minimize-animation`, `taskbar-dock-animation-plus`, `taskbar-elastic-pill`, `simple-window-switcher`, `invisible-borders`, `fix-explorer-white-flash`, `explorer-details-better-file-sizes`, `hide-start-button`, `shell-flyout-positions`, `taskbar-tray-system-icon-tweaks`, plus 8 saved disabled toggles).
 
-<details>
-<summary>📋 Mods salvos (26)</summary>
+#### Windows Themes &amp; Cursors
+Active visual style **Niivu AYU — Dark (Night) mac NA** and **Windows 11 Concept Light** cursors live in [`windows-themes/`](./windows-themes/) (requires Windhawk with `uxtheme-hook`). Full restore commands are documented in [`windows-themes/README.md`](./windows-themes/README.md).
 
-| Mod | Descrição |
-| :--- | :--- |
-| `taskbar-vertical` | Taskbar vertical |
-| `taskbar-icon-size` | Tamanho dos ícones |
-| `taskbar-start-button-position` | Posição do botão Start |
-| `taskbar-dock-animation` | Animação de dock |
-| `taskbar-dock-animation-plus` | Animação de dock aprimorada |
-| `taskbar-elastic-pill` | Pill elástica na taskbar |
-| `taskbar-tray-system-icon-tweaks` | Tweaks no system tray |
-| `windows-11-taskbar-styler` | Estilo da taskbar (`WindowGlass`) |
-| `windows-11-start-menu-styler` | Estilo do menu Start |
-| `windows-11-start-menu-buttons` | Botões do menu Start |
-| `windows-11-notification-center-styler` | Estilo do centro de notificações |
-| `windows-11-settings-styler` | Estilo do app Configurações |
-| `windows-11-file-explorer-styler` | Estilo do File Explorer |
-| `translucent-windows` | Janelas translúcidas |
-| `windows-animations` | Controle de animações do Windows |
-| `macos-minimize-animation` | Animação de minimizar estilo macOS |
-| `dark-menus` | Menus escuros |
-| `invisible-borders` | Bordas invisíveis |
-| `custom-corner-radius` | Border radius customizado nas janelas |
-| `uxtheme-hook` | Hook para temas customizados |
-| `icon-resource-redirect` | Redirecionamento de ícones (`Catppuccin Blue`) |
-| `hide-start-button` | Oculta botão Start original |
-| `shell-flyout-positions` | Posição dos flyouts do shell |
-| `simple-window-switcher` | Alt+Tab alternativo mais simples |
-| `fix-explorer-white-flash` | Corrige flash branco no Explorer |
-| `explorer-details-better-file-sizes` | Melhora exibição de tamanhos de arquivo |
+#### Discord (Vencord)
+If Discord is installed after running `bootstrap.ps1`, close Discord and run:
+
+```powershell
+VencordInstallerCli -install -branch stable
+```
+
+The theme `rose-pine-nebula.theme.css` and pre-enabled Vencord settings are already synced by `chezmoi`.
+
+#### OBS Studio
+Copy saved scenes and profiles from [`obs/`](./obs/):
+
+```powershell
+Get-ChildItem ".\obs" -Exclude "README.md" | Copy-Item -Destination "$env:APPDATA\obs-studio\" -Recurse -Force
+```
 
 </details>
 
 ---
 
-## 🎨 Windows Themes & Cursors — Restore Manual
+<p align="center">
+  <b>Built for flow on Windows 11 — single palette, zero clutter.</b>
+</p>
 
-Tema ativo **Niivu AYU — Dark (Night) mac NA** + pacote de cursores **Windows 11 Concept Light** estão salvos em [`windows-themes/`](./windows-themes/) (requer Windhawk com `uxtheme-hook` ativo). Veja instruções completas em [`windows-themes/README.md`](./windows-themes/README.md).
-
----
-
-<div align="center">
-
-Made with 🖤 on **Windows 11** by [httpSnooow](https://github.com/httpSnooow)
-
-</div>
+<p align="center">
+  <a href="https://github.com/httpSnooow">
+    <img src="https://img.shields.io/badge/GitHub-%40httpSnooow-1a1720?style=flat-square&logo=github&logoColor=0c0b0f&labelColor=bea3c7" alt="GitHub @httpSnooow" />
+  </a>
+  <a href="https://linkedin.com/in/gedo">
+    <img src="https://img.shields.io/badge/LinkedIn-in%2Fgedo-1a1720?style=flat-square&labelColor=9ccfd8" alt="LinkedIn" />
+  </a>
+  <a href="mailto:gededeus@gmail.com">
+    <img src="https://img.shields.io/badge/Email-gededeus@gmail.com-1a1720?style=flat-square&logo=gmail&logoColor=0c0b0f&labelColor=c4a7e7" alt="Email" />
+  </a>
+</p>

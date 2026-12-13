@@ -1,4 +1,5 @@
 import pathlib
+import re
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -112,3 +113,66 @@ class TestGenerateAssets(unittest.TestCase):
             self.assertEqual(snap1, snap2)
             for content in snap1.values():
                 ET.fromstring(content.decode("utf-8"))
+
+
+class TestReadme(unittest.TestCase):
+    def setUp(self):
+        self.readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+
+    def test_no_legacy_patterns(self):
+        self.assertNotIn("via.placeholder.com", self.readme)
+        self.assertNotIn("for-the-badge", self.readme)
+        for line in self.readme.splitlines():
+            if line.startswith("## "):
+                self.assertTrue(
+                    all(ord(ch) < 128 for ch in line),
+                    f"Non-ASCII/emoji found in heading: {line!r}",
+                )
+
+    def test_all_12_svgs_embedded_with_picture_dark_light(self):
+        basenames = [
+            "assets/hero",
+            "assets/layers/terminal-shell",
+            "assets/layers/editors-ai",
+            "assets/layers/wm-desktop",
+            "assets/layers/browser-chat",
+            "assets/palette",
+        ]
+        for base in basenames:
+            dark_ref = f"./{base}-dark.svg"
+            light_ref = f"./{base}-light.svg"
+            self.assertIn(f'media="(prefers-color-scheme: dark)" srcset="{dark_ref}"', self.readme)
+            self.assertIn(f'media="(prefers-color-scheme: light)" srcset="{light_ref}"', self.readme)
+            self.assertTrue((REPO_ROOT / f"{base}-dark.svg").is_file())
+            self.assertTrue((REPO_ROOT / f"{base}-light.svg").is_file())
+
+    def test_all_local_links_resolve(self):
+        attr_paths = re.findall(r'(?:srcset|src|href)="(\./[^"#?]+)"', self.readme)
+        md_paths = re.findall(r'\]\((\./[^)#?]+)\)', self.readme)
+        all_paths = attr_paths + md_paths
+        self.assertGreater(len(all_paths), 15)
+        for rel in all_paths:
+            target = (REPO_ROOT / rel[2:]).resolve()
+            self.assertTrue(target.exists(), f"Broken local link in README.md: {rel}")
+
+    def test_required_sections_and_operational_details_preserved(self):
+        required = [
+            "## Environment",
+            "## Color System",
+            "## Bootstrap",
+            "## Reference",
+            "bootstrap.ps1 | iex",
+            "chezmoi",
+            "<details>",
+            "Full Inventory",
+            "Keybindings",
+            "Manual Restore",
+            "Windhawk",
+            "VencordInstallerCli",
+            "Niivu",
+            "obs-studio",
+            "python scripts/generate_assets.py",
+        ]
+        for token in required:
+            self.assertIn(token, self.readme, f"Missing required content in README.md: {token}")
+
