@@ -1,0 +1,46 @@
+{
+  "settingsVersion": "2.4.2",
+  "exclusionRules": [
+    {
+      "passKeys": "",
+      "pattern": "https?://www.figma.com/*"
+    },
+    {
+      "passKeys": "",
+      "pattern": "https?://excalidraw.com/*"
+    },
+    {
+      "passKeys": "",
+      "pattern": "https?://vscode.dev/*"
+    },
+    {
+      "passKeys": "",
+      "pattern": "https?://github.dev/*"
+    },
+    {
+      "passKeys": "",
+      "pattern": "https?://docs.google.com/*"
+    },
+    {
+      "passKeys": "jkxc/e#",
+      "pattern": "https?://mail.google.com/*"
+    }
+  ],
+  "filterLinkHints": false,
+  "waitForEnterForFilteredHints": true,
+  "hideHud": false,
+  "keyMappings": "# Rosé Pine × Nebula — Keyboard-First (Neovim-aligned)\nmap <c-d> scrollPageDown\nmap <c-u> scrollPageUp\nmap J previousTab\nmap K nextTab\nmap H goBack\nmap L goForward\nmap x removeTab\nmap X restoreTab",
+  "linkHintCharacters": "sadfjklewcmpgh",
+  "linkHintNumbers": "0123456789",
+  "newTabUrl": "about:newtab",
+  "nextPatterns": "next,more,newer,>,›,→,»,≫,>>,próxima,proxima,avançar,avancar",
+  "previousPatterns": "prev,previous,back,older,<,‹,←,«,≪,<<,anterior,voltar",
+  "regexFindMode": false,
+  "ignoreKeyboardLayout": false,
+  "scrollStepSize": 70,
+  "smoothScroll": true,
+  "grabBackFocus": true,
+  "searchEngines": "g: https://www.google.com/search?q=%s Google\ngh: https://github.com/search?q=%s GitHub\nghr: https://github.com/%s GitHub Repo\nyt: https://www.youtube.com/results?search_query=%s YouTube\ntw: https://www.twitch.tv/%s Twitch\nr: https://www.reddit.com/search/?q=%s Reddit\nmdn: https://developer.mozilla.org/en-US/search?q=%s MDN\nnpm: https://www.npmjs.com/search?q=%s npm\nsc: https://scoop.sh/#/apps?q=%s Scoop\nw: https://en.wikipedia.org/w/index.php?search=%s Wikipedia\npt: https://pt.wikipedia.org/w/index.php?search=%s Wikipedia PT\ntr: https://translate.google.com/?sl=auto&tl=pt&text=%s Translate\naw: https://wiki.archlinux.org/index.php?search=%s Arch Wiki",
+  "searchUrl": "https://www.google.com/search?q=",
+  "userDefinedLinkHintCss": "/* Rosé Pine × Nebula — Vimium Theme (source: ~/.config/colors/palette.yaml) */\n:root {\n  --rpn-base: #0c0b0f;\n  --rpn-surface: #1a1720;\n  --rpn-overlay: #26222f;\n  --rpn-muted: #6e6a86;\n  --rpn-subtle: #908caa;\n  --rpn-text: #f8f2f5;\n  --rpn-love: #eb6f92;\n  --rpn-gold: #f6c177;\n  --rpn-rose: #bea3c7;\n  --rpn-pine: #31748f;\n  --rpn-foam: #9ccfd8;\n  --rpn-iris: #c4a7e7;\n  --rpn-font: \"JetBrainsMono Nerd Font\", \"JetBrainsMono NF\", monospace;\n}\n\n/* Link Hints */\n#vimiumHintMarkerContainer div.internalVimiumHintMarker,\n#vimiumHintMarkerContainer div.vimiumHintMarker,\ndiv > .vimiumHintMarker {\n  padding: 2px 5px;\n  background: var(--rpn-surface);\n  border: 1px solid rgba(190, 163, 199, 0.65);\n  border-radius: 6px;\n  box-shadow: 0 4px 14px rgba(12, 11, 15, 0.72);\n}\n\n#vimiumHintMarkerContainer div.vimiumHintMarker span,\ndiv > .vimiumHintMarker span {\n  font-family: var(--rpn-font);\n  font-size: 11px;\n  font-weight: 700;\n  color: var(--rpn-text);\n  text-shadow: none;\n}\n\n#vimiumHintMarkerContainer div.vimiumHintMarker > .matchingCharacter,\ndiv > .vimiumHintMarker > .matchingCharacter {\n  color: var(--rpn-gold);\n}\n\n/* Vomnibar */\n#vomnibar {\n  background: rgba(12, 11, 15, 0.94);\n  border: 1px solid rgba(190, 163, 199, 0.30);\n  border-radius: 14px;\n  box-shadow: 0 22px 54px rgba(12, 11, 15, 0.85);\n  overflow: hidden;\n  font-family: var(--rpn-font);\n}\n\n#vomnibar .vomnibarSearchArea {\n  background: var(--rpn-surface);\n  border-bottom: 1px solid var(--rpn-overlay);\n  padding: 10px 14px;\n}\n\n#vomnibar input {\n  background: transparent;\n  color: var(--rpn-text);\n  caret-color: var(--rpn-rose);\n  font-family: var(--rpn-font);\n  font-size: 15px;\n  box-shadow: none;\n  border: none;\n}\n\n#vomnibar ul {\n  background: transparent;\n  padding: 6px;\n  margin: 0;\n}\n\n#vomnibar li {\n  background: transparent;\n  border: none;\n  border-radius: 9px;\n  padding: 8px 10px;\n  margin: 2px 0;\n}\n\n#vomnibar li.vomnibarSelected {\n  background: var(--rpn-overlay);\n  outline: 1px solid rgba(190, 163, 199, 0.32);\n}\n\n#vomnibar li .vomnibarTopHalf,\n#vomnibar li .vomnibarBottomHalf {\n  font-family: var(--rpn-font);\n}\n\n#vomnibar li .vomnibarSource {\n  color: var(--rpn-iris);\n  font-weight: 600;\n}\n\n#vomnibar li .vomnibarTitle {\n  color: var(--rpn-text);\n}\n\n#vomnibar li .vomnibarUrl {\n  color: var(--rpn-foam);\n}\n\n#vomnibar li .vomnibarMatch {\n  color: var(--rpn-gold);\n  font-weight: 700;\n}\n\n#vomnibar li .vomnibarRelevancy {\n  color: var(--rpn-muted);\n}\n\n#vomnibar .vomnibarNoInsertText {\n  color: var(--rpn-muted);\n}\n\n/* HUD */\ndiv.vimiumHUD {\n  background: rgba(26, 23, 32, 0.94);\n  border: 1px solid rgba(190, 163, 199, 0.28);\n  border-radius: 10px;\n  box-shadow: 0 8px 24px rgba(12, 11, 15, 0.72);\n  bottom: 12px;\n  right: 12px;\n}\n\ndiv.vimiumHUD .vimiumHUDSearchAreaInner,\ndiv.vimiumHUD span#hud-find-input,\ndiv.vimiumHUD .hud-find {\n  background: transparent;\n  color: var(--rpn-text);\n  font-family: var(--rpn-font);\n  font-size: 12px;\n  border: none;\n}\n\ndiv.vimiumHUD .vimiumHUDSearchArea {\n  background: transparent;\n  padding: 4px 10px;\n}\n\ndiv.vimiumHUD .hud-find::before {\n  color: var(--rpn-rose);\n}\n\n/* Help Dialog */\n#vimiumHelpDialog {\n  background: var(--rpn-base);\n  border: 1px solid rgba(190, 163, 199, 0.28);\n  border-radius: 14px;\n  color: var(--rpn-text);\n  font-family: var(--rpn-font);\n}\n\n#vimiumHelpDialog .vimiumHelpSectionTitle,\n#vimiumHelpDialog a {\n  color: var(--rpn-iris);\n}\n\n#vimiumHelpDialog .vimiumHelpDialogKey {\n  background: var(--rpn-surface);\n  border: 1px solid var(--rpn-overlay);\n  color: var(--rpn-gold);\n  border-radius: 5px;\n}"
+}

@@ -1,0 +1,113 @@
+/* =============================================================================
+ * Zen Browser userContent.css — Nebula Content + Rosé Pine × Nebula
+ * Source of truth: ~/.config/colors/palette.yaml
+ * Scoped strictly to internal pages (about:*, pdf.js, addons.mozilla.org)
+ * so external websites are never broken.
+ * ============================================================================= */
+
+@import "Nebula/Nebula-content.css";
+
+/* --- PDF.js Viewer (Rosé Pine × Nebula over Better-pdf.css) --- */
+html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) {
+  --pdf-js-pseudobg-bg: #1a1720 !important;
+  --natsumi-pages-accent-color: #bea3c7 !important;
+  --natsumi-primary-color: #bea3c7 !important;
+  --natsumi-colors-primary: #1a1720 !important;
+  --natsumi-colors-secondary: #26222f !important;
+  --natsumi-colors-tertiary: #0c0b0f !important;
+  --natsumi-glass-background: rgba(26, 23, 32, 0.86) !important;
+}
+
+html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #toolbarContainer,
+html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #sidebarContainer,
+html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #documentPropertiesDialog {
+  border-color: rgba(190, 163, 199, 0.24) !important;
+  color: #f8f2f5 !important;
+}
+
+html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #pageNumber,
+html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #scaleSelectContainer select {
+  background-color: #26222f !important;
+  color: #f8f2f5 !important;
+  border-color: rgba(190, 163, 199, 0.22) !important;
+}
+
+html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #loadingBar .progress {
+  background-color: #c4a7e7 !important;
+}
+
+/* --- Internal about:* Pages --- */
+@-moz-document url-prefix("about:") {
+  :root {
+    --in-content-page-background: rgba(12, 11, 15, 0.78) !important;
+    --in-content-page-color: #f8f2f5 !important;
+    --in-content-text-color: #f8f2f5 !important;
+    --in-content-deemphasized-text: #908caa !important;
+    --in-content-box-background: rgba(26, 23, 32, 0.82) !important;
+    --in-content-box-background-odd: rgba(38, 34, 47, 0.55) !important;
+    --in-content-box-border-color: rgba(190, 163, 199, 0.18) !important;
+    --in-content-primary-button-background: #bea3c7 !important;
+    --in-content-primary-button-background-hover: #c4a7e7 !important;
+    --in-content-primary-button-background-active: #9ccfd8 !important;
+    --in-content-primary-button-text-color: #0c0b0f !important;
+    --in-content-button-background: rgba(38, 34, 47, 0.78) !important;
+    --in-content-button-background-hover: rgba(190, 163, 199, 0.22) !important;
+    --in-content-link-color: #9ccfd8 !important;
+    --in-content-link-color-hover: #c4a7e7 !important;
+    --in-content-focus-outline-color: #bea3c7 !important;
+    --in-content-accent-color: #bea3c7 !important;
+    --brand-color-accent: #bea3c7 !important;
+    --link-color: #9ccfd8 !important;
+    --link-color-hover: #c4a7e7 !important;
+  }
+
+  groupbox:not(#sineInstallationGroup:popover-open) {
+    background: rgba(26, 23, 32, 0.65) !important;
+    border: 1px solid rgba(190, 163, 199, 0.12) !important;
+    border-radius: 12px !important;
+  }
+
+  ::selection {
+    background-color: #26222f !important;
+    color: #c4a7e7 !important;
+  }
+}
+
+/* --- about:config Monospace Polish --- */
+@-moz-document url("about:config") {
+  table#prefs {
+    font-family: "JetBrainsMono Nerd Font", "JetBrainsMono NF", monospace !important;
+    font-size: 12.5px !important;
+  }
+
+  tr.has-user-value th {
+    color: #bea3c7 !important;
+  }
+
+  tr {
+    outline: 1px solid rgba(110, 106, 134, 0.16) !important;
+  }
+}
+
+/* --- about:home / about:newtab / about:privatebrowsing --- */
+@-moz-document url("about:home"), url("about:newtab"), url("about:privatebrowsing") {
+  body,
+  .App {
+    background-color: rgba(12, 11, 15, 0.72) !important;
+    color: #f8f2f5 !important;
+  }
+
+  .search-wrapper .search-handoff-button,
+  .search-wrapper input {
+    background-color: rgba(26, 23, 32, 0.85) !important;
+    border: 1px solid rgba(190, 163, 199, 0.22) !important;
+    border-radius: 12px !important;
+    color: #f8f2f5 !important;
+    box-shadow: 0 8px 24px rgba(12, 11, 15, 0.5) !important;
+  }
+
+  .search-wrapper .search-handoff-button:hover,
+  .search-wrapper input:focus {
+    border-color: #bea3c7 !important;
+  }
+}

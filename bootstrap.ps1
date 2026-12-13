@@ -316,7 +316,7 @@ function Restore-ExtraConfigs {
     if (Test-Path $zenProfilesRoot) {
         $otherProfiles = Get-ChildItem -Directory $zenProfilesRoot | Where-Object { $_.Name -ne "6lejpm5c.Default (release)" -and $_.Name -like "*.Default*" }
         foreach ($prof in $otherProfiles) {
-            foreach ($item in @("chrome", "zen-themes.json", "containers.json", "user.js")) {
+            foreach ($item in @("chrome", "zen-themes.json", "containers.json", "customKeys.json", "user.js")) {
                 $srcItem = Join-Path $zenDefaultSrc $item
                 if (Test-Path $srcItem) {
                     Copy-Item $srcItem -Destination $prof.FullName -Recurse -Force
@@ -398,9 +398,10 @@ function Show-ManualChecklist {
     Write-Host "      Se instalar o Discord depois do bootstrap, rode com o Discord fechado:" -ForegroundColor DarkGray
     Write-Host "      VencordInstallerCli -install -branch stable" -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "  [ ] Zen Browser — Nebula + Mods:" -ForegroundColor White
-    Write-Host "      Os arquivos CSS, mods (zen-themes) e user.js já foram aplicados automaticamente." -ForegroundColor DarkGray
+    Write-Host "  [ ] Zen Browser — Nebula + Mods + Vimium:" -ForegroundColor White
+    Write-Host "      Os arquivos CSS (chrome/), mods (zen-themes), containers, customKeys e user.js já foram aplicados." -ForegroundColor DarkGray
     Write-Host "      Se instalar o Zen depois deste script, rode o bootstrap novamente para copiar ao perfil criado." -ForegroundColor DarkGray
+    Write-Host "      Para o tema do Vimium: Ctrl+Shift+A -> Vimium -> Preferences -> Restore from backup -> ~/.config/zen/vimium-options.json" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] OBS Studio — restaurar cenas e perfis (se usar OBS):" -ForegroundColor White
     Write-Host "      Get-ChildItem '.\obs' -Exclude 'README.md' | Copy-Item -Destination `"`$env:APPDATA\obs-studio\`" -Recurse -Force" -ForegroundColor DarkGray
