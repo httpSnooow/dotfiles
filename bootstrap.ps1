@@ -299,6 +299,17 @@ function Restore-ExtraConfigs {
         }
     }
 
+    # Antigravity CLI (agy) — plugin local agy-notify + MCP Context7
+    if (Get-Command agy -ErrorAction SilentlyContinue) {
+        $agyNotifyDir = Join-Path $chezmoiSrc "agy-plugins\agy-notify"
+        if (Test-Path $agyNotifyDir) {
+            agy plugin install $agyNotifyDir 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) { Write-Success "Plugin agy-notify instalado no agy" }
+        }
+        agy mcp add context7 https://mcp.context7.com/mcp 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) { Write-Success "MCP Context7 configurado no agy" }
+    }
+
     # Zen Browser — sincronizar para o perfil ativo real caso o ID aleatório seja diferente
     $zenProfilesRoot = Join-Path $env:APPDATA "zen\Profiles"
     $zenDefaultSrc   = Join-Path $zenProfilesRoot "6lejpm5c.Default (release)"

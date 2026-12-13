@@ -1,6 +1,7 @@
 ﻿# Arquivos apenas do repositório (não aplicar no $HOME)
 README.md
 bootstrap.ps1
+agy-plugins/**
 assets/**
 btop/**
 obs/**

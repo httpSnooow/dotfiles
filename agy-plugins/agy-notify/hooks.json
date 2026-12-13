@@ -1,0 +1,11 @@
+{
+  "windows-toast-on-stop": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./notify-done.mjs",
+        "timeout": 8
+      }
+    ]
+  }
+}
