@@ -53,8 +53,9 @@
 | :--- | :--- | :--- |
 | **Terminal** | WezTerm | `.wezterm.lua` |
 | **Terminal** | Windows Terminal | `windows-terminal/settings.json` *(restaurado pelo `bootstrap.ps1`)* |
-| **Terminal** | Starship | `.config/starship.toml` |
-| **Shell** | PowerShell | `Documents/WindowsPowerShell/profile.ps1` + `Microsoft.PowerShell_profile.ps1` (`PSFzf`, `yazi`, `starship`) |
+| **Terminal** | Starship | `.config/starship.toml` (paleta `rose_pine_nebula`) |
+| **Shell** | PowerShell 5.1 & 7 (`pwsh`) | `Documents/WindowsPowerShell/` + `Documents/PowerShell/` (`PSReadLine`, `PSFzf`, `zoxide`, `eza`, `yazi`, `starship`) |
+| **CLI** | bat / Yazi / btop | `.config/bat/` (`Rose-Pine-Nebula.tmTheme`) + `AppData/Roaming/yazi/config/` + `btop/` *(restaurado pelo `bootstrap.ps1`)* |
 | **Shell** | whkd | `.config/whkdrc` |
 | **Fetch** | Fastfetch | `.config/fastfetch/` (config + ascii art) |
 | **WM** | GlazeWM | `.glzr/glazewm/config.yaml` |
@@ -62,18 +63,19 @@
 | **WM** | Komorebi | `.config/komorebi/komorebi.json` |
 | **Bar** | YASB | `.config/yasb/config.yaml` + `styles.css` |
 | **Browser** | Zen Browser | `chrome/userChrome.css` + tema **Nebula** (15 CSS modules) + **7 Zen Mods** (`zen-themes.json` + `chrome/zen-themes/`) + `containers.json` + `user.js` |
-| **Editor** | Neovim | `AppData/Local/nvim/` (80+ arquivos Lua, plugins, keymaps, snippets) |
-| **Editor** | VSCode | `AppData/Roaming/Code/User/settings.json` + `keybindings.json` + `extensions.json` |
-| **Editor** | Antigravity IDE | `settings.json` + `keybindings.json` + `extensions.json` |
-| **Editor** | Cursor | `AppData/Roaming/Cursor/User/settings.json` |
-| **AI / CLI** | Antigravity / Claude / Copilot | `.gemini/` (regras, skills, hooks, workflows, CLI settings) + `.agy-powerline/statusline.config.json` + `.claude/settings.json` + `.github/copilot/` |
-| **Git** | Git & GitHub CLI | `.gitconfig` + `.gitignore_global` + `AppData/Roaming/GitHub CLI/config.yml` |
-| **System** | PowerToys | `powertoys/` (`settings.json`, `PowerToys Run`, `Keyboard Manager`, `FancyZones`, `ColorPicker`, etc.) *(restaurado pelo `bootstrap.ps1`)* |
+| **Editor** | Neovim | `AppData/Local/nvim/` (80+ arquivos Lua, `rose-pine` + fallback `rose-pine-nebula`, lualine temática, `init_vscode.lua`) |
+| **Editor** | VSCode | `AppData/Roaming/Code/User/settings.json` + `keybindings.json` + `extensions.json` + `.config/vscode/custom.css` |
+| **Editor** | Antigravity IDE | `settings.json` + `keybindings.json` + `extensions.json` (compartilha `.config/vscode/custom.css`) |
+| **Editor** | Cursor | `AppData/Roaming/Cursor/User/settings.json` (compartilha `.config/vscode/custom.css`) |
+| **Chat** | Discord (Vencord) | `AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css` + `settings/settings.json` |
+| **AI / CLI** | Antigravity / Claude / Copilot | `.gemini/` (regras, skills, hooks, workflows, CLI settings) + `.agy-powerline/statusline.config.json` (`dark-rose-pine`) + `.claude/settings.json` + `.github/copilot/` |
+| **Git** | Git & GitHub CLI | `.gitconfig` (`delta` Rosé Pine × Nebula) + `.gitignore_global` + `AppData/Roaming/GitHub CLI/config.yml` |
+| **System** | PowerToys | `powertoys/` (`settings.json`, `PowerToys Run`, `CmdPal` Acrylic `#1a1720`, `Keyboard Manager`, `FancyZones`, etc.) *(restaurado pelo `bootstrap.ps1`)* |
 | **System** | Windhawk | `windhawk/userprofile.json` + `windhawk/mods-settings.reg` — **26 mods + configurações/temas** *(restore manual)* |
 | **System** | Windows Themes & Cursors | `windows-themes/` — Niivu **AYU Dark (Night) mac NA** + **Windows 11 Concept Light cursors** + `Custom.theme` *(restore manual)* |
 | **System** | Docker | `.docker/daemon.json` |
 | **Streaming**| OBS Studio | `obs/` (scenes, profiles, settings) *(restore manual)* |
-| **Package** | Scoop | `.config/scoop/config.json` + `packages.json` (`btop`, `fd`, `zoxide`, `gh`, `fzf`, `yazi`, `ripgrep`, etc.) |
+| **Package** | Scoop | `.config/scoop/config.json` + `packages.json` (`bat`, `btop`, `delta`, `eza`, `fd`, `fzf`, `gh`, `pwsh`, `ripgrep`, `vencord-installer-cli`, `yazi`, `zoxide`, etc.) |
 | **Colors** | Paleta global | `.config/colors/palette.yaml` |
 | **Bootstrap** | Script de restore | `bootstrap.ps1` |
 

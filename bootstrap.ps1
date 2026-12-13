@@ -108,27 +108,34 @@ function Install-Apps {
     } else {
         Write-Warn "packages.json não encontrado. Usando lista padrão."
         $apps = @(
-            @{ Source = "main";       Name = "btop"               },
-            @{ Source = "main";       Name = "chezmoi"            },
-            @{ Source = "main";       Name = "fd"                 },
-            @{ Source = "main";       Name = "gh"                 },
-            @{ Source = "main";       Name = "git"                },
-            @{ Source = "main";       Name = "neovim"             },
-            @{ Source = "main";       Name = "starship"           },
-            @{ Source = "main";       Name = "fastfetch"          },
-            @{ Source = "main";       Name = "fzf"                },
-            @{ Source = "main";       Name = "ripgrep"            },
-            @{ Source = "main";       Name = "yazi"               },
-            @{ Source = "main";       Name = "zoxide"             },
-            @{ Source = "extras";     Name = "wezterm"            },
-            @{ Source = "extras";     Name = "glazewm"            },
-            @{ Source = "extras";     Name = "zebar"              },
-            @{ Source = "extras";     Name = "whkd"               },
-            @{ Source = "extras";     Name = "komorebi"           },
-            @{ Source = "extras";     Name = "flow-launcher"      },
-            @{ Source = "extras";     Name = "powertoys"          },
-            @{ Source = "extras";     Name = "yasb"               },
-            @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF"   },
+            @{ Source = "main";       Name = "7zip"                  },
+            @{ Source = "main";       Name = "bat"                   },
+            @{ Source = "main";       Name = "btop"                  },
+            @{ Source = "main";       Name = "chezmoi"               },
+            @{ Source = "main";       Name = "delta"                 },
+            @{ Source = "main";       Name = "eza"                   },
+            @{ Source = "main";       Name = "fd"                    },
+            @{ Source = "main";       Name = "gh"                    },
+            @{ Source = "main";       Name = "git"                   },
+            @{ Source = "main";       Name = "mingw"                 },
+            @{ Source = "main";       Name = "neovim"                },
+            @{ Source = "main";       Name = "pwsh"                  },
+            @{ Source = "main";       Name = "starship"              },
+            @{ Source = "main";       Name = "fastfetch"             },
+            @{ Source = "main";       Name = "fzf"                   },
+            @{ Source = "main";       Name = "ripgrep"               },
+            @{ Source = "main";       Name = "vencord-installer-cli" },
+            @{ Source = "main";       Name = "yazi"                  },
+            @{ Source = "main";       Name = "zoxide"                },
+            @{ Source = "extras";     Name = "wezterm"               },
+            @{ Source = "extras";     Name = "glazewm"               },
+            @{ Source = "extras";     Name = "zebar"                 },
+            @{ Source = "extras";     Name = "whkd"                  },
+            @{ Source = "extras";     Name = "komorebi"              },
+            @{ Source = "extras";     Name = "flow-launcher"         },
+            @{ Source = "extras";     Name = "powertoys"             },
+            @{ Source = "extras";     Name = "yasb"                  },
+            @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF"      },
             @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF-Mono" }
         )
     }
@@ -187,20 +194,39 @@ function Apply-Dotfiles {
 }
 
 # ---------------------------------------------------------------------------
-# 5. Instalar módulos do PowerShell (PSFzf)
+# 5. Instalar módulos do PowerShell (PSFzf — PS 5.1 e PS 7 / pwsh)
 # ---------------------------------------------------------------------------
 function Install-PowerShellModules {
-    Write-Step "Instalando módulos do PowerShell..."
-    if (Get-Module -ListAvailable -Name PSFzf) {
-        Write-Warn "PSFzf já está instalado"
-        return
+    Write-Step "Instalando módulos do PowerShell (PS 5.1 + pwsh)..."
+
+    $ps5ModDir = Join-Path $env:USERPROFILE "Documents\WindowsPowerShell\Modules\PSFzf"
+    $ps7ModDir = Join-Path $env:USERPROFILE "Documents\PowerShell\Modules\PSFzf"
+
+    if (Test-Path $ps5ModDir) {
+        Write-Warn "PSFzf já está instalado (WindowsPowerShell 5.1)"
+    } else {
+        try {
+            Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser 2>&1 | Out-Null
+            Install-Module -Name PSFzf -Scope CurrentUser -Force -AllowClobber 2>&1 | Out-Null
+            Write-Success "PSFzf instalado (WindowsPowerShell 5.1)"
+        } catch {
+            Write-Err "Falha ao instalar PSFzf (PS 5.1): $_"
+        }
     }
-    try {
-        Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser 2>&1 | Out-Null
-        Install-Module -Name PSFzf -Scope CurrentUser -Force -AllowClobber 2>&1 | Out-Null
-        Write-Success "PSFzf instalado com sucesso"
-    } catch {
-        Write-Err "Falha ao instalar PSFzf: $_"
+
+    if (Test-Path $ps7ModDir) {
+        Write-Warn "PSFzf já está instalado (PowerShell 7 / pwsh)"
+    } elseif (Test-Path $ps5ModDir) {
+        New-Item -ItemType Directory -Force (Split-Path $ps7ModDir -Parent) | Out-Null
+        Copy-Item $ps5ModDir $ps7ModDir -Recurse -Force
+        Write-Success "PSFzf espelhado para PowerShell 7 ($ps7ModDir)"
+    } elseif (Get-Command pwsh -ErrorAction SilentlyContinue) {
+        try {
+            pwsh -NoProfile -Command "Install-Module -Name PSFzf -Scope CurrentUser -Force -AllowClobber" 2>&1 | Out-Null
+            Write-Success "PSFzf instalado no PowerShell 7 (pwsh)"
+        } catch {
+            Write-Err "Falha ao instalar PSFzf no pwsh: $_"
+        }
     }
 }
 
@@ -208,7 +234,7 @@ function Install-PowerShellModules {
 # 6. Restaurar configs fora do escopo automático do chezmoi
 # ---------------------------------------------------------------------------
 function Restore-ExtraConfigs {
-    Write-Step "Restaurando configs extras (Windows Terminal, PowerToys, Zen Browser)..."
+    Write-Step "Restaurando configs extras (Windows Terminal, PowerToys, bat, btop, Discord, Zen)..."
     $chezmoiSrc = Join-Path $env:USERPROFILE ".local\share\chezmoi"
 
     # Windows Terminal
@@ -221,13 +247,56 @@ function Restore-ExtraConfigs {
         Write-Warn "Windows Terminal não encontrado — restaure windows-terminal/settings.json manualmente se necessário."
     }
 
-    # PowerToys
+    # PowerToys (geral + PowerToys Run)
     $ptSrc = Join-Path $chezmoiSrc "powertoys"
     $ptDst = Join-Path $env:LOCALAPPDATA "Microsoft\PowerToys"
     if (Test-Path $ptSrc) {
         New-Item -ItemType Directory -Force $ptDst | Out-Null
-        Get-ChildItem $ptSrc -Exclude "README.md" | Copy-Item -Destination $ptDst -Recurse -Force
+        Get-ChildItem $ptSrc -Exclude "README.md", "CmdPal" | Copy-Item -Destination $ptDst -Recurse -Force
         Write-Success "PowerToys settings restaurados em $ptDst"
+    }
+
+    # PowerToys Command Palette (CmdPal — pacote MSIX)
+    $cmdPalSrc = Join-Path $chezmoiSrc "powertoys\CmdPal\settings.json"
+    $cmdPalDir = Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.CommandPalette*\LocalState" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ((Test-Path $cmdPalSrc) -and $cmdPalDir) {
+        Copy-Item $cmdPalSrc (Join-Path $cmdPalDir.FullName "settings.json") -Force
+        Write-Success "PowerToys Command Palette settings.json restaurado"
+    }
+
+    # bat — BAT_CONFIG_DIR + compilar tema Rose-Pine-Nebula
+    $batCfgDir = Join-Path $env:USERPROFILE ".config\bat"
+    if (Test-Path $batCfgDir) {
+        [Environment]::SetEnvironmentVariable("BAT_CONFIG_DIR", $batCfgDir, "User")
+        $env:BAT_CONFIG_DIR = $batCfgDir
+        if (Get-Command bat -ErrorAction SilentlyContinue) {
+            bat cache --build 2>&1 | Out-Null
+            Write-Success "bat cache compilado (BAT_CONFIG_DIR=$batCfgDir)"
+        }
+    }
+
+    # btop — config + tema Rose Pine x Nebula
+    $btopSrc = Join-Path $chezmoiSrc "btop"
+    $btopDst = @(
+        (Join-Path $env:USERPROFILE "scoop\apps\btop\current"),
+        (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\*btop*\btop4win" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName)
+    ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    if ((Test-Path $btopSrc) -and $btopDst) {
+        Copy-Item (Join-Path $btopSrc "btop.conf") (Join-Path $btopDst "btop.conf") -Force
+        New-Item -ItemType Directory -Force (Join-Path $btopDst "themes") | Out-Null
+        Copy-Item (Join-Path $btopSrc "themes\*") (Join-Path $btopDst "themes\") -Force
+        Write-Success "btop config e tema Rose Pine x Nebula restaurados em $btopDst"
+    }
+
+    # Discord (Vencord) — injeta o mod caso Discord já esteja instalado (tema já restaurado pelo chezmoi)
+    $discordDir = Join-Path $env:LOCALAPPDATA "Discord"
+    if ((Test-Path $discordDir) -and (Get-Command VencordInstallerCli -ErrorAction SilentlyContinue)) {
+        VencordInstallerCli -install -branch stable 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Success "Vencord injetado no Discord (tema rose-pine-nebula.theme.css pré-ativado)"
+        } else {
+            Write-Warn "VencordInstallerCli retornou erro — feche o Discord e rode: VencordInstallerCli -install -branch stable"
+        }
     }
 
     # Zen Browser — sincronizar para o perfil ativo real caso o ID aleatório seja diferente
@@ -313,6 +382,10 @@ function Show-ManualChecklist {
     Write-Host "      Copy-Item '.\windows-themes\cursors\windows-11-concept-light\*' `"`$env:USERPROFILE\.config\cursors\windows-11-concept-light\`" -Force" -ForegroundColor DarkGray
     Write-Host "      Copy-Item '.\windows-themes\Custom.theme' `"`$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme`" -Force" -ForegroundColor DarkGray
     Write-Host "      Start-Process `"`$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme`"" -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host "  [ ] Discord — tema Rose Pine x Nebula (Vencord):" -ForegroundColor White
+    Write-Host "      Se instalar o Discord depois do bootstrap, rode com o Discord fechado:" -ForegroundColor DarkGray
+    Write-Host "      VencordInstallerCli -install -branch stable" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] Zen Browser — Nebula + Mods:" -ForegroundColor White
     Write-Host "      Os arquivos CSS, mods (zen-themes) e user.js já foram aplicados automaticamente." -ForegroundColor DarkGray
