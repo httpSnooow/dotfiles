@@ -1,6 +1,10 @@
-/* Nebula */
+/* Nebula base theme */
 @import "Nebula/Nebula.css";
 
+/* Rosé Pine × Nebula color system overrides (palette.yaml) */
+@import "rose-pine-nebula.css";
+
+/* Classic macOS traffic-light window controls */
 .titlebar-buttonbox {
     display: flex !important;
     align-items: center !important;
@@ -19,7 +23,7 @@
     padding: 0 !important;
     margin: 0 4px !important;
     transition: background-color 0.2s ease !important;
-    
+
     color: transparent !important;
     fill: transparent !important;
     stroke: transparent !important;

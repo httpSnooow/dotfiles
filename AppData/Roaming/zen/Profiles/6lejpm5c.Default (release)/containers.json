@@ -1,1 +1,58 @@
-{"version":9,"lastUserContextId":5,"identities":[{"userContextId":1,"public":true,"icon":"fingerprint","color":"blue"},{"userContextId":2,"public":true,"icon":"briefcase","color":"orange"},{"userContextId":3,"public":true,"icon":"dollar","color":"green"},{"userContextId":4,"public":true,"icon":"cart","color":"pink"},{"userContextId":5,"public":false,"icon":"","color":"","name":"userContextIdInternal.thumbnail","accessKey":""},{"userContextId":4294967295,"public":false,"icon":"","color":"","name":"userContextIdInternal.webextStorageLocal","accessKey":""}],"siteAssociations":{}}
+{
+  "version": 9,
+  "lastUserContextId": 6,
+  "identities": [
+    {
+      "userContextId": 1,
+      "public": true,
+      "icon": "fence",
+      "color": "purple",
+      "name": "Dev"
+    },
+    {
+      "userContextId": 2,
+      "public": true,
+      "icon": "briefcase",
+      "color": "turquoise",
+      "name": "Work"
+    },
+    {
+      "userContextId": 3,
+      "public": true,
+      "icon": "tree",
+      "color": "yellow",
+      "name": "Study"
+    },
+    {
+      "userContextId": 4,
+      "public": true,
+      "icon": "chill",
+      "color": "pink",
+      "name": "Personal"
+    },
+    {
+      "userContextId": 5,
+      "public": false,
+      "icon": "",
+      "color": "",
+      "name": "userContextIdInternal.thumbnail",
+      "accessKey": ""
+    },
+    {
+      "userContextId": 6,
+      "public": true,
+      "icon": "dollar",
+      "color": "red",
+      "name": "Finance"
+    },
+    {
+      "userContextId": 4294967295,
+      "public": false,
+      "icon": "",
+      "color": "",
+      "name": "userContextIdInternal.webextStorageLocal",
+      "accessKey": ""
+    }
+  ],
+  "siteAssociations": {}
+}

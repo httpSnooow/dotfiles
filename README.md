@@ -103,7 +103,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **Fetch** | Fastfetch | `.config/fastfetch/` (Nebula `config.jsonc` + ASCII art) |
 | **WM &amp; Bar** | GlazeWM &amp; Zebar | `.glzr/glazewm/config.yaml`, `.glzr/zebar/settings.json` (`joarieldev.syszebar` + `rose-pine-custom`) |
 | **WM (Legacy)** | Komorebi / whkd / YASB | `.config/komorebi/`, `.config/whkdrc`, `.config/yasb/` |
-| **Browser** | Zen Browser | `chrome/userChrome.css`, **Nebula** (15 CSS modules), 7 Zen Mods, `containers.json`, `user.js` |
+| **Browser** | Zen Browser | `chrome/userChrome.css`, `chrome/userContent.css`, `chrome/rose-pine-nebula.css`, **Nebula** (15 CSS modules), 2 active Zen Mods, `containers.json` (5 contexts), `customKeys.json`, Betterfox `user.js`, `.config/zen/vimium-options.json` |
 | **Editors** | VS Code | `AppData/Roaming/Code/User/` (`settings.json`, `keybindings.json`, `extensions.json`) + `.config/vscode/custom.css` |
 | **Editors** | Neovim | `AppData/Local/nvim/` (`rose-pine` + fallback `rose-pine-nebula.lua`, themed lualine, `init_vscode.lua`) |
 | **Editors** | Antigravity IDE &amp; Cursor | `AppData/Roaming/Antigravity IDE/User/` + `AppData/Roaming/Cursor/User/` (sharing `.config/vscode/custom.css`) |
