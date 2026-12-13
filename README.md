@@ -18,8 +18,8 @@ Every surface — tiling WM, terminal, shell, editors, browser, chat, and AI CLI
 <p align="left">
   <img src="https://img.shields.io/badge/OS-Windows_11-1a1720?style=flat-square&logo=windows11&logoColor=0c0b0f&labelColor=9ccfd8" alt="Windows 11" />
   <img src="https://img.shields.io/badge/Managed_with-chezmoi-1a1720?style=flat-square&logo=git&logoColor=0c0b0f&labelColor=bea3c7" alt="chezmoi" />
-  <img src="https://img.shields.io/badge/WM-GlazeWM_+_Zebar-1a1720?style=flat-square&labelColor=c4a7e7" alt="GlazeWM + Zebar" />
-  <img src="https://img.shields.io/badge/Theme-Rosé_Pine_×_Nebula-1a1720?style=flat-square&labelColor=f6c177" alt="Rosé Pine x Nebula" />
+  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_Zebar-1a1720?style=flat-square&labelColor=c4a7e7" alt="GlazeWM + Zebar" />
+  <img src="https://img.shields.io/badge/Theme-Ros%C3%A9_Pine_%C3%97_Nebula-1a1720?style=flat-square&labelColor=f6c177" alt="Rosé Pine × Nebula" />
 </p>
 
 ---
@@ -27,13 +27,13 @@ Every surface — tiling WM, terminal, shell, editors, browser, chat, and AI CLI
 ## Environment
 
 <p align="center">
-  <a href="./dot_wezterm.lua"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/terminal-shell-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/terminal-shell-light.svg" /><img src="./assets/layers/terminal-shell-dark.svg" alt="terminal-shell — WezTerm, PowerShell 7, Starship, Fastfetch & CLI" width="48.8%" /></picture></a>&nbsp;
-  <a href="./dot_config/vscode/custom.css"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/editors-ai-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/editors-ai-light.svg" /><img src="./assets/layers/editors-ai-dark.svg" alt="editors-ai — VS Code, Neovim, Antigravity CLI & Copilot" width="48.8%" /></picture></a>
+  <a href="./dot_wezterm.lua"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/terminal-shell-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/terminal-shell-light.svg" /><img src="./assets/layers/terminal-shell-dark.svg" alt="terminal-shell — WezTerm, PowerShell 7, Starship, Fastfetch &amp; CLI" width="48.8%" /></picture></a>&nbsp;
+  <a href="./dot_config/vscode/custom.css"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/editors-ai-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/editors-ai-light.svg" /><img src="./assets/layers/editors-ai-dark.svg" alt="editors-ai — VS Code, Neovim, Antigravity CLI &amp; Copilot" width="48.8%" /></picture></a>
 </p>
 
 <p align="center">
-  <a href="./dot_glzr/glazewm/config.yaml"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/wm-desktop-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/wm-desktop-light.svg" /><img src="./assets/layers/wm-desktop-dark.svg" alt="wm-desktop — GlazeWM, Zebar, Windhawk & PowerToys" width="48.8%" /></picture></a>&nbsp;
-  <a href="./AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/browser-chat-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/browser-chat-light.svg" /><img src="./assets/layers/browser-chat-dark.svg" alt="browser-chat — Zen Browser Nebula, Discord Vencord & Git Delta" width="48.8%" /></picture></a>
+  <a href="./dot_glzr/glazewm/config.yaml"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/wm-desktop-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/wm-desktop-light.svg" /><img src="./assets/layers/wm-desktop-dark.svg" alt="wm-desktop — GlazeWM, Zebar, Windhawk &amp; PowerToys" width="48.8%" /></picture></a>&nbsp;
+  <a href="./AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/browser-chat-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/browser-chat-light.svg" /><img src="./assets/layers/browser-chat-dark.svg" alt="browser-chat — Zen Browser Nebula, Discord Vencord &amp; Git Delta" width="48.8%" /></picture></a>
 </p>
 
 ---
@@ -64,10 +64,12 @@ irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | i
 **Daily `chezmoi` workflow**
 
 ```powershell
-chezmoi edit ~/.wezterm.lua     # edit a managed file
-chezmoi diff                    # preview pending changes
-chezmoi apply -v                # apply to $HOME
-chezmoi cd && git push          # sync changes back to GitHub
+chezmoi edit ~/.wezterm.lua                 # edit a managed file
+chezmoi diff                                # preview pending changes
+chezmoi apply -v                            # apply to $HOME
+git -C (chezmoi source-path) add -A         # stage changes in source repo
+git -C (chezmoi source-path) commit -m "chore: update config"
+git -C (chezmoi source-path) push           # sync changes back to GitHub
 ```
 
 <details>

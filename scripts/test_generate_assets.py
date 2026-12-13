@@ -176,3 +176,16 @@ class TestReadme(unittest.TestCase):
         for token in required:
             self.assertIn(token, self.readme, f"Missing required content in README.md: {token}")
 
+    def test_workflow_avoids_broken_chezmoi_cd_chaining(self):
+        self.assertNotIn("chezmoi cd &&", self.readme)
+        self.assertIn("chezmoi source-path", self.readme)
+
+    def test_shields_badge_urls_are_ascii_and_encoded(self):
+        urls = re.findall(r'https://img\.shields\.io/badge/[^")\s]+', self.readme)
+        self.assertGreaterEqual(len(urls), 4)
+        for url in urls:
+            self.assertTrue(url.isascii(), f"Non-ASCII char in shields.io URL: {url}")
+            path_part = url.split("?", 1)[0]
+            self.assertNotIn("+", path_part, f"Unencoded '+' in shields.io URL path: {url}")
+
+
