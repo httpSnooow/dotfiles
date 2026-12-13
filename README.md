@@ -68,7 +68,7 @@
 | **Editor** | Antigravity IDE | `settings.json` + `keybindings.json` + `extensions.json` (compartilha `.config/vscode/custom.css`) |
 | **Editor** | Cursor | `AppData/Roaming/Cursor/User/settings.json` (compartilha `.config/vscode/custom.css`) |
 | **Chat** | Discord (Vencord) | `AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css` + `settings/settings.json` |
-| **AI / CLI** | Antigravity / Claude / Copilot | `.gemini/` (regras, skills, hooks, workflows, CLI settings) + `.agy-powerline/statusline.config.json` (`dark-rose-pine`) + `.claude/settings.json` + `.github/copilot/` |
+| **AI / CLI** | Antigravity / Claude / Copilot | `.gemini/` (regras, skills, hooks, workflows, CLI settings) + `agy-plugins/agy-notify/` (toast Windows no `Stop`) + MCP `context7` + `.agy-powerline/statusline.config.json` (`dark-rose-pine` + `pills` + gradiente) + `.claude/settings.json` + `.github/copilot/` |
 | **Git** | Git & GitHub CLI | `.gitconfig` (`delta` Rosé Pine × Nebula) + `.gitignore_global` + `AppData/Roaming/GitHub CLI/config.yml` |
 | **System** | PowerToys | `powertoys/` (`settings.json`, `PowerToys Run`, `CmdPal` Acrylic `#1a1720`, `Keyboard Manager`, `FancyZones`, etc.) *(restaurado pelo `bootstrap.ps1`)* |
 | **System** | Windhawk | `windhawk/userprofile.json` + `windhawk/mods-settings.reg` — **26 mods + configurações/temas** *(restore manual)* |

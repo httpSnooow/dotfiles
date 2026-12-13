@@ -1,0 +1,6 @@
+{
+  "name": "agy-notify",
+  "version": "1.0.0",
+  "description": "Notificação nativa no Windows quando o agy finaliza uma tarefa em segundo plano (silencioso quando o terminal está em foco).",
+  "author": "httpSnooow"
+}
