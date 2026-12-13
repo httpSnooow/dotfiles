@@ -31,8 +31,8 @@ user_pref("mod.ivaon.urlbar.hide_results", "0");
 // -----------------------------------------------------------------------------
 // 3. Nebula Theme Preferences (Rosé Pine × Nebula tuned)
 // -----------------------------------------------------------------------------
-user_pref("nebula-active-tab-glow", 1);          // Glow using --zen-primary-color (#bea3c7)
-user_pref("nebula-glow-gradient", 1);            // Primary accent gradient on hover/multiselect
+user_pref("nebula-active-tab-glow", 0);          // Minimalist: no colored glow under active tab
+user_pref("nebula-glow-gradient", 0);            // Minimalist: no animated hover gradient
 user_pref("nebula-urlbar-animation", 2);         // Smooth zoom-out + subtle 4px blur
 user_pref("nebula-tab-loading-animation", 2);    // Subtle tab loading effect
 user_pref("nebula-tab-switch-animation", 2);     // Smooth tab transition
