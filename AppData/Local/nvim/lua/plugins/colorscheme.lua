@@ -1,4 +1,53 @@
 return {
+  {
+    "rose-pine/neovim",
+    name = "rose-pine",
+    lazy = false,
+    priority = 1000,
+    config = function()
+      require("rose-pine").setup({
+        variant = "main",
+        dark_variant = "main",
+        dim_inactive_windows = false,
+        extend_background_behind_borders = true,
+        styles = {
+          bold = true,
+          italic = true,
+          transparency = true,
+        },
+        palette = {
+          main = {
+            base    = "#0c0b0f",
+            surface = "#1a1720",
+            overlay = "#26222f",
+            muted   = "#6e6a86",
+            subtle  = "#908caa",
+            text    = "#f8f2f5",
+            love    = "#eb6f92",
+            gold    = "#f6c177",
+            rose    = "#bea3c7",
+            pine    = "#31748f",
+            foam    = "#9ccfd8",
+            iris    = "#c4a7e7",
+          },
+        },
+        highlight_groups = {
+          Normal = { bg = "none" },
+          NormalFloat = { bg = "#1a1720" },
+          FloatBorder = { fg = "#bea3c7", bg = "#1a1720" },
+          LineNr = { fg = "#6e6a86" },
+          CursorLineNr = { fg = "#bea3c7", bold = true },
+          Visual = { bg = "#26222f" },
+          Search = { fg = "#0c0b0f", bg = "#f6c177" },
+          IncSearch = { fg = "#0c0b0f", bg = "#bea3c7" },
+          WinSeparator = { fg = "#26222f", bg = "none" },
+          TelescopeNormal = { bg = "#1a1720" },
+          TelescopeBorder = { fg = "#bea3c7", bg = "#1a1720" },
+          TelescopeSelection = { bg = "#26222f", fg = "#f8f2f5" },
+        },
+      })
+    end,
+  },
   { "vim-scripts/newsprint.vim" },
   { "gbprod/nord.nvim" },
   { "slugbyte/lackluster.nvim", },

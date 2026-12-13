@@ -1,0 +1,17 @@
+{
+  "autoUpdate": true,
+  "autoUpdateNotification": true,
+  "useQuickCss": true,
+  "themeLinks": [],
+  "eagerPatches": false,
+  "enabledThemes": [
+    "rose-pine-nebula.theme.css"
+  ],
+  "enableReactDevtools": false,
+  "frameless": false,
+  "transparent": false,
+  "winCtrlQ": false,
+  "disableMinSize": false,
+  "winNativeTitleBar": false,
+  "plugins": {}
+}

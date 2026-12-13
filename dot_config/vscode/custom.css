@@ -1,0 +1,387 @@
+/* ============================================================================
+ * VS Code Custom UI Style — Rose Pine x Nebula (palette.yaml)
+ * Carregado via "custom-ui-style.external.imports"
+ * Apos editar este arquivo, execute: "Custom UI Style: Reload" (Ctrl+Shift+P)
+ * ============================================================================ */
+
+:root {
+  --rp-base: #0c0b0f;
+  --rp-surface: #1a1720;
+  --rp-surface-glass: rgba(26, 23, 32, 0.88);
+  --rp-surface-solid: rgba(26, 23, 32, 0.95);
+  --rp-overlay: #26222f;
+  --rp-muted: #6e6a86;
+  --rp-subtle: #908caa;
+  --rp-text: #f8f2f5;
+
+  --rp-love: #eb6f92;
+  --rp-gold: #f6c177;
+  --rp-rose: #bea3c7;
+  --rp-pine: #31748f;
+  --rp-foam: #9ccfd8;
+  --rp-iris: #c4a7e7;
+
+  --rp-border: rgba(190, 163, 199, 0.16);
+  --rp-border-focus: rgba(190, 163, 199, 0.36);
+  --rp-divider: rgba(190, 163, 199, 0.1);
+  --rp-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.72);
+  --rp-shadow-md: 0 14px 36px rgba(0, 0, 0, 0.62);
+}
+
+/* ============================================================================
+ * TITLEBAR & TRAFFIC LIGHTS (preservado do setup anterior)
+ * ============================================================================ */
+
+.monaco-workbench .part.titlebar {
+  box-shadow: none !important;
+}
+
+.monaco-workbench .part.titlebar > .titlebar-container {
+  position: relative !important;
+}
+
+.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .window-appicon {
+  display: none !important;
+}
+
+.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container,
+.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-right > .center-adjacent-toolbar-container {
+  display: none !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container {
+  position: absolute !important;
+  left: 12px !important;
+  top: 0 !important;
+  height: 100% !important;
+  width: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  z-index: 3000 !important;
+  -webkit-app-region: no-drag !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon {
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 0 !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, transform 0.15s ease, filter 0.15s ease !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon::before {
+  display: none !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close {
+  order: 1 !important;
+  background-color: #ff5f56 !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-minimize {
+  order: 2 !important;
+  background-color: #ffbd2e !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-max-restore {
+  order: 3 !important;
+  background-color: #27c93f !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon:hover {
+  filter: brightness(1.15) !important;
+  transform: scale(1.08) !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close:hover {
+  background-color: #ff5f56 !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-minimize:hover {
+  background-color: #ffbd2e !important;
+}
+
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-max-restore:hover {
+  background-color: #27c93f !important;
+}
+
+.monaco-workbench .part.titlebar.inactive .window-controls-container > .window-icon {
+  background-color: var(--rp-overlay) !important;
+}
+
+.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-close {
+  background-color: #ff5f56 !important;
+}
+
+.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-minimize {
+  background-color: #ffbd2e !important;
+}
+
+.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-max-restore {
+  background-color: #27c93f !important;
+}
+
+/* ============================================================================
+ * QUICK INPUT (Ctrl+P / Ctrl+Shift+P) — Estilo Raycast / Telescope
+ * ============================================================================ */
+
+.monaco-workbench::after {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2540 !important;
+  background: rgba(12, 11, 15, 0.52) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.14s ease, visibility 0.14s ease !important;
+}
+
+.monaco-workbench:has(.quick-input-widget:not([style*="display: none"]):not([style*="display:none"]):not(.quick-input-widget-closing))::after {
+  opacity: 1 !important;
+  visibility: visible !important;
+  backdrop-filter: blur(4px) !important;
+}
+
+.quick-input-widget {
+  top: 18vh !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--rp-border) !important;
+  background-color: var(--rp-surface-glass) !important;
+  backdrop-filter: blur(18px) saturate(120%) !important;
+  box-shadow: var(--rp-shadow-lg) !important;
+  padding: 6px !important;
+  overflow: hidden !important;
+}
+
+.quick-input-widget .quick-input-header {
+  padding: 4px 6px 8px 6px !important;
+}
+
+.quick-input-widget .quick-input-filter .monaco-inputbox {
+  border-radius: 8px !important;
+  padding: 4px 8px !important;
+  background-color: rgba(12, 11, 15, 0.7) !important;
+  border: 1px solid var(--rp-divider) !important;
+  transition: border-color 0.12s ease !important;
+}
+
+.quick-input-widget .quick-input-filter .monaco-inputbox.synthetic-focus {
+  border-color: var(--rp-border-focus) !important;
+  outline: none !important;
+}
+
+.quick-input-widget .quick-input-list .monaco-list-row {
+  border-radius: 6px !important;
+  transition: background-color 0.1s ease !important;
+}
+
+/* ============================================================================
+ * AUTOCOMPLETE (Suggest Widget, Details & Parameter Hints)
+ * ============================================================================ */
+
+.monaco-editor .suggest-widget {
+  background-color: var(--rp-surface-solid) !important;
+  backdrop-filter: blur(16px) saturate(115%) !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--rp-shadow-md) !important;
+  overflow: hidden !important;
+}
+
+.monaco-editor .suggest-widget .monaco-list .monaco-list-row {
+  border-radius: 6px !important;
+  transition: background-color 0.08s ease !important;
+}
+
+.monaco-editor .suggest-widget .suggest-status-bar {
+  background-color: rgba(12, 11, 15, 0.55) !important;
+  border-top: 1px solid var(--rp-divider) !important;
+}
+
+.monaco-editor .suggest-details {
+  background-color: var(--rp-surface-solid) !important;
+  backdrop-filter: blur(16px) saturate(115%) !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--rp-shadow-md) !important;
+  overflow: hidden !important;
+}
+
+.monaco-editor .parameter-hints-widget {
+  background-color: var(--rp-surface-solid) !important;
+  backdrop-filter: blur(16px) saturate(115%) !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--rp-shadow-md) !important;
+  overflow: hidden !important;
+}
+
+/* ============================================================================
+ * HOVER WIDGETS (Editor Hover & Workbench Tooltips)
+ * ============================================================================ */
+
+.monaco-resizable-hover,
+.workbench-hover {
+  background-color: var(--rp-surface-solid) !important;
+  backdrop-filter: blur(16px) saturate(115%) !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--rp-shadow-md) !important;
+  outline: none !important;
+}
+
+.monaco-hover .hover-row:not(:first-child):not(:empty) {
+  border-top: 1px solid var(--rp-divider) !important;
+}
+
+.monaco-hover .hover-row.status-bar {
+  background-color: rgba(12, 11, 15, 0.55) !important;
+}
+
+.monaco-hover .hover-contents pre {
+  background-color: rgba(12, 11, 15, 0.72) !important;
+  border: 1px solid var(--rp-divider) !important;
+  border-radius: 6px !important;
+  padding: 6px 8px !important;
+}
+
+.monaco-hover .hover-contents code {
+  border-radius: 4px !important;
+}
+
+/* ============================================================================
+ * FIND & REPLACE WIDGET (Ctrl+F / Ctrl+H)
+ * ============================================================================ */
+
+.monaco-editor .find-widget {
+  background-color: var(--rp-surface-glass) !important;
+  backdrop-filter: blur(16px) saturate(115%) !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--rp-shadow-md) !important;
+  right: 16px !important;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.14s ease !important;
+}
+
+.monaco-editor .find-widget.visible {
+  transform: translateY(8px) !important;
+}
+
+.monaco-editor .find-widget .monaco-inputbox {
+  border-radius: 6px !important;
+  background-color: rgba(12, 11, 15, 0.7) !important;
+  border: 1px solid var(--rp-divider) !important;
+}
+
+.monaco-editor .find-widget .monaco-inputbox.synthetic-focus {
+  border-color: var(--rp-border-focus) !important;
+  outline: none !important;
+}
+
+.monaco-editor .find-widget .monaco-custom-toggle,
+.monaco-editor .find-widget .button {
+  border-radius: 5px !important;
+}
+
+/* ============================================================================
+ * CONTEXT MENUS, DROPDOWNS, PEEK VIEW & NOTIFICATIONS
+ * ============================================================================ */
+
+.monaco-menu-container {
+  background-color: var(--rp-surface-solid) !important;
+  backdrop-filter: blur(16px) saturate(115%) !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--rp-shadow-md) !important;
+  padding: 4px !important;
+}
+
+.monaco-menu .monaco-action-bar.vertical .action-menu-item {
+  border-radius: 6px !important;
+  transition: background-color 0.08s ease !important;
+}
+
+.monaco-menu .monaco-action-bar.vertical .action-label.separator {
+  border-bottom-color: var(--rp-divider) !important;
+}
+
+.monaco-select-box-dropdown-container {
+  background-color: var(--rp-surface-solid) !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--rp-shadow-md) !important;
+  overflow: hidden !important;
+}
+
+.monaco-editor .peekview-widget {
+  border: 1px solid var(--rp-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--rp-shadow-md) !important;
+  overflow: hidden !important;
+}
+
+.monaco-editor .peekview-widget .head {
+  background-color: var(--rp-surface) !important;
+  border-bottom: 1px solid var(--rp-divider) !important;
+}
+
+.monaco-workbench .notifications-toasts .notification-toast,
+.monaco-workbench > .notifications-center {
+  background-color: var(--rp-surface-solid) !important;
+  backdrop-filter: blur(16px) saturate(115%) !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--rp-shadow-md) !important;
+  overflow: hidden !important;
+}
+
+.monaco-dialog-box {
+  background-color: var(--rp-surface-solid) !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--rp-shadow-lg) !important;
+  overflow: hidden !important;
+}
+
+.monaco-text-button {
+  border-radius: 6px !important;
+  transition: background-color 0.12s ease, filter 0.12s ease !important;
+}
+
+/* ============================================================================
+ * CHROME POLISH (sem transform em listas virtuais do Explorer)
+ * ============================================================================ */
+
+.monaco-scrollable-element > .shadow {
+  display: none !important;
+}
+
+.part.sidebar .monaco-list-row {
+  border-radius: 6px !important;
+  transition: background-color 0.1s ease !important;
+}
+
+/* ============================================================================
+ * CURSORES COM GLOW SUTIL (cores por modo Neovim)
+ * ============================================================================ */
+
+.editor-instance .monaco-editor .cursors-layer > .cursor {
+  border-radius: 2px !important;
+  box-shadow: 0 0 8px rgba(190, 163, 199, 0.45) !important;
+}
+
+.editor-instance .monaco-editor .cursors-layer.cursor-line-style > .cursor {
+  background-color: var(--rp-foam) !important;
+  box-shadow: 0 0 8px rgba(156, 207, 216, 0.55) !important;
+}
+
+.editor-instance .monaco-editor .cursors-layer.cursor-underline-style > .cursor {
+  border-bottom-color: var(--rp-love) !important;
+  box-shadow: 0 2px 8px rgba(235, 111, 146, 0.5) !important;
+}

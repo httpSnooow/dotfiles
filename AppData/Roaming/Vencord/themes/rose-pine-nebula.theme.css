@@ -1,0 +1,141 @@
+/**
+ * @name Rose Pine x Nebula
+ * @description Tema minimalista dark purple alinhado a ~/.config/colors/palette.yaml e custom.css do VS Code
+ * @author httpSnooow
+ * @version 1.0.0
+ */
+
+:root,
+.theme-dark,
+.theme-darker,
+.theme-midnight {
+  /* Palette tokens (source of truth: ~/.config/colors/palette.yaml) */
+  --rp-base: #0c0b0f;
+  --rp-surface: #1a1720;
+  --rp-surface-glass: rgba(26, 23, 32, 0.88);
+  --rp-overlay: #26222f;
+  --rp-muted: #6e6a86;
+  --rp-subtle: #908caa;
+  --rp-text: #f8f2f5;
+
+  --rp-love: #eb6f92;
+  --rp-gold: #f6c177;
+  --rp-rose: #bea3c7;
+  --rp-pine: #31748f;
+  --rp-foam: #9ccfd8;
+  --rp-iris: #c4a7e7;
+
+  --rp-border: rgba(190, 163, 199, 0.16);
+  --rp-border-focus: rgba(190, 163, 199, 0.36);
+
+  /* Discord core & Visual Refresh backgrounds */
+  --bg-base-primary: var(--rp-base) !important;
+  --bg-base-secondary: var(--rp-base) !important;
+  --bg-base-tertiary: var(--rp-base) !important;
+  --bg-surface-raised: var(--rp-surface) !important;
+  --bg-surface-overlay: var(--rp-surface) !important;
+  --bg-overlay-1: var(--rp-surface) !important;
+  --bg-overlay-2: var(--rp-surface) !important;
+  --bg-overlay-3: var(--rp-overlay) !important;
+  --bg-overlay-chat: var(--rp-base) !important;
+  --bg-overlay-floating: var(--rp-surface) !important;
+  --bg-overlay-app-frame: var(--rp-base) !important;
+
+  --background-base-lowest: var(--rp-base) !important;
+  --background-base-lower: var(--rp-base) !important;
+  --background-base-low: var(--rp-surface) !important;
+  --background-primary: var(--rp-base) !important;
+  --background-secondary: var(--rp-base) !important;
+  --background-secondary-alt: var(--rp-surface) !important;
+  --background-tertiary: var(--rp-base) !important;
+  --background-floating: var(--rp-surface) !important;
+  --background-accent: var(--rp-overlay) !important;
+  --background-nested-floating: var(--rp-surface) !important;
+  --background-surface-high: var(--rp-surface) !important;
+  --background-surface-higher: var(--rp-overlay) !important;
+  --background-surface-highest: var(--rp-overlay) !important;
+  --background-mod-subtle: rgba(38, 34, 47, 0.55) !important;
+  --background-mod-normal: rgba(38, 34, 47, 0.78) !important;
+  --background-mod-strong: var(--rp-overlay) !important;
+  --background-modifier-hover: rgba(26, 23, 32, 0.85) !important;
+  --background-modifier-active: var(--rp-overlay) !important;
+  --background-modifier-selected: var(--rp-overlay) !important;
+  --background-modifier-accent: var(--rp-border) !important;
+  --background-message-hover: rgba(26, 23, 32, 0.52) !important;
+  --background-mentioned: rgba(190, 163, 199, 0.12) !important;
+  --background-mentioned-hover: rgba(190, 163, 199, 0.2) !important;
+  --info-warning-foreground: var(--rp-rose) !important;
+
+  /* Chat input & code */
+  --channeltextarea-background: var(--rp-surface) !important;
+  --chat-background-default: var(--rp-base) !important;
+  --input-background: var(--rp-surface) !important;
+  --textbox-markdown-syntax: var(--rp-muted) !important;
+
+  /* Typography & links */
+  --text-default: var(--rp-text) !important;
+  --text-normal: var(--rp-text) !important;
+  --text-muted: var(--rp-muted) !important;
+  --text-secondary: var(--rp-subtle) !important;
+  --text-link: var(--rp-foam) !important;
+  --header-primary: var(--rp-text) !important;
+  --header-secondary: var(--rp-subtle) !important;
+  --channels-default: var(--rp-subtle) !important;
+  --interactive-normal: var(--rp-subtle) !important;
+  --interactive-hover: var(--rp-text) !important;
+  --interactive-active: var(--rp-rose) !important;
+  --interactive-muted: var(--rp-muted) !important;
+
+  /* Accents & semantic states */
+  --brand-360: var(--rp-iris) !important;
+  --brand-400: var(--rp-rose) !important;
+  --brand-430: var(--rp-rose) !important;
+  --brand-500: var(--rp-rose) !important;
+  --brand-560: var(--rp-iris) !important;
+  --brand-600: var(--rp-pine) !important;
+  --brand-experiment: var(--rp-rose) !important;
+  --brand-experiment-560: var(--rp-iris) !important;
+  --status-positive: var(--rp-foam) !important;
+  --status-warning: var(--rp-gold) !important;
+  --status-danger: var(--rp-love) !important;
+  --text-positive: var(--rp-foam) !important;
+  --text-warning: var(--rp-gold) !important;
+  --text-danger: var(--rp-love) !important;
+
+  /* Borders & scrollbars */
+  --border-subtle: var(--rp-border) !important;
+  --border-normal: var(--rp-border) !important;
+  --border-strong: var(--rp-border-focus) !important;
+  --scrollbar-thin-thumb: var(--rp-overlay) !important;
+  --scrollbar-thin-track: transparent !important;
+  --scrollbar-auto-thumb: var(--rp-overlay) !important;
+  --scrollbar-auto-track: transparent !important;
+
+  /* Code font matching setup */
+  --font-code: 'JetBrainsMono NF', 'JetBrainsMono Nerd Font', monospace !important;
+}
+
+/* Nebula glass on popouts, menus, quick switcher & modals */
+[class*="menu_"],
+[class*="popout_"],
+[class*="quickswitcher_"],
+[class*="root_"][role="dialog"] {
+  background-color: var(--rp-surface-glass) !important;
+  backdrop-filter: blur(18px) saturate(120%) !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
+}
+
+/* Code blocks matching VS Code Markdown preview */
+pre > code,
+code.inline {
+  background-color: var(--rp-surface) !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: 6px !important;
+}
+
+code.inline {
+  color: var(--rp-iris) !important;
+  padding: 1px 5px !important;
+}

@@ -2,6 +2,7 @@
 README.md
 bootstrap.ps1
 assets/**
+btop/**
 obs/**
 powertoys/**
 windhawk/**
