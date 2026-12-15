@@ -1,23 +1,43 @@
 /**
  * @name Rose Pine x Nebula
- * @description Tema minimalista dark purple alinhado a ~/.config/colors/palette.yaml e custom.css do VS Code
+ * @description Tema ultraminimalista dark purple alinhado ao VS Code (custom.css), Zen Browser (smoked glass), portfolio (Inter + JetBrainsMono) e ~/.config/colors/palette.yaml
  * @author httpSnooow
- * @version 1.0.0
+ * @version 2.0.0
  */
+
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/inter/index.css");
+
+/* ============================================================================
+ * CONFIGURACOES RAPIDAS
+ * Troque `--rp-ultra-minimal` para `off` para voltar ao layout "Fixo limpo"
+ * mantendo traffic lights, de-bloat, smoked glass, Ctrl+K Raycast e fontes.
+ * ============================================================================ */
+
+:root {
+  --rp-ultra-minimal: on;       /* on = sidebars retrateis no hover | off = fixo limpo */
+  --rp-traffic-lights: on;      /* on = bolinhas macOS na esquerda (VS Code) | off = padrao */
+}
+
+/* ============================================================================
+ * TOKENS — Rose Pine x Nebula (source of truth: ~/.config/colors/palette.yaml)
+ * Vidro fume neutro nas bordas/hover (Zen Browser) + acentos contidos
+ * ============================================================================ */
 
 :root,
 .theme-dark,
 .theme-darker,
 .theme-midnight {
-  /* Palette tokens (source of truth: ~/.config/colors/palette.yaml) */
+  /* Palette base */
   --rp-base: #0c0b0f;
   --rp-surface: #1a1720;
-  --rp-surface-glass: rgba(26, 23, 32, 0.88);
+  --rp-surface-glass: rgba(20, 18, 25, 0.9);
+  --rp-surface-solid: rgba(22, 19, 28, 0.96);
   --rp-overlay: #26222f;
   --rp-muted: #6e6a86;
   --rp-subtle: #908caa;
   --rp-text: #f8f2f5;
 
+  /* Palette accents */
   --rp-love: #eb6f92;
   --rp-gold: #f6c177;
   --rp-rose: #bea3c7;
@@ -25,15 +45,40 @@
   --rp-foam: #9ccfd8;
   --rp-iris: #c4a7e7;
 
-  --rp-border: rgba(190, 163, 199, 0.16);
-  --rp-border-focus: rgba(190, 163, 199, 0.36);
+  /* Smoked glass hairlines & neutral tints (alinhado ao Zen Browser) */
+  --rp-line: rgba(248, 242, 245, 0.075);
+  --rp-line-strong: rgba(248, 242, 245, 0.14);
+  --rp-line-focus: rgba(190, 163, 199, 0.36);
+  --rp-tint-hover: rgba(248, 242, 245, 0.045);
+  --rp-tint-active: rgba(248, 242, 245, 0.085);
+  --rp-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.74);
+  --rp-shadow-md: 0 14px 36px rgba(0, 0, 0, 0.62);
 
-  /* Discord core & Visual Refresh backgrounds */
+  /* Typography — Hibrida (Inter no corpo + JetBrainsMono NF em metadados e codigo) */
+  --rp-font-sans: "Inter Variable", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --rp-font-mono: "JetBrainsMono NF", "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, monospace;
+
+  --font-primary: var(--rp-font-sans) !important;
+  --font-display: var(--rp-font-sans) !important;
+  --font-headline: var(--rp-font-sans) !important;
+  --font-code: var(--rp-font-mono) !important;
+
+  /* Layout metrics */
+  --custom-app-top-bar-height: 30px;
+  --elevation-low: none !important;
+  --elevation-medium: none !important;
+  --elevation-high: var(--rp-shadow-md) !important;
+
+  /* Discord core & Visual Refresh opaque backgrounds (#0c0b0f) */
+  --app-frame-background: var(--rp-base) !important;
+  --app-frame-border: var(--rp-line) !important;
+
   --bg-base-primary: var(--rp-base) !important;
   --bg-base-secondary: var(--rp-base) !important;
   --bg-base-tertiary: var(--rp-base) !important;
   --bg-surface-raised: var(--rp-surface) !important;
   --bg-surface-overlay: var(--rp-surface) !important;
+  --bg-surface-overlay-tmp: var(--rp-surface) !important;
   --bg-overlay-1: var(--rp-surface) !important;
   --bg-overlay-2: var(--rp-surface) !important;
   --bg-overlay-3: var(--rp-overlay) !important;
@@ -54,22 +99,30 @@
   --background-surface-high: var(--rp-surface) !important;
   --background-surface-higher: var(--rp-overlay) !important;
   --background-surface-highest: var(--rp-overlay) !important;
-  --background-mod-subtle: rgba(38, 34, 47, 0.55) !important;
-  --background-mod-normal: rgba(38, 34, 47, 0.78) !important;
+  --background-code: var(--rp-surface) !important;
+
+  --card-background-default: var(--rp-surface) !important;
+  --card-secondary-bg: var(--rp-overlay) !important;
+
+  --background-mod-muted: var(--rp-tint-hover) !important;
+  --background-mod-subtle: var(--rp-tint-hover) !important;
+  --background-mod-normal: rgba(38, 34, 47, 0.72) !important;
   --background-mod-strong: var(--rp-overlay) !important;
-  --background-modifier-hover: rgba(26, 23, 32, 0.85) !important;
-  --background-modifier-active: var(--rp-overlay) !important;
-  --background-modifier-selected: var(--rp-overlay) !important;
-  --background-modifier-accent: var(--rp-border) !important;
-  --background-message-hover: rgba(26, 23, 32, 0.52) !important;
-  --background-mentioned: rgba(190, 163, 199, 0.12) !important;
-  --background-mentioned-hover: rgba(190, 163, 199, 0.2) !important;
+  --background-modifier-hover: var(--rp-tint-hover) !important;
+  --background-modifier-active: var(--rp-tint-active) !important;
+  --background-modifier-selected: var(--rp-tint-active) !important;
+  --background-modifier-accent: var(--rp-line) !important;
+  --background-message-hover: rgba(248, 242, 245, 0.024) !important;
+  --background-mentioned: rgba(190, 163, 199, 0.09) !important;
+  --background-mentioned-hover: rgba(190, 163, 199, 0.15) !important;
+  --background-scrim: rgba(12, 11, 15, 0.62) !important;
   --info-warning-foreground: var(--rp-rose) !important;
 
   /* Chat input & code */
   --channeltextarea-background: var(--rp-surface) !important;
   --chat-background-default: var(--rp-base) !important;
   --input-background: var(--rp-surface) !important;
+  --channel-text-area-placeholder: var(--rp-muted) !important;
   --textbox-markdown-syntax: var(--rp-muted) !important;
 
   /* Typography & links */
@@ -78,23 +131,30 @@
   --text-muted: var(--rp-muted) !important;
   --text-secondary: var(--rp-subtle) !important;
   --text-link: var(--rp-foam) !important;
+  --chat-text-muted: var(--rp-muted) !important;
   --header-primary: var(--rp-text) !important;
   --header-secondary: var(--rp-subtle) !important;
   --channels-default: var(--rp-subtle) !important;
+  --channel-icon: var(--rp-muted) !important;
   --interactive-normal: var(--rp-subtle) !important;
   --interactive-hover: var(--rp-text) !important;
-  --interactive-active: var(--rp-rose) !important;
+  --interactive-active: var(--rp-text) !important;
   --interactive-muted: var(--rp-muted) !important;
 
-  /* Accents & semantic states */
-  --brand-360: var(--rp-iris) !important;
+  /* Accents & semantic states (Pine em botoes brand garante contraste AA com texto claro) */
+  --brand-360: var(--rp-foam) !important;
   --brand-400: var(--rp-rose) !important;
   --brand-430: var(--rp-rose) !important;
-  --brand-500: var(--rp-rose) !important;
-  --brand-560: var(--rp-iris) !important;
-  --brand-600: var(--rp-pine) !important;
-  --brand-experiment: var(--rp-rose) !important;
-  --brand-experiment-560: var(--rp-iris) !important;
+  --brand-500: var(--rp-pine) !important;
+  --brand-560: #3e8fb0 !important;
+  --brand-600: #285d73 !important;
+  --brand-experiment: var(--rp-pine) !important;
+  --brand-experiment-560: #3e8fb0 !important;
+  --control-brand-foreground: var(--rp-rose) !important;
+  --control-connect-background-default: var(--rp-pine) !important;
+  --control-connect-background-hover: #3e8fb0 !important;
+  --control-connect-text-default: var(--rp-text) !important;
+
   --status-positive: var(--rp-foam) !important;
   --status-warning: var(--rp-gold) !important;
   --status-danger: var(--rp-love) !important;
@@ -102,40 +162,551 @@
   --text-warning: var(--rp-gold) !important;
   --text-danger: var(--rp-love) !important;
 
-  /* Borders & scrollbars */
-  --border-subtle: var(--rp-border) !important;
-  --border-normal: var(--rp-border) !important;
-  --border-strong: var(--rp-border-focus) !important;
-  --scrollbar-thin-thumb: var(--rp-overlay) !important;
-  --scrollbar-thin-track: transparent !important;
-  --scrollbar-auto-thumb: var(--rp-overlay) !important;
-  --scrollbar-auto-track: transparent !important;
+  /* Hairline borders & invisible-at-rest scrollbars (estilo VS Code) */
+  --border-faint: var(--rp-line) !important;
+  --border-muted: var(--rp-line) !important;
+  --border-subtle: var(--rp-line) !important;
+  --border-normal: var(--rp-line) !important;
+  --border-strong: var(--rp-line-strong) !important;
+  --border-focus: var(--rp-line-focus) !important;
 
-  /* Code font matching setup */
-  --font-code: 'JetBrainsMono NF', 'JetBrainsMono Nerd Font', monospace !important;
+  --scrollbar-thin-thumb: transparent !important;
+  --scrollbar-thin-track: transparent !important;
+  --scrollbar-auto-thumb: transparent !important;
+  --scrollbar-auto-track: transparent !important;
 }
 
-/* Nebula glass on popouts, menus, quick switcher & modals */
-[class*="menu_"],
-[class*="popout_"],
-[class*="quickswitcher_"],
-[class*="root_"][role="dialog"] {
+/* ============================================================================
+ * TITLEBAR & TRAFFIC LIGHTS MACOS A ESQUERDA (1:1 com VS Code custom.css)
+ * ============================================================================ */
+
+[class*="base_"] > [class*="bar_"] {
+  background-color: var(--rp-base) !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  min-height: var(--custom-app-top-bar-height, 30px) !important;
+  height: var(--custom-app-top-bar-height, 30px) !important;
+}
+
+/* Limpa titulo "Discord", setas voltar/avancar e botao Ajuda da titlebar */
+[class*="base_"] > [class*="bar_"] [class*="title_"],
+[class*="base_"] > [class*="bar_"] [class*="backForwardButtons_"],
+[class*="base_"] > [class*="bar_"] a[href*="support.discord.com"] {
+  display: none !important;
+}
+
+/* Botoes secundarios da direita (Inbox/Update) ficam discretos ate o hover */
+[class*="base_"] > [class*="bar_"] [class*="trailing_"] > *:not([class*="winButtons_"]) {
+  opacity: 0.42 !important;
+  transition: opacity 0.14s ease !important;
+}
+
+[class*="base_"] > [class*="bar_"] [class*="trailing_"] > *:not([class*="winButtons_"]):hover {
+  opacity: 1 !important;
+}
+
+@container style(--rp-traffic-lights: on) {
+  [class*="base_"] > [class*="bar_"] [class*="leading_"] {
+    padding-left: 72px !important;
+  }
+
+  [class*="base_"] > [class*="bar_"] [class*="winButtons_"] {
+    position: fixed !important;
+    left: 12px !important;
+    top: 0 !important;
+    height: var(--custom-app-top-bar-height, 30px) !important;
+    width: auto !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    z-index: 3000 !important;
+    -webkit-app-region: no-drag !important;
+  }
+
+  [class*="base_"] > [class*="bar_"] [class*="winButtons_"]::before {
+    display: none !important;
+  }
+
+  [class*="base_"] > [class*="bar_"] [class*="winButton_"] {
+    width: 12px !important;
+    height: 12px !important;
+    min-width: 12px !important;
+    min-height: 12px !important;
+    border-radius: 50% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    opacity: 1 !important;
+    cursor: pointer !important;
+    transition: background-color 0.15s ease, transform 0.15s ease, filter 0.15s ease !important;
+  }
+
+  [class*="base_"] > [class*="bar_"] [class*="winButton_"] > svg {
+    display: none !important;
+  }
+
+  /* Ordem macOS: Fechar (vermelho) -> Minimizar (amarelo) -> Maximizar (verde) */
+  [class*="base_"] > [class*="bar_"] [class*="winButtonClose_"] {
+    order: 1 !important;
+    background-color: #ff5f56 !important;
+  }
+
+  [class*="base_"] > [class*="bar_"] [class*="winButtonMinMax_"] {
+    order: 2 !important;
+    background-color: #ffbd2e !important;
+  }
+
+  [class*="base_"] > [class*="bar_"] [class*="winButtonMinMax_"] ~ [class*="winButtonMinMax_"] {
+    order: 3 !important;
+    background-color: #27c93f !important;
+  }
+
+  [class*="base_"] > [class*="bar_"] [class*="winButton_"]:hover {
+    filter: brightness(1.15) !important;
+    transform: scale(1.08) !important;
+  }
+
+  /* Janela desfocada: bolinhas ficam em --rp-overlay (identico ao VS Code) */
+  html:not(.app-focused) [class*="base_"] > [class*="bar_"] [class*="winButton_"] {
+    background-color: var(--rp-overlay) !important;
+  }
+
+  html:not(.app-focused) [class*="base_"] > [class*="bar_"] [class*="winButtons_"]:hover [class*="winButtonClose_"] {
+    background-color: #ff5f56 !important;
+  }
+
+  html:not(.app-focused) [class*="base_"] > [class*="bar_"] [class*="winButtons_"]:hover [class*="winButtonMinMax_"] {
+    background-color: #ffbd2e !important;
+  }
+
+  html:not(.app-focused) [class*="base_"] > [class*="bar_"] [class*="winButtons_"]:hover [class*="winButtonMinMax_"] ~ [class*="winButtonMinMax_"] {
+    background-color: #27c93f !important;
+  }
+}
+
+/* ============================================================================
+ * DE-BLOAT RADICAL (anti-ruido — sem Nitro, Shop, Quests, Gift, Stickers, Apps)
+ * ============================================================================ */
+
+/* Abas promocionais na lista de DMs */
+[class*="privateChannels_"] a[href="/store"],
+[class*="privateChannels_"] a[href="/shop"],
+[class*="privateChannels_"] a[href="/quest-home"],
+[class*="privateChannels_"] [class*="channel_"]:has(> a[href="/store"]),
+[class*="privateChannels_"] [class*="channel_"]:has(> a[href="/shop"]),
+[class*="privateChannels_"] [class*="channel_"]:has(> a[href="/quest-home"]) {
+  display: none !important;
+}
+
+/* Botoes de bloat na barra de mensagem (Presente, Figurinha, Apps) */
+[class*="channelTextArea_"] button[aria-label*="gift" i],
+[class*="channelTextArea_"] button[aria-label*="presente" i],
+[class*="channelTextArea_"] button[aria-label*="sticker" i],
+[class*="channelTextArea_"] button[aria-label*="figurinha" i],
+[class*="channelAppLauncher_"] {
+  display: none !important;
+}
+
+/* Barra de meta de Boost no topo da lista de canais */
+[class*="sidebarList_"] [class*="container_"]:has([class*="progressBarContainer_"]),
+[class*="sidebarList_"] [class*="guildBoosting_"] {
+  display: none !important;
+}
+
+/* Botao de Super Reacao no popover de mensagem */
+[class*="buttonsInner_"] [aria-label*="Super Reaç" i],
+[class*="buttonsInner_"] [aria-label*="Super Reaction" i] {
+  display: none !important;
+}
+
+/* Scrollbars ocultas em repouso, aparecendo discretas no hover (igual VS Code) */
+[class*="scrollerBase_"]:hover,
+[class*="scroller_"]:hover {
+  --scrollbar-thin-thumb: rgba(38, 34, 47, 0.72) !important;
+  --scrollbar-auto-thumb: rgba(38, 34, 47, 0.72) !important;
+}
+
+::-webkit-scrollbar {
+  width: 5px !important;
+  height: 5px !important;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px !important;
+  border: none !important;
+}
+
+/* Remove sombras artificiais no topo/base das listas */
+[class*="sidebar_"]::after,
+[class*="chat_"]::before {
+  display: none !important;
+}
+
+/* ============================================================================
+ * TIPOGRAFIA HIBRIDA (Inter no texto + JetBrainsMono NF em metadados/canais)
+ * Espelha a linguagem editorial do portfolio guideus.tech + VS Code
+ * ============================================================================ */
+
+[class*="sidebarList_"] [class*="name_"],
+[class*="sidebarList_"] [class*="containerDefault_"] [class*="name_"],
+[class*="membersGroup_"],
+[class*="timestamp_"],
+[class*="divider_"] [class*="content_"],
+[class*="roleName_"],
+[class*="botTag_"],
+[class*="subtitleContainer_"] h1,
+[class*="subtitleContainer_"] [class*="title_"],
+[class*="quickswitcher_"] [class*="input_"],
+[class*="quickswitcher_"] [class*="note_"],
+[class*="searchBar_"] [class*="DraftEditor"],
+kbd {
+  font-family: var(--rp-font-mono) !important;
+  font-feature-settings: "liga" 1, "calt" 1 !important;
+}
+
+/* Categorias e grupos de membros em mono discreto */
+[class*="sidebarList_"] [class*="wrapperCommon_"] [class*="name_"],
+[class*="membersGroup_"] {
+  font-size: 10.5px !important;
+  letter-spacing: 0.08em !important;
+  color: var(--rp-muted) !important;
+}
+
+[class*="sidebarList_"] [class*="modeUnreadImportant_"] [class*="name_"] {
+  color: var(--rp-text) !important;
+  font-weight: 500 !important;
+}
+
+[class*="timestamp_"] {
+  font-size: 11px !important;
+  letter-spacing: -0.02em !important;
+  color: var(--rp-muted) !important;
+}
+
+/* ============================================================================
+ * CHROME POLISH — Hairlines neutras, Explorer rows e Chat Input estilo editor
+ * ============================================================================ */
+
+/* Separadores sutis entre colunas (sem bordas lilas pesadas) */
+[class*="sidebarList_"] {
+  border-right: 1px solid var(--rp-line) !important;
+  border-top: 1px solid var(--rp-line) !important;
+  background-color: var(--rp-base) !important;
+}
+
+[class*="chat_"] > [class*="subtitleContainer_"] {
+  border-bottom: 1px solid var(--rp-line) !important;
+  background-color: var(--rp-base) !important;
+  box-shadow: none !important;
+}
+
+[class*="chat_"] > [class*="subtitleContainer_"] [class*="toolbar_"] [class*="iconWrapper_"] {
+  opacity: 0.56 !important;
+  transition: opacity 0.14s ease !important;
+}
+
+[class*="chat_"] > [class*="subtitleContainer_"] [class*="toolbar_"] [class*="iconWrapper_"]:hover {
+  opacity: 1 !important;
+}
+
+/* Linhas da sidebar (canais e DMs) com border-radius 6px + barra ativa #bea3c7 */
+[class*="sidebarList_"] [class*="link_"],
+[class*="privateChannels_"] [class*="interactive_"] {
+  border-radius: 6px !important;
+  transition: background-color 0.1s ease, color 0.1s ease !important;
+}
+
+[class*="sidebarList_"] [class*="modeSelected_"] [class*="link_"],
+[class*="privateChannels_"] [class*="selected_"] {
+  background-color: var(--rp-tint-active) !important;
+  box-shadow: inset 2px 0 0 var(--rp-rose) !important;
+}
+
+/* Painel do usuario limpo e discreto */
+[class*="panels_"] {
+  background-color: var(--rp-base) !important;
+  border-top: 1px solid var(--rp-line) !important;
+  border-right: 1px solid var(--rp-line) !important;
+  border-radius: 0 !important;
+}
+
+[class*="panels_"] [class*="container_"] {
+  background-color: transparent !important;
+}
+
+/* Caixa de mensagem compacta estilo editor */
+[class*="channelTextArea_"] [class*="scrollableContainer_"] {
+  background-color: var(--rp-surface) !important;
+  border: 1px solid var(--rp-line) !important;
+  border-radius: 10px !important;
+  transition: border-color 0.14s ease !important;
+}
+
+[class*="channelTextArea_"] [class*="scrollableContainer_"]:focus-within {
+  border-color: var(--rp-line-focus) !important;
+}
+
+/* Icones restantes do input (Anexar, Emoji, GIF) ficam sutis ate o hover */
+[class*="channelTextArea_"] [class*="attachButton_"],
+[class*="channelTextArea_"] [class*="buttons_"] button {
+  opacity: 0.42 !important;
+  transition: opacity 0.14s ease !important;
+}
+
+[class*="channelTextArea_"] [class*="attachButton_"]:hover,
+[class*="channelTextArea_"] [class*="buttons_"] button:hover {
+  opacity: 1 !important;
+}
+
+/* Mencoes e respostas com barra lateral sutil (substitui amarelo padrao) */
+[class*="mentioned_"] {
+  background-color: rgba(190, 163, 199, 0.085) !important;
+}
+
+[class*="mentioned_"]::before {
+  background-color: var(--rp-rose) !important;
+  width: 2px !important;
+}
+
+[class*="replying_"] {
+  background-color: rgba(156, 207, 216, 0.06) !important;
+}
+
+[class*="replying_"]::before {
+  background-color: var(--rp-foam) !important;
+  width: 2px !important;
+}
+
+/* Busca no topo mais compacta e escura */
+[class*="searchBar_"] {
+  background-color: var(--rp-surface) !important;
+  border: 1px solid var(--rp-line) !important;
+  border-radius: 7px !important;
+  transition: border-color 0.12s ease !important;
+}
+
+[class*="searchBar_"]:focus-within {
+  border-color: var(--rp-line-focus) !important;
+}
+
+/* ============================================================================
+ * QUICK SWITCHER (Ctrl+K) ESTILO RAYCAST / TELESCOPE (VS Code Ctrl+P)
+ * + NEBULA SMOKED GLASS em menus, popouts, modais, tooltips e autocomplete
+ * ============================================================================ */
+
+[class*="backdrop_"] {
+  background-color: rgba(12, 11, 15, 0.56) !important;
+  backdrop-filter: blur(4px) !important;
+}
+
+[class*="quickswitcher_"] {
   background-color: var(--rp-surface-glass) !important;
   backdrop-filter: blur(18px) saturate(120%) !important;
-  border: 1px solid var(--rp-border) !important;
+  border: 1px solid var(--rp-line-strong) !important;
   border-radius: 12px !important;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
+  box-shadow: var(--rp-shadow-lg) !important;
+  padding: 12px !important;
 }
 
-/* Code blocks matching VS Code Markdown preview */
+[class*="quickswitcher_"] [class*="input_"] {
+  background-color: rgba(12, 11, 15, 0.78) !important;
+  border: 1px solid var(--rp-line) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  color: var(--rp-text) !important;
+  transition: border-color 0.12s ease !important;
+}
+
+[class*="quickswitcher_"] [class*="input_"]:focus {
+  border-color: var(--rp-line-focus) !important;
+}
+
+[class*="quickswitcher_"] [class*="scroller_"] {
+  background-color: transparent !important;
+}
+
+[class*="quickswitcher_"] [class*="result_"] {
+  border-radius: 6px !important;
+  transition: background-color 0.1s ease !important;
+}
+
+[class*="menu_"],
+[class*="popout_"],
+[class*="autocomplete_"],
+[class*="root_"][role="dialog"],
+[class*="tooltip_"],
+[class*="messagesPopoutWrap_"],
+[class*="container_"][class*="elevationHigh_"] {
+  background-color: var(--rp-surface-glass) !important;
+  backdrop-filter: blur(18px) saturate(120%) !important;
+  border: 1px solid var(--rp-line-strong) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--rp-shadow-lg) !important;
+}
+
+[class*="menu_"] [class*="item_"] {
+  border-radius: 6px !important;
+  transition: background-color 0.08s ease !important;
+}
+
+[class*="menu_"] [class*="separator_"] {
+  border-bottom-color: var(--rp-line) !important;
+}
+
+/* Barra flutuante de acoes da mensagem (hover) */
+[class*="messageListItem_"] [class*="wrapper_"][class*="buttonsInner_"],
+[class*="popoverReactionHoverBar_"] {
+  background-color: var(--rp-surface-solid) !important;
+  border: 1px solid var(--rp-line-strong) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--rp-shadow-md) !important;
+}
+
+/* ============================================================================
+ * CODEBLOCKS & SHIKI CODEBLOCKS (Rose Pine x Nebula alinhado ao VS Code)
+ * ============================================================================ */
+
 pre > code,
+code.inline,
+.vc-shiki-root {
+  font-family: var(--rp-font-mono) !important;
+  font-feature-settings: "liga" 1, "calt" 1 !important;
+}
+
+pre > code,
+.vc-shiki-root {
+  background-color: var(--rp-surface) !important;
+  border: 1px solid var(--rp-line) !important;
+  border-radius: 8px !important;
+}
+
+.vc-shiki-root .vc-shiki-code {
+  background-color: transparent !important;
+}
+
 code.inline {
   background-color: var(--rp-surface) !important;
-  border: 1px solid var(--rp-border) !important;
-  border-radius: 6px !important;
-}
-
-code.inline {
+  border: 1px solid var(--rp-line) !important;
+  border-radius: 5px !important;
   color: var(--rp-iris) !important;
   padding: 1px 5px !important;
+}
+
+/* ============================================================================
+ * MODO ULTRAMINIMALISTA (Sidebars retrateis no hover — estilo editor sem tabs)
+ * Para desativar e ir para "Fixo limpo", troque `--rp-ultra-minimal: off;` no topo.
+ * ============================================================================ */
+
+@container style(--rp-ultra-minimal: on) {
+  /* Sidebar container acompanha o encolhimento da lista de servidores */
+  [class*="sidebar_"] {
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  /* Lista de canais enxuta (equivalente ao Explorer minimalista do VS Code) */
+  [class*="sidebar_"] > [class*="sidebarList_"] {
+    width: 218px !important;
+    min-width: 218px !important;
+    flex: 0 0 218px !important;
+  }
+
+  /* Lista de servidores (Activity Bar) recolhida em um trilho de 14px na esquerda */
+  [class*="sidebar_"] > nav[class*="guilds_"] {
+    position: relative !important;
+    width: 14px !important;
+    min-width: 14px !important;
+    max-width: 14px !important;
+    overflow: hidden !important;
+    background-color: var(--rp-base) !important;
+    border-right: 1px solid var(--rp-line) !important;
+    transition:
+      width 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      min-width 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      max-width 180ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+
+  /* Indicador vertical discreto no trilho esquerdo */
+  [class*="sidebar_"] > nav[class*="guilds_"]::after {
+    content: "" !important;
+    position: absolute !important;
+    top: 50% !important;
+    left: 6px !important;
+    width: 2px !important;
+    height: 36px !important;
+    transform: translateY(-50%) !important;
+    border-radius: 999px !important;
+    background-color: var(--rp-line-strong) !important;
+    pointer-events: none !important;
+    transition: opacity 120ms ease, background-color 140ms ease !important;
+  }
+
+  [class*="sidebar_"] > nav[class*="guilds_"] > * {
+    opacity: 0 !important;
+    transition: opacity 130ms ease !important;
+  }
+
+  /* Expande suavemente ao encostar o mouse ou focar por teclado */
+  [class*="sidebar_"] > nav[class*="guilds_"]:hover,
+  [class*="sidebar_"] > nav[class*="guilds_"]:focus-within {
+    width: var(--custom-guild-list-width, 72px) !important;
+    min-width: var(--custom-guild-list-width, 72px) !important;
+    max-width: var(--custom-guild-list-width, 72px) !important;
+  }
+
+  [class*="sidebar_"] > nav[class*="guilds_"]:hover::after,
+  [class*="sidebar_"] > nav[class*="guilds_"]:focus-within::after {
+    opacity: 0 !important;
+  }
+
+  [class*="sidebar_"] > nav[class*="guilds_"]:hover > *,
+  [class*="sidebar_"] > nav[class*="guilds_"]:focus-within > * {
+    opacity: 1 !important;
+  }
+
+  /* Painel do usuario acompanha exatamente a largura atual da sidebar */
+  [class*="sidebar_"] > section[class*="panels_"] {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+  }
+
+  /* Lista de membros (Minimap/Right bar): strip compacta de avatares que expande no hover */
+  [class*="chat_"] [class*="content_"] > [class*="container_"]:has(> [class*="members_"]),
+  [class*="membersWrap_"] {
+    width: 60px !important;
+    min-width: 60px !important;
+    max-width: 60px !important;
+    overflow: hidden !important;
+    border-left: 1px solid var(--rp-line) !important;
+    background-color: var(--rp-base) !important;
+    transition:
+      width 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      min-width 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      max-width 180ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+
+  [class*="chat_"] [class*="content_"] > [class*="container_"]:has(> [class*="members_"]):hover,
+  [class*="chat_"] [class*="content_"] > [class*="container_"]:has(> [class*="members_"]):focus-within,
+  [class*="membersWrap_"]:hover,
+  [class*="membersWrap_"]:focus-within {
+    width: 240px !important;
+    min-width: 240px !important;
+    max-width: 240px !important;
+  }
+
+  [class*="members_"] [class*="member_"] [class*="content_"],
+  [class*="members_"] [class*="membersGroup_"] {
+    opacity: 0 !important;
+    transition: opacity 130ms ease !important;
+  }
+
+  [class*="chat_"] [class*="content_"] > [class*="container_"]:has(> [class*="members_"]):hover [class*="member_"] [class*="content_"],
+  [class*="chat_"] [class*="content_"] > [class*="container_"]:has(> [class*="members_"]):hover [class*="membersGroup_"],
+  [class*="membersWrap_"]:hover [class*="member_"] [class*="content_"],
+  [class*="membersWrap_"]:hover [class*="membersGroup_"] {
+    opacity: 1 !important;
+  }
 }
