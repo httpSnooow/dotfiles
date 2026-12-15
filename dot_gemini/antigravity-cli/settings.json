@@ -4,7 +4,7 @@
   "altScreenMode": "always",
   "artifactReviewPolicy": "agent-decides",
   "editor": "nvim",
-  "model": "Gemini 4 Neon (High)",
+  "model": "Gemini 4 Neon (XHigh)",
   "permissions": {
     "allow": [
       "command(*)",
