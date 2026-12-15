@@ -47,16 +47,16 @@ def test_lazygit_and_lazydocker_configs_use_palette_and_delta():
     assert "editPreset: nvim" in lg_text
 
 
-def test_wezterm_config_syntax_and_nebula_dawn_upgrades():
+def test_wezterm_config_syntax_and_nebula_frosted_upgrades():
     wt_path = REPO_ROOT / "dot_wezterm.lua"
     text = wt_path.read_text(encoding="utf-8")
 
     assert "config.animation_fps = 60" in text
     assert "config.use_fancy_tab_bar = false" in text
     assert 'wezterm.on("format-tab-title"' in text
-    assert "rose_pine_dawn" in text
+    assert 'overrides.win32_system_backdrop = "Acrylic"' in text
     assert "config.quick_select_patterns" in text
-    assert "Zenburn" not in text.split("wezterm.on(\"toggle-colorscheme\"", 1)[1]
+    assert "Zenburn" not in text.split('wezterm.on("toggle-colorscheme"', 1)[1]
 
     # Parse dot_wezterm.lua using Neovim's embedded Lua parser (compile-only, no execution)
     lua_check = (
