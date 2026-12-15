@@ -1,67 +1,83 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  // Rosé Pine x Nebula (source of truth: ~/.config/colors/palette.yaml)
+  // Backup da configuração anterior: ~/.config/fastfetch/config.backup.jsonc
   "logo": {
-    "source": "windows",
-    // anterior: sem color override (usava azul padrão do Windows)
-    "color": {
-      "1": "#c4a7e7",
-      "2": "#bea3c7"
-    },
+    "type": "iterm",
+    "source": "~/.config/fastfetch/images/ghost.png",
+    "width": 20,
+    "height": 11,
+    "preserveAspectRatio": true,
     "padding": {
       "top": 1,
+      "left": 2,
       "right": 3
     }
   },
   "display": {
-    "separator": " "
+    "separator": "",
+    "key": {
+      "width": 8
+    },
+    "color": {
+      "keys": "#9ccfd8"
+    }
   },
   "modules": [
     "break",
     {
-      "type": "title",
-      "color": {
-        // anterior (Catppuccin Mocha): user="#F5C2E7", at="#CDD6F4", host="#89DCEB"
-        "user": "#f8f2f5",
-        "at": "#6e6a86",
-        "host": "#bea3c7"
-      }
+      "type": "custom",
+      "format": "{#1;#f8f2f5}gui{#}{##6e6a86}@{#}{#1;#bea3c7}httpSnooow{#}"
     },
-    "break",
+    {
+      "type": "custom",
+      "format": "{##6e6a86}──────────────────────────────{#}"
+    },
     {
       "type": "os",
-      "key": "",
-      // anterior: "#89DCEB"
-      "keyColor": "#9ccfd8"
+      "key": "os",
+      "format": "{name} {version} {variant} {codename}"
+    },
+    {
+      "type": "wm",
+      "key": "wm",
+      "format": "{?plugin-name}{plugin-name}{?}{/plugin-name}{pretty-name}{/}"
+    },
+    {
+      "type": "terminal",
+      "key": "term",
+      "format": "{pretty-name}"
+    },
+    {
+      "type": "shell",
+      "key": "shell",
+      "format": "{pretty-name} {version}"
     },
     {
       "type": "cpu",
-      "key": "",
-      // anterior: "#F5C2E7"
-      "keyColor": "#bea3c7"
-    },
-    {
-      "type": "board",
-      "key": "󰚗",
-      // anterior: "#FAB387"
-      "keyColor": "#f6c177"
+      "key": "cpu",
+      "format": "{name} ({cores-logical})"
     },
     {
       "type": "memory",
-      "key": "",
-      // anterior: "#A6E3A1"
-      "keyColor": "#c4a7e7",
+      "key": "mem",
       "format": "{used} / {total} ({percentage})"
     },
     {
       "type": "disk",
-      "key": "",
-      // anterior: "#94E2D5"
-      "keyColor": "#eb6f92"
+      "key": "disk",
+      "folders": "C:\\",
+      "format": "{size-used} / {size-total} ({size-percentage})"
+    },
+    {
+      "type": "uptime",
+      "key": "up",
+      "format": "{?days}{days}d {?}{?hours}{hours}h {?}{minutes}m"
     },
     "break",
     {
-      "type": "colors",
-      "symbol": "circle"
+      "type": "custom",
+      "format": "{##eb6f92}●  {##f6c177}●  {##bea3c7}●  {##31748f}●  {##9ccfd8}●  {##c4a7e7}●{#}"
     }
   ]
 }
