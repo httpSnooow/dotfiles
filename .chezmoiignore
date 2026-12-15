@@ -15,6 +15,10 @@ windows-themes/**
 AppData/Roaming/Code/User/extensions.json
 AppData/Roaming/Antigravity IDE/User/extensions.json
 
+# Arquivos voláteis sobrescritos pelos próprios apps em runtime
+.config/scoop/config.json
+AppData/Roaming/Vencord/settings/settings.json
+
 # Logs e arquivos temporários
 *.log
 *.bak

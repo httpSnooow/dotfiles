@@ -23,11 +23,7 @@
     { "Source": "extras",     "Name": "wezterm"              },
     { "Source": "extras",     "Name": "glazewm"              },
     { "Source": "extras",     "Name": "zebar"                },
-    { "Source": "extras",     "Name": "whkd"                 },
-    { "Source": "extras",     "Name": "komorebi"             },
-    { "Source": "extras",     "Name": "flow-launcher"        },
     { "Source": "extras",     "Name": "powertoys"            },
-    { "Source": "extras",     "Name": "yasb"                 },
     { "Source": "nerd-fonts", "Name": "JetBrainsMono-NF"    },
     { "Source": "nerd-fonts", "Name": "JetBrainsMono-NF-Mono" }
   ]
