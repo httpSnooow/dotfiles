@@ -82,6 +82,14 @@ def test_flow_launcher_settings_and_plugins_parity():
     assert exp_cfg["EditorPath"] == "code"
     assert exp_cfg["FolderEditorPath"] == "code"
     assert exp_cfg["ShellPath"] == "pwsh"
+    assert exp_cfg["IndexSearchEngine"] == 1  # Everything
+    assert exp_cfg["EverythingEnabled"] is True
+    assert exp_cfg["WarnWindowsSearchServiceOff"] is False
+
+    plugins = cfg["PluginSettings"]["Plugins"]
+    assert plugins["525995402BEF4A8CA860D92F6D108092"]["ActionKeywords"] == ["{", "code"]
+    assert plugins["F737A9223560B3C6833B5FFB8CDF78E5"]["ActionKeywords"] == ["*", "<"]
+    assert "*" not in plugins["565B73353DBF4806919830B9202EE3BF"]["ActionKeywords"]
 
     ws_cfg = json.loads(WEBSEARCH_PATH.read_text(encoding="utf-8"))
     assert all(src["ActionKeyword"] != "*" for src in ws_cfg["SearchSources"]), (
@@ -90,10 +98,11 @@ def test_flow_launcher_settings_and_plugins_parity():
 
 
 def test_flow_launcher_ecosystem_integration():
-    # Scoop packages.json tracks extras/flow-launcher
+    # Scoop packages.json tracks extras/flow-launcher and extras/everything
     pkgs = json.loads((REPO_ROOT / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))
     by_name = {app["Name"]: app["Source"] for app in pkgs["apps"]}
     assert by_name.get("flow-launcher") == "extras"
+    assert by_name.get("everything") == "extras"
 
     # GlazeWM ignores Flow.Launcher floating palette
     glaze = (REPO_ROOT / "dot_glzr" / "glazewm" / "config.yaml").read_text(encoding="utf-8")
@@ -109,4 +118,5 @@ def test_flow_launcher_ecosystem_integration():
 
     bs = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
     assert 'Name = "flow-launcher"' in bs
+    assert 'Name = "everything"' in bs
     assert "flow-launcher\\UserData" in bs

@@ -32,7 +32,7 @@ Every surface — tiling WM, terminal, shell, editors, browser, chat, and AI CLI
 </p>
 
 <p align="center">
-  <a href="./dot_glzr/glazewm/config.yaml"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/wm-desktop-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/wm-desktop-light.svg" /><img src="./assets/layers/wm-desktop-dark.svg" alt="wm-desktop — GlazeWM, Zebar, Windhawk &amp; PowerToys" width="48.8%" /></picture></a>&nbsp;
+  <a href="./dot_glzr/glazewm/config.yaml"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/wm-desktop-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/wm-desktop-light.svg" /><img src="./assets/layers/wm-desktop-dark.svg" alt="wm-desktop — GlazeWM, Zebar, Flow Launcher, Windhawk &amp; PowerToys" width="48.8%" /></picture></a>&nbsp;
   <a href="./AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/browser-chat-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/browser-chat-light.svg" /><img src="./assets/layers/browser-chat-dark.svg" alt="browser-chat — Zen Browser Nebula, Discord Vencord &amp; Git Delta" width="48.8%" /></picture></a>
 </p>
 
@@ -54,7 +54,7 @@ Every surface — tiling WM, terminal, shell, editors, browser, chat, and AI CLI
 
 ## Bootstrap
 
-On a clean Windows 11 installation, run PowerShell to install Scoop, all 29 CLI/desktop packages, PowerShell modules (`PSFzf` on PS 5.1 & `pwsh`), editor extensions, and apply every config via [`bootstrap.ps1`](./bootstrap.ps1):
+On a clean Windows 11 installation, run PowerShell to install Scoop, all 30 CLI/desktop packages, PowerShell modules (`PSFzf` on PS 5.1 & `pwsh`), editor extensions, and apply every config via [`bootstrap.ps1`](./bootstrap.ps1):
 
 ```powershell
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
@@ -110,12 +110,12 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **Chat** | Discord (Vencord) | `AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css` + `settings/settings.json` |
 | **AI &amp; CLI** | Antigravity / Claude / Copilot | `.gemini/` (rules, skills, hooks), [`agy-plugins/agy-notify/`](./agy-plugins/agy-notify/) (Windows toast on `Stop`), MCP `context7`, `.agy-powerline/statusline.config.json` (`dark-rose-pine` + `pills` + Nebula gradient), `.claude/settings.json`, `.github/copilot/` |
 | **Git** | Git &amp; GitHub CLI | `.gitconfig` (`delta` Rosé Pine × Nebula, `histogram`, `zdiff3`, `rerere`), `.gitignore_global`, `AppData/Roaming/GitHub CLI/config.yml` |
-| **System** | Flow Launcher | [`flow-launcher/`](./flow-launcher/) (`Rose Pine Nebula.xaml` estilo VS Code `Ctrl+P`, `Alt+Space`, `Ctrl+J`/`Ctrl+K`, `JetBrainsMono NFP/NF`) *(restored by `bootstrap.ps1`)* |
+| **System** | Flow Launcher | [`flow-launcher/`](./flow-launcher/) (`Rose Pine Nebula.xaml` estilo VS Code `Ctrl+P`, `Alt+Space`, `Ctrl+J`/`Ctrl+K`, `JetBrainsMono NFP/NF`, `Everything` engine) *(restored by `bootstrap.ps1`)* |
 | **System** | PowerToys | `powertoys/` (`settings.json`, `CmdPal` Acrylic `#1a1720`, `Keyboard Manager`, `FancyZones`) *(restored by `bootstrap.ps1`)* |
 | **System** | Windhawk | [`windhawk/`](./windhawk/) (`userprofile.json` + `mods-settings.reg` — 26 mods) *(manual restore)* |
 | **System** | Windows Themes &amp; Cursors | [`windows-themes/`](./windows-themes/) — Niivu **AYU Dark (Night) mac NA** + **Windows 11 Concept Light** cursors *(manual restore)* |
 | **System** | Docker &amp; OBS Studio | `.docker/daemon.json`, [`obs/`](./obs/) *(manual restore)* |
-| **Packages** | Scoop | `.config/scoop/packages.json` (29 packages) + `config.json` |
+| **Packages** | Scoop | `.config/scoop/packages.json` (30 packages) + `config.json` |
 | **Colors** | Global Palette | [`dot_config/colors/palette.yaml`](./dot_config/colors/palette.yaml) |
 
 </details>

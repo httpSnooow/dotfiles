@@ -75,14 +75,14 @@ LAYERS: list[dict] = [
         "accent_key": "rose",
         "lines": [
             "Keyboard-first tiling via GlazeWM (Alt+HJKL)",
-            "paired with Zebar, 26 Windhawk shell mods,",
-            "Niivu AYU Dark, Concept cursors & PowerToys.",
+            "with Zebar, Flow Launcher (Ctrl+P Nebula),",
+            "26 Windhawk mods, Niivu AYU & PowerToys.",
         ],
         "pills": [
             ("GlazeWM", "rose"),
             ("Zebar", "foam"),
-            ("Windhawk", "iris"),
-            ("PowerToys", "gold"),
+            ("Flow Launcher", "iris"),
+            ("Windhawk", "gold"),
         ],
     },
     {
@@ -355,7 +355,7 @@ def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
         f'  <text x="452" y="138" class="mono" font-size="12" font-weight="600" fill="{t["key_color"]}">os</text>\n'
         f'  <text x="530" y="138" class="mono" font-size="12" fill="{t["text"]}">Windows 11 · Windhawk + AYU</text>\n\n'
         f'  <text x="452" y="162" class="mono" font-size="12" font-weight="600" fill="{t["key_color"]}">wm</text>\n'
-        f'  <text x="530" y="162" class="mono" font-size="12" fill="{t["text"]}">GlazeWM · Zebar · PowerToys</text>\n\n'
+        f'  <text x="530" y="162" class="mono" font-size="12" fill="{t["text"]}">GlazeWM · Zebar · Flow Launcher</text>\n\n'
         f'  <text x="452" y="186" class="mono" font-size="12" font-weight="600" fill="{t["key_color"]}">shell</text>\n'
         f'  <text x="530" y="186" class="mono" font-size="12" fill="{t["text"]}">WezTerm · pwsh 7 · Starship</text>\n\n'
         f'  <text x="452" y="210" class="mono" font-size="12" font-weight="600" fill="{t["key_color"]}">editors</text>\n'
@@ -363,7 +363,7 @@ def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
         f'  <text x="452" y="238" class="mono" font-size="12" font-weight="600" fill="{t["key_color"]}">restore</text>\n'
         f'  <rect x="530" y="222" width="268" height="23" rx="6" ry="6" fill="{t["surface_alt"]}" stroke="{t["iris_border"]}" stroke-opacity="0.32" stroke-width="1"/>\n'
         f'  <circle cx="544" cy="233.5" r="3.5" fill="{t["status_dot"]}"/>\n'
-        f'  <text x="555" y="237.5" class="mono" font-size="11.5" font-weight="600" fill="{t["status_text"]}">chezmoi + Scoop · 29 packages</text>\n'
+        f'  <text x="555" y="237.5" class="mono" font-size="11.5" font-weight="600" fill="{t["status_text"]}">chezmoi + Scoop · 30 packages</text>\n'
         f'</svg>\n'
     )
 
