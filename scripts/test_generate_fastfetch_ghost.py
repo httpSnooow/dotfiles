@@ -157,3 +157,54 @@ def test_fastfetch_live_telemetry_clean_and_fits_80_cols():
     too_wide = [line for line in lines if len(line) > 52]
     assert not too_wide, f"Telemetry lines exceed 52 cols (risk wrapping at 80 cols): {too_wide}"
 
+
+def test_fastfetch_halfblock_fallback_alignment_and_no_osc1337():
+    cfg_path = REPO_ROOT / "dot_config" / "fastfetch" / "config.jsonc"
+    hb_path = REPO_ROOT / "dot_config" / "fastfetch" / "ghost-halfblock.txt"
+    proc = subprocess.run(
+        [
+            "fastfetch",
+            "-c",
+            str(cfg_path),
+            "--logo-type",
+            "file-raw",
+            "--logo",
+            str(hb_path),
+            "--logo-width",
+            "0",
+            "--logo-height",
+            "0",
+            "--logo-padding-top",
+            "1",
+            "--logo-padding-left",
+            "2",
+            "--logo-padding-right",
+            "3",
+            "--pipe",
+            "false",
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode == 0, f"fallback fastfetch failed: {proc.stderr}"
+    assert "\x1b]1337;" not in proc.stdout, "Fallback mode must not emit iTerm2 image escapes"
+    assert "▀" in proc.stdout and "█" in proc.stdout
+
+    # Verify logo column offset stays compact (<= 28 cols) and does not double-count config width=20
+    offsets = [int(m) for m in re.findall(r"\x1b\[(\d+)C", proc.stdout)]
+    assert offsets, "Expected cursor-right alignment offsets in fallback output"
+    assert max(offsets) <= 28, f"Fallback offset too wide (logo width likely double-counted): {offsets}"
+
+
+def test_profile_ps1_dispatches_png_and_halfblock_fallback():
+    profile_path = REPO_ROOT / "readonly_Documents" / "WindowsPowerShell" / "profile.ps1"
+    text = profile_path.read_text(encoding="utf-8-sig")
+    assert "$env:TERM_PROGRAM -eq 'WezTerm'" in text
+    assert "ghost-halfblock.txt" in text
+    assert "--logo-type file-raw" in text
+    assert "--logo-width 0 --logo-height 0" in text
+    assert "config.backup.jsonc" in text
+
+
