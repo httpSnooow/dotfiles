@@ -102,7 +102,6 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **CLI** | bat / Yazi / btop | `.config/bat/` (`Rose-Pine-Nebula.tmTheme`), `AppData/Roaming/yazi/config/`, `btop/` *(restored by `bootstrap.ps1`)* |
 | **Fetch** | Fastfetch | `.config/fastfetch/` (Nebula `config.jsonc` + ASCII art) |
 | **WM &amp; Bar** | GlazeWM &amp; Zebar | `.glzr/glazewm/config.yaml`, `.glzr/zebar/settings.json` (`joarieldev.syszebar` + `rose-pine-custom`) |
-| **WM (Legacy)** | Komorebi / whkd / YASB | `.config/komorebi/`, `.config/whkdrc`, `.config/yasb/` |
 | **Browser** | Zen Browser | `chrome/userChrome.css`, `chrome/userContent.css`, `chrome/rose-pine-nebula.css`, **Nebula** (15 CSS modules), 2 active Zen Mods, `containers.json` (5 contexts), `customKeys.json`, Betterfox `user.js`, `.config/zen/vimium-options.json` |
 | **Editors** | VS Code | `AppData/Roaming/Code/User/` (`settings.json`, `keybindings.json`, `extensions.json`) + `.config/vscode/custom.css` |
 | **Editors** | Neovim | `AppData/Local/nvim/` (`rose-pine` + fallback `rose-pine-nebula.lua`, themed lualine, `init_vscode.lua`) |
@@ -121,7 +120,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 </details>
 
 <details>
-<summary><strong>Keybindings</strong> · GlazeWM tiling, VS Code + Neovim leader maps &amp; legacy whkd</summary>
+<summary><strong>Keybindings</strong> · GlazeWM tiling, Flow Launcher &amp; VS Code + Neovim leader maps</summary>
 <br />
 
 #### GlazeWM
@@ -150,12 +149,18 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | `[d` / `]d` *(and `[e` / `]e`)* | Previous / next diagnostic marker |
 | `<leader>b` / `<leader>tt` | Toggle sidebar / toggle integrated terminal |
 
-#### whkd (Komorebi legacy)
+#### Flow Launcher (`Alt + Space`, Rosé Pine × Nebula)
 
-| Shortcut | Action |
+| Shortcut / Prefix | Action |
 | :--- | :--- |
-| `Alt + Return` / `Alt + Q` / `Alt + F` | Open terminal / close window / toggle float |
-| `Alt + ←/↓/↑/→` / `Alt + Shift + ←/↓/↑/→` | Focus / move window |
+| `Alt + Space` | Open centered palette (`Ctrl+P` style) |
+| `Ctrl + J / K` *(or `Tab` / `Shift+Tab`)* | Next / previous result |
+| `F1` / `Ctrl + I` / `Ctrl + O` | Toggle preview / Settings / Context menu |
+| `> <cmd>` | Execute command in PowerShell 7 (`pwsh`) |
+| `{ <proj>` / `code <proj>` | Open VS Code workspace |
+| `< <window>` | Filter open windows *(Window Walker)* |
+| `$ <setting>` / `sys` / `kill` | Windows Settings / system commands / kill process |
+| `g` / `gh` / `so` / `wiki` / `yt` | On-demand web search *(zero global noise)* |
 
 </details>
 
