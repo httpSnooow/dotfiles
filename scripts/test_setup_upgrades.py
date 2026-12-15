@@ -87,7 +87,17 @@ def test_bootstrap_reproducibility_and_cursor_parity():
     for removed in ('Name = "whkd"', 'Name = "komorebi"', 'Name = "flow-launcher"', 'Name = "yasb"', "YASB_WEATHER_API_KEY"):
         assert removed not in bs_text, f"Stale legacy reference still in bootstrap.ps1: {removed}"
 
-    for required in ("function Sync-VencordSettings", "rose-pine-nebula.theme.css", "ShikiCodeblocks", "dlvhdr/gh-dash", "uv tool install posting", 'Name = "uv"'):
+    for required in (
+        "function Sync-VencordSettings",
+        "rose-pine-nebula.theme.css",
+        "ShikiCodeblocks",
+        "dlvhdr/gh-dash",
+        "uv tool install posting",
+        'Name = "uv"',
+        "agy-powerline",
+        "figma@antigravity-plugins-partners",
+        "superpowers",
+    ):
         assert required in bs_text, f"Missing reproducibility hook in bootstrap.ps1: {required}"
 
     # Verify bootstrap.ps1 parses cleanly under PowerShell AST

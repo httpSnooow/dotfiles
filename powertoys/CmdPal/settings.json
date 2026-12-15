@@ -7,6 +7,17 @@
     "code": 32,
     "key": ""
   },
+  "DockFocusHotkey": {
+    "win": true,
+    "ctrl": false,
+    "alt": true,
+    "shift": false,
+    "code": 74,
+    "key": ""
+  },
+  "DockFocusPrimaryFirst": false,
+  "DockFocusAcrossMonitors": true,
+  "DockRememberLastFocusedItem": true,
   "UseLowLevelGlobalHotkey": false,
   "ShowAppDetails": false,
   "BackspaceGoesBack": false,
@@ -14,49 +25,25 @@
   "HighlightSearchOnActivate": true,
   "KeepPreviousQuery": false,
   "ShowSystemTrayIcon": true,
+  "Language": null,
   "IgnoreShortcutWhenFullscreen": false,
   "IgnoreShortcutWhenBusy": false,
   "AllowBreakthroughShortcut": false,
   "PinnedCommands": [],
-  "AllowExternalReload": false,
+  "EnableExternalCommandLinks": true,
+  "AllowAltF4": false,
+  "CompactMode": false,
+  "ShowQuickAccessShelf": false,
+  "ListItemAltNumberBehavior": "Run",
+  "RecentCommandsOnQuickAccessShelf": "Hidden",
+  "RecentCommandsOnHome": "Hidden",
+  "QuickAccessShelfPinnedCommandLimit": 9,
+  "RecentCommandsDisplayLimit": 5,
+  "CompactCenterHeightPercentage": 75,
   "ProviderSettings": {
-    "com.microsoft.cmdpal.builtin.run": {
-      "IsEnabled": true,
-      "FallbackCommands": {
-        "com.microsoft.cmdpal.builtin.shell.fallback": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": true
-        }
-      },
-      "PinnedCommandIds": []
-    },
-    "Windows.Registry": {
-      "IsEnabled": true,
-      "FallbackCommands": {},
-      "PinnedCommandIds": []
-    },
-    "WinGet": {
-      "IsEnabled": true,
-      "FallbackCommands": {},
-      "PinnedCommandIds": []
-    },
-    "com.microsoft.cmdpal.builtin.calculator": {
-      "IsEnabled": true,
-      "FallbackCommands": {
-        "com.microsoft.cmdpal.builtin.calculator.fallback": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        }
-      },
-      "PinnedCommandIds": []
-    },
-    "WindowsTerminalProfiles": {
-      "IsEnabled": true,
-      "FallbackCommands": {},
-      "PinnedCommandIds": []
-    },
     "com.microsoft.cmdpal.builtin.windowssettings": {
       "IsEnabled": true,
+      "SearchWeight": "Normal",
       "FallbackCommands": {
         "com.microsoft.cmdpal.builtin.windows.settings.fallback": {
           "IsEnabled": true,
@@ -65,58 +52,61 @@
       },
       "PinnedCommandIds": []
     },
+    "WinGet": {
+      "IsEnabled": true,
+      "SearchWeight": "Normal",
+      "FallbackCommands": {},
+      "PinnedCommandIds": []
+    },
+    "com.microsoft.cmdpal.builtin.calculator": {
+      "IsEnabled": true,
+      "SearchWeight": "Normal",
+      "FallbackCommands": {
+        "com.microsoft.cmdpal.builtin.calculator.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        }
+      },
+      "PinnedCommandIds": []
+    },
+    "AllApps": {
+      "IsEnabled": true,
+      "SearchWeight": "Normal",
+      "FallbackCommands": {},
+      "PinnedCommandIds": []
+    },
+    "com.microsoft.cmdpal.builtin.remotedesktop": {
+      "IsEnabled": true,
+      "SearchWeight": "Normal",
+      "FallbackCommands": {
+        "com.microsoft.cmdpal.builtin.remotedesktop.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        }
+      },
+      "PinnedCommandIds": []
+    },
     "Microsoft.PowerToys.SparseApp_8wekyb3d8bbwe!PowerToys.CmdPalExtension!PowerToys": {
       "IsEnabled": true,
+      "SearchWeight": "Normal",
       "FallbackCommands": {
-        "com.microsoft.powertoys.newPlus.openSettings": {
+        "com.microsoft.powertoys.fileLocksmith.openSettings": {
           "IsEnabled": true,
           "IncludeInGlobalResults": false
         },
-        "com.microsoft.powertoys.fancyZones.openSettings": {
+        "com.microsoft.powertoys.colorPicker.openSettings.fallback": {
           "IsEnabled": true,
           "IncludeInGlobalResults": false
         },
-        "com.microsoft.powertoys.mouseWithoutBorders.openSettings": {
+        "com.microsoft.powertoys.shortcutGuide.openSettings.fallback": {
           "IsEnabled": true,
           "IncludeInGlobalResults": false
         },
-        "com.microsoft.powertoys.cropAndLock.openSettings": {
+        "com.microsoft.powertoys.textExtractor.openSettings.fallback": {
           "IsEnabled": true,
           "IncludeInGlobalResults": false
         },
-        "com.microsoft.powertoys.imageResizer.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.workspaces.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.colorPicker.savedColors": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.fancyZones.monitors": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.lightSwitch.toggle": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.awake.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.advancedPaste.open": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.awake.status": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.alwaysOnTop.openSettings": {
+        "com.microsoft.powertoys.fileLocksmith.openSettings.fallback": {
           "IsEnabled": true,
           "IncludeInGlobalResults": false
         },
@@ -124,15 +114,47 @@
           "IsEnabled": true,
           "IncludeInGlobalResults": false
         },
-        "com.microsoft.powertoys.workspaces.openEditor": {
+        "com.microsoft.powertoys.colorPicker.open": {
           "IsEnabled": true,
           "IncludeInGlobalResults": false
         },
-        "com.microsoft.powertoys.screenRuler.toggle": {
+        "com.microsoft.powertoys.alwaysOnTop.openSettings": {
           "IsEnabled": true,
           "IncludeInGlobalResults": false
         },
-        "com.microsoft.powertoys.lightSwitch.openSettings": {
+        "com.microsoft.powertoys.commandNotFound.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.imageResizer.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.fileExplorerAddons.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.powerToysRun.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.fileExplorerAddons.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.awake.keep30Min": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.quickAccent.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.registryPreview.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        ".fallback": {
           "IsEnabled": true,
           "IncludeInGlobalResults": false
         },
@@ -140,7 +162,259 @@
           "IsEnabled": true,
           "IncludeInGlobalResults": false
         },
+        "Microsoft.PowerToys.SparseApp_8wekyb3d8bbwe!PowerToys.CmdPalExtension!PowerToys1860924771632693246": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.imageResizer.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.fancyZones.layouts": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.cropAndLock.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.colorPicker.savedColors": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.lightSwitch.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.awake.keep2Hours": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.cropAndLock.screenshot": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.workspaces.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.cropAndLock.thumbnail": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.environmentVariables.open": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.awake.keepIndefinite": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.mouseUtils.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.mouseUtils.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.peek.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.mouseWithoutBorders.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.screenRuler.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.hosts.openAdmin": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.awake.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.mouseWithoutBorders.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.environmentVariables.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.fancyZones.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.environmentVariables.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.environmentVariables.openAdmin": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.screenRuler.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.textExtractor.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.workspaces.openEditor": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.cropAndLock.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.zoomIt.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.powerRename.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.awake.keep1Hour": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.zoomIt.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.keyboardManager.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.mouseUtils.findMyMouse": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.commandNotFound.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.workspaces.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.lightSwitch.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.fancyZones.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.advancedPaste.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.awake.turnOff": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.powerToysRun.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.mouseUtils.highlighter": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "Microsoft.PowerToys.SparseApp_8wekyb3d8bbwe!PowerToys.CmdPalExtension!PowerToys2316539304190706989": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.advancedPaste.open": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.hosts.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.cropAndLock.reparent": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.fancyZones.monitors": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
         "com.microsoft.powertoys.registryPreview.open": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.alwaysOnTop.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.newPlus.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.advancedPaste.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.powerRename.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.hosts.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.screenRuler.toggle": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.awake.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.quickAccent.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.lightSwitch.toggle": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.newPlus.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.registryPreview.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.awake.status": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.peek.openSettings.fallback": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.colorPicker.openSettings": {
+          "IsEnabled": true,
+          "IncludeInGlobalResults": false
+        },
+        "com.microsoft.powertoys.hosts.open": {
           "IsEnabled": true,
           "IncludeInGlobalResults": false
         },
@@ -151,183 +425,30 @@
         "com.microsoft.powertoys.shortcutGuide.openSettings": {
           "IsEnabled": true,
           "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.advancedPaste.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.hosts.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.powerRename.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.fileLocksmith.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "Microsoft.PowerToys.SparseApp_8wekyb3d8bbwe!PowerToys.CmdPalExtension!PowerToys1860924771632693246": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.awake.keep30Min": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.commandNotFound.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.awake.turnOff": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.awake.keep2Hours": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.cropAndLock.reparent": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.fancyZones.layouts": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.textExtractor.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.awake.keep1Hour": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.mouseUtils.findMyMouse": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.environmentVariables.openAdmin": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.environmentVariables.open": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.fileExplorerAddons.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "Microsoft.PowerToys.SparseApp_8wekyb3d8bbwe!PowerToys.CmdPalExtension!PowerToys2316539304190706989": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.hosts.openAdmin": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.powerToysRun.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.hosts.open": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.colorPicker.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.environmentVariables.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.cropAndLock.screenshot": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.registryPreview.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.fallback": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.colorPicker.open": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.cropAndLock.thumbnail": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.quickAccent.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.screenRuler.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.peek.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.awake.keepIndefinite": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.zoomIt.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.mouseUtils.highlighter": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
-        },
-        "com.microsoft.powertoys.mouseUtils.openSettings": {
-          "IsEnabled": true,
-          "IncludeInGlobalResults": false
         }
       },
       "PinnedCommandIds": []
     },
-    "Bookmarks": {
+    "com.microsoft.cmdpal.builtin.datetime": {
       "IsEnabled": true,
-      "FallbackCommands": {},
-      "PinnedCommandIds": []
-    },
-    "WindowWalker": {
-      "IsEnabled": true,
-      "FallbackCommands": {},
-      "PinnedCommandIds": []
-    },
-    "com.microsoft.cmdpal.builtin.remotedesktop": {
-      "IsEnabled": true,
+      "SearchWeight": "Normal",
       "FallbackCommands": {
-        "com.microsoft.cmdpal.builtin.remotedesktop.fallback": {
+        "com.microsoft.cmdpal.builtin.timedate.fallback": {
           "IsEnabled": true,
-          "IncludeInGlobalResults": false
+          "IncludeInGlobalResults": true
         }
       },
-      "PinnedCommandIds": []
-    },
-    "AllApps": {
-      "IsEnabled": true,
-      "FallbackCommands": {},
       "PinnedCommandIds": []
     },
     "com.microsoft.cmdpal.builtin.core": {
       "IsEnabled": true,
+      "SearchWeight": "Normal",
       "FallbackCommands": {
-        "com.microsoft.cmdpal.reload": {
+        "com.microsoft.cmdpal.quit": {
           "IsEnabled": true,
           "IncludeInGlobalResults": true
         },
-        "com.microsoft.cmdpal.quit": {
+        "com.microsoft.cmdpal.reload": {
           "IsEnabled": true,
           "IncludeInGlobalResults": true
         },
@@ -338,10 +459,11 @@
       },
       "PinnedCommandIds": []
     },
-    "com.microsoft.cmdpal.builtin.datetime": {
+    "com.microsoft.cmdpal.builtin.run": {
       "IsEnabled": true,
+      "SearchWeight": "Normal",
       "FallbackCommands": {
-        "com.microsoft.cmdpal.builtin.timedate.fallback": {
+        "com.microsoft.cmdpal.builtin.shell.fallback": {
           "IsEnabled": true,
           "IncludeInGlobalResults": true
         }
@@ -350,6 +472,7 @@
     },
     "Files": {
       "IsEnabled": true,
+      "SearchWeight": "Normal",
       "FallbackCommands": {
         "com.microsoft.cmdpal.builtin.indexer.fallback": {
           "IsEnabled": true,
@@ -358,23 +481,33 @@
       },
       "PinnedCommandIds": []
     },
-    "Windows.ClipboardHistory": {
+    "WindowsTerminalProfiles": {
       "IsEnabled": true,
+      "SearchWeight": "Normal",
       "FallbackCommands": {},
       "PinnedCommandIds": []
     },
     "PerformanceMonitor": {
       "IsEnabled": true,
+      "SearchWeight": "Normal",
       "FallbackCommands": {},
       "PinnedCommandIds": []
     },
-    "Windows.Services": {
+    "Windows.ClipboardHistory": {
       "IsEnabled": true,
+      "SearchWeight": "Normal",
+      "FallbackCommands": {},
+      "PinnedCommandIds": []
+    },
+    "WindowWalker": {
+      "IsEnabled": true,
+      "SearchWeight": "Normal",
       "FallbackCommands": {},
       "PinnedCommandIds": []
     },
     "com.microsoft.cmdpal.builtin.websearch": {
       "IsEnabled": true,
+      "SearchWeight": "Normal",
       "FallbackCommands": {
         "com.microsoft.cmdpal.builtin.websearch.execute.fallback": {
           "IsEnabled": true,
@@ -387,14 +520,33 @@
       },
       "PinnedCommandIds": []
     },
+    "Windows.Registry": {
+      "IsEnabled": true,
+      "SearchWeight": "Normal",
+      "FallbackCommands": {},
+      "PinnedCommandIds": []
+    },
     "com.microsoft.cmdpal.builtin.system": {
       "IsEnabled": true,
+      "SearchWeight": "Normal",
       "FallbackCommands": {
         "com.microsoft.cmdpal.builtin.system.fallback": {
           "IsEnabled": true,
           "IncludeInGlobalResults": true
         }
       },
+      "PinnedCommandIds": []
+    },
+    "Bookmarks": {
+      "IsEnabled": true,
+      "SearchWeight": "Normal",
+      "FallbackCommands": {},
+      "PinnedCommandIds": []
+    },
+    "Windows.Services": {
+      "IsEnabled": true,
+      "SearchWeight": "Normal",
+      "FallbackCommands": {},
       "PinnedCommandIds": []
     }
   },
@@ -442,9 +594,9 @@
     "com.microsoft.powertoys.fallback"
   ],
   "Aliases": {
-    "$": {
-      "CommandId": "com.microsoft.cmdpal.windowsSettings",
-      "Alias": "$",
+    "??": {
+      "CommandId": "com.microsoft.cmdpal.websearch",
+      "Alias": "??",
       "IsDirect": true
     },
     "=": {
@@ -457,14 +609,19 @@
       "Alias": ":",
       "IsDirect": true
     },
-    "\u003E": {
-      "CommandId": "com.microsoft.cmdpal.shell",
-      "Alias": "\u003E",
-      "IsDirect": true
-    },
     ")": {
       "CommandId": "com.microsoft.cmdpal.timedate",
       "Alias": ")",
+      "IsDirect": true
+    },
+    "$": {
+      "CommandId": "com.microsoft.cmdpal.windowsSettings",
+      "Alias": "$",
+      "IsDirect": true
+    },
+    "\u003E": {
+      "CommandId": "com.microsoft.cmdpal.run",
+      "Alias": "\u003E",
       "IsDirect": true
     },
     "\u003C": {
@@ -476,15 +633,11 @@
       "CommandId": "com.microsoft.indexer.fileSearch",
       "Alias": "file",
       "IsDirect": false
-    },
-    "??": {
-      "CommandId": "com.microsoft.cmdpal.websearch",
-      "Alias": "??",
-      "IsDirect": true
     }
   },
   "CommandHotkeys": [],
   "SummonOn": "ToMouse",
+  "ToastPosition": "UseSystemSettings",
   "DisableAnimations": true,
   "LastWindowPosition": {
     "X": 460,
@@ -503,6 +656,7 @@
     "Side": "Top",
     "DockSize": "Default",
     "AlwaysOnTop": true,
+    "AutoHide": false,
     "Backdrop": "Acrylic",
     "Theme": "Default",
     "ColorizationMode": "None",
@@ -567,5 +721,6 @@
   "BackgroundImagePath": null,
   "BackdropStyle": "Acrylic",
   "BackdropOpacity": 85,
-  "GalleryFeedUrl": null
+  "GalleryFeedUrl": null,
+  "ShowHwndFrame": false
 }
