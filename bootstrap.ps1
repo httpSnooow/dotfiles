@@ -117,6 +117,7 @@ function Install-Apps {
             @{ Source = "main";       Name = "fd"                    },
             @{ Source = "main";       Name = "gh"                    },
             @{ Source = "main";       Name = "git"                   },
+            @{ Source = "main";       Name = "lazydocker"            },
             @{ Source = "main";       Name = "mingw"                 },
             @{ Source = "main";       Name = "neovim"                },
             @{ Source = "main";       Name = "pwsh"                  },
@@ -124,17 +125,15 @@ function Install-Apps {
             @{ Source = "main";       Name = "fastfetch"             },
             @{ Source = "main";       Name = "fzf"                   },
             @{ Source = "main";       Name = "ripgrep"               },
+            @{ Source = "main";       Name = "uv"                    },
             @{ Source = "main";       Name = "vencord-installer-cli" },
             @{ Source = "main";       Name = "yazi"                  },
             @{ Source = "main";       Name = "zoxide"                },
             @{ Source = "extras";     Name = "wezterm"               },
             @{ Source = "extras";     Name = "glazewm"               },
+            @{ Source = "extras";     Name = "lazygit"               },
             @{ Source = "extras";     Name = "zebar"                 },
-            @{ Source = "extras";     Name = "whkd"                  },
-            @{ Source = "extras";     Name = "komorebi"              },
-            @{ Source = "extras";     Name = "flow-launcher"         },
             @{ Source = "extras";     Name = "powertoys"             },
-            @{ Source = "extras";     Name = "yasb"                  },
             @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF"      },
             @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF-Mono" }
         )
@@ -288,14 +287,42 @@ function Restore-ExtraConfigs {
         Write-Success "btop config e tema Rose Pine x Nebula restaurados em $btopDst"
     }
 
-    # Discord (Vencord) — injeta o mod caso Discord já esteja instalado (tema já restaurado pelo chezmoi)
+    # Discord (Vencord) — injeta o mod e sincroniza tema + 7 plugins (sem sobrescrever prefs extras)
     $discordDir = Join-Path $env:LOCALAPPDATA "Discord"
     if ((Test-Path $discordDir) -and (Get-Command VencordInstallerCli -ErrorAction SilentlyContinue)) {
         VencordInstallerCli -install -branch stable 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) {
-            Write-Success "Vencord injetado no Discord (tema rose-pine-nebula.theme.css pré-ativado)"
+            Write-Success "Vencord injetado no Discord"
         } else {
             Write-Warn "VencordInstallerCli retornou erro — feche o Discord e rode: VencordInstallerCli -install -branch stable"
+        }
+    }
+    Sync-VencordSettings
+
+    # Dev TUIs — gh-dash (GitHub CLI extension) e posting (HTTP client TUI via uv)
+    if (Get-Command gh -ErrorAction SilentlyContinue) {
+        $hasGhDash = (gh extension list 2>$null) -match "dlvhdr/gh-dash"
+        if (-not $hasGhDash) {
+            gh extension install dlvhdr/gh-dash 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                Write-Success "Extensão gh-dash instalada no GitHub CLI"
+            } else {
+                Write-Warn "Falha ao instalar gh-dash (verifique 'gh auth status')"
+            }
+        } else {
+            Write-Warn "Extensão gh-dash já instalada"
+        }
+    }
+    if (Get-Command uv -ErrorAction SilentlyContinue) {
+        if (-not (Get-Command posting -ErrorAction SilentlyContinue)) {
+            uv tool install posting 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                Write-Success "posting (HTTP TUI) instalado via uv"
+            } else {
+                Write-Warn "Falha ao instalar posting — rode manualmente: uv tool install posting"
+            }
+        } else {
+            Write-Warn "posting já instalado"
         }
     }
 
@@ -325,6 +352,78 @@ function Restore-ExtraConfigs {
             Write-Success "Zen Browser theme/mods sincronizados para o perfil '$($prof.Name)'"
         }
     }
+}
+
+# ---------------------------------------------------------------------------
+# 6b. Mesclar tema + plugins padrão no Vencord settings.json (idempotente)
+# ---------------------------------------------------------------------------
+function Sync-VencordSettings {
+    $vcSettingsDir  = Join-Path $env:APPDATA "Vencord\settings"
+    $vcSettingsPath = Join-Path $vcSettingsDir "settings.json"
+    New-Item -ItemType Directory -Force $vcSettingsDir | Out-Null
+
+    if (Test-Path $vcSettingsPath) {
+        try {
+            $cfg = Get-Content $vcSettingsPath -Raw | ConvertFrom-Json
+        } catch {
+            Write-Warn "Vencord settings.json inválido — mantendo arquivo original."
+            return
+        }
+    } else {
+        $cfg = [PSCustomObject]@{
+            autoUpdate             = $true
+            autoUpdateNotification = $true
+            useQuickCss            = $true
+            themeLinks             = @()
+            enabledThemes          = @()
+            frameless              = $false
+            transparent            = $false
+            plugins                = [PSCustomObject]@{}
+        }
+    }
+
+    # Garantir propriedades base (compatível com PS 5.1)
+    if (-not $cfg.PSObject.Properties["enabledThemes"]) {
+        $cfg | Add-Member -NotePropertyName "enabledThemes" -NotePropertyValue @()
+    }
+    $themes = @($cfg.enabledThemes)
+    if ($themes -notcontains "rose-pine-nebula.theme.css") {
+        $themes += "rose-pine-nebula.theme.css"
+    }
+    $cfg.enabledThemes = $themes
+    $cfg | Add-Member -NotePropertyName "transparent" -NotePropertyValue $false -Force
+    $cfg | Add-Member -NotePropertyName "frameless"   -NotePropertyValue $false -Force
+
+    if (-not $cfg.PSObject.Properties["plugins"] -or $null -eq $cfg.plugins) {
+        $cfg | Add-Member -NotePropertyName "plugins" -NotePropertyValue ([PSCustomObject]@{}) -Force
+    }
+
+    $shikiCfg = [PSCustomObject]@{
+        enabled               = $true
+        theme                 = "https://cdn.jsdelivr.net/gh/shikijs/textmate-grammars-themes@bc5436518111d87ea58eb56d97b3f9bec30e6b83/packages/tm-themes/themes/rose-pine.json"
+        tryDiscordHighlighter = "SECONDARY"
+        useDevIcon            = "GREYSCALE"
+        bgOpacity             = 100
+    }
+    $cfg.plugins | Add-Member -NotePropertyName "ShikiCodeblocks" -NotePropertyValue $shikiCfg -Force
+
+    foreach ($pluginName in @(
+        "FixCodeblockGap",
+        "NoProfileThemes",
+        "PlainFolderIcon",
+        "ThemeAttributes",
+        "ClearURLs",
+        "NoDevtoolsWarning"
+    )) {
+        if ($cfg.plugins.PSObject.Properties[$pluginName] -and $null -ne $cfg.plugins.$pluginName) {
+            $cfg.plugins.$pluginName | Add-Member -NotePropertyName "enabled" -NotePropertyValue $true -Force
+        } else {
+            $cfg.plugins | Add-Member -NotePropertyName $pluginName -NotePropertyValue ([PSCustomObject]@{ enabled = $true }) -Force
+        }
+    }
+
+    $cfg | ConvertTo-Json -Depth 12 | Set-Content -Path $vcSettingsPath -Encoding UTF8
+    Write-Success "Vencord settings.json sincronizado (tema Rose Pine x Nebula + 7 plugins)"
 }
 
 # ---------------------------------------------------------------------------
@@ -415,9 +514,6 @@ function Show-ManualChecklist {
     Write-Host "  [ ] Fonte JetBrainsMono Nerd Font — verificar instalação:" -ForegroundColor White
     Write-Host "      scoop install nerd-fonts/JetBrainsMono-NF" -ForegroundColor DarkGray
     Write-Host "      (ou copie manualmente para C:\Users\$env:USERNAME\.wezterm_fonts\)" -ForegroundColor DarkGray
-    Write-Host ""
-    Write-Host "  [ ] Configurar variável YASB_WEATHER_API_KEY (se usar widget de clima):" -ForegroundColor White
-    Write-Host "      [System.Environment]::SetEnvironmentVariable('YASB_WEATHER_API_KEY','SUA_CHAVE','User')" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor DarkGray
     Write-Host ""
