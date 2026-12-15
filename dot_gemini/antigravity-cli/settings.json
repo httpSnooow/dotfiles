@@ -7,7 +7,9 @@
   "model": "Gemini 4 Neon (High)",
   "permissions": {
     "allow": [
-      "command(*)"
+      "command(*)",
+      "mcp(context7/resolve-library-id)",
+      "mcp(context7/query-docs)"
     ],
     "deny": [
       "read_file(/Users/forro/.ssh)",
@@ -40,7 +42,10 @@
     "C:\\Users\\forro\\downloads\\redes",
     "C:\\Users\\forro\\desktop\\CostDeSoft",
     "C:\\Users\\forro\\desktop\\PIASI 2026_2 - 2027_1",
-    "C:\\Users\\forro\\Desktop\\shortcuts"
+    "C:\\Users\\forro\\Desktop\\shortcuts",
+    "C:\\Users\\forro\\desktop\\httpSnooow",
+    "C:\\Users\\forro\\Desktop\\portfolio",
+    "C:\\Users\\forro\\Desktop\\vpe"
   ],
   "useTerminalCursor": true
 }
