@@ -274,6 +274,14 @@ function Restore-ExtraConfigs {
         Write-Success "Flow Launcher tema Rose Pine Nebula e settings restaurados em $flDst"
     }
 
+    # Zebar (joarieldev.syszebar) — aplica preset Rose Pine x Nebula se o WebView2 já foi inicializado
+    $zebarScript = Join-Path $chezmoiSrc "zebar\apply-syszebar-preset.ps1"
+    $zebarLdb    = Join-Path $env:APPDATA "zebar\webview-cache\joarieldev.syszebar\EBWebView\Default\Local Storage\leveldb"
+    if ((Test-Path $zebarScript) -and (Test-Path $zebarLdb)) {
+        & $zebarScript -NoRestart
+        Write-Success "Zebar syszebar preset Rose Pine x Nebula aplicado"
+    }
+
     # bat — BAT_CONFIG_DIR + compilar tema Rose-Pine-Nebula
     $batCfgDir = Join-Path $env:USERPROFILE ".config\bat"
     if (Test-Path $batCfgDir) {
