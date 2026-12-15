@@ -83,8 +83,8 @@ def test_bootstrap_reproducibility_and_cursor_parity():
     bs_path = REPO_ROOT / "bootstrap.ps1"
     bs_text = bs_path.read_text(encoding="utf-8")
 
-    # Fallback Scoop list pruned of legacy packages and synced with uv / lazygit / lazydocker
-    for removed in ('Name = "whkd"', 'Name = "komorebi"', 'Name = "flow-launcher"', 'Name = "yasb"', "YASB_WEATHER_API_KEY"):
+    # Fallback Scoop list pruned of legacy packages and synced with uv / lazygit / lazydocker / flow-launcher
+    for removed in ('Name = "whkd"', 'Name = "komorebi"', 'Name = "yasb"', "YASB_WEATHER_API_KEY"):
         assert removed not in bs_text, f"Stale legacy reference still in bootstrap.ps1: {removed}"
 
     for required in (

@@ -20,7 +20,7 @@ def test_scoop_packages_pruned_legacy_and_added_tui_tools():
     data = json.loads(pkg_path.read_text(encoding="utf-8"))
     by_name = {app["Name"]: app["Source"] for app in data["apps"]}
 
-    for removed in ("komorebi", "whkd", "yasb", "flow-launcher"):
+    for removed in ("komorebi", "whkd", "yasb"):
         assert removed not in by_name, f"Legacy package still in packages.json: {removed}"
 
     assert by_name.get("lazygit") == "extras"
