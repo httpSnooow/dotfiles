@@ -13,6 +13,7 @@ scripts/**
 windhawk/**
 windows-terminal/**
 windows-themes/**
+zebar/**
 AppData/Roaming/Code/User/extensions.json
 AppData/Roaming/Antigravity IDE/User/extensions.json
 
