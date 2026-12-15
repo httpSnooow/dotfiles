@@ -34,7 +34,7 @@ if ($__isInteractiveTty) {
         $ffPng = Join-Path $ffDir "images\ghost.png"
         $ffHalfblock = Join-Path $ffDir "ghost-halfblock.txt"
 
-        if ($env:TERM_PROGRAM -eq 'WezTerm' -and (Test-Path $ffPng)) {
+        if ($env:TERM_PROGRAM -eq 'WezTerm' -and -not $env:WT_SESSION -and -not $env:NVIM -and (Test-Path $ffPng)) {
             fastfetch -c $ffConfig
         } elseif (Test-Path $ffHalfblock) {
             fastfetch -c $ffConfig --logo-type file-raw --logo $ffHalfblock --logo-width 0 --logo-height 0 --logo-padding-top 1 --logo-padding-left 2 --logo-padding-right 3

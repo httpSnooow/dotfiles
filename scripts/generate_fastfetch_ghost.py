@@ -41,7 +41,7 @@ def load_rose_pine_shades(palette_path: pathlib.Path = PALETTE_PATH) -> dict[str
     return shades
 
 
-def remove_outer_black_background(img: Image.Image, threshold: int = 38) -> Image.Image:
+def remove_outer_black_background(img: Image.Image, threshold: int = 65) -> Image.Image:
     """Flood-fill dark exterior pixels from all 4 borders to alpha=0, preserving interior eyes/mouth."""
     rgba = img.convert("RGBA")
     w, h = rgba.size
@@ -184,7 +184,7 @@ def generate_assets(
 ) -> tuple[pathlib.Path, pathlib.Path]:
     """Produce transparent PNG and half-block text fallback from source avatar."""
     raw = Image.open(source_path)
-    cleaned = remove_outer_black_background(raw, threshold=42)
+    cleaned = remove_outer_black_background(raw, threshold=65)
     cropped = crop_with_padding(cleaned, pad=6)
 
     # Save crisp transparent PNG (preserving sharp pixel-art look)
