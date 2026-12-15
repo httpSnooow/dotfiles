@@ -6,6 +6,7 @@ agy-plugins/**
 assets/**
 btop/**
 docs/**
+flow-launcher/**
 obs/**
 powertoys/**
 scripts/**

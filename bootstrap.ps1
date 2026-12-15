@@ -130,6 +130,7 @@ function Install-Apps {
             @{ Source = "main";       Name = "yazi"                  },
             @{ Source = "main";       Name = "zoxide"                },
             @{ Source = "extras";     Name = "wezterm"               },
+            @{ Source = "extras";     Name = "flow-launcher"         },
             @{ Source = "extras";     Name = "glazewm"               },
             @{ Source = "extras";     Name = "lazygit"               },
             @{ Source = "extras";     Name = "zebar"                 },
@@ -261,6 +262,15 @@ function Restore-ExtraConfigs {
     if ((Test-Path $cmdPalSrc) -and $cmdPalDir) {
         Copy-Item $cmdPalSrc (Join-Path $cmdPalDir.FullName "settings.json") -Force
         Write-Success "PowerToys Command Palette settings.json restaurado"
+    }
+
+    # Flow Launcher — tema Rose Pine Nebula (estilo VS Code Ctrl+P) + settings
+    $flSrc = Join-Path $chezmoiSrc "flow-launcher"
+    $flDst = Join-Path $env:USERPROFILE "scoop\persist\flow-launcher\UserData"
+    if (Test-Path $flSrc) {
+        New-Item -ItemType Directory -Force $flDst | Out-Null
+        Get-ChildItem $flSrc -Exclude "README.md" | Copy-Item -Destination $flDst -Recurse -Force
+        Write-Success "Flow Launcher tema Rose Pine Nebula e settings restaurados em $flDst"
     }
 
     # bat — BAT_CONFIG_DIR + compilar tema Rose-Pine-Nebula
