@@ -326,13 +326,33 @@ function Restore-ExtraConfigs {
         }
     }
 
-    # Antigravity CLI (agy) — plugin local agy-notify + MCP Context7
+    # Antigravity CLI (agy) — plugins (agy-notify, agy-powerline, figma, superpowers) + MCP Context7
     if (Get-Command agy -ErrorAction SilentlyContinue) {
+        $installedAgyPlugins = (agy plugin list 2>$null | Out-String)
+
         $agyNotifyDir = Join-Path $chezmoiSrc "agy-plugins\agy-notify"
-        if (Test-Path $agyNotifyDir) {
+        if ((Test-Path $agyNotifyDir) -and ($installedAgyPlugins -notmatch "\bagy-notify\b")) {
             agy plugin install $agyNotifyDir 2>&1 | Out-Null
             if ($LASTEXITCODE -eq 0) { Write-Success "Plugin agy-notify instalado no agy" }
         }
+
+        foreach ($p in @(
+            @{ Name = "agy-powerline"; Target = "agy-powerline" },
+            @{ Name = "figma";         Target = "figma@antigravity-plugins-partners" },
+            @{ Name = "superpowers";   Target = "superpowers" }
+        )) {
+            if ($installedAgyPlugins -match "\b$([regex]::Escape($p.Name))\b") {
+                Write-Warn "Plugin agy '$($p.Name)' já instalado"
+            } else {
+                agy plugin install $p.Target 2>&1 | Out-Null
+                if ($LASTEXITCODE -eq 0) {
+                    Write-Success "Plugin $($p.Name) instalado no agy"
+                } else {
+                    Write-Warn "Falha ao instalar plugin '$($p.Name)' — rode manualmente: agy plugin install $($p.Target)"
+                }
+            }
+        }
+
         agy mcp add context7 https://mcp.context7.com/mcp 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) { Write-Success "MCP Context7 configurado no agy" }
     }
@@ -505,8 +525,9 @@ function Show-ManualChecklist {
     Write-Host "  [ ] OBS Studio — restaurar cenas e perfis (se usar OBS):" -ForegroundColor White
     Write-Host "      Get-ChildItem '.\obs' -Exclude 'README.md' | Copy-Item -Destination `"`$env:APPDATA\obs-studio\`" -Recurse -Force" -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "  [ ] Antigravity CLI — reinstalar plugins (se aplicável):" -ForegroundColor White
-    Write-Host "      Plugins usados: agy-powerline, figma, superpowers (config do statusline já está em ~/.agy-powerline/)" -ForegroundColor DarkGray
+    Write-Host "  [ ] Antigravity CLI — caso instale o agy depois do bootstrap:" -ForegroundColor White
+    Write-Host "      agy plugin install agy-powerline ; agy plugin install figma@antigravity-plugins-partners ; agy plugin install superpowers" -ForegroundColor DarkGray
+    Write-Host "      (statusline já versionado em ~/.agy-powerline/statusline.config.json)" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] GlazeWM — iniciar na sessão:" -ForegroundColor White
     Write-Host "      Adicione glazewm.exe ao Task Scheduler ou Startup Folder" -ForegroundColor DarkGray
