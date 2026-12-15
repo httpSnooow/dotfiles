@@ -35,14 +35,12 @@ gui:
       - "#eb6f92"
     defaultFgColor:
       - "#f8f2f5"
-
 git:
-  pagers:
+  diffRenderers:
     - colorArg: always
-      pager: delta --dark --paging=never --line-numbers --syntax-theme="Rose-Pine-Nebula"
+      command: delta --dark --paging=never --line-numbers --syntax-theme="Rose-Pine-Nebula"
   autoFetch: true
   autoRefresh: true
   overrideGpg: false
-
 os:
   editPreset: nvim
