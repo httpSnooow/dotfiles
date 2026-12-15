@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import pathlib
 import re
+import subprocess
 import sys
 
 from PIL import Image
@@ -98,3 +100,60 @@ def test_generated_assets_exist_and_meet_dimensions():
     used_rgbs = {(int(r), int(g), int(b)) for r, g, b in RGB_RE.findall(hb_text)}
     assert used_rgbs, "half-block output should contain ANSI truecolor codes"
     assert used_rgbs.issubset(palette_rgbs), f"Non-palette RGBs found: {used_rgbs - palette_rgbs}"
+
+
+def _strip_jsonc_comments(raw: str) -> str:
+    return re.sub(r"(?m)^\s*//.*$", "", raw)
+
+
+def test_fastfetch_config_valid_and_palette_compliant():
+    cfg_path = REPO_ROOT / "dot_config" / "fastfetch" / "config.jsonc"
+    raw = cfg_path.read_text(encoding="utf-8")
+    data = json.loads(_strip_jsonc_comments(raw))
+
+    logo = data["logo"]
+    assert logo["type"] in {"iterm", "kitty", "kitty-direct"}
+    assert logo["source"].endswith("ghost.png")
+    assert logo.get("width") == 20
+    assert logo.get("height") == 11
+    assert logo.get("preserveAspectRatio") is True
+
+    palette_text = (REPO_ROOT / "dot_config" / "colors" / "palette.yaml").read_text(encoding="utf-8")
+    allowed_hex = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", palette_text)}
+    used_hex = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", raw)}
+    assert used_hex, "config.jsonc should use explicit Rosé Pine hex colors"
+    assert used_hex.issubset(allowed_hex), f"Non-palette hex colors: {used_hex - allowed_hex}"
+
+    # No emojis allowed
+    emoji_re = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+    assert not emoji_re.search(raw), "Emojis are forbidden in fastfetch config"
+
+
+def test_fastfetch_live_telemetry_clean_and_fits_80_cols():
+    cfg_path = REPO_ROOT / "dot_config" / "fastfetch" / "config.jsonc"
+    proc = subprocess.run(
+        ["fastfetch", "-c", str(cfg_path), "--logo-type", "none", "--pipe", "false"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode == 0, f"fastfetch failed: {proc.stderr}"
+    out = ANSI_RE.sub("", proc.stdout)
+
+    assert "Error:" not in out and "Error:" not in proc.stderr, f"Fastfetch error in output: {out}\n{proc.stderr}"
+    assert "{?" not in out and "{#" not in out, f"Unexpanded fastfetch format token in output:\n{out}"
+    assert "gui@httpSnooow" in out
+    assert "Windows 11" in out
+    assert "DESKTOP-T091PRK" not in out
+    assert "VJFE69B" not in out
+    assert "- NTS" not in out
+    assert "- NTFS" not in out
+    # No noisy WezTerm timestamp hash
+    assert not re.search(r"2024\d{4}-\d{6}", out)
+
+    lines = [line.rstrip() for line in out.splitlines() if line.strip()]
+    assert lines, "Expected non-empty telemetry output"
+    too_wide = [line for line in lines if len(line) > 52]
+    assert not too_wide, f"Telemetry lines exceed 52 cols (risk wrapping at 80 cols): {too_wide}"
+
