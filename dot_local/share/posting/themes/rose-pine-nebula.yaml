@@ -1,0 +1,52 @@
+# =============================================================================
+# Posting Theme — Rose Pine x Nebula (~/.config/colors/palette.yaml)
+# =============================================================================
+
+name: rose-pine-nebula
+author: httpSnooow
+description: Minimalist dark purple theme aligned with palette.yaml
+dark: true
+
+background: "#0c0b0f"
+surface: "#1a1720"
+panel: "#26222f"
+
+primary: "#bea3c7"
+secondary: "#9ccfd8"
+accent: "#c4a7e7"
+warning: "#f6c177"
+error: "#eb6f92"
+success: "#9ccfd8"
+
+text_area:
+  gutter: "#6e6a86"
+  cursor: "reverse #bea3c7"
+  cursor_line: "on #1a1720"
+  cursor_line_gutter: "#bea3c7"
+  matched_bracket: "bold #c4a7e7 on #26222f"
+  selection: "on #26222f"
+
+syntax:
+  json_key: "#9ccfd8"
+  json_string: "#f6c177"
+  json_number: "#c4a7e7"
+  json_boolean: "#eb6f92"
+  json_null: "#6e6a86"
+
+url:
+  base: "#f8f2f5"
+  protocol: "#c4a7e7"
+  separator: "#6e6a86"
+
+variable:
+  resolved: "#9ccfd8"
+  unresolved: "#eb6f92"
+
+method:
+  get: "#9ccfd8"
+  post: "#31748f"
+  put: "#f6c177"
+  delete: "#eb6f92"
+  patch: "#c4a7e7"
+  options: "#bea3c7"
+  head: "#908caa"

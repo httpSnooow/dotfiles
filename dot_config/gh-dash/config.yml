@@ -1,0 +1,58 @@
+# =============================================================================
+# gh-dash — Rose Pine x Nebula (source of truth: ~/.config/colors/palette.yaml)
+# Atalho no PowerShell: `ghd` (ou `gh dash`)
+# =============================================================================
+
+prSections:
+  - title: My PRs
+    filters: is:open author:@me
+  - title: Needs Review
+    filters: is:open review-requested:@me
+  - title: Involved
+    filters: is:open involves:@me -author:@me
+
+issuesSections:
+  - title: My Issues
+    filters: is:open author:@me
+  - title: Assigned
+    filters: is:open assignee:@me
+  - title: Involved
+    filters: is:open involves:@me -author:@me
+
+defaults:
+  preview:
+    open: true
+    width: 55
+  prsLimit: 20
+  issuesLimit: 20
+  view: prs
+  refetchIntervalMinutes: 15
+
+pager:
+  diff: delta
+
+confirmQuit: false
+showAuthorIcons: true
+smartFilteringAtLaunch: true
+
+theme:
+  ui:
+    sectionsShowCount: true
+    table:
+      showSeparator: true
+      compact: true
+  colors:
+    text:
+      primary: "#f8f2f5"
+      secondary: "#908caa"
+      inverted: "#0c0b0f"
+      faint: "#6e6a86"
+      warning: "#f6c177"
+      success: "#9ccfd8"
+      error: "#eb6f92"
+    background:
+      selected: "#26222f"
+    border:
+      primary: "#bea3c7"
+      secondary: "#26222f"
+      faint: "#1a1720"

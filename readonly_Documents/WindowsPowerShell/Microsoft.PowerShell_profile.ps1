@@ -32,6 +32,7 @@
 # anterior: BAT_CONFIG_DIR / FZF_DEFAULT_OPTS não eram definidos no profile
 $env:BAT_CONFIG_DIR = "$env:USERPROFILE\.config\bat"
 $env:BAT_THEME = "Rose-Pine-Nebula"
+$env:GH_DASH_CONFIG = "$env:USERPROFILE\.config\gh-dash\config.yml"
 $env:FZF_DEFAULT_OPTS = @(
     "--color=fg:#908caa,bg:#0c0b0f,hl:#bea3c7"
     "--color=fg+:#f8f2f5,bg+:#1a1720,hl+:#c4a7e7"
@@ -122,13 +123,21 @@ function y {
     }
 }
 
-# Atalhos TUI (lazygit / lazydocker) e busca rápida de arquivo com preview bat
+# Atalhos TUI (lazygit / lazydocker / gh-dash / posting) e busca rápida de arquivo com preview bat
 if (Get-Command lazygit -ErrorAction SilentlyContinue) {
     function lg { lazygit @args }
 }
 
 if (Get-Command lazydocker -ErrorAction SilentlyContinue) {
     function ld { lazydocker @args }
+}
+
+if (Get-Command gh -ErrorAction SilentlyContinue) {
+    function ghd { gh dash @args }
+}
+
+if (Get-Command posting -ErrorAction SilentlyContinue) {
+    function api { posting @args }
 }
 
 function ff {
