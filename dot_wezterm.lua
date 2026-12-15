@@ -70,12 +70,12 @@ wezterm.on("format-tab-title", function(tab, _tabs, _panes, cfg, hover, max_widt
   title = wezterm.truncate_right(title, math.max(8, max_width - 6))
   local index = tab.tab_index + 1
 
-  local is_dawn = cfg.colors and cfg.colors.background == "#faf4ed"
-  local active_bg = is_dawn and "#f2e9e1" or "#1a1720"
-  local active_idx = is_dawn and "#907aa9" or "#bea3c7"
-  local active_fg = is_dawn and "#575279" or "#f8f2f5"
-  local inactive_bg = is_dawn and "#faf4ed" or "#0c0b0f"
-  local inactive_fg = hover and (is_dawn and "#575279" or "#908caa") or (is_dawn and "#797593" or "#6e6a86")
+  local is_frosted = cfg.win32_system_backdrop == "Acrylic"
+  local active_bg = is_frosted and "#26222f" or "#1a1720"
+  local active_idx = "#bea3c7"
+  local active_fg = "#f8f2f5"
+  local inactive_bg = "#0c0b0f"
+  local inactive_fg = hover and "#908caa" or "#6e6a86"
 
   if tab.is_active then
     return {
@@ -102,52 +102,17 @@ end)
 -- This is where you actually apply your config choices
 --
 
--- color scheme toggling (Rosé Pine Nebula <-> Rosé Pine Dawn)
+-- background backdrop toggling (Ctrl+Shift+Alt+E):
+-- padrão (transparente limpo 0.7) <-> secundário (fosco/vidro translúcido Acrylic mantendo Rosé Pine Nebula)
 -- anterior: alternava entre "Zenburn" e "Cloud (terminal.sexy)"
-local rose_pine_dawn = {
-  background = "#faf4ed",
-  foreground = "#575279",
-  cursor_border = "#907aa9",
-  cursor_bg = "#907aa9",
-  cursor_fg = "#faf4ed",
-  selection_bg = "#dfdad9",
-  selection_fg = "#575279",
-  ansi = {
-    "#f2e9e1",
-    "#b4637a",
-    "#286983",
-    "#ea9d34",
-    "#56949f",
-    "#907aa9",
-    "#d7827e",
-    "#575279",
-  },
-  brights = {
-    "#9893a5",
-    "#b4637a",
-    "#286983",
-    "#ea9d34",
-    "#56949f",
-    "#907aa9",
-    "#d7827e",
-    "#575279",
-  },
-  tab_bar = {
-    background = "#faf4ed",
-    active_tab = { bg_color = "#f2e9e1", fg_color = "#907aa9" },
-    inactive_tab = { bg_color = "#faf4ed", fg_color = "#797593" },
-    new_tab = { bg_color = "#faf4ed", fg_color = "#575279" },
-  },
-}
-
 wezterm.on("toggle-colorscheme", function(window, _pane)
   local overrides = window:get_config_overrides() or {}
-  if overrides.colors then
-    overrides.colors = nil
+  if overrides.win32_system_backdrop == "Acrylic" then
+    overrides.win32_system_backdrop = nil
     overrides.window_background_opacity = nil
   else
-    overrides.colors = rose_pine_dawn
-    overrides.window_background_opacity = 0.94
+    overrides.win32_system_backdrop = "Acrylic"
+    overrides.window_background_opacity = 0.72
   end
   window:set_config_overrides(overrides)
 end)
