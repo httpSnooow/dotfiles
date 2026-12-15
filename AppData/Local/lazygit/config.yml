@@ -1,0 +1,48 @@
+# =============================================================================
+# Lazygit — Rose Pine x Nebula (source of truth: ~/.config/colors/palette.yaml)
+# =============================================================================
+gui:
+  border: rounded
+  nerdFontsVersion: "3"
+  showFileTree: true
+  showRandomTip: false
+  showCommandLog: false
+  showBottomLine: true
+  theme:
+    activeBorderColor:
+      - "#bea3c7"
+      - bold
+    inactiveBorderColor:
+      - "#26222f"
+    searchingActiveBorderColor:
+      - "#f6c177"
+      - bold
+    optionsTextColor:
+      - "#9ccfd8"
+    selectedLineBgColor:
+      - "#26222f"
+    inactiveViewSelectedLineBgColor:
+      - "#1a1720"
+    cherryPickedCommitFgColor:
+      - "#0c0b0f"
+    cherryPickedCommitBgColor:
+      - "#c4a7e7"
+    markedBaseCommitFgColor:
+      - "#0c0b0f"
+    markedBaseCommitBgColor:
+      - "#f6c177"
+    unstagedChangesColor:
+      - "#eb6f92"
+    defaultFgColor:
+      - "#f8f2f5"
+
+git:
+  pagers:
+    - colorArg: always
+      pager: delta --dark --paging=never --line-numbers --syntax-theme="Rose-Pine-Nebula"
+  autoFetch: true
+  autoRefresh: true
+  overrideGpg: false
+
+os:
+  editPreset: nvim

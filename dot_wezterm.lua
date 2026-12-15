@@ -12,7 +12,8 @@ local config = wezterm.config_builder()
 config.front_end = "WebGpu"
 config.max_fps = 144
 config.default_cursor_style = "BlinkingBlock"
-config.animation_fps = 1
+-- anterior: config.animation_fps = 1
+config.animation_fps = 60
 config.cursor_blink_rate = 500
 config.term = "xterm-256color" -- Set the terminal type
 
@@ -52,10 +53,46 @@ config.window_padding = {
   bottom = 8,
 }
 
--- tabs
+-- tabs (flat minimalista Rosé Pine quando 2+ abas abertas)
 config.hide_tab_bar_if_only_one_tab = true
-config.use_fancy_tab_bar = true
+-- anterior: config.use_fancy_tab_bar = true
+config.use_fancy_tab_bar = false
+config.tab_max_width = 28
+config.show_new_tab_button_in_tab_bar = false
 -- config.tab_bar_at_bottom = true
+
+wezterm.on("format-tab-title", function(tab, _tabs, _panes, cfg, hover, max_width)
+  local title = tab.tab_title
+  if not title or #title == 0 then
+    title = tab.active_pane.title
+  end
+  title = title:gsub("%.exe$", "")
+  title = wezterm.truncate_right(title, math.max(8, max_width - 6))
+  local index = tab.tab_index + 1
+
+  local is_dawn = cfg.colors and cfg.colors.background == "#faf4ed"
+  local active_bg = is_dawn and "#f2e9e1" or "#1a1720"
+  local active_idx = is_dawn and "#907aa9" or "#bea3c7"
+  local active_fg = is_dawn and "#575279" or "#f8f2f5"
+  local inactive_bg = is_dawn and "#faf4ed" or "#0c0b0f"
+  local inactive_fg = hover and (is_dawn and "#575279" or "#908caa") or (is_dawn and "#797593" or "#6e6a86")
+
+  if tab.is_active then
+    return {
+      { Background = { Color = active_bg } },
+      { Foreground = { Color = active_idx } },
+      { Text = " " .. index .. " " },
+      { Foreground = { Color = active_fg } },
+      { Text = title .. " " },
+    }
+  end
+
+  return {
+    { Background = { Color = inactive_bg } },
+    { Foreground = { Color = inactive_fg } },
+    { Text = " " .. index .. " " .. title .. " " },
+  }
+end)
 
 -- config.inactive_pane_hsb = {
 -- 	saturation = 0.0,
@@ -65,16 +102,63 @@ config.use_fancy_tab_bar = true
 -- This is where you actually apply your config choices
 --
 
--- color scheme toggling
-wezterm.on("toggle-colorscheme", function(window, pane)
+-- color scheme toggling (Rosé Pine Nebula <-> Rosé Pine Dawn)
+-- anterior: alternava entre "Zenburn" e "Cloud (terminal.sexy)"
+local rose_pine_dawn = {
+  background = "#faf4ed",
+  foreground = "#575279",
+  cursor_border = "#907aa9",
+  cursor_bg = "#907aa9",
+  cursor_fg = "#faf4ed",
+  selection_bg = "#dfdad9",
+  selection_fg = "#575279",
+  ansi = {
+    "#f2e9e1",
+    "#b4637a",
+    "#286983",
+    "#ea9d34",
+    "#56949f",
+    "#907aa9",
+    "#d7827e",
+    "#575279",
+  },
+  brights = {
+    "#9893a5",
+    "#b4637a",
+    "#286983",
+    "#ea9d34",
+    "#56949f",
+    "#907aa9",
+    "#d7827e",
+    "#575279",
+  },
+  tab_bar = {
+    background = "#faf4ed",
+    active_tab = { bg_color = "#f2e9e1", fg_color = "#907aa9" },
+    inactive_tab = { bg_color = "#faf4ed", fg_color = "#797593" },
+    new_tab = { bg_color = "#faf4ed", fg_color = "#575279" },
+  },
+}
+
+wezterm.on("toggle-colorscheme", function(window, _pane)
   local overrides = window:get_config_overrides() or {}
-  if overrides.color_scheme == "Zenburn" then
-    overrides.color_scheme = "Cloud (terminal.sexy)"
+  if overrides.colors then
+    overrides.colors = nil
+    overrides.window_background_opacity = nil
   else
-    overrides.color_scheme = "Zenburn"
+    overrides.colors = rose_pine_dawn
+    overrides.window_background_opacity = 0.94
   end
   window:set_config_overrides(overrides)
 end)
+
+-- Quick Select (Ctrl+Shift+Space): copia hashes Git, UUIDs, paths e URLs sem usar o mouse
+config.quick_select_patterns = {
+  "[0-9a-f]{7,40}",
+  "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+  "[A-Za-z]:\\\\[\\w\\.\\-\\\\/]+",
+  "https?://[^\\s\\)\\]\"'<>]+",
+}
 
 -- keymaps
 config.keys = {

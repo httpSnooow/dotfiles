@@ -1,0 +1,17 @@
+# =============================================================================
+# Lazydocker — Rose Pine x Nebula (source of truth: ~/.config/colors/palette.yaml)
+# =============================================================================
+gui:
+  border: rounded
+  showBottomLine: true
+  wrapMainPanel: true
+  theme:
+    activeBorderColor:
+      - "#bea3c7"
+      - bold
+    inactiveBorderColor:
+      - "#26222f"
+    selectedLineBgColor:
+      - "#26222f"
+    optionsTextColor:
+      - "#9ccfd8"

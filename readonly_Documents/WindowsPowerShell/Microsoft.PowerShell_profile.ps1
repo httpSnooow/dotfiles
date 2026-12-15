@@ -93,6 +93,11 @@ if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'd
         Import-Module PSFzf
         Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'
     }
+
+    # Autocomplete nativo do GitHub CLI (gh)
+    if (Get-Command gh -ErrorAction SilentlyContinue) {
+        Invoke-Expression -Command $(gh completion -s powershell | Out-String)
+    }
 }
 
 # Aliases modernos com eza (anterior: ls -> Get-ChildItem padrão do PowerShell)
@@ -114,5 +119,40 @@ function y {
             Set-Location -Path $cwd
         }
         Remove-Item -Path $tmp
+    }
+}
+
+# Atalhos TUI (lazygit / lazydocker) e busca rápida de arquivo com preview bat
+if (Get-Command lazygit -ErrorAction SilentlyContinue) {
+    function lg { lazygit @args }
+}
+
+if (Get-Command lazydocker -ErrorAction SilentlyContinue) {
+    function ld { lazydocker @args }
+}
+
+function ff {
+    param([switch]$Code)
+    if (-not (Get-Command fzf -ErrorAction SilentlyContinue)) {
+        Write-Warning "fzf não encontrado no PATH."
+        return
+    }
+    $preview = if (Get-Command bat -ErrorAction SilentlyContinue) {
+        "bat --style=numbers --color=always --line-range=:200 {}"
+    } else {
+        "type {}"
+    }
+    $files = if (Get-Command fd -ErrorAction SilentlyContinue) {
+        fd --type f --hidden --follow --exclude .git
+    } else {
+        Get-ChildItem -File -Recurse -Name
+    }
+    $selected = $files | fzf --preview $preview --preview-window="right:55%:border-left"
+    if ($selected) {
+        if ($Code) {
+            code $selected
+        } else {
+            & $env:EDITOR $selected
+        }
     }
 }
