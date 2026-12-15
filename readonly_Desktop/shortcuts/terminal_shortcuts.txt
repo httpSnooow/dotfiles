@@ -1,0 +1,159 @@
+FZF (PowerShell / PSFzf):
+    ctrl + t : busca arquivos e pastas com fzf e insere o caminho no comando
+    ctrl + r : busca no historico de comandos com fzf
+    alt + c : busca diretorios com fzf e navega direto para a pasta (cd)
+    ctrl + j / k (ou setas) : move a selecao para baixo / cima dentro do fzf
+    tab / shift + tab : marca ou desmarca multiplos itens
+    enter : confirma a selecao
+    esc / ctrl + c : cancela e fecha o fzf
+    'termo / ^inicio / fim$ / !termo : busca exata / comeca com / termina com / exclui
+
+FZF (Como usar na pratica):
+    ff : busca arquivos com fd + fzf + preview do bat e abre direto no Neovim
+    ff -Code : mesmo fluxo do ff, mas abre o arquivo selecionado no VS Code
+    fzf : abre busca interativa de arquivos na pasta atual e imprime o caminho escolhido
+    nvim $(fzf) : escolhe um arquivo com fzf e ja abre direto no Neovim
+    comando | fzf : filtra qualquer lista com fzf (ex: git branch | fzf)
+    ctrl + t no meio de um comando : digite "nvim ", aperte ctrl + t, escolha o arquivo e de Enter
+    ctrl + r para historico : digite qualquer trecho de um comando antigo para reutilizar
+
+Yazi:
+    y : abre o Yazi mudando o diretorio do terminal ao sair (funcao do perfil)
+    h / j / k / l (ou setas) : navega entre pastas (esquerda volta, direita entra)
+    space : seleciona ou desmarca arquivo/pasta
+    v : ativa modo de selecao visual
+    a : cria arquivo (termine com / para criar pasta)
+    r : renomeia arquivo ou pasta
+    y / x / p : copia / recorta / cola arquivos selecionados
+    d / D : envia para a lixeira / deleta permanentemente
+    / ou f : busca ou filtra arquivos na pasta atual
+    s / S : busca texto nos arquivos (rg) / busca arquivos por nome (fd)
+    z / Z : pula para pasta usando fzf / zoxide
+    . : mostra ou oculta arquivos escondidos (dotfiles)
+    t / 1..9 : abre nova aba / alterna entre abas
+    q / Q : sai mantendo a pasta atual / sai sem mudar a pasta do terminal
+    ~ ou F1 : mostra ajuda com todos os atalhos
+
+Yazi (Como usar na pratica):
+    y vs yazi : prefira usar "y" para que, ao sair com q, o terminal fique na pasta onde voce parou
+    abrir arquivo : aperte l ou Enter em cima de um arquivo para abrir no programa padrao
+    copiar ou mover varios arquivos : marque com space, aperte y (copiar) ou x (recortar), va ate o destino e aperte p
+    criar pastas aninhadas : aperte a e digite "pasta1/pasta2/arquivo.txt" para criar tudo de uma vez
+
+WezTerm:
+    ctrl + shift + alt + h : divide o painel para a direita (50%)
+    ctrl + shift + alt + v : divide o painel para baixo (50%)
+    ctrl + shift + u / i / o / p : redimensiona o painel (esquerda / baixo / cima / direita)
+    ctrl + 9 : seletor rapido de paineis (PaneSelect)
+    ctrl + shift + t : abre nova aba
+    ctrl + shift + w : fecha painel ou aba atual
+    ctrl + tab / ctrl + shift + tab : avanca / volta entre abas
+    ctrl + shift + f : busca texto na saida do terminal
+    ctrl + shift + space : Quick Select - destaca hashes Git, UUIDs, paths e URLs na tela (letra copia; shift + letra cola)
+    ctrl + shift + x : ativa modo de copia pelo teclado (estilo Vim)
+    ctrl + alt + o : alterna opacidade da janela (1.0 / 0.9)
+    ctrl + shift + alt + e : alterna fundo entre transparente limpo (0.7) e fosco translucido (Acrylic 0.72)
+    ctrl + clique : abre link (links file:// abrem em split lateral no Neovim)
+    ctrl + + / ctrl + - / ctrl + 0 : aumenta / diminui / reseta tamanho da fonte
+
+PowerShell (Atalhos de Linha de Comando):
+    ctrl + l : limpa a tela
+    ctrl + c : interrompe o comando em execucao
+    home / end : vai para o inicio / fim da linha
+    ctrl + seta esquerda / direita : pula palavra por palavra
+    ctrl + backspace : apaga a palavra anterior
+    tab / ctrl + space : autocompleta comando/caminho (ctrl + space abre menu)
+    seta cima / baixo : navega pelo historico de comandos
+
+PowerShell (Comandos Basicos do Dia a Dia):
+    pwd : mostra o caminho completo da pasta atual
+    ls / ll / la / lt : lista arquivos com icones via eza (ll detalhado+git; la ocultos; lt arvore)
+    z <pasta> / zi : pula direto para pastas frequentes via zoxide (zi abre busca com fzf)
+    ff / ff -Code : busca arquivo com preview do bat e abre no Neovim (ou no VS Code com -Code)
+    lg / ld / ghd / api : abre Lazygit (Git) / Lazydocker (Docker) / gh-dash (GitHub PRs e Issues) / Posting (HTTP TUI)
+    cd <pasta> : entra na pasta (cd .. volta um nivel; cd ~ vai para a pasta do usuario)
+    mkdir <nome> : cria uma nova pasta
+    ni <arquivo> : cria um novo arquivo vazio (atalho para New-Item)
+    cp <origem> <destino> : copia arquivo (cp -r copia pasta inteira)
+    mv <origem> <destino> : move ou renomeia arquivo ou pasta
+    rm <arquivo> : apaga arquivo (rm -r -Force <pasta> apaga pasta e tudo dentro - cuidado!)
+    cat <arquivo> : imprime o conteudo de um arquivo no terminal
+    nvim . : abre a pasta atual no Neovim
+    explorer . : abre a pasta atual no Explorador de Arquivos do Windows
+    cls : limpa a tela do terminal
+
+PowerShell (Combinando Comandos - Pipes e Saida):
+    cmd1 | cmd2 : passa a saida do primeiro comando para o segundo (ex: ls | fzf)
+    cmd > arquivo.txt : salva a saida do comando em um arquivo (sobrescreve o conteudo)
+    cmd >> arquivo.txt : adiciona a saida do comando no final do arquivo
+    cmd1 ; cmd2 : executa o primeiro comando e depois o segundo em sequencia
+    cmd | clip : copia a saida do comando direto para o Ctrl+V do Windows
+    <comando> --help ou Get-Help <cmd> : mostra a ajuda e opcoes de uso do comando
+
+Ferramentas CLI (Como usar no dia a dia):
+    fd <nome> : busca arquivos pelo nome (ja ignora .git e node_modules)
+    fd -e ts : lista apenas arquivos com extensao .ts (-t d lista so pastas; -H inclui ocultos)
+    rg <texto> : busca texto dentro dos arquivos da pasta atual (ripgrep)
+    rg -i <texto> : busca ignorando maiusculas/minusculas (rg -t py <texto> filtra por linguagem)
+    rg -l <texto> : mostra apenas os nomes dos arquivos que contem o texto
+    btop : monitor interativo de CPU, memoria, disco e processos (q para sair)
+    cd $(zoxide query -i) : escolhe interativamente uma pasta muito acessada via fzf e entra nela
+    cat dados.json | jq . : formata e colore JSON no terminal (jq ".campo" extrai um valor)
+    gh pr list / gh issue list : lista PRs ou issues do repositorio GitHub atual (gh repo view -w abre no navegador; Tab autocompleta)
+    fastfetch -c ~/.config/fastfetch/config.backup.jsonc : testa a inicializacao antiga do Fastfetch (backup)
+
+Lazygit (lg):
+    lg : abre o Lazygit no repositorio atual (ja configurado com delta Rose Pine e Neovim)
+    1..5 ou h / l : alterna entre paineis (Status, Files, Branches, Commits, Stash)
+    j / k (ou setas) : navega pelos itens da lista
+    space : faz stage / unstage do arquivo inteiro (Enter abre o arquivo para dar stage linha a linha ou por hunk)
+    a : faz stage / unstage de todos os arquivos
+    c : escreve mensagem de commit (C abre o editor Neovim para commit detalhado)
+    p / P : git pull / git push
+    n / space (em Branches) : cria nova branch / faz checkout na branch selecionada
+    c (em Commits) / v : marca commit para cherry-pick / cola (cherry-pick) na branch atual
+    e : abre o arquivo selecionado no Neovim
+    x : abre menu de acoes rapidas do painel atual
+    ? / q : mostra todos os atalhos / sai do Lazygit
+
+Lazydocker (ld):
+    ld : abre o Lazydocker para gerenciar containers, imagens e volumes Docker
+    j / k / h / l : navega entre secoes e paineis
+    Enter : foca no painel principal (logs, stats, config)
+    s / r / d : stop / restart / remove container ou servico selecionado
+    e : abre shell interativo dentro do container
+    m : visualiza logs do container
+    x : abre menu de acoes do item selecionado
+    ? / q : mostra ajuda / sai do Lazydocker
+
+gh-dash (ghd):
+    ghd (ou gh dash) : abre o dashboard TUI de PRs e Issues do GitHub (tema Rose Pine + diff via delta)
+    h / l (ou Tab / Shift + Tab) : alterna entre secoes (My PRs, Needs Review, Involved / Issues)
+    j / k (ou setas) : navega pelos PRs ou Issues da lista
+    s : alterna entre visualizacao de Pull Requests e Issues
+    p : abre ou fecha o painel lateral de preview
+    d : abre o diff do PR selecionado com syntax highlight via delta
+    o : abre o PR ou Issue selecionado no navegador
+    space : faz checkout da branch do PR localmente
+    v : aprova o PR selecionado
+    c : adiciona comentario no PR ou Issue selecionado
+    y / Y : copia a URL / copia o numero do PR ou Issue
+    / : filtra itens na secao atual
+    r / R : atualiza a secao atual / todas as secoes
+    ? / q : mostra ajuda com todos os atalhos / sai do gh-dash
+
+Posting (api):
+    api (ou posting) : abre o cliente HTTP TUI no tema Rose Pine x Nebula (alternativa keyboard-first ao Postman)
+    ctrl + l : foca direto na barra de URL
+    ctrl + t : foca no seletor de metodo HTTP (GET, POST, PUT, DELETE, PATCH)
+    ctrl + j (ou alt + enter) : envia a requisicao HTTP atual
+    ctrl + o : ativa Jump Mode (mostra letras na tela para pular direto para qualquer painel/campo)
+    ctrl + h : mostra ou oculta o painel lateral de colecoes (Collections)
+    ctrl + m : expande ou recolhe o painel focado (Request ou Response)
+    ctrl + n / ctrl + s : cria nova requisicao / salva requisicao atual em arquivo YAML
+    ctrl + p : abre a Command Palette (trocar tema, exportar cURL, opcoes rapidas)
+    ctrl + shift + p : busca requisicoes salvas pelo nome
+    ctrl + shift + v : exibe variaveis de ambiente carregadas (.env)
+    tab / shift + tab : navega entre abas e campos (Headers, Body, Query, Auth, Response)
+    f1 (ou ctrl + ?) : abre a ajuda contextual do painel focado
+    ctrl + c : sai do Posting

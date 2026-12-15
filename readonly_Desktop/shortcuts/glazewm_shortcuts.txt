@@ -1,0 +1,36 @@
+Foco e Navegacao:
+    alt + h / j / k / l : move o foco entre janelas (tambem funciona com setas)
+
+Mover Janelas:
+    alt + shift + h / j / k / l : move a janela focada na direcao escolhida (tambem funciona com setas)
+
+Redimensionar Janelas:
+    alt + u / p : diminui / aumenta a largura da janela (-2% / +2%)
+    alt + i / o : diminui / aumenta a altura da janela (-2% / +2%)
+    alt + r : ativa o modo de redimensionamento (use h/j/k/l ou setas; Esc ou Enter para sair)
+
+Estados e Layout da Janela:
+    alt + v : alterna a direcao do tiling (horizontal / vertical)
+    alt + t : alterna a janela focada para modo tiling
+    alt + shift + space : alterna janela flutuante centralizada (floating)
+    alt + f : alterna tela cheia (fullscreen)
+    alt + m : minimiza ou restaura a janela focada
+    alt + shift + q : fecha a janela focada
+
+Workspaces:
+    alt + 1..9 : muda para o workspace de 1 a 9
+    alt + shift + 1..9 : move a janela focada para o workspace de 1 a 9 e muda para ele
+    alt + s : vai para o proximo workspace
+    alt + a : vai para o workspace anterior
+    alt + d : volta para o ultimo workspace focado (recente)
+
+Mover Workspace entre Monitores:
+    alt + shift + a / f : move o workspace atual para o monitor da esquerda / direita
+    alt + shift + d / s : move o workspace atual para o monitor de cima / baixo
+
+Sistema e Terminal:
+    alt + enter : abre o terminal (WezTerm)
+    alt + shift + p : pausa ou retoma todos os atalhos do GlazeWM
+    alt + shift + r : recarrega a configuracao do GlazeWM (config.yaml)
+    alt + shift + w : redesenha todas as janelas (redraw)
+    alt + shift + e : encerra o GlazeWM com seguranca
