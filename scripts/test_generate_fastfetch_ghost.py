@@ -208,3 +208,32 @@ def test_profile_ps1_dispatches_png_and_halfblock_fallback():
     assert "config.backup.jsonc" in text
 
 
+def test_ghost_png_has_no_dark_jpeg_fringe_pixels():
+    png_path = REPO_ROOT / "dot_config" / "fastfetch" / "images" / "ghost.png"
+    img = Image.open(png_path).convert("RGBA")
+    w, h = img.size
+    px = img.load()
+
+    fringe = []
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            touches_transparent = any(
+                0 <= nx < w and 0 <= ny < h and px[nx, ny][3] == 0
+                for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
+            )
+            if touches_transparent and max(r, g, b) <= 65:
+                fringe.append((x, y, (r, g, b, a)))
+
+    assert not fringe, f"Found {len(fringe)} dark JPEG fringe pixels on exterior contour, e.g. {fringe[:5]}"
+
+
+def test_profile_ps1_guards_nested_nvim_and_wt_sessions():
+    profile_path = REPO_ROOT / "readonly_Documents" / "WindowsPowerShell" / "profile.ps1"
+    text = profile_path.read_text(encoding="utf-8-sig")
+    assert "-not $env:WT_SESSION" in text
+    assert "-not $env:NVIM" in text
+
+
