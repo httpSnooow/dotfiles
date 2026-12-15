@@ -18,6 +18,7 @@
     { "Source": "main",       "Name": "fastfetch"            },
     { "Source": "main",       "Name": "fzf"                  },
     { "Source": "main",       "Name": "ripgrep"              },
+    { "Source": "main",       "Name": "uv"                   },
     { "Source": "main",       "Name": "vencord-installer-cli"},
     { "Source": "main",       "Name": "yazi"                 },
     { "Source": "main",       "Name": "zoxide"               },

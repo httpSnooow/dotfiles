@@ -1,0 +1,13 @@
+# =============================================================================
+# Posting (HTTP Client TUI) — Rose Pine x Nebula
+# Atalho no PowerShell: `api` (ou `posting`)
+# =============================================================================
+
+theme: rose-pine-nebula
+load_user_themes: true
+layout: vertical
+spacing: compact
+editor: nvim
+pager: bat --paging=always
+pager_json: bat --language=json --paging=always
+animation: basic
