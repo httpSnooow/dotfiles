@@ -59,7 +59,7 @@
   "SettingWindowLeft": null,
   "SettingWindowState": 0,
   "ShowPlaceholder": true,
-  "PlaceholderText": "Search apps, files, \u003E shell, $ settings...",
+  "PlaceholderText": "Search apps, files, > shell, { code, < windows...",
   "ShowHomePage": false,
   "ShowHistoryResultsForHomePage": false,
   "MaxHistoryResultsToShowForHomePage": 5,
@@ -330,30 +330,42 @@
         "Name": "Web Searches",
         "Version": "2.1.4",
         "ActionKeywords": [
-          "*",
-          "sc",
+          "g",
+          "gh",
+          "so",
           "wiki",
-          "findicon",
-          "facebook",
-          "twitter",
-          "maps",
-          "translate",
-          "duckduckgo",
-          "github",
-          "gist",
-          "gmail",
-          "drive",
-          "wolframalpha",
-          "stackoverflow",
-          "lucky",
-          "image",
-          "youtube",
-          "bing",
-          "yahoo",
-          "bd"
+          "yt",
+          "tr",
+          "maps"
         ],
         "Priority": 0,
         "SearchDelayTime": 450,
+        "Disabled": false,
+        "HomeDisabled": false
+      },
+      "525995402BEF4A8CA860D92F6D108092": {
+        "ID": "525995402BEF4A8CA860D92F6D108092",
+        "Name": "VS Code Workspaces",
+        "Version": "1.4.2",
+        "ActionKeywords": [
+          "{",
+          "code"
+        ],
+        "Priority": 2,
+        "SearchDelayTime": null,
+        "Disabled": false,
+        "HomeDisabled": false
+      },
+      "F737A9223560B3C6833B5FFB8CDF78E5": {
+        "ID": "F737A9223560B3C6833B5FFB8CDF78E5",
+        "Name": "Window Walker",
+        "Version": "3.1.2",
+        "ActionKeywords": [
+          "*",
+          "<"
+        ],
+        "Priority": 1,
+        "SearchDelayTime": null,
         "Disabled": false,
         "HomeDisabled": false
       }

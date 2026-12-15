@@ -130,6 +130,7 @@ function Install-Apps {
             @{ Source = "main";       Name = "yazi"                  },
             @{ Source = "main";       Name = "zoxide"                },
             @{ Source = "extras";     Name = "wezterm"               },
+            @{ Source = "extras";     Name = "everything"            },
             @{ Source = "extras";     Name = "flow-launcher"         },
             @{ Source = "extras";     Name = "glazewm"               },
             @{ Source = "extras";     Name = "lazygit"               },
