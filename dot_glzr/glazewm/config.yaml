@@ -5,11 +5,13 @@ general:
     - "shell-exec zebar"
     - "shell-exec C:/Users/forro/.glzr/focus-trail/glazewm-focus-trail.exe"
     - "shell-exec C:/Users/forro/.glzr/auto-tiling/glazewm-auto-tiling.exe"
+    - "shell-exec C:/Users/forro/.glzr/smart-focus/glazewm-smart-focus.exe"
     - "shell-exec C:/Users/forro/.glzr/tacky-borders/tacky-borders.exe"
   shutdown_commands:
     - "shell-exec --hide-window taskkill /IM zebar.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-focus-trail.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-auto-tiling.exe /F"
+    - "shell-exec --hide-window taskkill /IM glazewm-smart-focus.exe /F"
     - "shell-exec --hide-window taskkill /IM tacky-borders.exe /F"
 
   # Automatically focus windows underneath the cursor (Hyprland follow_mouse = 1).
@@ -19,9 +21,10 @@ general:
   # workspace when focusing the current workspace.
   toggle_workspace_on_refocus: false
 
-  # Move cursor when switching focus across monitors (keeps focus-trail action mode clean).
+  # Disabled so SetCursorPos doesn't wake AutoHideMouseCursor when switching focus across monitors
+  # (focus-trail runs in "action" mode and does not depend on cursor_jump).
   cursor_jump:
-    enabled: true
+    enabled: false
     trigger: "monitor_focus"
 
   # Hide windows on inactive workspaces via DWM cloak (no minimize/unminimize flash).
@@ -130,6 +133,8 @@ window_rules:
     match:
       - window_process: {equals: "zebar"}
       - window_process: {equals: "glazewm-focus-trail"}
+      - window_process: {equals: "glazewm-smart-focus"}
+      - window_process: {equals: "glazewm-smart-focus-send"}
       - window_process: {equals: "glazewm-power-menu"}
       - window_process: {equals: "tacky-borders"}
       - window_process: {equals: "AutoHideMouseCursor"}
@@ -169,14 +174,14 @@ binding_modes:
         bindings: ["escape", "enter", "alt+r"]
 
 keybindings:
-  # Shift focus in a given direction.
-  - commands: ["focus --direction left"]
+  # Shift focus in a given direction (smart IPC helper escapes minimized windows & floating scratchpad).
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/smart-focus/glazewm-smart-focus-send.exe left"]
     bindings: ["alt+h", "alt+left"]
-  - commands: ["focus --direction right"]
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/smart-focus/glazewm-smart-focus-send.exe right"]
     bindings: ["alt+l", "alt+right"]
-  - commands: ["focus --direction up"]
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/smart-focus/glazewm-smart-focus-send.exe up"]
     bindings: ["alt+k", "alt+up"]
-  - commands: ["focus --direction down"]
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/smart-focus/glazewm-smart-focus-send.exe down"]
     bindings: ["alt+j", "alt+down"]
 
   # Move focused window in a given direction.

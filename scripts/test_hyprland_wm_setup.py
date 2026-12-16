@@ -43,11 +43,19 @@ def test_glazewm_hyprland_parity_config():
     # No window-movement animations section (explicitly excluded for 60Hz stability)
     assert "\nanimations:" not in glaze_text
 
-    # Ergonomics & dual-monitor focus
+    # Ergonomics & dual-monitor focus (cursor_jump disabled so SetCursorPos doesn't wake AutoHideMouseCursor)
     assert "focus_follows_cursor: true" in glaze_text
-    assert "enabled: true" in glaze_text
-    assert 'trigger: "monitor_focus"' in glaze_text
+    assert re.search(r"cursor_jump:\s*\n\s*enabled:\s*false", glaze_text), "cursor_jump must stay disabled"
     assert 'hide_method: "cloak"' in glaze_text
+
+    # Smart-focus IPC daemon + ultra-fast trigger wired on directional bindings
+    assert "glazewm-smart-focus.exe" in glaze_text
+    assert "glazewm-smart-focus-send.exe left" in glaze_text
+    assert "glazewm-smart-focus-send.exe right" in glaze_text
+    assert "glazewm-smart-focus-send.exe up" in glaze_text
+    assert "glazewm-smart-focus-send.exe down" in glaze_text
+    assert 'window_process: {equals: "glazewm-smart-focus"}' in glaze_text
+    assert 'window_process: {equals: "glazewm-smart-focus-send"}' in glaze_text
 
     # Deterministic dual-monitor workspaces + scratchpad workspace S
     assert "bind_to_monitor: 0" in glaze_text
@@ -110,3 +118,21 @@ def test_power_menu_plugin_sources_tracked_without_runtime_artifacts():
         raise AssertionError(f"Compiled binary should not be in chezmoi source: {bad}")
     for bad in pm_root.rglob("*.log"):
         raise AssertionError(f"Log file should not be in chezmoi source: {bad}")
+
+
+def test_smart_focus_plugin_sources_tracked_without_runtime_artifacts():
+    sf_root = REPO_ROOT / "dot_glzr" / "smart-focus"
+    for rel in (
+        "build.ps1",
+        "src/Program.cs",
+        "src/IpcClient.cs",
+        "src/SmartFocusEngine.cs",
+        "src/SmartFocusModels.cs",
+        "src/send.c",
+        "tests/RunTests.cs",
+    ):
+        assert (sf_root / rel).is_file(), f"Missing tracked smart-focus file: {rel}"
+
+    for pattern in ("*.exe", "*.pdb", "*.log"):
+        for bad in sf_root.rglob(pattern):
+            raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
