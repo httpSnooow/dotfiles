@@ -1,0 +1,102 @@
+# tacky-borders v1.6.0 config
+# Paleta: Rose Pine / Nebula (~/.config/colors/palette.yaml)
+
+watch_config_changes: True
+enable_logging: True
+enable_ipc_server: True
+rendering_backend: V2
+
+global:
+  border_width: 3
+  border_offset: -1
+  border_radius: Auto
+  border_z_order: AboveWindow
+  follow_native_border: True
+
+  # Sem animacoes de janela nativas no GlazeWM 3.10.1 oficial -> delays baixos
+  initialize_delay: 50
+  unminimize_delay: 50
+
+  # Preto fosco (mesmo tom do focus-trail); invisivel nas janelas inativas
+  active_color: "#0b0b0b"
+  inactive_color: "#0b0b0b00"
+
+  komorebi_colors:
+    stack_color: "#eb6f92"
+    monocle_color: "#9ccfd8"
+    floating_color: "#f6c177"
+    enabled: False
+
+  animations:
+    active:
+      - type: Fade
+        duration: 150
+        easing: EaseInOutQuad
+    inactive:
+      - type: Fade
+        duration: 150
+        easing: EaseInOutQuad
+    fps: 60
+    enabled: True
+
+  effects:
+    active:
+      - type: Glow
+        blur: 6.0
+        spread: 0.0
+        opacity: 0.65
+    inactive:
+      - type: Glow
+        blur: 4.0
+        spread: 0.0
+        opacity: 0.0
+    enabled: False
+
+window_rules:
+  # WezTerm usa window_decorations = "NONE", entao precisa forcar a borda
+  - match: Process
+    name: "wezterm-gui"
+    enabled: True
+    follow_native_border: False
+    border_radius: Round
+
+  # Ignorar overlays, barra, launchers e popups do sistema
+  - match: Class
+    name: "Windows.UI.Core.CoreWindow"
+    enabled: False
+
+  - match: Class
+    name: "XamlExplorerHostIslandWindow"
+    enabled: False
+
+  - match: Process
+    name: "tacky-borders"
+    enabled: False
+
+  - match: Process
+    name: "zebar"
+    enabled: False
+
+  - match: Process
+    name: "glazewm-focus-trail"
+    enabled: False
+
+  - match: Process
+    name: "Flow.Launcher"
+    enabled: False
+
+  - match: Process
+    name: "PowerToys"
+    enabled: False
+
+  - match: Process
+    name: "PowerToys.QuickAccess"
+    enabled: False
+
+  - match: Title
+    name: "Picture-in-Picture"
+    enabled: False
+
+  - match: Process
+    name: "seelen-ui"
+    enabled: False
