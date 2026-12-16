@@ -4,36 +4,52 @@
 // =============================================================================
 
 // -----------------------------------------------------------------------------
-// 1. Custom Stylesheets, Transparency & Dark Mode
+// 1. Custom Stylesheets, Transparency, Theme & Hybrid Fonts
 // -----------------------------------------------------------------------------
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 user_pref("browser.tabs.allow_transparent_browser", true);
 user_pref("widget.windows.mica", true);
 user_pref("widget.windows.mica.toplevel-backdrop", 2);
 user_pref("layout.css.prefers-color-scheme.content-override", 0);
-user_pref("font.name.serif.x-western", "JetBrainsMono NF");
+
+// Ensure built-in auto/dark theme is active instead of opaque third-party "Black"
+user_pref("extensions.activeThemeID", "default-theme@mozilla.org");
+
+// Hybrid typography defaults (Inter / Windows Variable sans + JetBrainsMono NF mono)
+user_pref("font.default.x-western", "sans-serif");
+user_pref("font.name.sans-serif.x-western", "Segoe UI Variable Text");
+user_pref("font.name.monospace.x-western", "JetBrainsMono NF");
+
+// Minimalist VS Code-style thin overlay scrollbars
+user_pref("widget.non-native-theme.scrollbar.style", 5);
+user_pref("widget.windows.overlay-scrollbars.enabled", true);
+user_pref("ui.useOverlayScrollbars", 1);
 
 // -----------------------------------------------------------------------------
-// 2. Zen Browser Core Preferences
+// 2. Zen Browser Core Preferences & Startpage
 // -----------------------------------------------------------------------------
 user_pref("zen.view.compact.enable-at-startup", true);
 user_pref("zen.view.compact.hide-toolbar", true);
 user_pref("zen.view.use-single-toolbar", false);
+user_pref("zen.urlbar.behavior", "float");
 user_pref("zen.tabs.ctrl-tab.ignore-pending-tabs", true);
 user_pref("zen.glance.activation-modifiers", "alt");
 user_pref("zen.theme.accent-color", "#bea3c7");
 user_pref("zen.theme.acrylic-sidebar", true);
 user_pref("browser.ctrlTab.sortByRecentlyUsed", true);
 
+// Local Terminal Dossier startpage for Home / Alt+Home / clean window
+user_pref("browser.startup.homepage", "file:///C:/Users/forro/.config/zen/startpage/index.html");
+
 // Active Zen Mod (No Top Sites)
 user_pref("mod.ivaon.urlbar.hide_results", "0");
 
 // -----------------------------------------------------------------------------
-// 3. Nebula Theme Preferences (Rosé Pine × Nebula tuned)
+// 3. Nebula Theme Preferences (Minimalist Smoked Glass + Snappy Ctrl+P URL Bar)
 // -----------------------------------------------------------------------------
 user_pref("nebula-active-tab-glow", 0);          // Minimalist: no colored glow under active tab
 user_pref("nebula-glow-gradient", 0);            // Minimalist: no animated hover gradient
-user_pref("nebula-urlbar-animation", 2);         // Smooth zoom-out + subtle 4px blur
+user_pref("nebula-urlbar-animation", 0);         // Handled cleanly in rose-pine-nebula.css (0.14s dim+blur, no bounce)
 user_pref("nebula-tab-loading-animation", 2);    // Subtle tab loading effect
 user_pref("nebula-tab-switch-animation", 2);     // Smooth tab transition
 user_pref("nebula-folder-styling", true);
@@ -43,7 +59,15 @@ user_pref("nebula.pip.tinted-haze", true);
 user_pref("nebula.theme.force-dark-shadows", true);
 
 // -----------------------------------------------------------------------------
-// 4. Fastfox — Rendering, GPU Cache & Network Performance
+// 4. DevTools — Dark Rosé Pine Parity & Editor Settings
+// -----------------------------------------------------------------------------
+user_pref("devtools.theme", "dark");
+user_pref("devtools.editor.tabsize", 2);
+user_pref("devtools.editor.expandtab", true);
+user_pref("devtools.editor.autoclosebrackets", true);
+
+// -----------------------------------------------------------------------------
+// 5. Fastfox — Rendering, GPU Cache & Network Performance
 // -----------------------------------------------------------------------------
 user_pref("content.notify.interval", 100000);
 user_pref("gfx.canvas.accelerated.cache-size", 512);
@@ -64,7 +88,7 @@ user_pref("network.prefetch-next", false);
 user_pref("network.http.speculative-parallel-limit", 0);
 
 // -----------------------------------------------------------------------------
-// 5. Smoothfox — Natural Smooth Scrolling V3 (144Hz Display)
+// 6. Smoothfox — Natural Smooth Scrolling V3 (144Hz Display)
 // -----------------------------------------------------------------------------
 user_pref("apz.overscroll.enabled", true);
 user_pref("general.smoothScroll", true);
@@ -80,7 +104,7 @@ user_pref("general.smoothScroll.stopDecelerationWeighting", "1");
 user_pref("mousewheel.default.delta_multiplier_y", 300);
 
 // -----------------------------------------------------------------------------
-// 6. Peskyfox & Clean Privacy (Zero telemetry/bloat, dev-friendly)
+// 7. Peskyfox & Clean Privacy (Zero telemetry/bloat, dev-friendly)
 // -----------------------------------------------------------------------------
 user_pref("browser.aboutConfig.showWarning", false);
 user_pref("browser.compactmode.show", true);

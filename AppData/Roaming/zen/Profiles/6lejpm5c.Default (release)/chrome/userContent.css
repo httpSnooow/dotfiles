@@ -1,11 +1,15 @@
 /* =============================================================================
  * Zen Browser userContent.css — Nebula Content + Rosé Pine × Nebula
  * Source of truth: ~/.config/colors/palette.yaml
- * Scoped strictly to internal pages (about:*, pdf.js, addons.mozilla.org)
- * so external websites are never broken.
+ * Modular imports:
+ *   1. Nebula/Nebula-content.css  — Better PDF.js + Transparent Settings
+ *   2. rose-pine-devtools.css     — Full DevTools, JSON Viewer & view-source:
+ *   3. rose-pine-web.css          — Curated dark-mode web surfaces (comment to disable)
  * ============================================================================= */
 
 @import "Nebula/Nebula-content.css";
+@import "rose-pine-devtools.css";
+@import "rose-pine-web.css";
 
 /* --- PDF.js Viewer (Rosé Pine × Nebula over Better-pdf.css) --- */
 html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) {
@@ -21,7 +25,7 @@ html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://p
 html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #toolbarContainer,
 html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #sidebarContainer,
 html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #documentPropertiesDialog {
-  border-color: rgba(190, 163, 199, 0.24) !important;
+  border-color: rgba(190, 163, 199, 0.20) !important;
   color: #f8f2f5 !important;
 }
 
@@ -30,28 +34,29 @@ html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://p
   background-color: #26222f !important;
   color: #f8f2f5 !important;
   border-color: rgba(190, 163, 199, 0.22) !important;
+  font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
 }
 
 html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #loadingBar .progress {
-  background-color: #c4a7e7 !important;
+  background-color: #bea3c7 !important;
 }
 
 /* --- Internal about:* Pages --- */
 @-moz-document url-prefix("about:") {
   :root {
-    --in-content-page-background: rgba(12, 11, 15, 0.78) !important;
+    --in-content-page-background: rgba(12, 11, 15, 0.82) !important;
     --in-content-page-color: #f8f2f5 !important;
     --in-content-text-color: #f8f2f5 !important;
     --in-content-deemphasized-text: #908caa !important;
-    --in-content-box-background: rgba(26, 23, 32, 0.82) !important;
+    --in-content-box-background: rgba(26, 23, 32, 0.84) !important;
     --in-content-box-background-odd: rgba(38, 34, 47, 0.55) !important;
-    --in-content-box-border-color: rgba(190, 163, 199, 0.18) !important;
+    --in-content-box-border-color: rgba(248, 242, 245, 0.10) !important;
     --in-content-primary-button-background: #bea3c7 !important;
     --in-content-primary-button-background-hover: #c4a7e7 !important;
     --in-content-primary-button-background-active: #9ccfd8 !important;
     --in-content-primary-button-text-color: #0c0b0f !important;
     --in-content-button-background: rgba(38, 34, 47, 0.78) !important;
-    --in-content-button-background-hover: rgba(190, 163, 199, 0.22) !important;
+    --in-content-button-background-hover: rgba(248, 242, 245, 0.10) !important;
     --in-content-link-color: #9ccfd8 !important;
     --in-content-link-color-hover: #c4a7e7 !important;
     --in-content-focus-outline-color: #bea3c7 !important;
@@ -59,11 +64,17 @@ html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://p
     --brand-color-accent: #bea3c7 !important;
     --link-color: #9ccfd8 !important;
     --link-color-hover: #c4a7e7 !important;
+    scrollbar-color: #26222f transparent !important;
+    scrollbar-width: thin !important;
+  }
+
+  body {
+    font-family: "Inter Variable", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif !important;
   }
 
   groupbox:not(#sineInstallationGroup:popover-open) {
-    background: rgba(26, 23, 32, 0.65) !important;
-    border: 1px solid rgba(190, 163, 199, 0.12) !important;
+    background: rgba(26, 23, 32, 0.68) !important;
+    border: 1px solid rgba(248, 242, 245, 0.08) !important;
     border-radius: 12px !important;
   }
 
@@ -76,7 +87,7 @@ html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://p
 /* --- about:config Monospace Polish --- */
 @-moz-document url("about:config") {
   table#prefs {
-    font-family: "JetBrainsMono Nerd Font", "JetBrainsMono NF", monospace !important;
+    font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
     font-size: 12.5px !important;
   }
 
@@ -93,21 +104,34 @@ html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://p
 @-moz-document url("about:home"), url("about:newtab"), url("about:privatebrowsing") {
   body,
   .App {
-    background-color: rgba(12, 11, 15, 0.72) !important;
+    background-color: rgba(12, 11, 15, 0.78) !important;
     color: #f8f2f5 !important;
   }
 
   .search-wrapper .search-handoff-button,
   .search-wrapper input {
-    background-color: rgba(26, 23, 32, 0.85) !important;
-    border: 1px solid rgba(190, 163, 199, 0.22) !important;
+    background-color: rgba(26, 23, 32, 0.88) !important;
+    border: 1px solid rgba(248, 242, 245, 0.12) !important;
     border-radius: 12px !important;
     color: #f8f2f5 !important;
-    box-shadow: 0 8px 24px rgba(12, 11, 15, 0.5) !important;
+    font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
   }
 
   .search-wrapper .search-handoff-button:hover,
   .search-wrapper input:focus {
-    border-color: #bea3c7 !important;
+    border-color: rgba(190, 163, 199, 0.42) !important;
+  }
+
+  .top-site-outer .tile {
+    background-color: rgba(26, 23, 32, 0.82) !important;
+    border: 1px solid rgba(248, 242, 245, 0.08) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+  }
+
+  .top-site-outer:hover .tile {
+    background-color: rgba(38, 34, 47, 0.85) !important;
+    border-color: rgba(190, 163, 199, 0.28) !important;
   }
 }
