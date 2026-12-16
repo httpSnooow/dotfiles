@@ -1,67 +1,108 @@
 ﻿# =============================================================================
 # PowerShell Profile — Rose Pine x Nebula (source: ~/.config/colors/palette.yaml)
 # Compatível com Windows PowerShell 5.1 e PowerShell 7 (pwsh)
-# =============================================================================
-#
-# === VERSAO ANTERIOR (descomente este bloco e comente o resto para voltar) ===
-# if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'dumb' -and -not [Console]::IsOutputRedirected)) {
-#     if (Get-Command starship -ErrorAction SilentlyContinue) {
-#         Invoke-Expression (&starship init powershell)
-#     }
-#
-#     if (Get-Module -ListAvailable -Name PSFzf) {
-#         Import-Module PSFzf
-#         Set-PsFzfOption -EnableKeybinding
-#     }
-# }
-#
-# function y {
-#     $tmp = [System.IO.Path]::GetTempFileName()
-#     yazi --cwd-file="$tmp" @args
-#     if (Test-Path -Path $tmp) {
-#         $cwd = Get-Content -Path $tmp -Raw
-#         if ($cwd -ne "" -and $cwd -ne $PWD.Path) {
-#             Set-Location -Path $cwd
-#         }
-#         Remove-Item -Path $tmp
-#     }
-# }
+# Otimizado para startup rápido: cache de init (starship/zoxide) + lazy-load (PSFzf/gh)
 # =============================================================================
 
 # Variáveis de ambiente dos CLIs (Rose Pine x Nebula)
-# anterior: BAT_CONFIG_DIR / FZF_DEFAULT_OPTS não eram definidos no profile
 $env:BAT_CONFIG_DIR = "$env:USERPROFILE\.config\bat"
 $env:BAT_THEME = "Rose-Pine-Nebula"
 $env:GH_DASH_CONFIG = "$env:USERPROFILE\.config\gh-dash\config.yml"
 $env:FZF_DEFAULT_OPTS = @(
     "--color=fg:#908caa,bg:#0c0b0f,hl:#bea3c7"
-    "--color=fg+:#f8f2f5,bg+:#1a1720,hl+:#c4a7e7"
+    "--color=fg+:#f8f2f5,bg:#1a1720,hl+:#c4a7e7"
     "--color=border:#26222f,header:#31748f,gutter:#0c0b0f"
     "--color=spinner:#f6c177,info:#9ccfd8"
     "--color=pointer:#c4a7e7,marker:#eb6f92,prompt:#bea3c7"
     "--border=rounded --height=45% --layout=reverse --margin=1 --padding=1"
     "--prompt='λ ' --pointer='❯' --marker='✓'"
 ) -join " "
+$env:FZF_DEFAULT_COMMAND = "fd --type f --hidden --follow --exclude .git"
 
-if (Get-Command fd -ErrorAction SilentlyContinue) {
-    $env:FZF_DEFAULT_COMMAND = "fd --type f --hidden --follow --exclude .git"
+function script:__Resolve-CachedInit {
+    param(
+        [string]$Name,
+        [string]$CacheDir,
+        [scriptblock]$Generate,
+        [string]$WatchFile = ""
+    )
+    $ver = $PSVersionTable.PSVersion.Major
+    $cacheFile = [System.IO.Path]::Combine($CacheDir, "$Name-v$ver.ps1")
+    $metaFile  = [System.IO.Path]::Combine($CacheDir, "$Name-v$ver.meta")
+    $needsRegen = $true
+    $watchTicks = if ($WatchFile -and [System.IO.File]::Exists($WatchFile)) {
+        [System.IO.File]::GetLastWriteTimeUtc($WatchFile).Ticks.ToString()
+    } else { "0" }
+
+    if ([System.IO.File]::Exists($cacheFile) -and [System.IO.File]::Exists($metaFile)) {
+        $meta = [System.IO.File]::ReadAllText($metaFile).Split('|')
+        if ($meta.Length -eq 3 -and [System.IO.File]::Exists($meta[0])) {
+            $ticks = [System.IO.File]::GetLastWriteTimeUtc($meta[0]).Ticks.ToString()
+            if ($ticks -eq $meta[1] -and $watchTicks -eq $meta[2]) {
+                $needsRegen = $false
+            }
+        }
+    }
+
+    if ($needsRegen) {
+        $cmd = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $cmd) { return $null }
+        if (-not [System.IO.Directory]::Exists($CacheDir)) {
+            [void][System.IO.Directory]::CreateDirectory($CacheDir)
+        }
+        $script = (& $Generate $cmd.Source | Out-String)
+        if (-not [string]::IsNullOrWhiteSpace($script)) {
+            $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+            [System.IO.File]::WriteAllText($cacheFile, $script, $utf8NoBom)
+            $ticks = [System.IO.File]::GetLastWriteTimeUtc($cmd.Source).Ticks.ToString()
+            [System.IO.File]::WriteAllText($metaFile, "$($cmd.Source)|$ticks|$watchTicks", $utf8NoBom)
+        } else {
+            return $null
+        }
+    }
+
+    return $cacheFile
 }
 
 if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'dumb' -and -not [Console]::IsOutputRedirected)) {
-    # Starship prompt
-    if (Get-Command starship -ErrorAction SilentlyContinue) {
-        Invoke-Expression (&starship init powershell)
-    }
+    $__pwshCacheDir = [System.IO.Path]::Combine($env:LOCALAPPDATA, "pwsh-cache")
+    $__starshipCfg = if ($env:STARSHIP_CONFIG) { $env:STARSHIP_CONFIG } else { [System.IO.Path]::Combine($env:USERPROFILE, ".config", "starship.toml") }
 
-    # Zoxide (anterior: não inicializado)
-    if (Get-Command zoxide -ErrorAction SilentlyContinue) {
-        Invoke-Expression (& { (zoxide init powershell | Out-String) })
+    # Starship prompt (cacheado com --print-full-init + continuation inline para 0 subprocessos no boot)
+    $__starshipCache = __Resolve-CachedInit -Name "starship" -CacheDir $__pwshCacheDir -WatchFile $__starshipCfg -Generate {
+        param($exe)
+        $init = (& $exe init powershell --print-full-init | Out-String)
+        $oldTerm = $env:TERM
+        try {
+            if ([string]::IsNullOrEmpty($env:TERM) -or $env:TERM -eq 'dumb') {
+                $env:TERM = 'xterm-256color'
+            }
+            $cont = (& $exe prompt --continuation | Out-String).TrimEnd("`r", "`n")
+        } finally {
+            $env:TERM = $oldTerm
+        }
+        if (-not [string]::IsNullOrEmpty($cont)) {
+            $escapedCont = $cont.Replace('`', '``').Replace('"', '`"').Replace('$', '`$').Replace([string][char]27, '$([char]27)')
+            $init = $init -replace '(?s)Set-PSReadLineOption -ContinuationPrompt \(\s*Invoke-Native\s+-Executable\s+''[^'']+''\s+-Arguments\s+@\(\s*"prompt",\s*"--continuation"\s*\)\s*\)', "Set-PSReadLineOption -ContinuationPrompt `"$escapedCont`""
+        }
+        $init
     }
+    if ($__starshipCache) { . $__starshipCache }
 
-    # PSReadLine — cores Rose Pine x Nebula (anterior: cores padrão do Windows)
-    if (Get-Module -ListAvailable -Name PSReadLine) {
+    # Zoxide (cacheado)
+    $__zoxideCache = __Resolve-CachedInit -Name "zoxide" -CacheDir $__pwshCacheDir -Generate {
+        param($exe)
+        & $exe init powershell
+    }
+    if ($__zoxideCache) { . $__zoxideCache }
+
+    # PSReadLine — cores Rose Pine x Nebula (já carregado no pwsh interativo; evita varrer disco com -ListAvailable)
+    $psrl = Get-Module PSReadLine
+    if (-not $psrl) {
         Import-Module PSReadLine -ErrorAction SilentlyContinue
         $psrl = Get-Module PSReadLine
+    }
+    if ($psrl) {
         $esc = [char]27
         $psrlColors = @{
             Command                = '#9ccfd8'
@@ -77,7 +118,7 @@ if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'd
             Selection              = "$esc[48;2;38;34;47m"
             Default                = '#f8f2f5'
         }
-        if ($psrl -and $psrl.Version -ge [version]'2.2.0') {
+        if ($psrl.Version -ge [version]'2.2.0') {
             $psrlColors['InlinePrediction'] = '#6e6a86'
             $psrlColors['ListPrediction'] = '#bea3c7'
             $psrlColors['ListPredictionSelected'] = "$esc[48;2;38;34;47m"
@@ -87,28 +128,74 @@ if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'd
         }
         Set-PSReadLineKeyHandler -Key UpArrow -Function HistorySearchBackward
         Set-PSReadLineKeyHandler -Key DownArrow -Function HistorySearchForward
+
+        # PSFzf (lazy-load no primeiro Ctrl+R ou Ctrl+T para economizar ~375ms no startup)
+        Set-PSReadLineKeyHandler -Chord 'Ctrl+r' -BriefDescription 'Lazy PSFzf Reverse History' -ScriptBlock {
+            param($key, $arg)
+            Import-Module PSFzf -Global -ErrorAction SilentlyContinue
+            if (Get-Command Set-PsFzfOption -ErrorAction SilentlyContinue) {
+                Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'
+                Invoke-FzfPsReadlineHandlerHistory
+            }
+        }
+        Set-PSReadLineKeyHandler -Chord 'Ctrl+t' -BriefDescription 'Lazy PSFzf Provider' -ScriptBlock {
+            param($key, $arg)
+            Import-Module PSFzf -Global -ErrorAction SilentlyContinue
+            if (Get-Command Set-PsFzfOption -ErrorAction SilentlyContinue) {
+                Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'
+                Invoke-FzfPsReadlineHandlerProvider
+            }
+        }
     }
 
-    # PSFzf (Ctrl+R histórico, Ctrl+T arquivos)
-    if (Get-Module -ListAvailable -Name PSFzf) {
-        Import-Module PSFzf
-        Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'
-    }
-
-    # Autocomplete nativo do GitHub CLI (gh)
-    if (Get-Command gh -ErrorAction SilentlyContinue) {
-        Invoke-Expression -Command $(gh completion -s powershell | Out-String)
+    # Autocomplete nativo do GitHub CLI (gh) — lazy-load no primeiro `gh <Tab>`
+    Register-ArgumentCompleter -CommandName 'gh' -ScriptBlock {
+        param($wordToComplete, $commandAst, $cursorPosition)
+        if (-not $global:__ghCompletionLoaded) {
+            $global:__ghCompletionLoaded = $true
+            $ghCache = [System.IO.Path]::Combine($env:LOCALAPPDATA, "pwsh-cache", "gh-completion.ps1")
+            $ghMeta  = [System.IO.Path]::Combine($env:LOCALAPPDATA, "pwsh-cache", "gh-completion.meta")
+            $needGh  = $true
+            if ([System.IO.File]::Exists($ghCache) -and [System.IO.File]::Exists($ghMeta)) {
+                $m = [System.IO.File]::ReadAllText($ghMeta).Split('|')
+                if ($m.Length -eq 2 -and [System.IO.File]::Exists($m[0]) -and
+                    [System.IO.File]::GetLastWriteTimeUtc($m[0]).Ticks.ToString() -eq $m[1]) {
+                    $needGh = $false
+                }
+            }
+            if ($needGh) {
+                $ghCmd = Get-Command gh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($ghCmd) {
+                    $dir = [System.IO.Path]::GetDirectoryName($ghCache)
+                    if (-not [System.IO.Directory]::Exists($dir)) { [void][System.IO.Directory]::CreateDirectory($dir) }
+                    $txt = (& $ghCmd.Source completion -s powershell | Out-String)
+                    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+                    [System.IO.File]::WriteAllText($ghCache, $txt, $utf8NoBom)
+                    $ticks = [System.IO.File]::GetLastWriteTimeUtc($ghCmd.Source).Ticks.ToString()
+                    [System.IO.File]::WriteAllText($ghMeta, "$($ghCmd.Source)|$ticks", $utf8NoBom)
+                }
+            }
+            if ([System.IO.File]::Exists($ghCache)) {
+                $code = [System.IO.File]::ReadAllText($ghCache)
+                # Define funções auxiliares e __ghCompleterBlock no escopo global para chamadas seguintes
+                $code = $code -replace '(?m)^function __gh_debug', 'function global:__gh_debug' `
+                              -replace '(?m)^filter __gh_escapeStringWithSpecialChars', 'filter global:__gh_escapeStringWithSpecialChars' `
+                              -replace '\[scriptblock\]\$\{__ghCompleterBlock\}', '[scriptblock]$global:__ghCompleterBlock'
+                Invoke-Expression $code
+            }
+        }
+        if ($null -ne $global:__ghCompleterBlock) {
+            & $global:__ghCompleterBlock $wordToComplete $commandAst $cursorPosition
+        }
     }
 }
 
-# Aliases modernos com eza (anterior: ls -> Get-ChildItem padrão do PowerShell)
-if (Get-Command eza -ErrorAction SilentlyContinue) {
-    Remove-Item Alias:ls -Force -ErrorAction SilentlyContinue
-    function ls { eza --icons --group-directories-first @args }
-    function ll { eza -la --icons --git --group-directories-first @args }
-    function la { eza -a --icons --group-directories-first @args }
-    function lt { eza --tree --level=2 --icons --group-directories-first @args }
-}
+# Aliases modernos com eza (sem Get-Command em todo boot)
+if (Test-Path Alias:ls) { Remove-Item Alias:ls -Force -ErrorAction SilentlyContinue }
+function ls { eza --icons --group-directories-first @args }
+function ll { eza -la --icons --git --group-directories-first @args }
+function la { eza -a --icons --group-directories-first @args }
+function lt { eza --tree --level=2 --icons --group-directories-first @args }
 
 # Yazi wrapper (mantém o diretório ao sair)
 function y {
@@ -124,21 +211,10 @@ function y {
 }
 
 # Atalhos TUI (lazygit / lazydocker / gh-dash / posting) e busca rápida de arquivo com preview bat
-if (Get-Command lazygit -ErrorAction SilentlyContinue) {
-    function lg { lazygit @args }
-}
-
-if (Get-Command lazydocker -ErrorAction SilentlyContinue) {
-    function ld { lazydocker @args }
-}
-
-if (Get-Command gh -ErrorAction SilentlyContinue) {
-    function ghd { gh dash @args }
-}
-
-if (Get-Command posting -ErrorAction SilentlyContinue) {
-    function api { posting @args }
-}
+function lg  { lazygit @args }
+function ld  { lazydocker @args }
+function ghd { gh dash @args }
+function api { posting @args }
 
 function ff {
     param([switch]$Code)
