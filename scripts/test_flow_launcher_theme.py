@@ -69,6 +69,7 @@ def test_flow_launcher_settings_and_plugins_parity():
     assert cfg["ResultSubFont"] == "JetBrainsMono NF"
     assert cfg["SelectNextItemHotkey2"] == "Ctrl + J"
     assert cfg["SelectPrevItemHotkey2"] == "Ctrl + K"
+    assert cfg["SearchWindowScreen"] == "Cursor"
     assert cfg["SearchWindowAlign"] == "Center"
     assert cfg["LastQueryMode"] == "Empty"
     assert cfg["UseClock"] is False
@@ -104,9 +105,11 @@ def test_flow_launcher_ecosystem_integration():
     assert by_name.get("flow-launcher") == "extras"
     assert by_name.get("everything") == "extras"
 
-    # GlazeWM ignores Flow.Launcher floating palette
+    # GlazeWM ignores Flow.Launcher floating palette and tracks cursor monitor focus
+    # so apps spawned via Alt+Space or Alt+Enter land on the monitor under the cursor
     glaze = (REPO_ROOT / "dot_glzr" / "glazewm" / "config.yaml").read_text(encoding="utf-8")
     assert 'window_process: {equals: "Flow.Launcher"}' in glaze
+    assert "focus_follows_cursor: true" in glaze
 
     # PowerToys Run disabled to avoid Alt+Space hotkey conflict
     pt = json.loads((REPO_ROOT / "powertoys" / "settings.json").read_text(encoding="utf-8"))
