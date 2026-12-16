@@ -1,0 +1,235 @@
+"""Validation tests for the Zen Browser Rose Pine x Nebula setup."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import pathlib
+import re
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+ZEN_PROFILE = REPO_ROOT / "AppData" / "Roaming" / "zen" / "Profiles" / "6lejpm5c.Default (release)"
+ZEN_CHROME = ZEN_PROFILE / "chrome"
+ZEN_CONFIG = REPO_ROOT / "dot_config" / "zen"
+PALETTE_PATH = REPO_ROOT / "dot_config" / "colors" / "palette.yaml"
+SPACES_SCRIPT_PATH = REPO_ROOT / "zen" / "apply-zen-spaces.py"
+
+TRAFFIC_LIGHT_HEXES = {"#ff5f56", "#ffbd2e", "#27c93f"}
+
+
+def _palette_hexes() -> set[str]:
+    text = PALETTE_PATH.read_text(encoding="utf-8")
+    return {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", text)}
+
+
+def _strip_css_comments(css: str) -> str:
+    return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+
+
+def _assert_balanced_css(path: pathlib.Path) -> str:
+    css = path.read_text(encoding="utf-8")
+    stripped = _strip_css_comments(css)
+    opens = stripped.count("{")
+    closes = stripped.count("}")
+    assert opens == closes and opens > 0, f"Unbalanced braces in {path.name}: {{={opens}, }}={closes}"
+    assert stripped.count("(") == stripped.count(")"), f"Unbalanced parentheses in {path.name}"
+    return css
+
+
+def test_zen_css_files_syntax_and_palette():
+    palette = _palette_hexes()
+    allowed = palette | TRAFFIC_LIGHT_HEXES
+
+    css_files = (
+        ZEN_CHROME / "userChrome.css",
+        ZEN_CHROME / "rose-pine-nebula.css",
+        ZEN_CHROME / "userContent.css",
+        ZEN_CHROME / "rose-pine-devtools.css",
+        ZEN_CHROME / "rose-pine-web.css",
+    )
+
+    for path in css_files:
+        css = _assert_balanced_css(path)
+        used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", css)}
+        unexpected = used - allowed
+        assert not unexpected, f"{path.name} uses non-palette hex colors: {unexpected}"
+
+
+def test_zen_chrome_traffic_lights_right_and_ctrl_p_urlbar():
+    user_chrome = (ZEN_CHROME / "userChrome.css").read_text(encoding="utf-8")
+    rpn = (ZEN_CHROME / "rose-pine-nebula.css").read_text(encoding="utf-8")
+
+    # Traffic lights kept on right, matte flat (no glossy border), inactive dim to #26222f
+    assert "margin-right: 12px !important;" in user_chrome
+    assert ":root:-moz-window-inactive .titlebar-button" in user_chrome
+    assert "#26222f" in user_chrome
+    for hex_code in TRAFFIC_LIGHT_HEXES:
+        assert hex_code in user_chrome.lower()
+
+    # Hybrid typography + snappy floating URL bar + Glance + Split View
+    for marker in (
+        "--rpn-font-sans:",
+        "--rpn-font-mono:",
+        '"JetBrainsMono NF"',
+        "#browser:has(#urlbar[open]) .browserStack",
+        "filter: brightness(0.68) blur(4px)",
+        ".zen-glance-background",
+        '.browserSidebarContainer.deck-selected[zen-split="true"]',
+        "#zen-media-controls-toolbar",
+    ):
+        assert marker in rpn, f"Missing marker in rose-pine-nebula.css: {marker}"
+
+
+def test_zen_user_content_devtools_and_web_modules():
+    user_content = (ZEN_CHROME / "userContent.css").read_text(encoding="utf-8")
+    devtools = (ZEN_CHROME / "rose-pine-devtools.css").read_text(encoding="utf-8")
+    web = (ZEN_CHROME / "rose-pine-web.css").read_text(encoding="utf-8")
+
+    for imp in (
+        '@import "Nebula/Nebula-content.css";',
+        '@import "rose-pine-devtools.css";',
+        '@import "rose-pine-web.css";',
+    ):
+        assert imp in user_content
+
+    for marker in (
+        'url("about:devtools-toolbox")',
+        "--theme-body-background: #0c0b0f",
+        "--monospace-font-family:",
+        "body.json-viewer",
+        'url-prefix("view-source:")',
+    ):
+        assert marker in devtools, f"Missing DevTools marker: {marker}"
+
+    for domain in ("github.com", "leetcode.com", "youtube.com", "twitch.tv", "developer.mozilla.org", "chatgpt.com", "claude.ai"):
+        assert domain in web, f"Missing curated site domain in rose-pine-web.css: {domain}"
+
+
+def test_zen_user_js_fixes_bugs_and_sets_floating_urlbar():
+    text = (ZEN_PROFILE / "user.js").read_text(encoding="utf-8")
+
+    # Regression: serif must NOT be forced to monospace
+    assert 'font.name.serif.x-western", "JetBrainsMono NF"' not in text
+
+    for expected in (
+        'user_pref("extensions.activeThemeID", "default-theme@mozilla.org");',
+        'user_pref("font.name.monospace.x-western", "JetBrainsMono NF");',
+        'user_pref("zen.urlbar.behavior", "float");',
+        'user_pref("nebula-urlbar-animation", 0);',
+        'user_pref("widget.non-native-theme.scrollbar.style", 5);',
+        'user_pref("devtools.theme", "dark");',
+        'user_pref("browser.startup.homepage", "file:///C:/Users/forro/.config/zen/startpage/index.html");',
+    ):
+        assert expected in text, f"Missing expected pref in user.js: {expected}"
+
+
+def test_zen_custom_keys_and_vimium_stack_engines():
+    keys = json.loads((ZEN_PROFILE / "customKeys.json").read_text(encoding="utf-8"))
+    for idx in range(1, 6):
+        binding = keys[f"zen-workspace-switch-{idx}"]
+        assert binding == {"modifiers": "accel,alt", "key": str(idx)}
+
+    vimium = json.loads((ZEN_CONFIG / "vimium-options.json").read_text(encoding="utf-8"))
+    engines = vimium["searchEngines"]
+    for prefix in ("ghs:", "lc:", "cf:", "kt:", "sb:", "pg:", "n4j:", "cve:", "htb:", "dd:"):
+        assert prefix in engines, f"Missing Vimium search engine prefix: {prefix}"
+
+
+def test_zen_startpage_offline_palette_and_no_emojis():
+    html = (ZEN_CONFIG / "startpage" / "index.html").read_text(encoding="utf-8")
+    palette = _palette_hexes()
+
+    # Zero external stylesheet/script CDN imports
+    assert "https://cdn." not in html
+    assert "fonts.googleapis.com" not in html
+
+    # Palette strictness
+    used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", html)}
+    assert used and used.issubset(palette), f"Startpage uses non-palette hex colors: {used - palette}"
+
+    # Terminal Dossier markers, Spaces & bare shortcut support (e.g. "tw", "yt", "vite")
+    for marker in ("~/zen/startpage", "rose-pine · nebula", "httpSnooow", "Dev", "Work", "Study", "Personal", "DIRECT_LINKS", "engine-home"):
+        assert marker in html, f"Missing Startpage marker: {marker}"
+
+    # Zero emoji characters (U+1F300..U+1FAFF)
+    assert not re.search(r"[\U0001F300-\U0001FAFF]", html), "Startpage must contain zero emojis"
+
+
+def test_zen_spaces_script_lz4_roundtrip_and_idempotency(tmp_path: pathlib.Path):
+    spec = importlib.util.spec_from_file_location("apply_zen_spaces", SPACES_SCRIPT_PATH)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    sample = {
+        "spaces": [
+            {
+                "uuid": "{8b103cb8-ccbc-413e-8e5d-0c3a5ab8d2f5}",
+                "name": "Space",
+                "theme": mod.SMOKED_THEME,
+                "containerTabId": 0,
+                "hasCollapsedPinnedTabs": False,
+            }
+        ],
+        "tabs": [{"entries": [{"url": "https://github.com/httpSnooow"}]}],
+    }
+
+    session_file = tmp_path / "zen-sessions.jsonlz4"
+    mod.write_mozlz4(session_file, sample)
+    assert mod.read_mozlz4(session_file) == sample
+
+    merged, changes = mod.merge_spaces(sample)
+    assert len(merged["spaces"]) == 4
+    assert [s["name"] for s in merged["spaces"]] == ["Dev", "Work", "Study", "Personal"]
+    assert [s["containerTabId"] for s in merged["spaces"]] == [0, 0, 0, 0]
+    assert merged["spaces"][0]["uuid"] == "{8b103cb8-ccbc-413e-8e5d-0c3a5ab8d2f5}"
+    assert changes
+
+    # Migrating previously isolated spaces (1..4) back to shared default container (0)
+    isolated = json.loads(json.dumps(merged))
+    for idx, space in enumerate(isolated["spaces"], start=1):
+        space["containerTabId"] = idx
+    reset_merged, reset_changes = mod.merge_spaces(isolated)
+    assert [s["containerTabId"] for s in reset_merged["spaces"]] == [0, 0, 0, 0]
+    assert len(reset_changes) == 4
+
+    # Second pass must be idempotent
+    merged_again, changes_again = mod.merge_spaces(merged)
+    assert changes_again == []
+    assert merged_again == merged
+
+
+def test_zen_search_engines_merge_schema_and_idempotency(tmp_path: pathlib.Path):
+    spec = importlib.util.spec_from_file_location("apply_zen_spaces", SPACES_SCRIPT_PATH)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    base_search = {
+        "version": 14,
+        "engines": [
+            {"id": "google", "_name": "Google", "_isConfigEngine": True, "_metaData": {}},
+        ],
+        "metaData": {"appDefaultEngineId": "google"},
+    }
+
+    merged, changes = mod.merge_search_engines(base_search)
+    assert changes
+    aliases = {e.get("_metaData", {}).get("alias"): e for e in merged["engines"]}
+    for required in ("g", "gh", "ghs", "lc", "cf", "kt", "sb", "pg", "n4j", "cve", "htb", "dd", "mdn", "yt", "tw", "r", "tr"):
+        assert required in aliases, f"Missing native URL bar shortcut: {required}"
+
+    # Verify UserSearchEngine deserialization schema for Zen 1.26b
+    yt = aliases["yt"]
+    assert yt["_loadPath"] == "[user]"
+    assert "{searchTerms}" in yt["_urls"][0]["template"]
+
+    # Round-trip mozLz40 file write/read
+    search_file = tmp_path / "search.json.mozlz4"
+    mod.write_mozlz4(search_file, merged)
+    assert mod.read_mozlz4(search_file) == merged
+
+    # Second pass must be idempotent
+    merged_again, changes_again = mod.merge_search_engines(merged)
+    assert changes_again == []
+    assert merged_again == merged

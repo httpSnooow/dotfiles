@@ -102,7 +102,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **CLI** | bat / Yazi / btop | `.config/bat/` (`Rose-Pine-Nebula.tmTheme`), `AppData/Roaming/yazi/config/`, `btop/` *(restored by `bootstrap.ps1`)* |
 | **Fetch** | Fastfetch | `.config/fastfetch/` (Nebula `config.jsonc` + ASCII art) |
 | **WM &amp; Bar** | GlazeWM &amp; Zebar | `.glzr/glazewm/config.yaml`, `.glzr/zebar/settings.json`, [`zebar/`](./zebar/) (`syszebar-preset.json` Rosé Pine × Nebula + `rose-pine-custom`) |
-| **Browser** | Zen Browser | `chrome/userChrome.css`, `chrome/userContent.css`, `chrome/rose-pine-nebula.css`, **Nebula** (15 CSS modules), 2 active Zen Mods, `containers.json` (5 contexts), `customKeys.json`, Betterfox `user.js`, `.config/zen/vimium-options.json` |
+| **Browser** | Zen Browser | `chrome/userChrome.css`, `chrome/userContent.css`, `chrome/rose-pine-nebula.css`, `chrome/rose-pine-devtools.css`, `chrome/rose-pine-web.css`, **Nebula** (15 CSS modules), 2 active Zen Mods, `containers.json` (5 contexts), `customKeys.json`, Betterfox `user.js`, `.config/zen/vimium-options.json`, `.config/zen/startpage/index.html`, [`zen/`](./zen/) (`apply-zen-spaces.py`) |
 | **Editors** | VS Code | `AppData/Roaming/Code/User/` (`settings.json`, `keybindings.json`, `extensions.json`) + `.config/vscode/custom.css` |
 | **Editors** | Neovim | `AppData/Local/nvim/` (`rose-pine` + fallback `rose-pine-nebula.lua`, themed lualine, `init_vscode.lua`) |
 | **Editors** | Antigravity IDE &amp; Cursor | `AppData/Roaming/Antigravity IDE/User/` + `AppData/Roaming/Cursor/User/` (sharing `.config/vscode/custom.css`) |

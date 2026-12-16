@@ -4,59 +4,91 @@
 /* Rosé Pine × Nebula color system overrides (palette.yaml) */
 @import "rose-pine-nebula.css";
 
-/* Classic macOS traffic-light window controls */
+/* =============================================================================
+ * MACOS TRAFFIC-LIGHT WINDOW CONTROLS (Right-aligned, VS Code / Discord parity)
+ * Flat matte dots, scale hover, inactive window dim to #26222f
+ * ============================================================================= */
 .titlebar-buttonbox {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    margin-right: 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  margin-right: 12px !important;
 }
 
 .titlebar-button {
-    appearance: none !important;
-    -moz-appearance: none !important;
-    border-radius: 50% !important;
-    width: 12px !important;
-    height: 12px !important;
-    min-width: 12px !important;
-    min-height: 12px !important;
-    padding: 0 !important;
-    margin: 0 4px !important;
-    transition: background-color 0.2s ease !important;
+  appearance: none !important;
+  -moz-appearance: none !important;
+  border: none !important;
+  border-radius: 50% !important;
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  min-height: 12px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  cursor: pointer !important;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease,
+    filter 0.15s ease !important;
 
-    color: transparent !important;
-    fill: transparent !important;
-    stroke: transparent !important;
+  color: transparent !important;
+  fill: transparent !important;
+  stroke: transparent !important;
 }
 
 .titlebar-button > * {
-    display: none !important;
-    opacity: 0 !important;
-    visibility: hidden !important;
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
 }
 
 .titlebar-close {
-    background-color: #FF5F56 !important;
-    border: 1px solid #E0443E !important;
-}
-.titlebar-close:hover {
-    background-color: #FF746D !important;
+  background-color: #ff5f56 !important;
 }
 
 .titlebar-min {
-    background-color: #FFBD2E !important;
-    border: 1px solid #DEA123 !important;
-}
-.titlebar-min:hover {
-    background-color: #FFD043 !important;
+  background-color: #ffbd2e !important;
 }
 
 .titlebar-max,
 .titlebar-restore {
-    background-color: #27C93F !important;
-    border: 1px solid #1AAB29 !important;
+  background-color: #27c93f !important;
 }
+
+.titlebar-button:hover {
+  filter: brightness(1.15) !important;
+  transform: scale(1.08) !important;
+}
+
+.titlebar-close:hover {
+  background-color: #ff5f56 !important;
+}
+
+.titlebar-min:hover {
+  background-color: #ffbd2e !important;
+}
+
 .titlebar-max:hover,
 .titlebar-restore:hover {
-    background-color: #40D657 !important;
+  background-color: #27c93f !important;
+}
+
+/* Dim to overlay (#26222f) when window loses focus, reveal on hover (VS Code parity) */
+:root:-moz-window-inactive .titlebar-button {
+  background-color: #26222f !important;
+}
+
+:root:-moz-window-inactive .titlebar-buttonbox:hover .titlebar-close {
+  background-color: #ff5f56 !important;
+}
+
+:root:-moz-window-inactive .titlebar-buttonbox:hover .titlebar-min {
+  background-color: #ffbd2e !important;
+}
+
+:root:-moz-window-inactive .titlebar-buttonbox:hover .titlebar-max,
+:root:-moz-window-inactive .titlebar-buttonbox:hover .titlebar-restore {
+  background-color: #27c93f !important;
 }
