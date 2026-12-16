@@ -1,7 +1,9 @@
 general:
   # Commands to run when the WM has started (e.g. to run a script or launch
   # another application). Here we are running a batch script to start Zebar.
-  startup_commands: ["shell-exec zebar"]
+  startup_commands:
+    - "shell-exec zebar"
+    - "shell-exec C:/Users/forro/.glzr/focus-trail/glazewm-focus-trail.exe"
   # startup_commands: ["shell-exec yasb"]
   # Whether to automatically focus windows underneath the cursor.
 
@@ -93,6 +95,7 @@ window_rules:
     match:
       # Ignores any Zebar windows.
       - window_process: {equals: "zebar"}
+      - window_process: {equals: "glazewm-focus-trail"}
       - window_title: {regex: "[Pp]icture.in.[Pp]icture"}
         # Ignores picture-in-picture windows for browsers.
 

@@ -334,5 +334,106 @@ config.mouse_bindings = {
   },
 }
 
+-- Focus Trail: publica a posicao exata do cursor de texto ao focar/desfocar a janela
+-- (usado por ~/.glzr/focus-trail/glazewm-focus-trail.exe no modo "action").
+-- Para desativar, basta comentar este bloco.
+local _focus_trail_seq = 0
+wezterm.on("window-focus-changed", function(window, pane)
+  pcall(function()
+    if not window or not pane then
+      return
+    end
+
+    local tab = window:active_tab()
+    if not tab then
+      return
+    end
+
+    local dims = window:get_dimensions()
+    local tab_size = tab:get_size()
+    if not dims or not tab_size or not tab_size.cols or not tab_size.rows then
+      return
+    end
+    if tab_size.cols <= 0 or tab_size.rows <= 0 then
+      return
+    end
+
+    local cursor = pane:get_cursor_position()
+    if not cursor then
+      return
+    end
+
+    local pane_left = 0
+    local pane_top = 0
+    local panes_info = tab:panes_with_info()
+    if panes_info then
+      for _, info in ipairs(panes_info) do
+        if info.is_active then
+          if info.is_zoomed then
+            pane_left = 0
+            pane_top = 0
+          else
+            pane_left = info.left or 0
+            pane_top = info.top or 0
+          end
+          break
+        end
+      end
+    end
+
+    -- cursor.y e um indice estavel no scrollback; subtrair physical_top converte para linha visivel
+    local p_dims = pane:get_dimensions()
+    local physical_top = (p_dims and p_dims.physical_top) or 0
+    local viewport_rows = (p_dims and p_dims.viewport_rows) or tab_size.rows
+    local vis_y = (cursor.y or 0) - physical_top
+    if vis_y < 0 then
+      vis_y = 0
+    elseif vis_y >= viewport_rows then
+      vis_y = math.max(0, viewport_rows - 1)
+    end
+
+    local cfg = window:effective_config()
+    local pad = (cfg and cfg.window_padding) or {}
+    local pad_left = (type(pad.left) == "number") and pad.left or 10
+    local pad_top = (type(pad.top) == "number") and pad.top or 8
+
+    local cell_w = tab_size.pixel_width / tab_size.cols
+    local cell_h = tab_size.pixel_height / tab_size.rows
+
+    local tab_bar_h = 0
+    local mux_win = window:mux_window()
+    local tabs = mux_win and mux_win:tabs() or nil
+    local tab_bar_enabled = not (cfg and cfg.enable_tab_bar == false)
+    local has_tab_bar = tab_bar_enabled and ((tabs and #tabs > 1) or (cfg and cfg.hide_tab_bar_if_only_one_tab == false))
+    if has_tab_bar and not (cfg and cfg.tab_bar_at_bottom) then
+      tab_bar_h = cell_h
+    end
+
+    local col = pane_left + (cursor.x or 0)
+    local row = pane_top + vis_y
+    local rel_x = pad_left + (col + 0.5) * cell_w
+    local rel_y = tab_bar_h + pad_top + (row + 0.5) * cell_h
+
+    _focus_trail_seq = _focus_trail_seq + 1
+    local win_id = window:window_id() or 0
+    local seq = (os.time() * 1000) + (_focus_trail_seq % 1000)
+
+    local filename = window:is_focused() and "wezterm-focus.json" or "wezterm-blur.json"
+    local base_dir = wezterm.home_dir .. "/.glzr/focus-trail/"
+    local out_path = base_dir .. filename
+    local tmp_path = base_dir .. filename .. "." .. tostring(win_id) .. ".tmp"
+    local f = io.open(tmp_path, "w")
+    if f then
+      f:write(string.format(
+        '{"relX":%.2f,"relY":%.2f,"pixelW":%d,"pixelH":%d,"winId":%d,"seq":%d}',
+        rel_x, rel_y, dims.pixel_width or 0, dims.pixel_height or 0, win_id, seq
+      ))
+      f:close()
+      os.remove(out_path)
+      os.rename(tmp_path, out_path)
+    end
+  end)
+end)
+
 -- and finally, return the configuration to wezterm
 return config

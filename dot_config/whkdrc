@@ -1,0 +1,83 @@
+.shell cmd
+
+# =============================================================================
+# whkdrc - Espelho 1:1 dos atalhos do GlazeWM (C:\Users\forro\.glzr\glazewm\config.yaml)
+# =============================================================================
+
+# --- Foco (Alt+HJKL e Alt+Setas) ---
+alt + h                 : komorebic focus left
+alt + left              : komorebic focus left
+alt + l                 : komorebic focus right
+alt + right             : komorebic focus right
+alt + k                 : komorebic focus up
+alt + up                : komorebic focus up
+alt + j                 : komorebic focus down
+alt + down              : komorebic focus down
+
+# --- Mover janela (Alt+Shift+HJKL e Alt+Shift+Setas) ---
+alt + shift + h         : komorebic move left
+alt + shift + left      : komorebic move left
+alt + shift + l         : komorebic move right
+alt + shift + right     : komorebic move right
+alt + shift + k         : komorebic move up
+alt + shift + up        : komorebic move up
+alt + shift + j         : komorebic move down
+alt + shift + down      : komorebic move down
+
+# --- Redimensionar janela (Alt+U/P largura, Alt+O/I altura) ---
+alt + u                 : komorebic resize-axis horizontal decrease
+alt + p                 : komorebic resize-axis horizontal increase
+alt + o                 : komorebic resize-axis vertical increase
+alt + i                 : komorebic resize-axis vertical decrease
+
+# --- Direcao / layout ---
+alt + v                 : komorebic flip-layout horizontal-and-vertical
+
+# --- Estado da janela ---
+alt + shift + space     : komorebic toggle-float
+alt + t                 : node "%USERPROFILE%\.config\komorebi-tiling.mjs"
+alt + f                 : komorebic toggle-monocle
+alt + m                 : komorebic minimize
+alt + shift + q         : komorebic close
+
+# --- Terminal (WezTerm) ---
+alt + return            : start "" wezterm-gui
+
+# --- Workspaces: proximo / anterior / recente ---
+alt + s                 : komorebic cycle-workspace next
+alt + a                 : komorebic cycle-workspace previous
+alt + d                 : komorebic focus-last-workspace
+
+# --- Workspaces 1..9: focar ---
+alt + 1                 : komorebic focus-named-workspace 1
+alt + 2                 : komorebic focus-named-workspace 2
+alt + 3                 : komorebic focus-named-workspace 3
+alt + 4                 : komorebic focus-named-workspace 4
+alt + 5                 : komorebic focus-named-workspace 5
+alt + 6                 : komorebic focus-named-workspace 6
+alt + 7                 : komorebic focus-named-workspace 7
+alt + 8                 : komorebic focus-named-workspace 8
+alt + 9                 : komorebic focus-named-workspace 9
+
+# --- Workspaces 1..9: mover janela + seguir foco ---
+alt + shift + 1         : komorebic move-to-named-workspace 1
+alt + shift + 2         : komorebic move-to-named-workspace 2
+alt + shift + 3         : komorebic move-to-named-workspace 3
+alt + shift + 4         : komorebic move-to-named-workspace 4
+alt + shift + 5         : komorebic move-to-named-workspace 5
+alt + shift + 6         : komorebic move-to-named-workspace 6
+alt + shift + 7         : komorebic move-to-named-workspace 7
+alt + shift + 8         : komorebic move-to-named-workspace 8
+alt + shift + 9         : komorebic move-to-named-workspace 9
+
+# --- Mover workspace entre monitores (DISPLAY1=0 esquerda, DISPLAY2=1 direita) ---
+alt + shift + a         : komorebic move-workspace-to-monitor 0
+alt + shift + f         : komorebic move-workspace-to-monitor 1
+alt + shift + d         : komorebic cycle-move-workspace-to-monitor previous
+alt + shift + s         : komorebic cycle-move-workspace-to-monitor next
+
+# --- Controle do WM ---
+alt + shift + p         : komorebic toggle-pause
+alt + shift + r         : komorebic replace-configuration "%USERPROFILE%\komorebi.json" && taskkill /f /im whkd.exe >nul 2>&1 & wscript.exe //B "%USERPROFILE%\start-komorebi.vbs"
+alt + shift + w         : komorebic retile
+alt + shift + e         : komorebic stop --whkd
