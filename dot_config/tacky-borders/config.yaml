@@ -2,7 +2,7 @@
 # Paleta: Rose Pine / Nebula (~/.config/colors/palette.yaml)
 
 watch_config_changes: True
-enable_logging: True
+enable_logging: False
 enable_ipc_server: True
 rendering_backend: V2
 
@@ -17,9 +17,13 @@ global:
   initialize_delay: 50
   unminimize_delay: 50
 
-  # Preto fosco (mesmo tom do focus-trail); invisivel nas janelas inativas
-  active_color: "#0b0b0b"
-  inactive_color: "#0b0b0b00"
+  # Gradiente Rose Pine (accent.rose -> accent.iris) na janela ativa; overlay sutil nas inativas
+  active_color:
+    colors: ["#bea3c7", "#c4a7e7"]
+    direction:
+      start: [0.0, 1.0]
+      end: [1.0, 0.0]
+  inactive_color: "#26222f88"
 
   komorebi_colors:
     stack_color: "#eb6f92"
@@ -42,15 +46,15 @@ global:
   effects:
     active:
       - type: Glow
-        blur: 6.0
+        blur: 5.0
         spread: 0.0
-        opacity: 0.65
+        opacity: 0.45
     inactive:
       - type: Glow
         blur: 4.0
         spread: 0.0
         opacity: 0.0
-    enabled: False
+    enabled: True
 
 window_rules:
   # WezTerm usa window_decorations = "NONE", entao precisa forcar a borda
@@ -79,6 +83,14 @@ window_rules:
 
   - match: Process
     name: "glazewm-focus-trail"
+    enabled: False
+
+  - match: Process
+    name: "glazewm-power-menu"
+    enabled: False
+
+  - match: Process
+    name: "AutoHideMouseCursor"
     enabled: False
 
   - match: Process

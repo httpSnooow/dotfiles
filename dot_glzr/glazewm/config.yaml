@@ -1,6 +1,6 @@
 general:
   # Commands to run when the WM has started (e.g. to run a script or launch
-  # another application). Here we are running a batch script to start Zebar.
+  # another application).
   startup_commands:
     - "shell-exec zebar"
     - "shell-exec C:/Users/forro/.glzr/focus-trail/glazewm-focus-trail.exe"
@@ -11,102 +11,130 @@ general:
     - "shell-exec --hide-window taskkill /IM glazewm-focus-trail.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-auto-tiling.exe /F"
     - "shell-exec --hide-window taskkill /IM tacky-borders.exe /F"
-  # startup_commands: ["shell-exec yasb"]
-  # Whether to automatically focus windows underneath the cursor.
 
-  focus_follows_cursor: false
+  # Automatically focus windows underneath the cursor (Hyprland follow_mouse = 1).
+  focus_follows_cursor: true
+
   # Whether to switch back and forth between the previously focused
-
   # workspace when focusing the current workspace.
   toggle_workspace_on_refocus: false
-  cursor_jump:
-    # Whether to automatically move the cursor on the specified trigger.
-    enabled: false
-    # Trigger for cursor jump:
 
-    # - 'monitor_focus': Jump when focus changes between monitors.
-    # - 'window_focus': Jump when focus changes between windows.
+  # Move cursor when switching focus across monitors (keeps focus-trail action mode clean).
+  cursor_jump:
+    enabled: true
     trigger: "monitor_focus"
+
+  # Hide windows on inactive workspaces via DWM cloak (no minimize/unminimize flash).
+  hide_method: "cloak"
+  show_all_in_taskbar: false
+
 gaps:
+  scale_with_dpi: true
   # Gap between adjacent windows.
   inner_gap: "10px"
   # Gap between windows and the screen edge.
-
   outer_gap:
     top: "50px"
     right: "10px"
     bottom: "10px"
     left: "10px"
+
 window_effects:
-  # Visual effects to apply to the focused window.
+  # Borders are rendered by tacky-borders (Rose Pine gradient + subtle glow).
   focused_window:
-    # Highlight the window with a colored border.
-    # ** Exclusive to Windows 11 due to API limitations.
     border:
       enabled: false
-      # enabled: true
       color: "#bea3c7"
     corner_style:
       enabled: true
-      # Allowed values: 'square', 'rounded', 'small_rounded'.
       style: "rounded"
-  # Visual effects to apply to non-focused windows.
+    transparency:
+      enabled: false
+      opacity: "100%"
 
   other_windows:
     border:
       enabled: false
-      # enabled: true
-      color: "#a1a1a1"
+      color: "#26222f"
     corner_style:
       enabled: true
       style: "rounded"
-window_behavior:
-  # New windows are created in this state whenever possible.
-  # Allowed values: 'tiling', 'floating'.
-  initial_state: "tiling"
-  # Sets the default options for when a new window is created. This also
+    # Kept disabled by default: GlazeWM window_rules has no unfocus event, so global
+    # inactive opacity would also dim video streams on monitor 2 and stack on WezTerm's 0.7 alpha.
+    transparency:
+      enabled: false
+      opacity: "94%"
 
-  # changes the defaults for when the state change commands, like
-  # `set-floating`, are used without any flags.
+window_behavior:
+  initial_state: "tiling"
   state_defaults:
     floating:
-      # Whether to center floating windows by default.
       centered: true
-      # Whether to show floating windows as always on top.
-
       shown_on_top: false
     fullscreen:
-      # Maximize the window if possible. If the window doesn't have a
-      # maximize button, then it'll be fullscreen'ed normally instead.
       maximized: false
-      # Whether to show fullscreen windows as always on top.
-
       shown_on_top: false
+
 workspaces:
+  # Primary monitor (DISPLAY1 1920x1200)
   - name: "1"
+    bind_to_monitor: 0
+    keep_alive: true
   - name: "2"
+    bind_to_monitor: 0
   - name: "3"
+    bind_to_monitor: 0
   - name: "4"
+    bind_to_monitor: 0
   - name: "5"
+    bind_to_monitor: 0
+  # Secondary monitor (DISPLAY2 1920x1080)
   - name: "6"
+    bind_to_monitor: 1
+    keep_alive: true
   - name: "7"
+    bind_to_monitor: 1
   - name: "8"
+    bind_to_monitor: 1
   - name: "9"
+    bind_to_monitor: 1
+  # Dedicated Hyprland-style scratchpad workspace (visible in Zebar only when holding a window)
+  - name: "S"
+    display_name: "✦"
+    keep_alive: false
+
 window_rules:
-  # Force WezTerm to tile even when using borderless (NONE) decorations
+  # Force WezTerm to tile even when using borderless (NONE) decorations.
   - commands: ["set-tiling"]
     match:
       - window_process: {equals: "wezterm-gui"}
+
+  # Float & center utility/system/settings dialogs (Hyprland windowrulev2 parity).
+  - commands: ["set-floating --centered=true"]
+    match:
+      - window_process: {equals: "CalculatorApp"}
+      - window_process: {equals: "ApplicationFrameHost"}
+        window_title: {regex: "^(Calculator|Calculadora)$"}
+      - window_process: {equals: "Taskmgr"}
+      - window_process: {equals: "SnippingTool"}
+      - window_process: {equals: "SystemSettings"}
+      - window_process: {equals: "windhawk"}
+      - window_process: {equals: "regedit"}
+      - window_process: {equals: "mmc"}
+      - window_process: {equals: "msinfo32"}
+      - window_process: {equals: "mspaint"}
+      - window_class: {equals: "Credential Dialog Xaml Host"}
+
+  # Ignore overlays, bars, launchers, PiP and Office splash/popups.
   - commands: ["ignore"]
     match:
-      # Ignores any Zebar windows.
       - window_process: {equals: "zebar"}
       - window_process: {equals: "glazewm-focus-trail"}
+      - window_process: {equals: "glazewm-power-menu"}
       - window_process: {equals: "tacky-borders"}
-      # Ignores picture-in-picture windows for browsers.
+      - window_process: {equals: "AutoHideMouseCursor"}
       - window_title: {regex: '[Pp]icture.in.[Pp]icture'}
         window_class: {regex: 'Chrome_WidgetWin_1|MozillaDialogClass'}
-      # Ignore rules for various 3rd-party apps.
       - window_process: {equals: "PowerToys"}
         window_class: {regex: 'HwndWrapper\[PowerToys\.PowerAccent.*?\]'}
       - window_title: {equals: "Command Palette"}
@@ -123,9 +151,11 @@ window_rules:
         window_class: {not_regex: "OpusApp"}
       - window_process: {equals: "POWERPNT"}
         window_class: {not_regex: "PPTFrameClass"}
+
 binding_modes:
   # When enabled, the focused window can be resized via arrow keys or HJKL.
   - name: "resize"
+    display_name: "RESIZE"
     keybindings:
       - commands: ["resize --width -2%"]
         bindings: ["h", "left"]
@@ -136,9 +166,8 @@ binding_modes:
       - commands: ["resize --height -2%"]
         bindings: ["j", "down"]
       - commands: ["wm-disable-binding-mode --name resize"]
-        # Press enter/escape to return to default keybindings.
+        bindings: ["escape", "enter", "alt+r"]
 
-        bindings: ["escape", "enter"]
 keybindings:
   # Shift focus in a given direction.
   - commands: ["focus --direction left"]
@@ -149,9 +178,9 @@ keybindings:
     bindings: ["alt+k", "alt+up"]
   - commands: ["focus --direction down"]
     bindings: ["alt+j", "alt+down"]
-  - commands: ["move --direction left"]
-    # Move focused window in a given direction.
 
+  # Move focused window in a given direction.
+  - commands: ["move --direction left"]
     bindings: ["alt+shift+h", "alt+shift+left"]
   - commands: ["move --direction right"]
     bindings: ["alt+shift+l", "alt+shift+right"]
@@ -159,9 +188,9 @@ keybindings:
     bindings: ["alt+shift+k", "alt+shift+up"]
   - commands: ["move --direction down"]
     bindings: ["alt+shift+j", "alt+shift+down"]
-  - commands: ["resize --width -2%"]
-    # Resize focused window by a percentage or pixel amount.
 
+  # Resize focused window by a percentage.
+  - commands: ["resize --width -2%"]
     bindings: ["alt+u"]
   - commands: ["resize --width +2%"]
     bindings: ["alt+p"]
@@ -169,73 +198,60 @@ keybindings:
     bindings: ["alt+o"]
   - commands: ["resize --height -2%"]
     bindings: ["alt+i"]
-  - commands: ["wm-enable-binding-mode --name resize"]
-    # As an alternative to the resize keybindings above, resize mode enables
 
-    # the name 'resize'.
-    # resizing via arrow keys or HJKL. The binding mode is defined above with
+  # Binding modes & visual power menu (Hyprland wlogout equivalent).
+  - commands: ["wm-enable-binding-mode --name resize"]
     bindings: ["alt+r"]
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/power-menu/glazewm-power-menu.exe"]
+    bindings: ["alt+x"]
   - commands: ["wm-toggle-pause"]
-    # Disables window management and all other keybindings until alt+shift+p is pressed again.
     bindings: ["alt+shift+p"]
+
+  # Scratchpad (Hyprland specialworkspace equivalent: toggle / stash focused window).
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/scratchpad/glazewm-scratchpad.exe toggle"]
+    bindings: ["alt+oem_tilde"]
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/scratchpad/glazewm-scratchpad.exe stash"]
+    bindings: ["alt+shift+oem_tilde"]
+
+  # Window state & layout controls.
   - commands: ["toggle-tiling-direction"]
-    # Change tiling direction. This determines where new tiling windows will
-    # be inserted.
     bindings: ["alt+v"]
   - commands: ["wm-cycle-focus"]
-    # Change focus from tiling windows -> floating -> fullscreen.
     # Bound to alt+c so it does not conflict with Flow Launcher (alt+space).
     bindings: ["alt+c"]
   - commands: ["toggle-floating --centered"]
-    # Change the focused window to be floating.
     bindings: ["alt+shift+space"]
   - commands: ["toggle-tiling"]
-    # Change the focused window to be tiling.
-
     bindings: ["alt+t"]
   - commands: ["toggle-fullscreen"]
-    # Change the focused window to be fullscreen.
-
     bindings: ["alt+f"]
   - commands: ["toggle-minimized"]
-    # Minimize focused window.
-
     bindings: ["alt+m"]
   - commands: ["close"]
-    # Close focused window.
-
     bindings: ["alt+shift+q"]
-  - commands: ["wm-exit"]
-    # Kill GlazeWM process safely.
 
+  # WM lifecycle & launchers.
+  - commands: ["wm-exit"]
     bindings: ["alt+shift+e"]
   - commands: ["wm-reload-config"]
-    # Re-evaluate configuration file.
-
     bindings: ["alt+shift+r"]
   - commands: ["wm-redraw"]
-    # Redraw all windows.
-
     bindings: ["alt+shift+w"]
-  - commands: ["shell-exec wezterm-gui"]
-    # Launch CMD terminal. Alternatively, use `shell-exec wt` or
-
-    # Terminal and Git Bash respectively.
-    # `shell-exec %ProgramFiles%/Git/git-bash.exe` to start Windows
+  # Reutiliza o wezterm-gui aberto e oculta o flash central até o GlazeWM encaixar no tile
+  # anterior: - commands: ["shell-exec wezterm-gui"]
+  - commands: ["shell-exec C:/Users/forro/.glzr/wezterm-launcher/glazewm-wezterm-launcher.exe"]
     bindings: ["alt+enter"]
-  - commands: ["focus --next-active-workspace"]
-    # Focus the next/previous active workspace defined in `workspaces` config.
 
+  # Cycle workspaces on the current monitor (predictable in dual-monitor).
+  - commands: ["focus --next-active-workspace-on-monitor"]
     bindings: ["alt+s"]
-  - commands: ["focus --prev-active-workspace"]
+  - commands: ["focus --prev-active-workspace-on-monitor"]
     bindings: ["alt+a"]
   - commands: ["focus --recent-workspace"]
-    # Focus the workspace that last had focus.
-
     bindings: ["alt+d"]
-  - commands: ["focus --workspace 1"]
-    # Change focus to a workspace defined in `workspaces` config.
 
+  # Switch to workspace 1-9.
+  - commands: ["focus --workspace 1"]
     bindings: ["alt+1"]
   - commands: ["focus --workspace 2"]
     bindings: ["alt+2"]
@@ -253,10 +269,9 @@ keybindings:
     bindings: ["alt+8"]
   - commands: ["focus --workspace 9"]
     bindings: ["alt+9"]
-  - commands: ["move-workspace --direction left"]
-    # Move the focused window's parent workspace to a monitor in a given
 
-    # direction.
+  # Move active workspace to another monitor.
+  - commands: ["move-workspace --direction left"]
     bindings: ["alt+shift+a"]
   - commands: ["move-workspace --direction right"]
     bindings: ["alt+shift+f"]
@@ -264,9 +279,9 @@ keybindings:
     bindings: ["alt+shift+d"]
   - commands: ["move-workspace --direction down"]
     bindings: ["alt+shift+s"]
-  - commands: ["move --workspace 1", "focus --workspace 1"]
-    # Move focused window to a workspace defined in `workspaces` config.
 
+  # Move focused window to workspace 1-9 and follow it.
+  - commands: ["move --workspace 1", "focus --workspace 1"]
     bindings: ["alt+shift+1"]
   - commands: ["move --workspace 2", "focus --workspace 2"]
     bindings: ["alt+shift+2"]
@@ -284,3 +299,23 @@ keybindings:
     bindings: ["alt+shift+8"]
   - commands: ["move --workspace 9", "focus --workspace 9"]
     bindings: ["alt+shift+9"]
+
+  # Move focused window silently to workspace 1-9 (Hyprland movetoworkspacesilent).
+  - commands: ["move --workspace 1"]
+    bindings: ["alt+ctrl+1"]
+  - commands: ["move --workspace 2"]
+    bindings: ["alt+ctrl+2"]
+  - commands: ["move --workspace 3"]
+    bindings: ["alt+ctrl+3"]
+  - commands: ["move --workspace 4"]
+    bindings: ["alt+ctrl+4"]
+  - commands: ["move --workspace 5"]
+    bindings: ["alt+ctrl+5"]
+  - commands: ["move --workspace 6"]
+    bindings: ["alt+ctrl+6"]
+  - commands: ["move --workspace 7"]
+    bindings: ["alt+ctrl+7"]
+  - commands: ["move --workspace 8"]
+    bindings: ["alt+ctrl+8"]
+  - commands: ["move --workspace 9"]
+    bindings: ["alt+ctrl+9"]

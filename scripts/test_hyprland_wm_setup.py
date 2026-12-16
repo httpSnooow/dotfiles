@@ -1,0 +1,112 @@
+"""Validation tests for Hyprland-parity GlazeWM, tacky-borders, and scratchpad setup."""
+
+from __future__ import annotations
+
+import pathlib
+import re
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def _palette_hexes() -> set[str]:
+    text = (REPO_ROOT / "dot_config" / "colors" / "palette.yaml").read_text(encoding="utf-8")
+    return {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", text)}
+
+
+def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam():
+    allowed = _palette_hexes()
+    tb_path = REPO_ROOT / "dot_config" / "tacky-borders" / "config.yaml"
+    tb_text = tb_path.read_text(encoding="utf-8")
+
+    # Logging disabled in production to avoid per-frame disk I/O from focus-trail overlay
+    assert "enable_logging: False" in tb_text
+
+    # Active gradient colors strictly come from palette.yaml
+    assert 'colors: ["#bea3c7", "#c4a7e7"]' in tb_text
+    assert 'inactive_color: "#26222f88"' in tb_text
+    for base_hex in ("#bea3c7", "#c4a7e7", "#26222f"):
+        assert base_hex in allowed
+
+    # Subtle glow enabled on active window
+    assert "type: Glow" in tb_text
+    assert "opacity: 0.45" in tb_text
+
+    # Overlays & launchers ignored
+    for ignored in ('"glazewm-focus-trail"', '"glazewm-power-menu"', '"zebar"', '"Flow.Launcher"', '"AutoHideMouseCursor"'):
+        assert ignored in tb_text, f"tacky-borders missing ignore rule for {ignored}"
+
+
+def test_glazewm_hyprland_parity_config():
+    glaze_path = REPO_ROOT / "dot_glzr" / "glazewm" / "config.yaml"
+    glaze_text = glaze_path.read_text(encoding="utf-8")
+
+    # No window-movement animations section (explicitly excluded for 60Hz stability)
+    assert "\nanimations:" not in glaze_text
+
+    # Ergonomics & dual-monitor focus
+    assert "focus_follows_cursor: true" in glaze_text
+    assert "enabled: true" in glaze_text
+    assert 'trigger: "monitor_focus"' in glaze_text
+    assert 'hide_method: "cloak"' in glaze_text
+
+    # Deterministic dual-monitor workspaces + scratchpad workspace S
+    assert "bind_to_monitor: 0" in glaze_text
+    assert "bind_to_monitor: 1" in glaze_text
+    assert "keep_alive: true" in glaze_text
+    assert '- name: "S"' in glaze_text
+    assert 'display_name: "✦"' in glaze_text
+
+    # On-monitor workspace cycling + silent move + visual power menu + scratchpad bindings
+    assert "focus --next-active-workspace-on-monitor" in glaze_text
+    assert "focus --prev-active-workspace-on-monitor" in glaze_text
+    assert "glazewm-power-menu.exe" in glaze_text
+    assert 'bindings: ["alt+x"]' in glaze_text
+    assert 'window_process: {equals: "glazewm-power-menu"}' in glaze_text
+    assert "glazewm-scratchpad.exe toggle" in glaze_text
+    assert "glazewm-scratchpad.exe stash" in glaze_text
+    assert 'bindings: ["alt+oem_tilde"]' in glaze_text
+    assert 'bindings: ["alt+shift+oem_tilde"]' in glaze_text
+    assert 'bindings: ["alt+ctrl+1"]' in glaze_text
+    assert 'bindings: ["alt+ctrl+9"]' in glaze_text
+
+    # Floating utility rules
+    assert 'commands: ["set-floating --centered=true"]' in glaze_text
+    for util_proc in ('"CalculatorApp"', '"Taskmgr"', '"SnippingTool"', '"windhawk"'):
+        assert util_proc in glaze_text, f"Missing floating rule for {util_proc}"
+
+
+def test_scratchpad_plugin_sources_tracked_without_runtime_artifacts():
+    sp_root = REPO_ROOT / "dot_glzr" / "scratchpad"
+    for rel in (
+        "build.ps1",
+        "src/Program.cs",
+        "src/IpcRunner.cs",
+        "src/ScratchpadEngine.cs",
+        "src/ScratchpadModels.cs",
+        "tests/RunTests.cs",
+    ):
+        assert (sp_root / rel).is_file(), f"Missing tracked scratchpad file: {rel}"
+
+    # Ensure compiled binaries and runtime state/logs are not tracked inside chezmoi source
+    for bad in sp_root.rglob("*.exe"):
+        raise AssertionError(f"Compiled binary should not be in chezmoi source: {bad}")
+    for bad in sp_root.rglob("*.log"):
+        raise AssertionError(f"Log file should not be in chezmoi source: {bad}")
+    assert not (sp_root / "scratchpad-state.json").exists()
+
+
+def test_power_menu_plugin_sources_tracked_without_runtime_artifacts():
+    pm_root = REPO_ROOT / "dot_glzr" / "power-menu"
+    for rel in (
+        "build.ps1",
+        "src/Program.cs",
+        "src/PowerMenuModel.cs",
+        "src/PowerMenuForm.cs",
+        "tests/RunTests.cs",
+    ):
+        assert (pm_root / rel).is_file(), f"Missing tracked power-menu file: {rel}"
+
+    for bad in pm_root.rglob("*.exe"):
+        raise AssertionError(f"Compiled binary should not be in chezmoi source: {bad}")
+    for bad in pm_root.rglob("*.log"):
+        raise AssertionError(f"Log file should not be in chezmoi source: {bad}")
