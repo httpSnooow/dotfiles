@@ -17,7 +17,9 @@ config.animation_fps = 60
 config.cursor_blink_rate = 500
 config.term = "xterm-256color" -- Set the terminal type
 
-config.font_dirs = { wezterm.home_dir .. "/.wezterm_fonts" }
+-- anterior: config.font_dirs = { wezterm.home_dir .. "/.wezterm_fonts" }
+-- JetBrainsMono Nerd Font já está instalada em C:\Windows\Fonts (DirectWrite), evitando varrer 98 TTF (~235MB) no boot frio
+config.check_for_updates = false
 config.font = wezterm.font("JetBrainsMono Nerd Font")
 -- config.font = wezterm.font("Monocraft Nerd Font")
 -- config.font = wezterm.font("FiraCode Nerd Font Mono")
