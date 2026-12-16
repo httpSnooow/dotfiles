@@ -6,7 +6,7 @@
   "cross_boundary_behaviour": "Monitor",
   "unmanaged_window_operation_behaviour": "Op",
   "window_container_behaviour": "Create",
-  "window_handling_behaviour": "Sync",
+  "window_handling_behaviour": "Async",
   "mouse_follows_focus": true,
   "focus_follows_mouse": "Komorebi",
   "default_workspace_padding": 6,
@@ -39,16 +39,18 @@
   "transparency": false,
   "animation": {
     "enabled": {
-      "movement": true,
-      "transparency": false
+      "movement": false,
+      "transparency": false,
+      "workspace": false
     },
     "duration": {
-      "movement": 220
+      "movement": 160
     },
     "style": {
-      "movement": "EaseOutQuart"
+      "movement": [0.16, 1.0, 0.3, 1.0]
     },
-    "fps": 60
+    "fps": 60,
+    "ghost_movement": false
   },
   "monitor_index_preferences": {
     "0": {
@@ -65,11 +67,18 @@
     }
   },
   "manage_rules": [
-    {
-      "kind": "Exe",
-      "id": "wezterm-gui.exe",
-      "matching_strategy": "Equals"
-    },
+    [
+      {
+        "kind": "Exe",
+        "id": "wezterm-gui.exe",
+        "matching_strategy": "Equals"
+      },
+      {
+        "kind": "Class",
+        "id": "org.wezfurlong.wezterm",
+        "matching_strategy": "Equals"
+      }
+    ],
     [
       {
         "kind": "Exe",
