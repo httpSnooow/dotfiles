@@ -5,23 +5,28 @@ general:
     - "shell-exec zebar"
     - "shell-exec C:/Users/forro/.glzr/focus-trail/glazewm-focus-trail.exe"
     - "shell-exec C:/Users/forro/.glzr/auto-tiling/glazewm-auto-tiling.exe"
+    - "shell-exec C:/Users/forro/.glzr/tacky-borders/tacky-borders.exe"
+  shutdown_commands:
+    - "shell-exec --hide-window taskkill /IM zebar.exe /F"
+    - "shell-exec --hide-window taskkill /IM glazewm-focus-trail.exe /F"
+    - "shell-exec --hide-window taskkill /IM glazewm-auto-tiling.exe /F"
+    - "shell-exec --hide-window taskkill /IM tacky-borders.exe /F"
   # startup_commands: ["shell-exec yasb"]
   # Whether to automatically focus windows underneath the cursor.
 
-  focus_follows_cursor: true
+  focus_follows_cursor: false
   # Whether to switch back and forth between the previously focused
 
   # workspace when focusing the current workspace.
   toggle_workspace_on_refocus: false
   cursor_jump:
     # Whether to automatically move the cursor on the specified trigger.
-    enabled: true
+    enabled: false
     # Trigger for cursor jump:
 
     # - 'monitor_focus': Jump when focus changes between monitors.
     # - 'window_focus': Jump when focus changes between windows.
-    # trigger: "monitor_focus"
-    trigger: "window_focus"
+    trigger: "monitor_focus"
 gaps:
   # Gap between adjacent windows.
   inner_gap: "10px"
@@ -97,15 +102,27 @@ window_rules:
       # Ignores any Zebar windows.
       - window_process: {equals: "zebar"}
       - window_process: {equals: "glazewm-focus-trail"}
-      - window_title: {regex: "[Pp]icture.in.[Pp]icture"}
-        # Ignores picture-in-picture windows for browsers.
-
-        window_class: {regex: "Chrome_WidgetWin_1|MozillaDialogClass"}
-      - window_process: {equals: "PowerToys.PowerAccent"}
+      - window_process: {equals: "tacky-borders"}
+      # Ignores picture-in-picture windows for browsers.
+      - window_title: {regex: '[Pp]icture.in.[Pp]icture'}
+        window_class: {regex: 'Chrome_WidgetWin_1|MozillaDialogClass'}
+      # Ignore rules for various 3rd-party apps.
+      - window_process: {equals: "PowerToys"}
+        window_class: {regex: 'HwndWrapper\[PowerToys\.PowerAccent.*?\]'}
+      - window_title: {equals: "Command Palette"}
+        window_class: {equals: "WinUIDesktopWin32WindowClass"}
+      - window_process: {equals: "PowerToys"}
+        window_title: {regex: '.*? - Peek'}
+      - window_process: {equals: "PowerToys.QuickAccess"}
       - window_process: {equals: "Flow.Launcher"}
-        # Ignore rules for various 3rd-party apps.
       - window_process: {equals: "Lively"}
-        window_class: {regex: "HwndWrapper*"}
+        window_class: {regex: "HwndWrapper"}
+      - window_process: {equals: "EXCEL"}
+        window_class: {not_regex: "XLMAIN"}
+      - window_process: {equals: "WINWORD"}
+        window_class: {not_regex: "OpusApp"}
+      - window_process: {equals: "POWERPNT"}
+        window_class: {not_regex: "PPTFrameClass"}
 binding_modes:
   # When enabled, the focused window can be resized via arrow keys or HJKL.
   - name: "resize"
@@ -122,13 +139,6 @@ binding_modes:
         # Press enter/escape to return to default keybindings.
 
         bindings: ["escape", "enter"]
-  - name: "pause"
-    # When enabled, all keybindings are disabled except for alt+shift+p which
-
-    # returns to default keybindings.
-    keybindings:
-      - commands: ["wm-disable-binding-mode --name pause"]
-        bindings: ["alt+shift+p"]
 keybindings:
   # Shift focus in a given direction.
   - commands: ["focus --direction left"]
@@ -165,21 +175,19 @@ keybindings:
     # the name 'resize'.
     # resizing via arrow keys or HJKL. The binding mode is defined above with
     bindings: ["alt+r"]
-  - commands: ["wm-enable-binding-mode --name pause"]
-    # Disables all keybindings until alt+shift+p is pressed again.
-
+  - commands: ["wm-toggle-pause"]
+    # Disables window management and all other keybindings until alt+shift+p is pressed again.
     bindings: ["alt+shift+p"]
   - commands: ["toggle-tiling-direction"]
     # Change tiling direction. This determines where new tiling windows will
-
     # be inserted.
     bindings: ["alt+v"]
-    # bindings: ["alt+c"]
-  - commands: ["toggle-floating --centered"]
+  - commands: ["wm-cycle-focus"]
     # Change focus from tiling windows -> floating -> fullscreen.
-
+    # Bound to alt+c so it does not conflict with Flow Launcher (alt+space).
+    bindings: ["alt+c"]
+  - commands: ["toggle-floating --centered"]
     # Change the focused window to be floating.
-    # - commands: ["wm-cycle-focus"]
     bindings: ["alt+shift+space"]
   - commands: ["toggle-tiling"]
     # Change the focused window to be tiling.
@@ -215,11 +223,11 @@ keybindings:
     # Terminal and Git Bash respectively.
     # `shell-exec %ProgramFiles%/Git/git-bash.exe` to start Windows
     bindings: ["alt+enter"]
-  - commands: ["focus --next-workspace"]
-    # Focus the next/previous workspace defined in `workspaces` config.
+  - commands: ["focus --next-active-workspace"]
+    # Focus the next/previous active workspace defined in `workspaces` config.
 
     bindings: ["alt+s"]
-  - commands: ["focus --prev-workspace"]
+  - commands: ["focus --prev-active-workspace"]
     bindings: ["alt+a"]
   - commands: ["focus --recent-workspace"]
     # Focus the workspace that last had focus.
