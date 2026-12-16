@@ -4,6 +4,7 @@ general:
   startup_commands:
     - "shell-exec zebar"
     - "shell-exec C:/Users/forro/.glzr/focus-trail/glazewm-focus-trail.exe"
+    - "shell-exec C:/Users/forro/.glzr/auto-tiling/glazewm-auto-tiling.exe"
   # startup_commands: ["shell-exec yasb"]
   # Whether to automatically focus windows underneath the cursor.
 
