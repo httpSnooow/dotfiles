@@ -110,6 +110,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **AI &amp; CLI** | Antigravity / Claude / Copilot | `.gemini/` (rules, skills, hooks), [`agy-plugins/agy-notify/`](./agy-plugins/agy-notify/) (Windows toast on `Stop`), MCP `context7`, `.agy-powerline/statusline.config.json` (`dark-rose-pine` + `pills` + Nebula gradient), `.claude/settings.json`, `.github/copilot/` |
 | **Git** | Git &amp; GitHub CLI | `.gitconfig` (`delta` Rosé Pine × Nebula, `histogram`, `zdiff3`, `rerere`), `.gitignore_global`, `AppData/Roaming/GitHub CLI/config.yml` |
 | **System** | Flow Launcher | [`flow-launcher/`](./flow-launcher/) (`Rose Pine Nebula.xaml` estilo VS Code `Ctrl+P`, `Alt+Space`, `Ctrl+J`/`Ctrl+K`, `JetBrainsMono NFP/NF`, `Everything` engine) *(restored by `bootstrap.ps1`)* |
+| **System** | Kanata | [`AppData/Roaming/kanata/kanata.kbd`](./AppData/Roaming/kanata/kanata.kbd) (`Caps Lock` tap → `Esc`, hold → `Caps Lock`; `jtroo.kanata_gui` + Startup shortcut via `bootstrap.ps1`) |
 | **System** | PowerToys | `powertoys/` (`settings.json`, `CmdPal` Acrylic `#1a1720`, `Keyboard Manager`, `FancyZones`) *(restored by `bootstrap.ps1`)* |
 | **System** | Windhawk | [`windhawk/`](./windhawk/) (`userprofile.json` + `mods-settings.reg` — 33 mods) *(manual restore)* |
 | **System** | Windows Themes &amp; Cursors | [`windows-themes/`](./windows-themes/) — Niivu **AYU Dark (Night) mac NA** + **Windows 11 Concept Light** cursors *(manual restore)* |

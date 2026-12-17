@@ -1,0 +1,24 @@
+;; Configuração do Kanata
+;; Toque rápido (< 200ms) no Caps Lock -> Esc
+;; Segurar (>= 200ms) o Caps Lock      -> Caps Lock normal (ativa/desativa maiúsculas)
+;; Atalho de emergência para fechar o Kanata: LCtrl + Espaço + Esc
+
+(defcfg
+  ;; Mantém desativado para o Kanata interceptar APENAS o Caps Lock
+  ;; e não conflitar com hooks globais do GlazeWM / PowerToys / Flow Launcher
+  process-unmapped-keys no
+)
+
+(defsrc
+  caps
+)
+
+(defalias
+  ;; (tap-hold <tap-timeout-ms> <hold-timeout-ms> <tap-action> <hold-action>)
+  ;; Dica: se um dia quiser segurar = Ctrl, troque para: (tap-hold-press 200 200 esc lctl)
+  esc_caps (tap-hold 0 200 esc caps)
+)
+
+(deflayer base
+  @esc_caps
+)
