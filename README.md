@@ -111,7 +111,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **Git** | Git &amp; GitHub CLI | `.gitconfig` (`delta` Rosé Pine × Nebula, `histogram`, `zdiff3`, `rerere`), `.gitignore_global`, `AppData/Roaming/GitHub CLI/config.yml` |
 | **System** | Flow Launcher | [`flow-launcher/`](./flow-launcher/) (`Rose Pine Nebula.xaml` estilo VS Code `Ctrl+P`, `Alt+Space`, `Ctrl+J`/`Ctrl+K`, `JetBrainsMono NFP/NF`, `Everything` engine) *(restored by `bootstrap.ps1`)* |
 | **System** | PowerToys | `powertoys/` (`settings.json`, `CmdPal` Acrylic `#1a1720`, `Keyboard Manager`, `FancyZones`) *(restored by `bootstrap.ps1`)* |
-| **System** | Windhawk | [`windhawk/`](./windhawk/) (`userprofile.json` + `mods-settings.reg` — 26 mods) *(manual restore)* |
+| **System** | Windhawk | [`windhawk/`](./windhawk/) (`userprofile.json` + `mods-settings.reg` — 33 mods) *(manual restore)* |
 | **System** | Windows Themes &amp; Cursors | [`windows-themes/`](./windows-themes/) — Niivu **AYU Dark (Night) mac NA** + **Windows 11 Concept Light** cursors *(manual restore)* |
 | **System** | Docker &amp; OBS Studio | `.docker/daemon.json`, [`obs/`](./obs/) *(manual restore)* |
 | **Packages** | Scoop | `.config/scoop/packages.json` (30 packages) + `config.json` |
@@ -165,10 +165,10 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 </details>
 
 <details>
-<summary><strong>Manual Restore</strong> · Windhawk (26 mods), Windows Themes &amp; Cursors, Discord Vencord &amp; OBS</summary>
+<summary><strong>Manual Restore</strong> · Windhawk (33 mods), Windows Themes &amp; Cursors, Discord Vencord &amp; OBS</summary>
 <br />
 
-#### Windhawk (26 mods)
+#### Windhawk (33 mods)
 Install [Windhawk](https://windhawk.net), exit it completely (including tray), then run as **Administrator** inside the repo root:
 
 ```powershell
@@ -176,7 +176,7 @@ Copy-Item ".\windhawk\userprofile.json" "C:\ProgramData\Windhawk\userprofile.jso
 reg import ".\windhawk\mods-settings.reg"
 ```
 
-Restart Windhawk to reload all 26 mods (`windows-11-taskbar-styler`, `windows-11-start-menu-styler`, `windows-11-file-explorer-styler`, `windows-11-notification-center-styler`, `windows-11-settings-styler`, `translucent-windows`, `uxtheme-hook`, `icon-resource-redirect`, `macos-minimize-animation`, `taskbar-dock-animation-plus`, `taskbar-elastic-pill`, `simple-window-switcher`, `invisible-borders`, `fix-explorer-white-flash`, `explorer-details-better-file-sizes`, `hide-start-button`, `shell-flyout-positions`, `taskbar-tray-system-icon-tweaks`, plus 8 saved disabled toggles).
+Restart Windhawk to reload all 33 mods (`windows-11-taskbar-styler`, `windows-11-start-menu-styler`, `windows-11-file-explorer-styler`, `windows-11-notification-center-styler`, `windows-11-settings-styler`, `translucent-windows`, `translucent-taskmgr`, `uxtheme-hook`, `icon-resource-redirect`, `radial-window-switcher`, `volu-macos-volume-hud`, `taskbar-autohide-instant-show`, `taskbar-dock-animation-plus`, `taskbar-elastic-pill`, `hide-titlebar-elements`, `prevent-focus-stealing`, `invisible-borders`, `fix-explorer-white-flash`, `explorer-details-better-file-sizes`, `hide-start-button`, `shell-flyout-positions`, `taskbar-tray-system-icon-tweaks`, plus 11 saved disabled toggles).
 
 #### Windows Themes &amp; Cursors
 Active visual style **Niivu AYU — Dark (Night) mac NA** and **Windows 11 Concept Light** cursors live in [`windows-themes/`](./windows-themes/) (requires Windhawk with `uxtheme-hook`). Full restore commands are documented in [`windows-themes/README.md`](./windows-themes/README.md).

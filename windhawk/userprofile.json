@@ -36,21 +36,23 @@
       "version": "1.0.0"
     },
     "macos-minimize-animation": {
+      "version": "3.3.0",
       "latestVersion": "3.3.0",
-      "version": "3.1.6"
+      "disabled": true
     },
     "shell-flyout-positions": {
       "latestVersion": "1.4",
       "version": "1.3"
     },
     "simple-window-switcher": {
-      "latestVersion": "3.0",
-      "version": "2.1"
+      "version": "3.1",
+      "latestVersion": "3.1",
+      "disabled": true
     },
     "taskbar-dock-animation": {
       "disabled": true,
-      "latestVersion": "1.9.2",
-      "version": "1.9.2"
+      "version": "1.9.3",
+      "latestVersion": "1.9.3"
     },
     "taskbar-dock-animation-plus": {
       "latestVersion": "2.0.1",
@@ -116,6 +118,35 @@
       "disabled": true,
       "latestVersion": "1.3.7",
       "version": "1.3.6"
+    },
+    "hide-titlebar-elements": {
+      "version": "1.0",
+      "latestVersion": "1.0"
+    },
+    "prevent-focus-stealing": {
+      "version": "1.0.2",
+      "latestVersion": "1.0.2"
+    },
+    "taskbar-autohide-instant-show": {
+      "version": "2.2",
+      "latestVersion": "2.2"
+    },
+    "translucent-taskmgr": {
+      "version": "1.0",
+      "latestVersion": "1.0"
+    },
+    "overhaulded-alt-tab": {
+      "version": "1.3.3",
+      "disabled": true,
+      "latestVersion": "1.3.3"
+    },
+    "radial-window-switcher": {
+      "version": "1.0.0",
+      "latestVersion": "1.0.0"
+    },
+    "volu-macos-volume-hud": {
+      "version": "1.0.0",
+      "latestVersion": "1.0.0"
     }
   },
   "os": "10.0.26200"

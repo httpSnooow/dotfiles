@@ -37,7 +37,7 @@
   <!-- Description -->
   <text x="18" y="63" class="sans" font-size="12" font-weight="400" fill="#6e6a86">Keyboard-first tiling via GlazeWM (Alt+HJKL)</text>
   <text x="18" y="80" class="sans" font-size="12" font-weight="400" fill="#6e6a86">with Zebar, Flow Launcher (Ctrl+P Nebula),</text>
-  <text x="18" y="97" class="sans" font-size="12" font-weight="500" fill="#423e5c">26 Windhawk mods, Niivu AYU &amp; PowerToys.</text>
+  <text x="18" y="97" class="sans" font-size="12" font-weight="500" fill="#423e5c">33 Windhawk mods, Niivu AYU &amp; PowerToys.</text>
 
   <!-- Stack pills -->
   <rect x="18.0" y="113" width="63.5" height="21" rx="5" ry="5" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
