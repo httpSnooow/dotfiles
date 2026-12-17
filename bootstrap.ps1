@@ -516,12 +516,12 @@ function Show-ManualChecklist {
     Write-Host "         icacls 'C:\Program Files\Microsoft VS Code' /grant `"`$env:USERNAME:(OI)(CI)F`" /T" -ForegroundColor DarkGray
     Write-Host "      2. No VSCode, rode Ctrl+Shift+P -> 'Custom UI Style: Reload' e reinicie" -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "  [ ] Windhawk — restaurar perfil e configurações dos 26 mods:" -ForegroundColor White
+    Write-Host "  [ ] Windhawk — restaurar perfil e configurações dos 33 mods:" -ForegroundColor White
     Write-Host "      1. Instale o Windhawk: https://windhawk.net" -ForegroundColor DarkGray
     Write-Host "      2. Feche o Windhawk e execute como Admin na pasta do repo chezmoi:" -ForegroundColor DarkGray
     Write-Host "         Copy-Item '.\windhawk\userprofile.json' 'C:\ProgramData\Windhawk\userprofile.json' -Force" -ForegroundColor DarkGray
     Write-Host "         reg import '.\windhawk\mods-settings.reg'" -ForegroundColor DarkGray
-    Write-Host "      3. Reinicie o Windhawk para reimportar os 26 mods + temas (WindowGlass, Catppuccin Blue, etc.)" -ForegroundColor DarkGray
+    Write-Host "      3. Reinicie o Windhawk para reimportar os 33 mods + temas (WindowGlass, Catppuccin Blue, etc.)" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] Windows Themes & Cursors (Niivu AYU + Windows 11 Concept Light):" -ForegroundColor White
     Write-Host "      (Com Windhawk + uxtheme-hook já ativos) execute como Admin na pasta do repo chezmoi:" -ForegroundColor DarkGray

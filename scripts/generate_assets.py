@@ -76,7 +76,7 @@ LAYERS: list[dict] = [
         "lines": [
             "Keyboard-first tiling via GlazeWM (Alt+HJKL)",
             "with Zebar, Flow Launcher (Ctrl+P Nebula),",
-            "26 Windhawk mods, Niivu AYU & PowerToys.",
+            "33 Windhawk mods, Niivu AYU & PowerToys.",
         ],
         "pills": [
             ("GlazeWM", "rose"),
