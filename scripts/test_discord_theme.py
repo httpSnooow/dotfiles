@@ -16,7 +16,9 @@ PINE_SHADE_HEXES = {"#3e8fb0", "#285d73"}
 
 def _palette_hexes() -> set[str]:
     text = PALETTE_PATH.read_text(encoding="utf-8")
-    return {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", text)}
+    # Only core tokens (base/accent/extra); derived/diff/chrome/dawn sections are checked elsewhere.
+    core = re.split(r"(?m)^derived:", text, maxsplit=1)[0]
+    return {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", core)}
 
 
 def _strip_comments(css: str) -> str:

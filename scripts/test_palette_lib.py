@@ -1,0 +1,153 @@
+"""Tests for scripts/palette_lib.py (palette schema, derivation, color formats)."""
+
+from __future__ import annotations
+
+import pathlib
+import re
+import sys
+
+import pytest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import palette_lib as pl  # noqa: E402
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+PALETTE_PATH = REPO_ROOT / "dot_config" / "colors" / "palette.yaml"
+
+CORE_BASE = ("background", "surface", "overlay", "muted", "subtle", "text")
+CORE_ACCENT = ("love", "gold", "rose", "pine", "foam", "iris")
+
+
+def test_load_palette_current_core_tokens():
+    p = pl.load_palette(PALETTE_PATH)
+    assert p["base"]["background"] == "#0c0b0f"
+    for k in CORE_BASE:
+        assert re.fullmatch(r"#[0-9a-f]{6}", p["base"][k])
+    for k in CORE_ACCENT:
+        assert re.fullmatch(r"#[0-9a-f]{6}", p["accent"][k])
+    assert p["accent"]["rose"] == "#bea3c7"
+    assert p["extra"]["border_inactive"] == "#a1a1a1"
+    assert p["derived_mode"] == "explicit"
+
+
+def test_explicit_mode_preserves_current_derived_values():
+    p = pl.load_palette(PALETTE_PATH)
+    assert p["derived"]["pine_bright"] == "#3e8fb0"
+    assert p["derived"]["pine_dark"] == "#285d73"
+    assert p["derived"]["rose_bright"] == "#d4bddb"
+    assert p["derived"]["text_strong"] == "#e0def4"
+    assert p["derived"]["glass"] == "#141219"
+    assert p["diff"] == {
+        "add": "#16262f",
+        "add_emph": "#214050",
+        "delete": "#2d1a26",
+        "delete_emph": "#4a2238",
+    }
+    assert p["chrome"] == {"close": "#ff5f56", "minimize": "#ffbd2e", "maximize": "#27c93f"}
+    assert p["dawn"]["background"] == "#faf4ed"
+    assert p["dawn"]["iris_border"] == "#907aa9"
+
+
+def test_invalid_hex_raises_palette_error(tmp_path):
+    bad = tmp_path / "palette.yaml"
+    bad.write_text("base:\n  background:\n    hex: not-a-hex\n", encoding="utf-8")
+    with pytest.raises(pl.PaletteError):
+        pl.load_palette(bad)
+
+
+def test_missing_core_token_raises_palette_error(tmp_path):
+    bad = tmp_path / "palette.yaml"
+    bad.write_text('derived_mode: explicit\nbase:\n  background:\n    hex: "#000000"\n', encoding="utf-8")
+    with pytest.raises(pl.PaletteError):
+        pl.load_palette(bad)
+
+
+def test_invalid_derived_mode_raises(tmp_path):
+    text = PALETTE_PATH.read_text(encoding="utf-8").replace("derived_mode: explicit", "derived_mode: bogus")
+    bad = tmp_path / "palette.yaml"
+    bad.write_text(text, encoding="utf-8")
+    with pytest.raises(pl.PaletteError):
+        pl.load_palette(bad)
+
+
+def test_color_formats():
+    assert pl.parse_hex("#BEA3C7") == (190, 163, 199)
+    assert pl.to_hex((190, 163, 199)) == "#bea3c7"
+    assert pl.fmt_rgb_triplet("#bea3c7") == "190, 163, 199"
+    assert pl.fmt_rgba("#bea3c7", 0.16) == "rgba(190, 163, 199, 0.16)"
+    assert pl.fmt_hex_alpha("#bea3c7", 0.16) == "#bea3c729"
+    assert pl.fmt_argb("#bea3c7", 0.16) == "#29BEA3C7"
+    assert pl.fmt_ansi_bg("#26222f") == "48;2;38;34;47"
+    assert pl.fmt_ansi_fg("#26222f") == "38;2;38;34;47"
+    assert pl.fmt_argb_obj("#1a1720") == {"A": 255, "R": 26, "G": 23, "B": 32}
+
+
+def test_alpha_formats_match_current_repo_values():
+    # existing repo values: #bea3c729 (0.16), #26222f88 (0.53), #E01A1720 (0.88), #B30C0B0F (0.70)
+    assert pl.fmt_hex_alpha("#bea3c7", 0.16) == "#bea3c729"
+    assert pl.fmt_hex_alpha("#26222f", 0x88 / 255) == "#26222f88"
+    assert pl.fmt_argb("#1a1720", 0xE0 / 255) == "#E01A1720"
+    assert pl.fmt_argb("#0c0b0f", 0xB3 / 255) == "#B30C0B0F"
+
+
+def test_auto_mode_yields_valid_hexes():
+    p = pl.load_palette(PALETTE_PATH, mode="auto")
+    for name in ("glass", "pine_bright", "pine_dark", "rose_bright", "text_strong"):
+        assert re.fullmatch(r"#[0-9a-f]{6}", p["derived"][name])
+    for name in ("add", "add_emph", "delete", "delete_emph"):
+        assert re.fullmatch(r"#[0-9a-f]{6}", p["diff"][name])
+    assert p["derived_mode"] == "auto"
+    # chrome/dawn are never derived
+    assert p["chrome"]["close"] == "#ff5f56"
+
+
+def test_per_token_auto_in_explicit_mode(tmp_path):
+    text = PALETTE_PATH.read_text(encoding="utf-8")
+    text = re.sub(r'(  glass:\s*\{ hex: )"#141219"', r'\1"auto"', text)
+    f = tmp_path / "palette.yaml"
+    f.write_text(text, encoding="utf-8")
+    p = pl.load_palette(f)
+    assert p["derived"]["glass"] == pl.derive(p, "derived.glass")
+    assert p["derived"]["pine_bright"] == "#3e8fb0"  # untouched
+
+
+def test_derive_extreme_palettes_stay_in_range():
+    for bg, tx in (("#000000", "#ffffff"), ("#ffffff", "#000000")):
+        core = {
+            "base": {"background": bg, "surface": bg, "text": tx},
+            "accent": {"love": tx, "pine": bg, "rose": tx, "iris": bg},
+        }
+        for name in (
+            "derived.glass", "derived.pine_bright", "derived.pine_dark", "derived.rose_bright",
+            "derived.text_strong", "diff.add", "diff.add_emph", "diff.delete", "diff.delete_emph",
+        ):
+            out = pl.derive(core, name)
+            assert re.fullmatch(r"#[0-9a-f]{6}", out), (name, out)
+
+
+def test_mix_and_shift_lightness():
+    assert pl.mix("#000000", "#ffffff", 0.5) == "#808080"
+    assert pl.mix("#102030", "#102030", 0.7) == "#102030"
+    assert pl.shift_lightness("#808080", 0.1) != "#808080"
+    assert pl.shift_lightness("#ffffff", 0.5) == pl.shift_lightness("#ffffff", 0.9)  # clamped
+
+
+def test_delta_e_known_distances():
+    assert pl.delta_e("#0e0d12", "#0c0b0f") < 1.1
+    assert pl.delta_e("#bea3c7", "#bea3c7") == 0
+    assert pl.delta_e("#000000", "#ffffff") > 90
+
+
+def test_write_metadata_is_idempotent_and_syncs_rgb(tmp_path):
+    f = tmp_path / "palette.yaml"
+    text = PALETTE_PATH.read_text(encoding="utf-8")
+    f.write_text(text, encoding="utf-8")
+    pl.write_metadata(f)
+    assert f.read_text(encoding="utf-8") == text  # current metadata already consistent
+    changed = text.replace('hex: "#0c0b0f"', 'hex: "#112233"', 1)
+    f.write_text(changed, encoding="utf-8")
+    pl.write_metadata(f)
+    out = f.read_text(encoding="utf-8")
+    assert 'rgb: "rgb(17, 34, 51)"' in out
+    pl.write_metadata(f)
+    assert f.read_text(encoding="utf-8") == out
