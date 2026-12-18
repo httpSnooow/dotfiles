@@ -153,7 +153,7 @@ def test_new_target_file_is_created_on_write(mini_repo):
 
 import re  # noqa: E402
 
-from palette_specs import SPECS  # noqa: E402
+SPECS = pt.SPECS
 
 SWAP = {
     "base": {"background": "#2e3440", "surface": "#3b4252", "overlay": "#434c5e", "muted": "#616e88",

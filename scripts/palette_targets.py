@@ -170,7 +170,33 @@ COLOR_PATTERNS = {
     "hex6": re.compile(r"#[0-9a-fA-F]{6}(?![0-9a-fA-F])"),
     "argb": re.compile(r"#(?:[0-9a-fA-F]{2})?[0-9a-fA-F]{6}(?![0-9a-fA-F])"),  # WPF #AARRGGBB
     "rgba": re.compile(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?(?![0-9a-fA-F])"),  # CSS/VS Code #RRGGBBAA
+    "ansi": re.compile(r"[34]8;2;\d{1,3};\d{1,3};\d{1,3}"),  # ANSI truecolor 48;2;r;g;b
+    "triplet": re.compile(r"\[\s*\d{1,3},\s*\d{1,3},\s*\d{1,3}\s*\]"),  # JS [r, g, b]
+    "badge": re.compile(r"(?<=Color=)[0-9a-fA-F]{6}|(?<=-)[0-9a-fA-F]{6}(?=\?style)"),  # shields.io (no '#')
 }
+
+
+def literal_rgb(lit: str, mode: str) -> str:
+    """Return the literal's color as lowercase ``#rrggbb``."""
+    if mode in ("ansi", "triplet"):
+        r, g, b = [int(x) for x in re.findall(r"\d+", lit[4:] if mode == "ansi" else lit)][-3:]
+        return "#{:02x}{:02x}{:02x}".format(r, g, b)
+    if mode == "badge":
+        return "#" + lit.lower()
+    return "#" + split_literal(lit, mode)[1].lower()
+
+
+def format_literal(lit: str, mode: str, hexcolor: str) -> str:
+    r, g, b = (int(hexcolor[i : i + 2], 16) for i in (1, 3, 5))
+    if mode == "ansi":
+        return f"{lit[:5]}{r};{g};{b}"
+    if mode == "triplet":
+        return f"[{r}, {g}, {b}]"
+    if mode == "badge":
+        return hexcolor[1:].upper() if lit != lit.lower() else hexcolor[1:]
+    pre, rgb, suf = split_literal(lit, mode)
+    new = hexcolor[1:].upper() if rgb != rgb.lower() else hexcolor[1:]
+    return "#" + pre + new + suf
 
 
 def split_literal(lit: str, mode: str) -> tuple[str, str, str]:
@@ -200,7 +226,10 @@ def recolor(text: str, mode: str, spec: str, palette: dict[str, Any]) -> str:
     tokens = spec.split()
     matches = list(COLOR_PATTERNS[mode].finditer(text))
     if len(matches) != len(tokens):
-        raise PaletteError(f"color literal count {len(matches)} != spec length {len(tokens)}")
+        raise PaletteError(
+            f"color literal count {len(matches)} != spec length {len(tokens)} "
+            f"(a color was added/removed: run `python scripts/sync_palette.py --respec <path>`)"
+        )
     out, pos = [], 0
     for m, tok in zip(matches, tokens):
         out.append(text[pos : m.start()])
@@ -208,11 +237,7 @@ def recolor(text: str, mode: str, spec: str, palette: dict[str, Any]) -> str:
         if tok == "=":
             out.append(lit)
         else:
-            pre, rgb, suf = split_literal(lit, mode)
-            new = lookup(palette, tok)[1:]
-            if rgb != rgb.lower():
-                new = new.upper()
-            out.append("#" + pre + new + suf)
+            out.append(format_literal(lit, mode, lookup(palette, tok)))
         pos = m.end()
     out.append(text[pos:])
     return "".join(out)
@@ -224,12 +249,23 @@ def recolor(text: str, mode: str, spec: str, palette: dict[str, Any]) -> str:
 
 import json  # noqa: E402
 
-from palette_specs import SPECS  # noqa: E402
+SPECS_PATH = Path(__file__).resolve().parent / "palette_specs.json"
+
+
+def load_specs() -> dict[str, list[list[str]]]:
+    return json.loads(SPECS_PATH.read_text(encoding="utf-8"))
+
+
+SPECS = load_specs()
 
 
 def _spec_renderer(rel: str) -> Callable[[str, dict[str, Any]], str]:
-    mode, spec = SPECS[rel]
-    return lambda text, p: recolor(text, mode, spec, p)
+    def render(text: str, p: dict[str, Any]) -> str:
+        for mode, spec in load_specs()[rel]:
+            text = recolor(text, mode, spec, p)
+        return text
+
+    return render
 
 
 LUA_KEYS = ("base", "surface", "overlay", "muted", "subtle", "text", "love", "gold", "rose", "pine", "foam", "iris")
