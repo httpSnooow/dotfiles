@@ -2,20 +2,7 @@ return {
   "nvim-lualine/lualine.nvim",
   dependencies = { "echasnovski/mini.icons" },
   config = function()
-    local p = {
-      base    = "#0c0b0f",
-      surface = "#1a1720",
-      overlay = "#26222f",
-      muted   = "#6e6a86",
-      subtle  = "#908caa",
-      text    = "#f8f2f5",
-      love    = "#eb6f92",
-      gold    = "#f6c177",
-      rose    = "#bea3c7",
-      pine    = "#31748f",
-      foam    = "#9ccfd8",
-      iris    = "#c4a7e7",
-    }
+    local p = require("palette")
 
     local rose_pine_nebula = {
       normal = {

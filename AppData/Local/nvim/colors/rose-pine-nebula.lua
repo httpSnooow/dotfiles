@@ -6,20 +6,25 @@ end
 vim.o.background = "dark"
 vim.g.colors_name = "rose-pine-nebula"
 
-local p = {
-  base    = "#0c0b0f",
-  surface = "#1a1720",
-  overlay = "#26222f",
-  muted   = "#6e6a86",
-  subtle  = "#908caa",
-  text    = "#f8f2f5",
-  love    = "#eb6f92",
-  gold    = "#f6c177",
-  rose    = "#bea3c7",
-  pine    = "#31748f",
-  foam    = "#9ccfd8",
-  iris    = "#c4a7e7",
-}
+local ok, p = pcall(require, "palette")
+if not ok then
+  p = {
+    base        = "#0c0b0f",
+    surface     = "#1a1720",
+    overlay     = "#26222f",
+    muted       = "#6e6a86",
+    subtle      = "#908caa",
+    text        = "#f8f2f5",
+    love        = "#eb6f92",
+    gold        = "#f6c177",
+    rose        = "#bea3c7",
+    pine        = "#31748f",
+    foam        = "#9ccfd8",
+    iris        = "#c4a7e7",
+    diff_add    = "#16262f",
+    diff_delete = "#2d1a26",
+  }
+end
 
 local set = vim.api.nvim_set_hl
 set(0, "Normal",         { fg = p.text, bg = "NONE" })
@@ -59,6 +64,6 @@ set(0, "DiagnosticError",{ fg = p.love })
 set(0, "DiagnosticWarn", { fg = p.gold })
 set(0, "DiagnosticInfo", { fg = p.foam })
 set(0, "DiagnosticHint", { fg = p.iris })
-set(0, "DiffAdd",        { fg = p.foam, bg = "#16262f" })
+set(0, "DiffAdd",        { fg = p.foam, bg = p.diff_add })
 set(0, "DiffChange",     { fg = p.gold, bg = p.surface })
-set(0, "DiffDelete",     { fg = p.love, bg = "#2d1a26" })
+set(0, "DiffDelete",     { fg = p.love, bg = p.diff_delete })
