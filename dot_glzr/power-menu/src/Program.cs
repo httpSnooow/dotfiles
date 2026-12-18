@@ -48,10 +48,11 @@ namespace GlazePowerMenu
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
 
-                PowerMenuController controller = new PowerMenuController();
+                PowerMenuTheme theme = PowerMenuTheme.LoadFromFile(Path.Combine(exeDir, "theme.json"));
+                PowerMenuController controller = new PowerMenuController(theme);
                 PowerActionItem chosen = null;
 
-                using (PowerMenuForm form = new PowerMenuForm(controller, closeSignal, options.AutoCloseMs))
+                using (PowerMenuForm form = new PowerMenuForm(controller, theme, closeSignal, options.AutoCloseMs))
                 {
                     Application.Run(form);
                     chosen = form.SelectedAction;

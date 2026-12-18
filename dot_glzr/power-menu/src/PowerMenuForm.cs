@@ -10,14 +10,13 @@ namespace GlazePowerMenu
 {
     internal sealed class PowerMenuForm : Form
     {
-        // Design tokens strictly from ~/.config/colors/palette.yaml (Rose Pine x Nebula)
-        private static readonly Color BgBase = ColorTranslator.FromHtml("#0c0b0f");
-        private static readonly Color SurfaceColor = ColorTranslator.FromHtml("#1a1720");
-        private static readonly Color OverlayColor = ColorTranslator.FromHtml("#26222f");
-        private static readonly Color MutedColor = ColorTranslator.FromHtml("#6e6a86");
-        private static readonly Color TextColor = ColorTranslator.FromHtml("#f8f2f5");
-        private static readonly Color SubtleColor = ColorTranslator.FromHtml("#908caa");
-        private static readonly Color RoseAccent = ColorTranslator.FromHtml("#bea3c7");
+        private readonly Color BgBase;
+        private readonly Color SurfaceColor;
+        private readonly Color OverlayColor;
+        private readonly Color MutedColor;
+        private readonly Color TextColor;
+        private readonly Color SubtleColor;
+        private readonly Color RoseAccent;
 
         private readonly PowerMenuController _controller;
         private readonly EventWaitHandle _closeSignal;
@@ -35,7 +34,21 @@ namespace GlazePowerMenu
         }
 
         public PowerMenuForm(PowerMenuController controller, EventWaitHandle closeSignal, int autoCloseMs)
+            : this(controller, PowerMenuTheme.Default(), closeSignal, autoCloseMs)
         {
+        }
+
+        public PowerMenuForm(PowerMenuController controller, PowerMenuTheme theme, EventWaitHandle closeSignal, int autoCloseMs)
+        {
+            PowerMenuTheme t = theme ?? PowerMenuTheme.Default();
+            BgBase = t.Base;
+            SurfaceColor = t.Surface;
+            OverlayColor = t.Overlay;
+            MutedColor = t.Muted;
+            TextColor = t.Text;
+            SubtleColor = t.Subtle;
+            RoseAccent = t.Rose;
+
             _controller = controller;
             _closeSignal = closeSignal;
 
