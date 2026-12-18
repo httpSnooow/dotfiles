@@ -28,7 +28,18 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
     mode.add_argument("--check", action="store_true", help="exit 1 if any target is out of sync")
     mode.add_argument("--diff", action="store_true", help="print diff, write nothing")
     ap.add_argument("--auto-derived", action="store_true", help="preview with derived_mode=auto (only with --diff)")
+    ap.add_argument("--respec", metavar="REL", help="regenerate the color spec of a target after a color was added/removed")
     args = ap.parse_args(argv)
+
+    if args.respec:
+        import json
+
+        import palette_specgen as sg
+
+        modes = [m for m, _ in json.loads(pt.SPECS_PATH.read_text(encoding="utf-8"))[args.respec]]
+        palette = pl.load_palette(args.root / "dot_config" / "colors" / "palette.yaml")
+        print(args.respec, sg.write_spec(args.root, args.respec, modes, palette))
+        return 0
 
     if args.auto_derived and not args.diff:
         print("error: --auto-derived is only valid together with --diff", file=sys.stderr)
