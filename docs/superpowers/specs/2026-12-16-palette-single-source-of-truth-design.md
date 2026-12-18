@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-16  
 **Size:** Project (palette schema expansion, stdlib Python compiler/sync engine, ~38 active config targets, Neovim & C# token decoupling, chezmoi `run_onchange_` deploy automation, reversibility & drift-guard tests)  
-**Status:** Draft (pending builder check and user approval)
+**Status:** Implemented
 
 ---
 

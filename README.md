@@ -48,7 +48,7 @@ Every surface — tiling WM, terminal, shell, editors, browser, chat, and AI CLI
   </picture>
 </p>
 
-<sub>Defined in <a href="./dot_config/colors/palette.yaml"><code>dot_config/colors/palette.yaml</code></a> · All README SVGs regenerate deterministically from it via <a href="./scripts/generate_assets.py"><code>python scripts/generate_assets.py</code></a>.</sub>
+<sub>Defined in <a href="./dot_config/colors/palette.yaml"><code>dot_config/colors/palette.yaml</code></a> · Sync all configs via <a href="./scripts/sync_palette.py"><code>python scripts/sync_palette.py</code></a> (<code>--check</code> / <code>--diff</code>), regenerate SVGs via <a href="./scripts/generate_assets.py"><code>python scripts/generate_assets.py</code></a>, then <code>chezmoi apply</code> (rollback: <code>git checkout pre-palette-sot</code>).</sub>
 
 ---
 
