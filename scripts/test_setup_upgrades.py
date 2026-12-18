@@ -27,10 +27,25 @@ def test_neovim_dashboard_lua_syntax_and_palette():
     assert "I2A0" not in dash_text
     assert "I2A0" not in alpha_text
 
-    # All dashboard hexes strictly from palette.yaml
-    used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", dash_text + alpha_text)}
-    assert used, "dashboard.lua must define explicit Rose Pine x Nebula hex colors"
-    assert used.issubset(allowed), f"Non-palette hex colors in Neovim dashboard: {used - allowed}"
+    # Dashboard and other Neovim consumers load palette.lua (generated from palette.yaml)
+    pal_lua_path = REPO_ROOT / "AppData" / "Local" / "nvim" / "lua" / "palette.lua"
+    pal_lua_text = pal_lua_path.read_text(encoding="utf-8")
+    used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", pal_lua_text)}
+    assert used, "palette.lua must define explicit Rose Pine x Nebula hex colors"
+    assert used.issubset(allowed), f"Non-palette hex colors in palette.lua: {used - allowed}"
+    assert 'require("palette")' in dash_text
+
+    for rel in (
+        "AppData/Local/nvim/lua/plugins/colorscheme.lua",
+        "AppData/Local/nvim/colors/rose-pine-nebula.lua",
+        "AppData/Local/nvim/lua/plugins/statusline.lua",
+        "AppData/Local/nvim/lua/utils/dashboard.lua",
+    ):
+        txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        assert 'require("palette")' in txt or 'require, "palette"' in txt, f"Missing palette require in {rel}"
+        head = txt.split('"vague2k/vague.nvim"')[0] if "colorscheme.lua" in rel else txt
+        if "colors/rose-pine-nebula.lua" not in rel:
+            assert not re.findall(r"#[0-9a-fA-F]{6}", head), f"Literal hex still present in {rel}"
 
     # Identity & keyboard shortcuts preserved
     for marker in ("httpSnooow", "rose-pine · nebula", ":Yazi<CR>", ":Telescope zoxide list<CR>", ":Telescope find_files<CR>", ":Telescope live_grep<CR>", ":Telescope oldfiles<CR>"):
