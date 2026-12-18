@@ -437,3 +437,94 @@ def test_extra_themes_script_parses():
         check=False,
     )
     assert ps.returncode == 0, f"PowerShell AST error in rendered script: {ps.stderr}"
+
+
+# --- Task 12: e2e drift gate, theme swap & toggle ----------------------------
+
+import tomllib  # noqa: E402
+import xml.etree.ElementTree as ET  # noqa: E402
+
+
+def test_repo_is_in_sync_with_palette_yaml():
+    assert sp.main(["--root", str(REPO_ROOT), "--check"]) == 0
+
+
+def test_theme_swap_in_tmp_repo(tmp_path):
+    cur = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    old_core = pl.flat_hexes(cur, ("base", "accent"))
+
+    # Copy palette.yaml (swapped to Nord, derived_mode: auto) and all registered targets
+    (tmp_path / "dot_config" / "colors").mkdir(parents=True)
+    src = (REPO_ROOT / "dot_config/colors/palette.yaml").read_text(encoding="utf-8")
+    lines = src.replace("derived_mode: explicit", "derived_mode: auto").split("\n")
+    section = token = None
+    for i, line in enumerate(lines):
+        if re.match(r"^[a-z_]+:", line):
+            section, token = line.split(":")[0], None
+        elif re.match(r"^  [a-z_]+:\s*$", line):
+            token = line.strip().rstrip(":")
+        elif line.strip().startswith("hex:") and token and token in SWAP.get(section, {}):
+            lines[i] = re.sub(r'"#[0-9a-fA-F]{6}"', f'"{SWAP[section][token]}"', line)
+    (tmp_path / "dot_config/colors/palette.yaml").write_text("\n".join(lines), encoding="utf-8")
+
+    for t in pt.TARGETS:
+        src_file = REPO_ROOT / t.rel
+        dst_file = tmp_path / t.rel
+        dst_file.parent.mkdir(parents=True, exist_ok=True)
+        if src_file.exists():
+            shutil.copy2(src_file, dst_file)
+
+    assert sp.main(["--root", str(tmp_path)]) == 0
+    assert sp.main(["--root", str(tmp_path), "--check"]) == 0
+
+    for t in pt.TARGETS:
+        out_path = tmp_path / t.rel
+        raw = out_path.read_bytes()
+        if t.rel.endswith(".ps1"):
+            assert raw.startswith(b"\xef\xbb\xbf"), "BOM must be preserved on PowerShell profile"
+        text = raw.decode("utf-8-sig")
+
+        # No old Rosé Pine core hexes remain in any target
+        # (windows-terminal has other built-in schemes; check only Rose Pine Nebula scheme)
+        check_text = text
+        if t.rel == "windows-terminal/settings.json":
+            start = text.find('"Rose Pine Nebula"')
+            check_text = text[start : text.find("}", start) + 1]
+        leftovers = {h for h in re.findall(r"#[0-9a-fA-F]{6}", check_text.lower()) if h in old_core}
+        assert not leftovers, f"Old core hexes left in {t.rel}: {leftovers}"
+
+        # Format validity checks
+        if t.rel.endswith((".json", ".jsonc")):
+            assert isinstance(json.loads(_strip_jsonc(text)), dict)
+        elif t.rel.endswith(".toml"):
+            assert isinstance(tomllib.loads(text), dict)
+        elif t.rel.endswith((".xaml", ".tmTheme")):
+            ET.fromstring(text)
+        elif t.rel.endswith(".css"):
+            stripped = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+            assert stripped.count("{") == stripped.count("}")
+
+
+def test_derived_mode_toggle_restores_current(tmp_path):
+    (tmp_path / "dot_config" / "colors").mkdir(parents=True)
+    orig_yaml = (REPO_ROOT / "dot_config/colors/palette.yaml").read_text(encoding="utf-8")
+    (tmp_path / "dot_config/colors/palette.yaml").write_text(orig_yaml, encoding="utf-8")
+
+    for t in pt.TARGETS:
+        src_file = REPO_ROOT / t.rel
+        dst_file = tmp_path / t.rel
+        dst_file.parent.mkdir(parents=True, exist_ok=True)
+        if src_file.exists():
+            shutil.copy2(src_file, dst_file)
+
+    # Toggle to auto, sync, then toggle back to explicit and sync
+    (tmp_path / "dot_config/colors/palette.yaml").write_text(
+        orig_yaml.replace("derived_mode: explicit", "derived_mode: auto"), encoding="utf-8"
+    )
+    assert sp.main(["--root", str(tmp_path)]) == 0
+    (tmp_path / "dot_config/colors/palette.yaml").write_text(orig_yaml, encoding="utf-8")
+    assert sp.main(["--root", str(tmp_path)]) == 0
+
+    for t in pt.TARGETS:
+        if (REPO_ROOT / t.rel).exists():
+            assert (tmp_path / t.rel).read_bytes() == (REPO_ROOT / t.rel).read_bytes(), f"Mismatch after toggle: {t.rel}"
