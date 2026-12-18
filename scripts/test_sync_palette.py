@@ -386,3 +386,15 @@ def test_css_approved_unifications_applied():
     assert "14, 13, 18" not in rpn_out
     assert "18, 17, 22" not in rpn_out
     assert "20, 18, 25" in rpn_out
+
+
+# --- Task 9: asset generators on palette_lib --------------------------------
+
+def test_generate_assets_reads_dawn_chrome_and_text_strong_from_palette_lib():
+    import generate_assets as ga
+    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    assert hasattr(ga, "load_full_palette")
+    full = ga.load_full_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    assert full["dawn"] == p["dawn"]
+    assert full["chrome"] == p["chrome"]
+    assert full["derived"]["text_strong"] == p["derived"]["text_strong"]

@@ -6,10 +6,13 @@ from __future__ import annotations
 import argparse
 from collections import deque
 import pathlib
-import re
+import sys
 import urllib.request
 
 from PIL import Image
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import palette_lib as pl  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 PALETTE_PATH = REPO_ROOT / "dot_config" / "colors" / "palette.yaml"
@@ -26,19 +29,17 @@ def _hex_to_rgb(hex_code: str) -> RGB:
 
 
 def load_rose_pine_shades(palette_path: pathlib.Path = PALETTE_PATH) -> dict[str, RGB]:
-    """Read exact Rosé Pine × Nebula neutral shades from palette.yaml."""
-    text = palette_path.read_text(encoding="utf-8")
-    shades: dict[str, RGB] = {}
-    for key in ("base", "surface", "overlay", "muted", "subtle", "text", "rose"):
-        m = re.search(rf'name:\s*"{key}"\s*\n\s*hex:\s*"(#[0-9a-fA-F]{{6}})"', text)
-        if m:
-            shades[key] = _hex_to_rgb(m.group(1))
-    # Fallback defaults identical to palette.yaml if called outside repo
-    shades.setdefault("text", (248, 242, 245))
-    shades.setdefault("subtle", (144, 140, 170))
-    shades.setdefault("muted", (110, 106, 134))
-    shades.setdefault("base", (12, 11, 15))
-    return shades
+    """Read exact Rosé Pine × Nebula neutral shades from palette.yaml via palette_lib."""
+    p = pl.load_palette(palette_path)
+    return {
+        "base": pl.parse_hex(p["base"]["background"]),
+        "surface": pl.parse_hex(p["base"]["surface"]),
+        "overlay": pl.parse_hex(p["base"]["overlay"]),
+        "muted": pl.parse_hex(p["base"]["muted"]),
+        "subtle": pl.parse_hex(p["base"]["subtle"]),
+        "text": pl.parse_hex(p["base"]["text"]),
+        "rose": pl.parse_hex(p["accent"]["rose"]),
+    }
 
 
 def remove_outer_black_background(img: Image.Image, threshold: int = 65) -> Image.Image:
@@ -210,10 +211,13 @@ def main() -> int:
     src = args.source
     tmp_file: pathlib.Path | None = None
     if src is None:
-        tmp_file = REPO_ROOT / ".superpowers" / "avatar-download.img"
-        tmp_file.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(DEFAULT_AVATAR_URL, tmp_file)
-        src = tmp_file
+        if DEFAULT_PNG_OUT.is_file():
+            src = DEFAULT_PNG_OUT
+        else:
+            tmp_file = REPO_ROOT / ".superpowers" / "avatar-download.img"
+            tmp_file.parent.mkdir(parents=True, exist_ok=True)
+            urllib.request.urlretrieve(DEFAULT_AVATAR_URL, tmp_file)
+            src = tmp_file
 
     try:
         png_path, hb_path = generate_assets(src, args.png_out, args.halfblock_out)
