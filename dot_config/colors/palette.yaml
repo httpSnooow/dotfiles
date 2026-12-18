@@ -10,6 +10,15 @@
 # =============================================================================
 
 # ---------------------------------------------------------------------------
+# MODO DE DERIVAÇÃO
+#   explicit — usa cada hex de derived/diff exatamente como escrito abaixo
+#              (qualquer token com hex: "auto" é calculado)
+#   auto     — ignora os hexes explícitos de derived/diff e deriva tudo de
+#              base + accent (troca de tema completa mexendo só nos 12 core)
+# ---------------------------------------------------------------------------
+derived_mode: explicit
+
+# ---------------------------------------------------------------------------
 # BASE — Fundos e superfícies
 # ---------------------------------------------------------------------------
 base:
@@ -117,3 +126,52 @@ extra:
     rgb: "rgb(190, 163, 199)"
     hsl: "hsl(285, 24%, 71%)"
     note: "Mesmo valor que accent.rose — acento primário do setup"
+
+# ---------------------------------------------------------------------------
+# DERIVED — Variações usadas no setup (cada uma aceita "#rrggbb" ou "auto")
+# Fórmulas auto: ver docs/superpowers/specs/2026-12-16-palette-single-source-of-truth-design.md
+# ---------------------------------------------------------------------------
+derived:
+  glass:       { hex: "#141219" }  # auto: mix(base.background, base.surface, 0.55) — vidro fumê (Zen/Vencord/Vimium)
+  pine_bright: { hex: "#3e8fb0" }  # auto: shift_lightness(accent.pine, +0.09) — ANSI bright green
+  pine_dark:   { hex: "#285d73" }  # auto: shift_lightness(accent.pine, -0.07) — botão brand pressionado
+  rose_bright: { hex: "#d4bddb" }  # auto: mix(accent.rose, base.text, 0.38) — ANSI bright cyan
+  text_strong: { hex: "#e0def4" }  # auto: mix(base.text, accent.iris, 0.22) — texto forte (README SVGs)
+
+# ---------------------------------------------------------------------------
+# DIFF — Fundos de diff (git delta + Neovim)
+# ---------------------------------------------------------------------------
+diff:
+  add:         { hex: "#16262f" }  # auto: mix(base.background, accent.pine, 0.25)
+  add_emph:    { hex: "#214050" }  # auto: mix(base.background, accent.pine, 0.50)
+  delete:      { hex: "#2d1a26" }  # auto: mix(base.background, accent.love, 0.15)
+  delete_emph: { hex: "#4a2238" }  # auto: mix(base.background, accent.love, 0.28)
+
+# ---------------------------------------------------------------------------
+# CHROME — Botões de janela estilo macOS (nunca derivados)
+# ---------------------------------------------------------------------------
+chrome:
+  close:    { hex: "#ff5f56" }
+  minimize: { hex: "#ffbd2e" }
+  maximize: { hex: "#27c93f" }
+
+# ---------------------------------------------------------------------------
+# DAWN — Paleta clara (SVGs light do README e light-dark() do Zen)
+# ---------------------------------------------------------------------------
+dawn:
+  background:  { hex: "#faf4ed" }
+  surface:     { hex: "#f2e9e1" }
+  surface_alt: { hex: "#fffaf3" }
+  overlay:     { hex: "#ebe2d8" }
+  muted:       { hex: "#797593" }
+  subtle:      { hex: "#6e6a86" }
+  text:        { hex: "#575279" }
+  text_strong: { hex: "#423e5c" }
+  love:        { hex: "#b4637a" }
+  gold:        { hex: "#ea9d34" }
+  gold_pill:   { hex: "#a86b15" }
+  rose:        { hex: "#d7827e" }
+  pine:        { hex: "#286983" }
+  foam:        { hex: "#56949f" }
+  iris_text:   { hex: "#795b9e" }
+  iris_border: { hex: "#907aa9" }
