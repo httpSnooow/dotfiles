@@ -347,3 +347,42 @@ def test_cmdpal_custom_theme_color_updates_from_surface(tmp_path):
     out = json.loads(target.render(text, swapped))
     assert out["CustomThemeColor"] == {"A": 255, "R": 59, "G": 66, "B": 82}
     assert out["DockSettings"]["CustomThemeColor"] == {"A": 0, "R": 255, "G": 255, "B": 255}
+
+
+# --- Task 6: CSS / HTML targets ---------------------------------------------
+
+CSS_TARGETS = [
+    "dot_config/vscode/custom.css",
+    "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
+    "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css",
+    "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
+    "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css",
+    "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css",
+    "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css",
+    "dot_config/zen/startpage/index.html",
+]
+
+
+@pytest.mark.parametrize("rel", CSS_TARGETS)
+def test_css_targets_registered_and_swap_cleanly(rel, tmp_path):
+    cur = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    swapped = _swapped_palette(tmp_path)
+    target = next(t for t in pt.TARGETS if t.rel == rel)
+    text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
+    out = target.render(text, swapped)
+    old = pl.flat_hexes(cur, ("base", "accent"))
+    assert not {h for h in re.findall(r"#[0-9a-fA-F]{6}", out.lower()) if h in old}
+
+
+def test_css_approved_unifications_applied():
+    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    vc = next(t for t in pt.TARGETS if t.rel.endswith("rose-pine-nebula.theme.css"))
+    vc_out = vc.render((REPO_ROOT / vc.rel).read_text(encoding="utf-8"), p)
+    assert "22, 19, 28" not in vc_out
+    assert "26, 23, 32" in vc_out
+
+    rpn = next(t for t in pt.TARGETS if t.rel.endswith("chrome/rose-pine-nebula.css"))
+    rpn_out = rpn.render((REPO_ROOT / rpn.rel).read_text(encoding="utf-8"), p)
+    assert "14, 13, 18" not in rpn_out
+    assert "18, 17, 22" not in rpn_out
+    assert "20, 18, 25" in rpn_out

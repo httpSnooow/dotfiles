@@ -40,7 +40,7 @@
   --zen-colors-primary: var(--rpn-surface) !important;
   --zen-colors-secondary: var(--rpn-overlay) !important;
   --zen-colors-border: var(--rpn-line) !important;
-  --zen-dialog-background: rgba(18, 17, 22, 0.94) !important;
+  --zen-dialog-background: rgba(20, 18, 25, 0.94) !important;
   --zen-compact-mode-toolbar-outline-color: var(--rpn-line) !important;
   --zen-pinned-separator-color: var(--rpn-line) !important;
 
@@ -51,14 +51,14 @@
   --toolbar-field-color: var(--rpn-text) !important;
   --toolbar-field-focus-color: var(--rpn-text) !important;
   --focus-outline-color: var(--rpn-line-focus) !important;
-  --arrowpanel-background: rgba(18, 17, 22, 0.95) !important;
+  --arrowpanel-background: rgba(20, 18, 25, 0.95) !important;
   --arrowpanel-color: var(--rpn-text) !important;
   --arrowpanel-border-color: var(--rpn-line) !important;
   --panel-separator-color: var(--rpn-line) !important;
 
   /* Nebula core overrides */
   --nebula-glass: blur(32px) saturate(135%) !important;
-  --nebula-color-glass: light-dark(rgba(250, 244, 237, 0.72), rgba(14, 13, 18, 0.80)) !important;
+  --nebula-color-glass: light-dark(rgba(250, 244, 237, 0.72), rgba(12, 11, 15, 0.80)) !important;
   --nebula-border-radius: 9px !important;
   --nebula-essentials-width: 56px !important;
   --nebula-workspace-grayscale: 100% !important;
@@ -87,7 +87,7 @@
 }
 
 #navigator-toolbox .zen-toolbar-background {
-  background: rgba(14, 13, 18, 0.80) !important;
+  background: rgba(12, 11, 15, 0.80) !important;
   backdrop-filter: blur(36px) saturate(140%) !important;
   border-radius: 13px !important;
   box-shadow:
@@ -520,7 +520,7 @@
   font-family: var(--rpn-font-mono) !important;
   font-size: 11.5px !important;
   color: var(--rpn-subtle) !important;
-  background: rgba(18, 17, 22, 0.92) !important;
+  background: rgba(20, 18, 25, 0.92) !important;
   border: 1px solid var(--rpn-line) !important;
 }
 
@@ -568,7 +568,7 @@ findbar {
 
 /* Ctrl+Tab Panel */
 #ctrlTab-panel {
-  --panel-background: rgba(14, 13, 18, 0.90) !important;
+  --panel-background: rgba(12, 11, 15, 0.90) !important;
   border: 1px solid var(--rpn-line-strong) !important;
 }
 
@@ -585,7 +585,7 @@ findbar {
 /* Context Menus & Popups */
 menupopup {
   font-family: var(--rpn-font-sans) !important;
-  --panel-background: rgba(18, 17, 22, 0.96) !important;
+  --panel-background: rgba(20, 18, 25, 0.96) !important;
   --panel-color: var(--rpn-text) !important;
   --panel-border-color: var(--rpn-line) !important;
   --panel-border-radius: 10px !important;
