@@ -11,30 +11,23 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 ZEBAR_DIR = REPO_ROOT / "zebar"
 PRESET_PATH = ZEBAR_DIR / "syszebar-preset.json"
 SCRIPT_PATH = ZEBAR_DIR / "apply-syszebar-preset.ps1"
-PALETTE_PATH = REPO_ROOT / "dot_config" / "colors" / "palette.yaml"
 
 
-def _palette_hexes() -> set[str]:
-    text = PALETTE_PATH.read_text(encoding="utf-8")
-    return {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", text)}
-
-
-def test_syszebar_preset_uses_strict_palette_and_glazewm_gaps():
+def test_syszebar_preset_uses_strict_palette_and_glazewm_gaps(palette, allowed_hexes):
     text = PRESET_PATH.read_text(encoding="utf-8")
     preset = json.loads(text)
 
-    allowed = _palette_hexes()
     used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", text)}
     assert used, "syszebar-preset.json must define explicit palette.yaml hex colors"
-    assert used.issubset(allowed), f"Non-palette hex colors in syszebar preset: {used - allowed}"
+    assert used.issubset(allowed_hexes), f"Non-palette hex colors in syszebar preset: {used - allowed_hexes}"
 
     assert preset["syszebar-theme"] == "custom"
-    assert preset["syszebar-custom-color"].lower() == "#1a1720"
+    assert preset["syszebar-custom-color"].lower() == palette["base"]["surface"]
     assert preset["syszebar-bar-style"] == "modular"
     assert preset["syszebar-bar-margins"]["modular"]["x"] == 10
     assert preset["syszebar-bar-margins"]["modular"]["top"] == 10
     assert preset["syszebar-typography"]["fontFamily"] == "JetBrains Mono"
-    assert preset["syszebar-typography"]["textColor"].lower() == "#f8f2f5"
+    assert preset["syszebar-typography"]["textColor"].lower() == palette["base"]["text"]
 
 
 def test_apply_syszebar_preset_ps1_parses_and_is_wired():

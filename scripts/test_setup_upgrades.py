@@ -10,13 +10,7 @@ import subprocess
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
-def _palette_hexes() -> set[str]:
-    text = (REPO_ROOT / "dot_config" / "colors" / "palette.yaml").read_text(encoding="utf-8")
-    return {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", text)}
-
-
-def test_neovim_dashboard_lua_syntax_and_palette():
-    allowed = _palette_hexes()
+def test_neovim_dashboard_lua_syntax_and_palette(allowed_hexes):
     dash_path = REPO_ROOT / "AppData" / "Local" / "nvim" / "lua" / "utils" / "dashboard.lua"
     alpha_path = REPO_ROOT / "AppData" / "Local" / "nvim" / "lua" / "plugins" / "alpha.lua"
 
@@ -32,7 +26,7 @@ def test_neovim_dashboard_lua_syntax_and_palette():
     pal_lua_text = pal_lua_path.read_text(encoding="utf-8")
     used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", pal_lua_text)}
     assert used, "palette.lua must define explicit Rose Pine x Nebula hex colors"
-    assert used.issubset(allowed), f"Non-palette hex colors in palette.lua: {used - allowed}"
+    assert used.issubset(allowed_hexes), f"Non-palette hex colors in palette.lua: {used - allowed_hexes}"
     assert 'require("palette")' in dash_text
 
     for rel in (
@@ -67,8 +61,7 @@ def test_neovim_dashboard_lua_syntax_and_palette():
         assert proc.returncode == 0, f"Lua syntax error in {lua_file.name}: {proc.stderr}"
 
 
-def test_gh_dash_and_posting_configs_use_palette():
-    allowed = _palette_hexes()
+def test_gh_dash_and_posting_configs_use_palette(allowed_hexes):
 
     ghd_path = REPO_ROOT / "dot_config" / "gh-dash" / "config.yml"
     post_cfg_path = REPO_ROOT / "dot_config" / "posting" / "config.yaml"
@@ -81,7 +74,7 @@ def test_gh_dash_and_posting_configs_use_palette():
     for name, text in (("gh-dash", ghd_text), ("posting-theme", post_theme_text)):
         used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", text)}
         assert used, f"{name} must define explicit Rose Pine x Nebula hex colors"
-        assert used.issubset(allowed), f"{name} uses non-palette colors: {used - allowed}"
+        assert used.issubset(allowed_hexes), f"{name} uses non-palette colors: {used - allowed_hexes}"
 
     assert "diff: delta" in ghd_text
     assert "theme: rose-pine-nebula" in post_cfg_text
@@ -136,12 +129,14 @@ def test_bootstrap_reproducibility_and_cursor_parity():
     assert by_name.get("uv") == "main"
 
     # Verify Cursor settings parity with VS Code
+    import palette_lib as pl
+    p = pl.load_palette(REPO_ROOT / "dot_config" / "colors" / "palette.yaml")
     cursor_text = (REPO_ROOT / "AppData" / "Roaming" / "Cursor" / "User" / "settings.json").read_text(encoding="utf-8")
     for marker in (
         '"custom-ui-style.webview.stylesheet"',
-        '"editorBracketHighlight.foreground1": "#bea3c7"',
+        f'"editorBracketHighlight.foreground1": "{p["accent"]["rose"]}"',
         '"diffEditor.insertedTextBackground"',
-        '"gitDecoration.addedResourceForeground": "#9ccfd8"',
-        '"errorLens.errorForeground": "#eb6f92"',
+        f'"gitDecoration.addedResourceForeground": "{p["accent"]["foam"]}"',
+        f'"errorLens.errorForeground": "{p["accent"]["love"]}"',
     ):
         assert marker in cursor_text, f"Cursor settings missing VS Code parity key: {marker}"

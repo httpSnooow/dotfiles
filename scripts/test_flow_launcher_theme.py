@@ -14,15 +14,9 @@ SETTINGS_PATH = FLOW_DIR / "Settings" / "Settings.json"
 SHELL_PATH = FLOW_DIR / "Settings" / "Plugins" / "Flow.Launcher.Plugin.Shell" / "Settings.json"
 EXPLORER_PATH = FLOW_DIR / "Settings" / "Plugins" / "Flow.Launcher.Plugin.Explorer" / "Settings.json"
 WEBSEARCH_PATH = FLOW_DIR / "Settings" / "Plugins" / "Flow.Launcher.Plugin.WebSearch" / "Settings.json"
-PALETTE_PATH = REPO_ROOT / "dot_config" / "colors" / "palette.yaml"
 
 
-def _palette_hexes() -> set[str]:
-    text = PALETTE_PATH.read_text(encoding="utf-8")
-    return {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", text)}
-
-
-def test_flow_launcher_xaml_valid_and_strict_palette():
+def test_flow_launcher_xaml_valid_and_strict_palette(palette, allowed_hexes):
     text = THEME_PATH.read_text(encoding="utf-8")
 
     # Must parse as valid XML/XAML
@@ -34,15 +28,22 @@ def test_flow_launcher_xaml_valid_and_strict_palette():
         assert header in text, f"Missing XAML theme header: {header}"
 
     # Every 6-digit RGB or 8-digit ARGB color's RGB suffix must come strictly from palette.yaml
-    allowed = _palette_hexes()
     raw_colors = re.findall(r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6})\b", text)
     assert raw_colors, "Theme XAML must define explicit colors"
     rgb_used = {f"#{c[-6:].lower()}" for c in raw_colors}
-    unexpected = rgb_used - allowed
+    unexpected = rgb_used - allowed_hexes
     assert not unexpected, f"Flow Launcher theme uses non-palette colors: {unexpected}"
 
     # Key VS Code Ctrl+P parity colors & structure must be present
-    for expected_rgb in ("#0c0b0f", "#1a1720", "#26222f", "#6e6a86", "#908caa", "#f8f2f5", "#bea3c7"):
+    for expected_rgb in (
+        palette["base"]["background"],
+        palette["base"]["surface"],
+        palette["base"]["overlay"],
+        palette["base"]["muted"],
+        palette["base"]["subtle"],
+        palette["base"]["text"],
+        palette["accent"]["rose"],
+    ):
         assert expected_rgb in rgb_used, f"Missing expected palette RGB in theme: {expected_rgb}"
 
     for key in (

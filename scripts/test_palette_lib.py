@@ -151,3 +151,24 @@ def test_write_metadata_is_idempotent_and_syncs_rgb(tmp_path):
     assert 'rgb: "rgb(17, 34, 51)"' in out
     pl.write_metadata(f)
     assert f.read_text(encoding="utf-8") == out
+
+
+def test_current_palette_matches_rose_pine_nebula():
+    """Pin the baseline Rosé Pine x Nebula values so any accidental drift is caught."""
+    p = pl.load_palette(PALETTE_PATH)
+    assert p["base"] == {
+        "background": "#0c0b0f",
+        "surface": "#1a1720",
+        "overlay": "#26222f",
+        "muted": "#6e6a86",
+        "subtle": "#908caa",
+        "text": "#f8f2f5",
+    }
+    assert p["accent"] == {
+        "love": "#eb6f92",
+        "gold": "#f6c177",
+        "rose": "#bea3c7",
+        "pine": "#31748f",
+        "foam": "#9ccfd8",
+        "iris": "#c4a7e7",
+    }

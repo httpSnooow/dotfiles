@@ -11,15 +11,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 ZEN_PROFILE = REPO_ROOT / "AppData" / "Roaming" / "zen" / "Profiles" / "6lejpm5c.Default (release)"
 ZEN_CHROME = ZEN_PROFILE / "chrome"
 ZEN_CONFIG = REPO_ROOT / "dot_config" / "zen"
-PALETTE_PATH = REPO_ROOT / "dot_config" / "colors" / "palette.yaml"
 SPACES_SCRIPT_PATH = REPO_ROOT / "zen" / "apply-zen-spaces.py"
-
-TRAFFIC_LIGHT_HEXES = {"#ff5f56", "#ffbd2e", "#27c93f"}
-
-
-def _palette_hexes() -> set[str]:
-    text = PALETTE_PATH.read_text(encoding="utf-8")
-    return {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", text)}
 
 
 def _strip_css_comments(css: str) -> str:
@@ -36,10 +28,7 @@ def _assert_balanced_css(path: pathlib.Path) -> str:
     return css
 
 
-def test_zen_css_files_syntax_and_palette():
-    palette = _palette_hexes()
-    allowed = palette | TRAFFIC_LIGHT_HEXES
-
+def test_zen_css_files_syntax_and_palette(allowed_hexes):
     css_files = (
         ZEN_CHROME / "userChrome.css",
         ZEN_CHROME / "rose-pine-nebula.css",
@@ -51,19 +40,19 @@ def test_zen_css_files_syntax_and_palette():
     for path in css_files:
         css = _assert_balanced_css(path)
         used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", css)}
-        unexpected = used - allowed
+        unexpected = used - allowed_hexes
         assert not unexpected, f"{path.name} uses non-palette hex colors: {unexpected}"
 
 
-def test_zen_chrome_traffic_lights_right_and_ctrl_p_urlbar():
+def test_zen_chrome_traffic_lights_right_and_ctrl_p_urlbar(palette):
     user_chrome = (ZEN_CHROME / "userChrome.css").read_text(encoding="utf-8")
     rpn = (ZEN_CHROME / "rose-pine-nebula.css").read_text(encoding="utf-8")
 
-    # Traffic lights kept on right, matte flat (no glossy border), inactive dim to #26222f
+    # Traffic lights kept on right, matte flat (no glossy border), inactive dim to overlay
     assert "margin-right: 12px !important;" in user_chrome
     assert ":root:-moz-window-inactive .titlebar-button" in user_chrome
-    assert "#26222f" in user_chrome
-    for hex_code in TRAFFIC_LIGHT_HEXES:
+    assert palette["base"]["overlay"] in user_chrome.lower()
+    for hex_code in palette["chrome"].values():
         assert hex_code in user_chrome.lower()
 
     # Hybrid typography + snappy floating URL bar + Glance + Split View
@@ -80,7 +69,7 @@ def test_zen_chrome_traffic_lights_right_and_ctrl_p_urlbar():
         assert marker in rpn, f"Missing marker in rose-pine-nebula.css: {marker}"
 
 
-def test_zen_user_content_devtools_and_web_modules():
+def test_zen_user_content_devtools_and_web_modules(palette):
     user_content = (ZEN_CHROME / "userContent.css").read_text(encoding="utf-8")
     devtools = (ZEN_CHROME / "rose-pine-devtools.css").read_text(encoding="utf-8")
     web = (ZEN_CHROME / "rose-pine-web.css").read_text(encoding="utf-8")
@@ -94,7 +83,7 @@ def test_zen_user_content_devtools_and_web_modules():
 
     for marker in (
         'url("about:devtools-toolbox")',
-        "--theme-body-background: #0c0b0f",
+        f'--theme-body-background: {palette["base"]["background"]}',
         "--monospace-font-family:",
         "body.json-viewer",
         'url-prefix("view-source:")',
@@ -135,9 +124,8 @@ def test_zen_custom_keys_and_vimium_stack_engines():
         assert prefix in engines, f"Missing Vimium search engine prefix: {prefix}"
 
 
-def test_zen_startpage_offline_palette_and_no_emojis():
+def test_zen_startpage_offline_palette_and_no_emojis(allowed_hexes):
     html = (ZEN_CONFIG / "startpage" / "index.html").read_text(encoding="utf-8")
-    palette = _palette_hexes()
 
     # Zero external stylesheet/script CDN imports
     assert "https://cdn." not in html
@@ -145,7 +133,7 @@ def test_zen_startpage_offline_palette_and_no_emojis():
 
     # Palette strictness
     used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", html)}
-    assert used and used.issubset(palette), f"Startpage uses non-palette hex colors: {used - palette}"
+    assert used and used.issubset(allowed_hexes), f"Startpage uses non-palette hex colors: {used - allowed_hexes}"
 
     # Terminal Dossier markers, Spaces & bare shortcut support (e.g. "tw", "yt", "vite")
     for marker in ("~/zen/startpage", "rose-pine · nebula", "httpSnooow", "Dev", "Work", "Study", "Personal", "DIRECT_LINKS", "engine-home"):

@@ -10,11 +10,6 @@ import subprocess
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
-def _palette_hexes() -> set[str]:
-    text = (REPO_ROOT / "dot_config" / "colors" / "palette.yaml").read_text(encoding="utf-8")
-    return {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", text)}
-
-
 def test_scoop_packages_pruned_legacy_and_added_tui_tools():
     pkg_path = REPO_ROOT / "dot_config" / "scoop" / "packages.json"
     data = json.loads(pkg_path.read_text(encoding="utf-8"))
@@ -27,8 +22,7 @@ def test_scoop_packages_pruned_legacy_and_added_tui_tools():
     assert by_name.get("lazydocker") == "main"
 
 
-def test_lazygit_and_lazydocker_configs_use_palette_and_delta():
-    allowed = _palette_hexes()
+def test_lazygit_and_lazydocker_configs_use_palette_and_delta(allowed_hexes):
 
     lg_path = REPO_ROOT / "AppData" / "Local" / "lazygit" / "config.yml"
     ld_path = REPO_ROOT / "AppData" / "Roaming" / "lazydocker" / "config.yml"
@@ -39,7 +33,7 @@ def test_lazygit_and_lazydocker_configs_use_palette_and_delta():
     for name, text in (("lazygit", lg_text), ("lazydocker", ld_text)):
         used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", text)}
         assert used, f"{name} config must define explicit palette hex colors"
-        assert used.issubset(allowed), f"{name} uses non-palette colors: {used - allowed}"
+        assert used.issubset(allowed_hexes), f"{name} uses non-palette colors: {used - allowed_hexes}"
         assert "border: rounded" in text
 
     assert "delta --dark" in lg_text
