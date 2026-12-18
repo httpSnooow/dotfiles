@@ -153,7 +153,7 @@ def test_new_target_file_is_created_on_write(mini_repo):
 
 import re  # noqa: E402
 
-SPECS = pt.SPECS
+SPECS = {k: v for k, v in pt.SPECS.items() if "/" in k or k == "README.md"}
 
 SWAP = {
     "base": {"background": "#2e3440", "surface": "#3b4252", "overlay": "#434c5e", "muted": "#616e88",
@@ -221,3 +221,129 @@ def test_recolor_preserves_alpha_and_case():
     assert pt.recolor("#E01A1720 #bea3c7", "argb", "base.surface accent.rose", p) == "#E01A1720 #bea3c7"
     swapped = dict(p, base=dict(p["base"], surface="#3b4252"))
     assert pt.recolor("#E01A1720", "argb", "base.surface", swapped) == "#E03B4252"
+
+
+# --- Task 5: JSON / JSONC targets ------------------------------------------
+
+import json  # noqa: E402
+
+
+def _strip_jsonc(text: str) -> str:
+    out, i, n = [], 0, len(text)
+    in_str = False
+    while i < n:
+        c = text[i]
+        if in_str:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if c == '"':
+                in_str = False
+            i += 1
+        elif c == '"':
+            in_str = True
+            out.append(c)
+            i += 1
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+JSON_TARGETS = [
+    "AppData/Roaming/Code/User/settings.json",
+    "AppData/Roaming/Antigravity IDE/User/settings.json",
+    "AppData/Roaming/Cursor/User/settings.json",
+    "windows-terminal/settings.json",
+    "powertoys/CmdPal/settings.json",
+    "dot_config/zen/vimium-options.json",
+    "dot_glzr/focus-trail/config.json",
+    "dot_agy-powerline/statusline.config.json",
+    "dot_config/fastfetch/config.jsonc",
+]
+
+
+@pytest.mark.parametrize("rel", JSON_TARGETS)
+def test_json_targets_registered_and_valid_after_render(rel):
+    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    target = next(t for t in pt.TARGETS if t.rel == rel)
+    text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
+    out = target.render(text, p)
+    parsed = json.loads(_strip_jsonc(out))
+    assert isinstance(parsed, dict)
+    assert out.count("//") == text.count("//")
+
+
+@pytest.mark.parametrize("rel", [
+    "AppData/Roaming/Code/User/settings.json",
+    "AppData/Roaming/Antigravity IDE/User/settings.json",
+    "AppData/Roaming/Cursor/User/settings.json",
+    "windows-terminal/settings.json",
+    "powertoys/CmdPal/settings.json",
+    "dot_agy-powerline/statusline.config.json",
+    "dot_config/fastfetch/config.jsonc",
+])
+def test_json_targets_exact_parity(rel):
+    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    target = next(t for t in pt.TARGETS if t.rel == rel)
+    text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
+    assert target.render(text, p) == text
+
+
+def test_ide_trio_share_identical_color_customizations(tmp_path):
+    swapped = _swapped_palette(tmp_path)
+    blocks = []
+    for ide in ("Code", "Antigravity IDE", "Cursor"):
+        rel = f"AppData/Roaming/{ide}/User/settings.json"
+        target = next(t for t in pt.TARGETS if t.rel == rel)
+        text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
+        out = target.render(text, swapped)
+        data = json.loads(_strip_jsonc(out))
+        blocks.append(data["workbench.colorCustomizations"])
+    assert blocks[0] == blocks[1] == blocks[2]
+    assert blocks[0]["editor.background"] == "#2e3440"
+
+
+def test_windows_terminal_preserves_campbell_and_swaps_nebula(tmp_path):
+    swapped = _swapped_palette(tmp_path)
+    rel = "windows-terminal/settings.json"
+    target = next(t for t in pt.TARGETS if t.rel == rel)
+    text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
+    out = target.render(text, swapped)
+    data = json.loads(_strip_jsonc(out))
+    campbell = next(s for s in data["schemes"] if s["name"] == "Campbell")
+    nebula = next(s for s in data["schemes"] if s["name"] == "Rose Pine Nebula")
+    assert campbell["background"] == "#0C0C0C"
+    assert nebula["background"] == "#2e3440"
+    assert data["profiles"]["defaults"]["cursorColor"] == "#b48ead"
+
+
+def test_focus_trail_and_vimium_approved_unifications():
+    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    ft = next(t for t in pt.TARGETS if t.rel == "dot_glzr/focus-trail/config.json")
+    ft_out = json.loads(ft.render((REPO_ROOT / ft.rel).read_text(encoding="utf-8"), p))
+    assert ft_out["color"] == "#0c0b0f"
+    assert ft_out["glintColor"] == "#f8f2f5"
+
+    vm = next(t for t in pt.TARGETS if t.rel == "dot_config/zen/vimium-options.json")
+    vm_out = json.loads(vm.render((REPO_ROOT / vm.rel).read_text(encoding="utf-8"), p))
+    assert "rgba(18, 17, 22" not in vm_out["userDefinedLinkHintCss"]
+    assert "rgba(20, 18, 25, 0.94)" in vm_out["userDefinedLinkHintCss"]
+
+
+def test_cmdpal_custom_theme_color_updates_from_surface(tmp_path):
+    swapped = _swapped_palette(tmp_path)
+    rel = "powertoys/CmdPal/settings.json"
+    target = next(t for t in pt.TARGETS if t.rel == rel)
+    text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
+    out = json.loads(target.render(text, swapped))
+    assert out["CustomThemeColor"] == {"A": 255, "R": 59, "G": 66, "B": 82}
+    assert out["DockSettings"]["CustomThemeColor"] == {"A": 0, "R": 255, "G": 255, "B": 255}

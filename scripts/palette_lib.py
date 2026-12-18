@@ -269,7 +269,7 @@ def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> di
     resolve("diff", DIFF_NAMES)
 
     cursor = p["extra"].get("cursor", "auto")
-    p["extra"]["cursor"] = derive(p, "extra.cursor") if cursor == "auto" else cursor
+    p["extra"]["cursor"] = derive(p, "extra.cursor") if (active == "auto" or cursor == "auto") else cursor
     if "border_inactive" in p["extra"] and p["extra"]["border_inactive"] == "auto":
         raise PaletteError("extra.border_inactive cannot be auto")
 
