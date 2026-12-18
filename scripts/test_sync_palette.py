@@ -398,3 +398,42 @@ def test_generate_assets_reads_dawn_chrome_and_text_strong_from_palette_lib():
     assert full["dawn"] == p["dawn"]
     assert full["chrome"] == p["chrome"]
     assert full["derived"]["text_strong"] == p["derived"]["text_strong"]
+
+
+# --- Task 11: chezmoi post-deploy script -------------------------------------
+
+import shutil as _shutil  # noqa: E402
+import subprocess  # noqa: E402
+
+
+def test_extra_themes_script_parses():
+    tmpl = REPO_ROOT / "run_onchange_after_sync-extra-themes.ps1.tmpl"
+    assert tmpl.is_file()
+    if not _shutil.which("chezmoi") or not _shutil.which("pwsh"):
+        pytest.skip("chezmoi or pwsh not available")
+    proc = subprocess.run(
+        ["chezmoi", "execute-template", "--source", str(REPO_ROOT), "--file", str(tmpl)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode == 0, f"chezmoi execute-template failed: {proc.stderr}"
+    rendered = proc.stdout
+    assert "sha256sum" not in rendered
+    assert "ConvertTo-Json" in rendered
+    ps_cmd = (
+        "$errs = $null; "
+        "$raw = [Console]::In.ReadToEnd(); "
+        "[void][System.Management.Automation.Language.Parser]::ParseInput($raw, [ref]$null, [ref]$errs); "
+        "if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }"
+    )
+    ps = subprocess.run(
+        ["pwsh", "-NoProfile", "-Command", ps_cmd],
+        input=rendered,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert ps.returncode == 0, f"PowerShell AST error in rendered script: {ps.stderr}"
