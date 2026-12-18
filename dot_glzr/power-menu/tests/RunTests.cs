@@ -194,6 +194,29 @@ namespace GlazePowerMenu.Tests
             AssertEqual(450, parsed.AutoCloseMs, "AutoCloseMs parsed");
         }
 
+        private static void Test_Theme_LoadFullPartialCorruptAndController()
+        {
+            PowerMenuTheme full = PowerMenuTheme.LoadFromJson(
+                "{\"base\":\"#111111\",\"surface\":\"#222222\",\"overlay\":\"#333333\",\"muted\":\"#444444\",\"subtle\":\"#555555\",\"text\":\"#eeeeee\",\"rose\":\"#abcdef\",\"lock\":\"#010203\",\"sleep\":\"#020304\",\"reboot\":\"#030405\",\"shutdown\":\"#040506\",\"exitWm\":\"#050607\"}");
+            AssertEqual("#111111", full.BaseHex, "Full Base");
+            AssertEqual("#010203", full.LockHex, "Full Lock");
+            AssertEqual("#050607", full.ExitWmHex, "Full ExitWm");
+
+            PowerMenuTheme partial = PowerMenuTheme.LoadFromJson("{\"base\":\"#101010\",\"lock\":\"#aabbcc\"}");
+            AssertEqual("#101010", partial.BaseHex, "Partial Base");
+            AssertEqual("#1a1720", partial.SurfaceHex, "Partial Surface fallback");
+            AssertEqual("#aabbcc", partial.LockHex, "Partial Lock");
+            AssertEqual("#eb6f92", partial.ShutdownHex, "Partial Shutdown fallback");
+
+            PowerMenuTheme corrupt = PowerMenuTheme.LoadFromJson("{broken json");
+            AssertEqual("#0c0b0f", corrupt.BaseHex, "Corrupt fallback Base");
+            AssertEqual("#bea3c7", corrupt.RoseHex, "Corrupt fallback Rose");
+
+            PowerMenuController themedCtrl = new PowerMenuController(partial);
+            AssertEqual("#aabbcc", themedCtrl.Items[0].AccentHex, "Controller uses theme Lock");
+            AssertEqual("#eb6f92", themedCtrl.Items[3].AccentHex, "Controller uses theme Shutdown");
+        }
+
         public static int Main()
         {
             Run("Test_DefaultCatalog_HasFiveRosePineActions", Test_DefaultCatalog_HasFiveRosePineActions);
@@ -203,6 +226,7 @@ namespace GlazePowerMenu.Tests
             Run("Test_Navigation_WrapsAndClearsPendingConfirmation", Test_Navigation_WrapsAndClearsPendingConfirmation);
             Run("Test_LayoutGrid_CenteredMultiplesOf8AndResponsive", Test_LayoutGrid_CenteredMultiplesOf8AndResponsive);
             Run("Test_CliArgs_DryRunAndAutoClose", Test_CliArgs_DryRunAndAutoClose);
+            Run("Test_Theme_LoadFullPartialCorruptAndController", Test_Theme_LoadFullPartialCorruptAndController);
 
             Console.WriteLine(string.Format("Total: {0} passed, {1} failed", _passed, _failed));
             return _failed == 0 ? 0 : 1;

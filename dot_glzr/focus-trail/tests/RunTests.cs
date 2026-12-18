@@ -770,6 +770,18 @@ namespace FocusTrail.Tests
             AssertTrue(mid.Head.Y - 12f >= mid.Bounds.Y && mid.Head.Y + 12f <= mid.Bounds.Y + mid.Bounds.Height, "Head box Y inside frame bounds");
         }
 
+        private static void Test_Config_GlintColorParsesAndFallsBack()
+        {
+            TrailConfig def = TrailConfig.CreateDefault();
+            AssertEqual(Color.FromArgb(0xF8, 0xF2, 0xF5), def.GlintColor, "Default GlintColor");
+
+            TrailConfig parsed = TrailConfig.LoadFromJson("{\"glintColor\":\"#112233\"}");
+            AssertEqual(Color.FromArgb(0x11, 0x22, 0x33), parsed.GlintColor, "Parsed GlintColor");
+
+            TrailConfig bad = TrailConfig.LoadFromJson("{\"glintColor\":\"invalid\"}");
+            AssertEqual(Color.FromArgb(0xF8, 0xF2, 0xF5), bad.GlintColor, "Fallback GlintColor");
+        }
+
         public static int Main(string[] args)
         {
             Run("Config_Defaults", Test_Config_Defaults);
@@ -811,6 +823,7 @@ namespace FocusTrail.Tests
             Run("Smear_ConvexHullDiagonalHasSixVerticesAndNoSelfIntersection", Test_Smear_ConvexHullDiagonalHasSixVerticesAndNoSelfIntersection);
             Run("Smear_OvershootCappedOnCrossMonitorJump", Test_Smear_OvershootCappedOnCrossMonitorJump);
             Run("Smear_FrameExposesCursorDimensionsAndContainsHeadBoxInBounds", Test_Smear_FrameExposesCursorDimensionsAndContainsHeadBoxInBounds);
+            Run("Config_GlintColorParsesAndFallsBack", Test_Config_GlintColorParsesAndFallsBack);
 
             Console.WriteLine(string.Format("\nResults: {0} passed, {1} failed", _passed, _failed));
             return _failed == 0 ? 0 : 1;

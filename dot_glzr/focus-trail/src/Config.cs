@@ -33,6 +33,7 @@ namespace FocusTrail
         public float CornerRadius { get; set; }
         public float BorderWidth { get; set; }
         public Color PulseColor { get; set; }
+        public Color GlintColor { get; set; }
 
         public static TrailConfig CreateDefault()
         {
@@ -61,7 +62,8 @@ namespace FocusTrail
                 CursorHeight = 22f,
                 CornerRadius = 3.0f,
                 BorderWidth = 1.75f,
-                PulseColor = Color.Empty
+                PulseColor = Color.Empty,
+                GlintColor = Color.FromArgb(0xF8, 0xF2, 0xF5)
             };
         }
 
@@ -226,6 +228,11 @@ namespace FocusTrail
                 string pulseHex = GetString(map, "pulseColor");
                 if (TryParseHexColor(pulseHex, out parsedPulse))
                     cfg.PulseColor = parsedPulse;
+
+                Color parsedGlint;
+                string glintHex = GetString(map, "glintColor");
+                if (TryParseHexColor(glintHex, out parsedGlint))
+                    cfg.GlintColor = parsedGlint;
 
                 return true;
             }

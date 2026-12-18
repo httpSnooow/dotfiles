@@ -187,16 +187,21 @@ namespace GlazePowerMenu
         }
 
         public PowerMenuController()
+            : this(PowerMenuTheme.Default())
         {
+        }
+
+        public PowerMenuController(PowerMenuTheme theme)
+        {
+            PowerMenuTheme t = theme ?? PowerMenuTheme.Default();
             string glazeCli = ResolveGlazeCliPath();
-            // Colors strictly sourced from ~/.config/colors/palette.yaml (Rose Pine x Nebula)
             _items = new List<PowerActionItem>
             {
                 new PowerActionItem(
                     PowerActionId.Lock,
                     "Bloquear",
                     "L",
-                    "#9ccfd8",
+                    t.LockHex,
                     false,
                     "rundll32.exe",
                     "user32.dll,LockWorkStation"),
@@ -204,7 +209,7 @@ namespace GlazePowerMenu
                     PowerActionId.Sleep,
                     "Suspender",
                     "S",
-                    "#c4a7e7",
+                    t.SleepHex,
                     false,
                     "rundll32.exe",
                     "powrprof.dll,SetSuspendState 0,1,0"),
@@ -212,7 +217,7 @@ namespace GlazePowerMenu
                     PowerActionId.Reboot,
                     "Reiniciar",
                     "R",
-                    "#f6c177",
+                    t.RebootHex,
                     true,
                     "shutdown.exe",
                     "/r /t 0"),
@@ -220,7 +225,7 @@ namespace GlazePowerMenu
                     PowerActionId.Shutdown,
                     "Desligar",
                     "P",
-                    "#eb6f92",
+                    t.ShutdownHex,
                     true,
                     "shutdown.exe",
                     "/s /t 0"),
@@ -228,7 +233,7 @@ namespace GlazePowerMenu
                     PowerActionId.ExitWm,
                     "Sair do WM",
                     "E",
-                    "#bea3c7",
+                    t.ExitWmHex,
                     true,
                     glazeCli,
                     "command wm-exit")

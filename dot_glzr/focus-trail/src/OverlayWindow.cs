@@ -374,7 +374,7 @@ namespace FocusTrail
                     int glintAlpha = ClampByte(frame.LandingAlpha * 0.42f * 255f);
                     if (glintAlpha > 0)
                     {
-                        using (Pen glintPen = new Pen(Color.FromArgb(glintAlpha, 0xF8, 0xF2, 0xF5), 0.9f))
+                        using (Pen glintPen = new Pen(Color.FromArgb(glintAlpha, config.GlintColor), 0.9f))
                         {
                             glintPen.LineJoin = LineJoin.Round;
                             g.DrawPath(glintPen, pulsePath);
@@ -465,7 +465,7 @@ namespace FocusTrail
                 float innerR = Math.Max(1f, cornerR - 0.8f);
                 Color sheenColor = (config.CoreColor.ToArgb() != config.Color.ToArgb())
                     ? config.CoreColor
-                    : Color.FromArgb(0xF8, 0xF2, 0xF5);
+                    : config.GlintColor;
                 int sheenAlpha = ClampByte(frame.Alpha * (dist < 4f ? 0.34f : 0.24f) * 255f);
                 if (sheenAlpha > 0)
                 {
