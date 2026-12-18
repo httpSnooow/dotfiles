@@ -15,15 +15,15 @@ REPO_ROOT = SCRIPTS_DIR.parent
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import generate_fastfetch_ghost as gen  # noqa: E402
+import palette_lib as pl  # noqa: E402
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 RGB_RE = re.compile(r"(?:38|48);2;(\d+);(\d+);(\d+)")
 
 
 def _load_palette_rgbs() -> set[tuple[int, int, int]]:
-    palette_text = (REPO_ROOT / "dot_config" / "colors" / "palette.yaml").read_text(encoding="utf-8")
-    hexes = set(re.findall(r"#([0-9a-fA-F]{6})", palette_text))
-    return {(int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)) for h in hexes}
+    p = pl.load_palette(REPO_ROOT / "dot_config" / "colors" / "palette.yaml")
+    return {pl.parse_hex(h) for h in pl.flat_hexes(p)}
 
 
 def test_remove_outer_black_background_preserves_interior_eyes():
@@ -106,7 +106,7 @@ def _strip_jsonc_comments(raw: str) -> str:
     return re.sub(r"(?m)^\s*//.*$", "", raw)
 
 
-def test_fastfetch_config_valid_and_palette_compliant():
+def test_fastfetch_config_valid_and_palette_compliant(allowed_hexes):
     cfg_path = REPO_ROOT / "dot_config" / "fastfetch" / "config.jsonc"
     raw = cfg_path.read_text(encoding="utf-8")
     data = json.loads(_strip_jsonc_comments(raw))
@@ -118,11 +118,9 @@ def test_fastfetch_config_valid_and_palette_compliant():
     assert logo.get("height") == 11
     assert logo.get("preserveAspectRatio") is True
 
-    palette_text = (REPO_ROOT / "dot_config" / "colors" / "palette.yaml").read_text(encoding="utf-8")
-    allowed_hex = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", palette_text)}
     used_hex = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", raw)}
     assert used_hex, "config.jsonc should use explicit Rosé Pine hex colors"
-    assert used_hex.issubset(allowed_hex), f"Non-palette hex colors: {used_hex - allowed_hex}"
+    assert used_hex.issubset(allowed_hexes), f"Non-palette hex colors: {used_hex - allowed_hexes}"
 
     # No emojis allowed
     emoji_re = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")

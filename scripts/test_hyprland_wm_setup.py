@@ -5,16 +5,12 @@ from __future__ import annotations
 import pathlib
 import re
 
+import palette_lib as pl  # noqa: E402
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
-def _palette_hexes() -> set[str]:
-    text = (REPO_ROOT / "dot_config" / "colors" / "palette.yaml").read_text(encoding="utf-8")
-    return {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", text)}
-
-
-def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam():
-    allowed = _palette_hexes()
+def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam(palette, allowed_hexes):
     tb_path = REPO_ROOT / "dot_config" / "tacky-borders" / "config.yaml"
     tb_text = tb_path.read_text(encoding="utf-8")
 
@@ -22,10 +18,11 @@ def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam():
     assert "enable_logging: False" in tb_text
 
     # Active gradient colors strictly come from palette.yaml
-    assert 'colors: ["#bea3c7", "#c4a7e7"]' in tb_text
-    assert 'inactive_color: "#26222f88"' in tb_text
-    for base_hex in ("#bea3c7", "#c4a7e7", "#26222f"):
-        assert base_hex in allowed
+    rose, iris, overlay = palette["accent"]["rose"], palette["accent"]["iris"], palette["base"]["overlay"]
+    assert f'colors: ["{rose}", "{iris}"]' in tb_text
+    assert f'inactive_color: "{overlay}88"' in tb_text
+    for base_hex in (rose, iris, overlay):
+        assert base_hex in allowed_hexes
 
     # Subtle glow enabled on active window
     assert "type: Glow" in tb_text

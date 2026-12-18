@@ -5,20 +5,11 @@ from __future__ import annotations
 import pathlib
 import re
 
+import palette_lib as pl  # noqa: E402
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 THEME_PATH = REPO_ROOT / "AppData" / "Roaming" / "Vencord" / "themes" / "rose-pine-nebula.theme.css"
-PALETTE_PATH = REPO_ROOT / "dot_config" / "colors" / "palette.yaml"
 VSCODE_CSS_PATH = REPO_ROOT / "dot_config" / "vscode" / "custom.css"
-
-TRAFFIC_LIGHT_HEXES = {"#ff5f56", "#ffbd2e", "#27c93f"}
-PINE_SHADE_HEXES = {"#3e8fb0", "#285d73"}
-
-
-def _palette_hexes() -> set[str]:
-    text = PALETTE_PATH.read_text(encoding="utf-8")
-    # Only core tokens (base/accent/extra); derived/diff/chrome/dawn sections are checked elsewhere.
-    core = re.split(r"(?m)^derived:", text, maxsplit=1)[0]
-    return {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", core)}
 
 
 def _strip_comments(css: str) -> str:
@@ -46,25 +37,23 @@ def test_discord_theme_syntax_import_and_switches():
         assert token in css, f"Missing expected layout toggle token: {token}"
 
 
-def test_discord_theme_palette_and_vscode_parity():
+def test_discord_theme_palette_and_vscode_parity(palette, allowed_hexes):
     css = THEME_PATH.read_text(encoding="utf-8")
     vscode_css = VSCODE_CSS_PATH.read_text(encoding="utf-8")
 
-    palette = _palette_hexes()
     used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", css)}
 
-    # All core Rosé Pine x Nebula tokens (excluding extra border_inactive #a1a1a1) must be present
-    core_palette = palette - {"#a1a1a1"}
+    # All 12 core Rosé Pine x Nebula tokens must be present
+    core_palette = pl.flat_hexes(palette, ("base", "accent"))
     missing = core_palette - used
     assert not missing, f"Discord theme missing core palette.yaml colors: {missing}"
 
-    # Only palette colors, macOS traffic lights (shared with VS Code), and Pine button shades allowed
-    allowed = palette | TRAFFIC_LIGHT_HEXES | PINE_SHADE_HEXES
-    unexpected = used - allowed
+    # Only palette colors (incl. derived, chrome, etc.) allowed
+    unexpected = used - allowed_hexes
     assert not unexpected, f"Discord theme uses unexpected hex colors: {unexpected}"
 
     # Verify traffic lights match VS Code custom.css
-    for hex_code in TRAFFIC_LIGHT_HEXES:
+    for hex_code in palette["chrome"].values():
         assert hex_code in vscode_css.lower()
         assert hex_code in css.lower()
 

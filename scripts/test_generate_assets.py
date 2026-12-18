@@ -12,6 +12,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 class TestGenerateAssets(unittest.TestCase):
     def test_load_nebula_palette_reads_all_12_tokens(self):
         p = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        full = ga.load_full_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
         self.assertEqual(
             set(p["base"].keys()),
             {"background", "surface", "overlay", "muted", "subtle", "text"},
@@ -20,8 +21,8 @@ class TestGenerateAssets(unittest.TestCase):
             set(p["accent"].keys()),
             {"love", "gold", "rose", "pine", "foam", "iris"},
         )
-        self.assertEqual(p["base"]["background"], "#0c0b0f")
-        self.assertEqual(p["accent"]["rose"], "#bea3c7")
+        self.assertEqual(p["base"]["background"], full["base"]["background"])
+        self.assertEqual(p["accent"]["rose"], full["accent"]["rose"])
 
     def test_load_nebula_palette_rejects_missing_or_bad_hex(self):
         with tempfile.TemporaryDirectory() as td:
@@ -45,8 +46,8 @@ class TestGenerateAssets(unittest.TestCase):
         self.assertIn("aria-labelledby", root.attrib)
 
     def test_hero_dark_and_light_contract(self):
-        nebula = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
-        for mode, bg in [("dark", "#0c0b0f"), ("light", "#faf4ed")]:
+        nebula = ga.load_full_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        for mode, bg in [("dark", nebula["base"]["background"]), ("light", nebula["dawn"]["background"])]:
             svg = ga.render_hero(mode, nebula)
             root = ET.fromstring(svg)
             self.assertEqual((root.attrib["width"], root.attrib["height"]), ("860", "270"))
@@ -76,8 +77,8 @@ class TestGenerateAssets(unittest.TestCase):
                     )
 
     def test_palette_light_preserves_nebula_hexes_with_swatch_borders(self):
-        nebula = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
-        for mode, frame_bg in [("dark", "#0c0b0f"), ("light", "#faf4ed")]:
+        nebula = ga.load_full_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        for mode, frame_bg in [("dark", nebula["base"]["background"]), ("light", nebula["dawn"]["background"])]:
             svg = ga.render_palette_card(mode, nebula)
             root = ET.fromstring(svg)
             self.assertEqual((root.attrib["width"], root.attrib["height"]), ("860", "214"))
@@ -86,14 +87,14 @@ class TestGenerateAssets(unittest.TestCase):
                 for hex_val in nebula[group].values():
                     self.assertIn(hex_val, svg)
             if mode == "light":
-                self.assertIn('stroke="#907aa9" stroke-opacity="0.24"', svg)
+                self.assertIn(f'stroke="{nebula["dawn"]["iris_border"]}" stroke-opacity="0.24"', svg)
 
     def test_social_preview_contract(self):
-        nebula = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        nebula = ga.load_full_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
         svg = ga.render_social_preview(nebula)
         root = ET.fromstring(svg)
         self.assertEqual((root.attrib["width"], root.attrib["height"]), ("1280", "640"))
-        self.assertIn("#ff5f56", svg)
+        self.assertIn(nebula["chrome"]["close"], svg)
         for hex_val in nebula["accent"].values():
             self.assertIn(hex_val, svg)
 
