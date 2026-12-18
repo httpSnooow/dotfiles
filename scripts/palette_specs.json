@@ -118,5 +118,43 @@
    "triplet",
    "base.background base.surface base.overlay base.muted base.subtle base.text accent.rose accent.iris accent.foam accent.pine accent.gold accent.love"
   ]
+ ],
+ "dot_config/fastfetch/config.jsonc": [
+  [
+   "hex6",
+   "accent.foam base.text base.muted accent.rose base.muted accent.love accent.gold accent.rose accent.pine accent.foam accent.iris"
+  ]
+ ],
+ "ide.colorCustomizations": [
+  [
+   "rgba",
+   "base.background base.background base.background = base.overlay base.overlay accent.rose accent.iris base.overlay base.muted accent.rose base.surface base.overlay accent.rose accent.foam accent.iris accent.gold accent.love base.surface accent.rose base.surface accent.rose base.surface accent.rose base.overlay accent.rose base.background base.overlay base.text base.muted base.surface accent.rose base.text accent.rose base.background accent.rose base.background accent.iris base.overlay base.text = = base.overlay base.overlay base.background base.surface base.background base.subtle base.background base.surface accent.rose base.text base.muted base.background base.text base.overlay accent.rose base.overlay accent.love accent.pine accent.gold accent.foam accent.iris accent.rose base.text base.muted accent.love derived.pine_bright accent.gold accent.foam accent.iris derived.rose_bright base.text base.background base.background = base.overlay base.overlay accent.rose base.surface base.overlay base.text accent.rose base.overlay base.text base.surface base.surface accent.rose base.surface accent.rose accent.pine accent.love accent.pine accent.love accent.foam accent.gold accent.love accent.iris base.muted accent.love accent.love accent.gold accent.gold"
+  ]
+ ],
+ "ide.webviewStylesheet": [
+  [
+   "hex6",
+   "base.background base.text base.text accent.rose accent.foam accent.rose accent.rose base.surface accent.iris base.surface base.surface accent.rose base.subtle base.surface accent.rose"
+  ],
+  [
+   "css_rgba",
+   "accent.rose accent.foam accent.rose accent.rose = accent.rose accent.rose accent.rose accent.rose"
+  ]
+ ],
+ "windows-terminal.scheme": [
+  [
+   "hex6",
+   "base.background base.text accent.rose base.overlay base.overlay accent.love accent.pine accent.gold accent.foam accent.iris accent.rose base.text base.muted accent.love derived.pine_bright accent.gold accent.foam accent.iris derived.rose_bright base.text"
+  ]
+ ],
+ "vimium.css": [
+  [
+   "hex6",
+   "base.background base.surface base.overlay base.muted base.subtle base.text accent.love accent.gold accent.rose accent.pine accent.foam accent.iris"
+  ],
+  [
+   "css_rgba",
+   "accent.rose base.background derived.glass base.text = base.text accent.rose derived.glass base.text = base.text"
+  ]
  ]
 }

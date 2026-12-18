@@ -160,6 +160,11 @@ def replace_jsonc_value(text: str, key_path: list[str], new_value_json: str) -> 
     return text[:start] + new_value_json + text[end:]
 
 
+def extract_jsonc_value(text: str, key_path: list[str]) -> str:
+    start, end = _find_span(text, 0, key_path)
+    return text[start:end]
+
+
 # ---------------------------------------------------------------------------
 # Ordered-spec recoloring (pure theme files)
 # ---------------------------------------------------------------------------
@@ -172,12 +177,16 @@ COLOR_PATTERNS = {
     "rgba": re.compile(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?(?![0-9a-fA-F])"),  # CSS/VS Code #RRGGBBAA
     "ansi": re.compile(r"[34]8;2;\d{1,3};\d{1,3};\d{1,3}"),  # ANSI truecolor 48;2;r;g;b
     "triplet": re.compile(r"\[\s*\d{1,3},\s*\d{1,3},\s*\d{1,3}\s*\]"),  # JS [r, g, b]
+    "css_rgba": re.compile(r"rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*[^)]+)?\)"),  # CSS rgb/rgba()
     "badge": re.compile(r"(?<=Color=)[0-9a-fA-F]{6}|(?<=-)[0-9a-fA-F]{6}(?=\?style)"),  # shields.io (no '#')
 }
 
 
 def literal_rgb(lit: str, mode: str) -> str:
     """Return the literal's color as lowercase ``#rrggbb``."""
+    if mode == "css_rgba":
+        r, g, b = [int(x) for x in re.findall(r"\d+", lit)[:3]]
+        return "#{:02x}{:02x}{:02x}".format(r, g, b)
     if mode in ("ansi", "triplet"):
         r, g, b = [int(x) for x in re.findall(r"\d+", lit[4:] if mode == "ansi" else lit)][-3:]
         return "#{:02x}{:02x}{:02x}".format(r, g, b)
@@ -188,6 +197,10 @@ def literal_rgb(lit: str, mode: str) -> str:
 
 def format_literal(lit: str, mode: str, hexcolor: str) -> str:
     r, g, b = (int(hexcolor[i : i + 2], 16) for i in (1, 3, 5))
+    if mode == "css_rgba":
+        inner = lit[lit.find("(") + 1 : -1]
+        parts = [p.strip() for p in inner.split(",")]
+        return f"rgba({r}, {g}, {b}, {parts[3]})" if len(parts) == 4 else f"rgb({r}, {g}, {b})"
     if mode == "ansi":
         return f"{lit[:5]}{r};{g};{b}"
     if mode == "triplet":
@@ -303,6 +316,81 @@ def render_power_menu_theme(_text: str, p: dict[str, Any]) -> str:
     return json.dumps(data, indent=2) + "\n"
 
 
-TARGETS.extend(Target(rel, _spec_renderer(rel)) for rel in SPECS)
+TARGETS.extend(Target(rel, _spec_renderer(rel)) for rel in SPECS if "/" in rel or rel == "README.md")
 TARGETS.append(Target("AppData/Local/nvim/lua/palette.lua", render_palette_lua, create=True))
 TARGETS.append(Target("dot_glzr/power-menu/theme.json", render_power_menu_theme, create=True))
+
+
+# ---------------------------------------------------------------------------
+# Task 5 — JSON / JSONC targets
+# ---------------------------------------------------------------------------
+
+from palette_lib import fmt_argb_obj  # noqa: E402
+
+
+def _recolor_with_key(text: str, spec_key: str, p: dict[str, Any]) -> str:
+    for mode, spec in load_specs()[spec_key]:
+        text = recolor(text, mode, spec, p)
+    return text
+
+
+def render_ide_settings(text: str, p: dict[str, Any]) -> str:
+    cc = _recolor_with_key(extract_jsonc_value(text, ["workbench.colorCustomizations"]), "ide.colorCustomizations", p)
+    text = replace_jsonc_value(text, ["workbench.colorCustomizations"], cc)
+    ws = _recolor_with_key(extract_jsonc_value(text, ["custom-ui-style.webview.stylesheet"]), "ide.webviewStylesheet", p)
+    return replace_jsonc_value(text, ["custom-ui-style.webview.stylesheet"], ws)
+
+
+def render_windows_terminal(text: str, p: dict[str, Any]) -> str:
+    text = replace_jsonc_value(text, ["profiles", "defaults", "cursorColor"], json.dumps(p["extra"]["cursor"]))
+    schemes = extract_jsonc_value(text, ["schemes"])
+    idx = schemes.find('"Rose Pine Nebula"')
+    if idx < 0:
+        raise PaletteError("Rose Pine Nebula scheme not found in windows-terminal/settings.json")
+    obj_start = schemes.rfind("{", 0, idx)
+    obj_end = schemes.find("}", idx) + 1
+    new_scheme = _recolor_with_key(schemes[obj_start:obj_end], "windows-terminal.scheme", p)
+    new_schemes = schemes[:obj_start] + new_scheme + schemes[obj_end:]
+    return replace_jsonc_value(text, ["schemes"], new_schemes)
+
+
+def render_cmdpal(text: str, p: dict[str, Any]) -> str:
+    obj = fmt_argb_obj(p["base"]["surface"])
+    formatted = "\n".join(
+        line if i == 0 else "  " + line
+        for i, line in enumerate(json.dumps(obj, indent=2).splitlines())
+    )
+    return replace_jsonc_value(text, ["CustomThemeColor"], formatted)
+
+
+def render_focus_trail(text: str, p: dict[str, Any]) -> str:
+    data = json.loads(text)
+    data["color"] = p["base"]["background"]
+    data["coreColor"] = p["base"]["text"]
+    data["outlineColor"] = p["accent"]["rose"]
+    data["pulseColor"] = p["accent"]["rose"]
+    data["glintColor"] = p["base"]["text"]
+    return json.dumps(data, indent=2) + "\n"
+
+
+def render_agy_powerline(text: str, p: dict[str, Any]) -> str:
+    data = json.loads(text)
+    data["gradient"] = f"{p['accent']['iris']}-{p['accent']['foam']}"
+    return json.dumps(data, indent=2) + "\n"
+
+
+def render_vimium(text: str, p: dict[str, Any]) -> str:
+    data = json.loads(text)
+    data["userDefinedLinkHintCss"] = _recolor_with_key(data["userDefinedLinkHintCss"], "vimium.css", p)
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+for _ide in ("Code", "Antigravity IDE", "Cursor"):
+    TARGETS.append(Target(f"AppData/Roaming/{_ide}/User/settings.json", render_ide_settings))
+TARGETS.extend([
+    Target("windows-terminal/settings.json", render_windows_terminal),
+    Target("powertoys/CmdPal/settings.json", render_cmdpal),
+    Target("dot_glzr/focus-trail/config.json", render_focus_trail),
+    Target("dot_agy-powerline/statusline.config.json", render_agy_powerline),
+    Target("dot_config/zen/vimium-options.json", render_vimium),
+])
