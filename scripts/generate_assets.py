@@ -11,30 +11,18 @@ from __future__ import annotations
 
 import html
 import re
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import palette_lib as pl  # noqa: E402
 
 REQUIRED_BASE = ("background", "surface", "overlay", "muted", "subtle", "text")
 REQUIRED_ACCENT = ("love", "gold", "rose", "pine", "foam", "iris")
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
-DAWN: dict[str, str] = {
-    "background": "#faf4ed",
-    "surface": "#f2e9e1",
-    "surface_alt": "#fffaf3",
-    "overlay": "#ebe2d8",
-    "muted": "#797593",
-    "subtle": "#6e6a86",
-    "text": "#575279",
-    "text_strong": "#423e5c",
-    "love": "#b4637a",
-    "gold": "#ea9d34",
-    "rose": "#d7827e",
-    "pine": "#286983",
-    "foam": "#56949f",
-    "iris_text": "#795b9e",
-    "iris_border": "#907aa9",
-}
+DAWN: dict[str, str] = pl.load_palette()["dawn"]
 
 LAYERS: list[dict] = [
     {
@@ -126,45 +114,24 @@ def _esc(value: str) -> str:
     return html.escape(str(value), quote=True)
 
 
-def load_nebula_palette(palette_path: Path) -> dict[str, dict[str, str]]:
-    """Parse base and accent hex tokens from dot_config/colors/palette.yaml."""
+def load_full_palette(palette_path: Path) -> dict[str, dict[str, str]]:
+    """Load full palette (base, accent, derived, chrome, dawn) via palette_lib."""
     if not palette_path.is_file():
         raise ValueError(f"Palette file not found: {palette_path}")
+    return pl.load_palette(palette_path)
 
-    palette: dict[str, dict[str, str]] = {"base": {}, "accent": {}}
-    section: str | None = None
-    token: str | None = None
 
-    for raw_line in palette_path.read_text(encoding="utf-8").splitlines():
-        stripped = raw_line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        indent = len(raw_line) - len(raw_line.lstrip(" "))
-        if indent == 0 and stripped.endswith(":"):
-            key = stripped[:-1].strip()
-            section = key if key in ("base", "accent") else None
-            token = None
-        elif indent == 2 and section and stripped.endswith(":"):
-            token = stripped[:-1].strip()
-        elif indent >= 4 and section and token and stripped.startswith("hex:"):
-            raw_val = stripped.split(":", 1)[1].strip().strip('"').strip("'")
-            if not HEX_RE.match(raw_val):
-                raise ValueError(f"Invalid hex value for {section}.{token}: {raw_val!r}")
-            palette[section][token] = raw_val.lower()
-
-    missing_base = [k for k in REQUIRED_BASE if k not in palette["base"]]
-    missing_accent = [k for k in REQUIRED_ACCENT if k not in palette["accent"]]
-    if missing_base or missing_accent:
-        raise ValueError(
-            f"Missing required palette tokens — base: {missing_base}, accent: {missing_accent}"
-        )
-
-    return palette
+def load_nebula_palette(palette_path: Path) -> dict[str, dict[str, str]]:
+    """Parse base and accent hex tokens from dot_config/colors/palette.yaml."""
+    full = load_full_palette(palette_path)
+    return {"base": full["base"], "accent": full["accent"]}
 
 
 def _theme_for(mode: str, nebula: dict[str, dict[str, str]]) -> dict[str, str]:
+    dawn = nebula.get("dawn", DAWN)
     if mode == "dark":
         b, a = nebula["base"], nebula["accent"]
+        text_strong = nebula.get("derived", {}).get("text_strong", "#e0def4")
         return {
             "bg": b["background"],
             "surface": b["surface"],
@@ -173,7 +140,7 @@ def _theme_for(mode: str, nebula: dict[str, dict[str, str]]) -> dict[str, str]:
             "muted": b["muted"],
             "subtle": b["subtle"],
             "text": b["text"],
-            "text_strong": "#e0def4",
+            "text_strong": text_strong,
             "love": a["love"],
             "gold": a["gold"],
             "rose": a["rose"],
@@ -197,47 +164,48 @@ def _theme_for(mode: str, nebula: dict[str, dict[str, str]]) -> dict[str, str]:
         }
     if mode == "light":
         return {
-            "bg": DAWN["background"],
-            "surface": DAWN["surface"],
-            "surface_alt": DAWN["surface_alt"],
-            "overlay": DAWN["overlay"],
-            "muted": DAWN["muted"],
-            "subtle": DAWN["subtle"],
-            "text": DAWN["text"],
-            "text_strong": DAWN["text_strong"],
-            "love": DAWN["love"],
-            "gold": DAWN["gold"],
-            "rose": DAWN["rose"],
-            "pine": DAWN["pine"],
-            "foam": DAWN["foam"],
-            "iris": DAWN["iris_border"],
-            "iris_text": DAWN["iris_text"],
-            "iris_border": DAWN["iris_border"],
+            "bg": dawn["background"],
+            "surface": dawn["surface"],
+            "surface_alt": dawn["surface_alt"],
+            "overlay": dawn["overlay"],
+            "muted": dawn["muted"],
+            "subtle": dawn["subtle"],
+            "text": dawn["text"],
+            "text_strong": dawn["text_strong"],
+            "love": dawn["love"],
+            "gold": dawn["gold"],
+            "rose": dawn["rose"],
+            "pine": dawn["pine"],
+            "foam": dawn["foam"],
+            "iris": dawn["iris_border"],
+            "iris_text": dawn["iris_text"],
+            "iris_border": dawn["iris_border"],
             "border_opacity": "0.30",
             "card_border_opacity": "0.28",
             "divider_opacity": "0.20",
             "titlebar_opacity": "0.72",
             "pill_border_opacity": "0.24",
             "mode_label": "rose-pine · dawn",
-            "prompt_bracket": DAWN["pine"],
-            "prompt_host": DAWN["iris_text"],
-            "prompt_lambda": DAWN["iris_border"],
-            "key_color": DAWN["pine"],
-            "status_dot": DAWN["pine"],
-            "status_text": DAWN["love"],
+            "prompt_bracket": dawn["pine"],
+            "prompt_host": dawn["iris_text"],
+            "prompt_lambda": dawn["iris_border"],
+            "key_color": dawn["pine"],
+            "status_dot": dawn["pine"],
+            "status_text": dawn["love"],
         }
     raise ValueError(f"Unsupported mode: {mode!r}")
 
 
-def _accent_for_pill(key: str, mode: str, t: dict[str, str]) -> str:
+def _accent_for_pill(key: str, mode: str, t: dict[str, str], dawn: dict[str, str] | None = None) -> str:
+    d = dawn or DAWN
     if mode == "light":
         mapping = {
-            "iris": DAWN["iris_text"],
-            "foam": DAWN["pine"],
-            "rose": DAWN["love"],
-            "gold": "#a86b15",
-            "pine": DAWN["pine"],
-            "love": DAWN["love"],
+            "iris": d["iris_text"],
+            "foam": d["pine"],
+            "rose": d["love"],
+            "gold": d.get("gold_pill", "#a86b15"),
+            "pine": d["pine"],
+            "love": d["love"],
         }
         return mapping[key]
     return t[key]
@@ -245,6 +213,8 @@ def _accent_for_pill(key: str, mode: str, t: dict[str, str]) -> str:
 
 def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
     t = _theme_for(mode, nebula)
+    dawn = nebula.get("dawn", DAWN)
+    chrome = nebula.get("chrome", pl.DEFAULT_CHROME)
     dots = (
         [
             nebula["accent"]["love"],
@@ -256,12 +226,12 @@ def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
         ]
         if mode == "dark"
         else [
-            DAWN["love"],
-            DAWN["gold"],
-            DAWN["rose"],
-            DAWN["pine"],
-            DAWN["foam"],
-            DAWN["iris_border"],
+            dawn["love"],
+            dawn["gold"],
+            dawn["rose"],
+            dawn["pine"],
+            dawn["foam"],
+            dawn["iris_border"],
         ]
     )
     dot_markup = "\n".join(
@@ -329,9 +299,9 @@ def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
         f'  </g>\n\n'
         f'  <rect x="1" y="1" width="858" height="268" rx="12" ry="12" fill="none" stroke="{t["iris_border"]}" stroke-opacity="{t["border_opacity"]}" stroke-width="1"/>\n\n'
         f'  <!-- macOS-style traffic lights -->\n'
-        f'  <circle cx="22" cy="19.5" r="5.5" fill="#ff5f56"/>\n'
-        f'  <circle cx="41" cy="19.5" r="5.5" fill="#ffbd2e"/>\n'
-        f'  <circle cx="60" cy="19.5" r="5.5" fill="#27c93f"/>\n\n'
+        f'  <circle cx="22" cy="19.5" r="5.5" fill="{chrome["close"]}"/>\n'
+        f'  <circle cx="41" cy="19.5" r="5.5" fill="{chrome["minimize"]}"/>\n'
+        f'  <circle cx="60" cy="19.5" r="5.5" fill="{chrome["maximize"]}"/>\n\n'
         f'  <!-- Titlebar metadata -->\n'
         f'  <text x="430" y="23.5" text-anchor="middle" class="mono" font-size="11.5" fill="{t["subtle"]}">~/dotfiles — wezterm</text>\n'
         f'  <text x="836" y="23.5" text-anchor="end" class="mono" font-size="10.5" fill="{t["muted"]}">{_esc(t["mode_label"])}</text>\n\n'
@@ -372,8 +342,9 @@ def render_layer_card(
     layer: dict, mode: str, nebula: dict[str, dict[str, str]]
 ) -> str:
     t = _theme_for(mode, nebula)
+    dawn = nebula.get("dawn", DAWN)
     slug = layer["slug"]
-    accent = _accent_for_pill(layer["accent_key"], mode, t)
+    accent = _accent_for_pill(layer["accent_key"], mode, t, dawn)
     tid = f"t-{slug}-{mode}"
     clip_id = f"clip-{slug}-{mode}"
     glow_id = f"glow-{slug}-{mode}"
@@ -384,7 +355,7 @@ def render_layer_card(
     for label, pkey in layer["pills"]:
         w = round(len(label) * 6.5 + 18.0, 1)
         cx = round(x + w / 2.0, 1)
-        pcolor = _accent_for_pill(pkey, mode, t)
+        pcolor = _accent_for_pill(pkey, mode, t, dawn)
         pills_svg.append(
             f'  <rect x="{x:.1f}" y="113" width="{w:.1f}" height="21" rx="5" ry="5"'
             f' fill="{t["surface"]}" stroke="{t["iris_border"]}" stroke-opacity="{t["pill_border_opacity"]}" stroke-width="1"/>\n'
@@ -438,8 +409,9 @@ def render_layer_card(
 
 def render_palette_card(mode: str, nebula: dict[str, dict[str, str]]) -> str:
     t = _theme_for(mode, nebula)
+    dawn = nebula.get("dawn", DAWN)
     swatch_stroke = (
-        ' stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"'
+        f' stroke="{dawn["iris_border"]}" stroke-opacity="0.24" stroke-width="1"'
         if mode == "light"
         else f' stroke="{t["iris_border"]}" stroke-opacity="0.22" stroke-width="1"'
     )
@@ -492,6 +464,7 @@ def render_palette_card(mode: str, nebula: dict[str, dict[str, str]]) -> str:
 
 def render_social_preview(nebula: dict[str, dict[str, str]]) -> str:
     b, a = nebula["base"], nebula["accent"]
+    chrome = nebula.get("chrome", pl.DEFAULT_CHROME)
     accents = [a["love"], a["gold"], a["rose"], a["pine"], a["foam"], a["iris"]]
     swatches = "\n".join(
         f'  <rect x="{448 + i * 68}" y="510" width="52" height="16" rx="5" fill="{c}"/>'
@@ -533,9 +506,9 @@ def render_social_preview(nebula: dict[str, dict[str, str]]) -> str:
         f'  </g>\n'
         f'  <rect x="40" y="36" width="1200" height="568" rx="18" ry="18" fill="none" stroke="{a["rose"]}" stroke-opacity="0.28" stroke-width="1.5"/>\n\n'
         f'  <!-- Traffic lights -->\n'
-        f'  <circle cx="76" cy="63" r="8" fill="#ff5f56"/>\n'
-        f'  <circle cx="104" cy="63" r="8" fill="#ffbd2e"/>\n'
-        f'  <circle cx="132" cy="63" r="8" fill="#27c93f"/>\n'
+        f'  <circle cx="76" cy="63" r="8" fill="{chrome["close"]}"/>\n'
+        f'  <circle cx="104" cy="63" r="8" fill="{chrome["minimize"]}"/>\n'
+        f'  <circle cx="132" cy="63" r="8" fill="{chrome["maximize"]}"/>\n'
         f'  <text x="640" y="68" text-anchor="middle" class="mono" font-size="16" fill="{b["subtle"]}">~/dotfiles — wezterm</text>\n'
         f'  <text x="1208" y="68" text-anchor="end" class="mono" font-size="14" fill="{b["muted"]}">rose-pine · nebula</text>\n\n'
         f'  <!-- Centerpiece -->\n'
@@ -558,7 +531,7 @@ def _write_validated(path: Path, content: str) -> Path:
 
 
 def generate_all(repo_root: Path) -> list[Path]:
-    nebula = load_nebula_palette(repo_root / "dot_config/colors/palette.yaml")
+    nebula = load_full_palette(repo_root / "dot_config/colors/palette.yaml")
     written: list[Path] = []
 
     for mode in ("dark", "light"):
