@@ -28,9 +28,8 @@ def _hex_to_rgb(hex_code: str) -> RGB:
     return (int(cleaned[0:2], 16), int(cleaned[2:4], 16), int(cleaned[4:6], 16))
 
 
-def load_rose_pine_shades(palette_path: pathlib.Path = PALETTE_PATH) -> dict[str, RGB]:
-    """Read exact Rosé Pine × Nebula neutral shades from palette.yaml via palette_lib."""
-    p = pl.load_palette(palette_path)
+def shades_from_palette(p: dict) -> dict[str, RGB]:
+    """Extract RGB shades from an already-loaded palette_lib dict."""
     return {
         "base": pl.parse_hex(p["base"]["background"]),
         "surface": pl.parse_hex(p["base"]["surface"]),
@@ -40,6 +39,11 @@ def load_rose_pine_shades(palette_path: pathlib.Path = PALETTE_PATH) -> dict[str
         "text": pl.parse_hex(p["base"]["text"]),
         "rose": pl.parse_hex(p["accent"]["rose"]),
     }
+
+
+def load_rose_pine_shades(palette_path: pathlib.Path = PALETTE_PATH) -> dict[str, RGB]:
+    """Read exact Rosé Pine × Nebula neutral shades from palette.yaml via palette_lib."""
+    return shades_from_palette(pl.load_palette(palette_path))
 
 
 def remove_outer_black_background(img: Image.Image, threshold: int = 65) -> Image.Image:
@@ -93,9 +97,11 @@ def quantize_to_palette(
     img: Image.Image,
     target_height: int = 22,
     palette_path: pathlib.Path = PALETTE_PATH,
+    shades: dict[str, RGB] | None = None,
 ) -> list[list[RGB | None]]:
     """Downsample transparent sprite to a crisp pixel grid mapped strictly to palette.yaml."""
-    shades = load_rose_pine_shades(palette_path)
+    if shades is None:
+        shades = load_rose_pine_shades(palette_path)
     w, h = img.size
     even_h = target_height if target_height % 2 == 0 else target_height + 1
     target_w = max(1, min(24, round((w / max(h, 1)) * even_h)))
@@ -175,6 +181,22 @@ def render_halfblocks(grid: list[list[RGB | None]]) -> str:
         lines.append("".join(parts))
 
     return "\n".join(lines) + "\n"
+
+
+def render_halfblock_from_png(
+    png_path: pathlib.Path,
+    palette: dict,
+    target_height: int = 22,
+) -> str:
+    """Render the half-block fallback string offline from a local ghost PNG and resolved palette."""
+    with Image.open(png_path) as raw:
+        cleaned = remove_outer_black_background(raw, threshold=65)
+        grid = quantize_to_palette(
+            crop_with_padding(cleaned, pad=0),
+            target_height=target_height,
+            shades=shades_from_palette(palette),
+        )
+    return render_halfblocks(grid)
 
 
 def generate_assets(

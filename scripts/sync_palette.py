@@ -32,13 +32,18 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
     args = ap.parse_args(argv)
 
     if args.respec:
-        import json
-
         import palette_specgen as sg
 
-        modes = [m for m, _ in json.loads(pt.SPECS_PATH.read_text(encoding="utf-8"))[args.respec]]
         palette = pl.load_palette(args.root / "dot_config" / "colors" / "palette.yaml")
-        print(args.respec, sg.write_spec(args.root, args.respec, modes, palette))
+        try:
+            report = sg.respec_target(args.root, args.respec, palette)
+        except KeyError:
+            print(f"error: unknown spec target {args.respec!r}", file=sys.stderr)
+            return 1
+        except (OSError, pl.PaletteError, ValueError) as exc:
+            print(f"error: respec failed for {args.respec!r}: {exc}", file=sys.stderr)
+            return 1
+        print(args.respec, report)
         return 0
 
     if args.auto_derived and not args.diff:
@@ -69,7 +74,7 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
             errors += 1
             continue
         try:
-            new = target.render(current, palette)
+            new = target.render_root(root, current, palette) if target.render_root else target.render(current, palette)
         except pl.PaletteError as exc:
             print(f"ERROR    {target.rel}: {exc}")
             errors += 1
