@@ -7,11 +7,15 @@ resolved palette, and return the new text. BOM / EOL are re-applied on write.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+import json
 from pathlib import Path
+import re
+import sys
 from typing import Any, Callable
 
-from palette_lib import PaletteError
+import generate_assets as ga
+from palette_lib import PaletteError, fmt_argb_obj
 
 
 class JsonSpanError(PaletteError):
@@ -23,7 +27,17 @@ class Target:
     rel: str
     render: Callable[[str, dict[str, Any]], str]
     create: bool = False  # generated file that may not exist yet
+    render_root: Callable[[Path, str, dict[str, Any]], str] | None = None
 
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SPECS_PATH = Path(__file__).resolve().parent / "palette_specs.json"
+VIRTUAL_SPEC_KEYS = frozenset({
+    "ide.colorCustomizations",
+    "ide.webviewStylesheet",
+    "windows-terminal.scheme",
+    "vimium.css",
+})
 
 TARGETS: list[Target] = []
 
@@ -169,8 +183,6 @@ def extract_jsonc_value(text: str, key_path: list[str]) -> str:
 # Ordered-spec recoloring (pure theme files)
 # ---------------------------------------------------------------------------
 
-import re  # noqa: E402
-
 COLOR_PATTERNS = {
     "hex6": re.compile(r"#[0-9a-fA-F]{6}(?![0-9a-fA-F])"),
     "argb": re.compile(r"#(?:[0-9a-fA-F]{2})?[0-9a-fA-F]{6}(?![0-9a-fA-F])"),  # WPF #AARRGGBB
@@ -260,10 +272,6 @@ def recolor(text: str, mode: str, spec: str, palette: dict[str, Any]) -> str:
 # Task 3 — pure theme targets
 # ---------------------------------------------------------------------------
 
-import json  # noqa: E402
-
-SPECS_PATH = Path(__file__).resolve().parent / "palette_specs.json"
-
 
 def load_specs() -> dict[str, list[list[str]]]:
     return json.loads(SPECS_PATH.read_text(encoding="utf-8"))
@@ -316,7 +324,7 @@ def render_power_menu_theme(_text: str, p: dict[str, Any]) -> str:
     return json.dumps(data, indent=2) + "\n"
 
 
-TARGETS.extend(Target(rel, _spec_renderer(rel)) for rel in SPECS if "/" in rel or rel == "README.md")
+TARGETS.extend(Target(rel, _spec_renderer(rel)) for rel in SPECS if rel not in VIRTUAL_SPEC_KEYS)
 TARGETS.append(Target("AppData/Local/nvim/lua/palette.lua", render_palette_lua, create=True))
 TARGETS.append(Target("dot_glzr/power-menu/theme.json", render_power_menu_theme, create=True))
 
@@ -324,8 +332,6 @@ TARGETS.append(Target("dot_glzr/power-menu/theme.json", render_power_menu_theme,
 # ---------------------------------------------------------------------------
 # Task 5 — JSON / JSONC targets
 # ---------------------------------------------------------------------------
-
-from palette_lib import fmt_argb_obj  # noqa: E402
 
 
 def _recolor_with_key(text: str, spec_key: str, p: dict[str, Any]) -> str:
@@ -341,14 +347,43 @@ def render_ide_settings(text: str, p: dict[str, Any]) -> str:
     return replace_jsonc_value(text, ["custom-ui-style.webview.stylesheet"], ws)
 
 
+def _find_windows_terminal_scheme_span(schemes: str) -> tuple[int, int]:
+    """Return (start, end) span of the 'Rose Pine Nebula' object inside the schemes JSONC array."""
+    i = _skip_ws(schemes, 0)
+    if i >= len(schemes) or schemes[i] != "[":
+        raise PaletteError("schemes value is not a JSON array in windows-terminal/settings.json")
+    i += 1
+    while i < len(schemes):
+        i = _skip_ws(schemes, i)
+        if schemes[i] == "]":
+            break
+        if schemes[i] == ",":
+            i += 1
+            continue
+        obj_start = i
+        obj_end = _skip_value(schemes, obj_start)
+        obj_text = schemes[obj_start:obj_end]
+        if schemes[obj_start] == "{":
+            try:
+                name_raw = extract_jsonc_value(obj_text, ["name"])
+                if json.loads(name_raw) == "Rose Pine Nebula":
+                    return obj_start, obj_end
+            except (JsonSpanError, json.JSONDecodeError):
+                pass
+        i = obj_end
+    raise PaletteError("Rose Pine Nebula scheme not found in windows-terminal/settings.json")
+
+
+def extract_windows_terminal_scheme(text: str) -> str:
+    schemes = extract_jsonc_value(text, ["schemes"])
+    obj_start, obj_end = _find_windows_terminal_scheme_span(schemes)
+    return schemes[obj_start:obj_end]
+
+
 def render_windows_terminal(text: str, p: dict[str, Any]) -> str:
     text = replace_jsonc_value(text, ["profiles", "defaults", "cursorColor"], json.dumps(p["extra"]["cursor"]))
     schemes = extract_jsonc_value(text, ["schemes"])
-    idx = schemes.find('"Rose Pine Nebula"')
-    if idx < 0:
-        raise PaletteError("Rose Pine Nebula scheme not found in windows-terminal/settings.json")
-    obj_start = schemes.rfind("{", 0, idx)
-    obj_end = schemes.find("}", idx) + 1
+    obj_start, obj_end = _find_windows_terminal_scheme_span(schemes)
     new_scheme = _recolor_with_key(schemes[obj_start:obj_end], "windows-terminal.scheme", p)
     new_schemes = schemes[:obj_start] + new_scheme + schemes[obj_end:]
     return replace_jsonc_value(text, ["schemes"], new_schemes)
@@ -394,3 +429,54 @@ TARGETS.extend([
     Target("dot_agy-powerline/statusline.config.json", render_agy_powerline),
     Target("dot_config/zen/vimium-options.json", render_vimium),
 ])
+
+
+# ---------------------------------------------------------------------------
+# Generated visual assets (13 SVGs + offline Fastfetch half-block fallback)
+# ---------------------------------------------------------------------------
+
+def _svg_hero_renderer(mode: str) -> Callable[[str, dict[str, Any]], str]:
+    return lambda _text, p: ga.render_hero(mode, p)
+
+
+def _svg_layer_renderer(layer: dict[str, Any], mode: str) -> Callable[[str, dict[str, Any]], str]:
+    return lambda _text, p: ga.render_layer_card(layer, mode, p)
+
+
+def _svg_palette_renderer(mode: str) -> Callable[[str, dict[str, Any]], str]:
+    return lambda _text, p: ga.render_palette_card(mode, p)
+
+
+def _render_ghost_halfblock_for_root(root: Path, current: str, p: dict[str, Any]) -> str:
+    png_path = root / "dot_config" / "fastfetch" / "images" / "ghost.png"
+    if not png_path.is_file():
+        print(f"WARN     dot_config/fastfetch/ghost-halfblock.txt: {png_path} not found; skipping", file=sys.stderr)
+        return current
+    try:
+        import generate_fastfetch_ghost as gf
+    except ImportError as exc:
+        print(f"WARN     dot_config/fastfetch/ghost-halfblock.txt: Pillow unavailable ({exc}); skipping", file=sys.stderr)
+        return current
+    return gf.render_halfblock_from_png(png_path, p)
+
+
+def render_ghost_halfblock(current: str, p: dict[str, Any]) -> str:
+    return _render_ghost_halfblock_for_root(REPO_ROOT, current, p)
+
+
+for _mode in ("dark", "light"):
+    TARGETS.append(Target(f"assets/hero-{_mode}.svg", _svg_hero_renderer(_mode), create=True))
+    for _layer in ga.LAYERS:
+        TARGETS.append(
+            Target(f"assets/layers/{_layer['slug']}-{_mode}.svg", _svg_layer_renderer(_layer, _mode), create=True)
+        )
+    TARGETS.append(Target(f"assets/palette-{_mode}.svg", _svg_palette_renderer(_mode), create=True))
+TARGETS.append(Target(".github/assets/social-preview.svg", lambda _t, p: ga.render_social_preview(p), create=True))
+TARGETS.append(
+    Target(
+        "dot_config/fastfetch/ghost-halfblock.txt",
+        render_ghost_halfblock,
+        create=True,
+        render_root=_render_ghost_halfblock_for_root,
+    )
+)

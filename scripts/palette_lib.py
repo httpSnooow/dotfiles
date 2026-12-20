@@ -295,11 +295,15 @@ def _hsl_string(h: str) -> str:
 def write_metadata(path: Path | str) -> bool:
     """Rewrite ``rgb:``/``hsl:`` lines of block-style tokens whose rgb disagrees with ``hex:``.
 
-    Entries already consistent are left byte-identical. Returns True if the file changed.
+    Entries already consistent are left byte-identical. Preserves original BOM and EOL.
+    Returns True if the file changed.
     """
     path = Path(path)
-    text = path.read_text(encoding="utf-8")
-    lines = text.split("\n")
+    raw = path.read_bytes()
+    bom = raw.startswith(b"\xef\xbb\xbf")
+    text = (raw[3:] if bom else raw).decode("utf-8")
+    eol = "\r\n" if "\r\n" in text else "\n"
+    lines = text.replace("\r\n", "\n").split("\n")
     cur_hex: str | None = None
     stale = False
     changed = False
@@ -325,5 +329,8 @@ def write_metadata(path: Path | str) -> bool:
             lines[i] = f'{indent}hsl: "{_hsl_string(cur_hex)}"'
             cur_hex = None
     if changed:
-        path.write_text("\n".join(lines), encoding="utf-8", newline="")
+        out = "\n".join(lines).replace("\n", eol).encode("utf-8")
+        if bom:
+            out = b"\xef\xbb\xbf" + out
+        path.write_bytes(out)
     return changed

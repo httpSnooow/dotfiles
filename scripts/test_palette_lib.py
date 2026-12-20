@@ -153,6 +153,18 @@ def test_write_metadata_is_idempotent_and_syncs_rgb(tmp_path):
     assert f.read_text(encoding="utf-8") == out
 
 
+def test_write_metadata_preserves_crlf(tmp_path):
+    f = tmp_path / "palette.yaml"
+    text = PALETTE_PATH.read_text(encoding="utf-8").replace('hex: "#0c0b0f"', 'hex: "#112233"', 1)
+    crlf = text.replace("\r\n", "\n").replace("\n", "\r\n")
+    f.write_bytes(crlf.encode("utf-8"))
+    assert pl.write_metadata(f) is True
+    raw = f.read_bytes()
+    assert b"\r\n" in raw
+    assert raw.replace(b"\r\n", b"").find(b"\n") == -1
+    assert b'rgb: "rgb(17, 34, 51)"' in raw
+
+
 def test_current_palette_matches_rose_pine_nebula():
     """Pin the baseline Rosé Pine x Nebula values so any accidental drift is caught."""
     p = pl.load_palette(PALETTE_PATH)

@@ -153,7 +153,7 @@ def test_new_target_file_is_created_on_write(mini_repo):
 
 import re  # noqa: E402
 
-SPECS = {k: v for k, v in pt.SPECS.items() if "/" in k or k == "README.md"}
+SPECS = {k: v for k, v in pt.SPECS.items() if k not in getattr(pt, "VIRTUAL_SPEC_KEYS", set())}
 
 SWAP = {
     "base": {"background": "#2e3440", "surface": "#3b4252", "overlay": "#434c5e", "muted": "#616e88",
@@ -473,10 +473,15 @@ def test_theme_swap_in_tmp_repo(tmp_path):
         dst_file.parent.mkdir(parents=True, exist_ok=True)
         if src_file.exists():
             shutil.copy2(src_file, dst_file)
+    ghost_png = REPO_ROOT / "dot_config/fastfetch/images/ghost.png"
+    dst_png = tmp_path / "dot_config/fastfetch/images/ghost.png"
+    dst_png.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ghost_png, dst_png)
 
     assert sp.main(["--root", str(tmp_path)]) == 0
     assert sp.main(["--root", str(tmp_path), "--check"]) == 0
 
+    dawn_hexes = set(cur["dawn"].values())
     for t in pt.TARGETS:
         out_path = tmp_path / t.rel
         raw = out_path.read_bytes()
@@ -484,13 +489,13 @@ def test_theme_swap_in_tmp_repo(tmp_path):
             assert raw.startswith(b"\xef\xbb\xbf"), "BOM must be preserved on PowerShell profile"
         text = raw.decode("utf-8-sig")
 
-        # No old Rosé Pine core hexes remain in any target
-        # (windows-terminal has other built-in schemes; check only Rose Pine Nebula scheme)
+        # No old Rosé Pine core hexes remain in any dark target
+        # (windows-terminal has other built-in schemes; light SVGs use Dawn whose dawn.subtle == #6e6a86)
         check_text = text
         if t.rel == "windows-terminal/settings.json":
-            start = text.find('"Rose Pine Nebula"')
-            check_text = text[start : text.find("}", start) + 1]
-        leftovers = {h for h in re.findall(r"#[0-9a-fA-F]{6}", check_text.lower()) if h in old_core}
+            check_text = pt.extract_windows_terminal_scheme(text)
+        forbidden = old_core - dawn_hexes if t.rel.endswith("-light.svg") else old_core
+        leftovers = {h for h in re.findall(r"#[0-9a-fA-F]{6}", check_text.lower()) if h in forbidden}
         assert not leftovers, f"Old core hexes left in {t.rel}: {leftovers}"
 
         # Format validity checks
@@ -498,7 +503,7 @@ def test_theme_swap_in_tmp_repo(tmp_path):
             assert isinstance(json.loads(_strip_jsonc(text)), dict)
         elif t.rel.endswith(".toml"):
             assert isinstance(tomllib.loads(text), dict)
-        elif t.rel.endswith((".xaml", ".tmTheme")):
+        elif t.rel.endswith((".xaml", ".tmTheme", ".svg")):
             ET.fromstring(text)
         elif t.rel.endswith(".css"):
             stripped = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
@@ -516,6 +521,11 @@ def test_derived_mode_toggle_restores_current(tmp_path):
         dst_file.parent.mkdir(parents=True, exist_ok=True)
         if src_file.exists():
             shutil.copy2(src_file, dst_file)
+    ghost_png = REPO_ROOT / "dot_config/fastfetch/images/ghost.png"
+    if ghost_png.exists():
+        dst_png = tmp_path / "dot_config/fastfetch/images/ghost.png"
+        dst_png.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ghost_png, dst_png)
 
     # Toggle to auto, sync, then toggle back to explicit and sync
     (tmp_path / "dot_config/colors/palette.yaml").write_text(
@@ -528,3 +538,183 @@ def test_derived_mode_toggle_restores_current(tmp_path):
     for t in pt.TARGETS:
         if (REPO_ROOT / t.rel).exists():
             assert (tmp_path / t.rel).read_bytes() == (REPO_ROOT / t.rel).read_bytes(), f"Mismatch after toggle: {t.rel}"
+
+
+# --- Final review regression tests ------------------------------------------
+
+def test_all_expected_targets_registered():
+    rels = [t.rel for t in pt.TARGETS]
+    assert len(rels) == len(set(rels)), "Duplicate target registrations found"
+    # Root-level targets must never be silently dropped
+    assert "dot_wezterm.lua" in rels
+    assert "dot_gitconfig" in rels
+    assert "README.md" in rels
+    # Virtual spec keys must never be registered as file paths
+    for virtual in ("ide.colorCustomizations", "ide.webviewStylesheet", "windows-terminal.scheme", "vimium.css"):
+        assert virtual not in rels
+    # All 13 SVGs + ghost-halfblock must be registered
+    expected_svgs = [
+        "assets/hero-dark.svg",
+        "assets/hero-light.svg",
+        "assets/palette-dark.svg",
+        "assets/palette-light.svg",
+        "assets/layers/terminal-shell-dark.svg",
+        "assets/layers/terminal-shell-light.svg",
+        "assets/layers/editors-ai-dark.svg",
+        "assets/layers/editors-ai-light.svg",
+        "assets/layers/wm-desktop-dark.svg",
+        "assets/layers/wm-desktop-light.svg",
+        "assets/layers/browser-chat-dark.svg",
+        "assets/layers/browser-chat-light.svg",
+        ".github/assets/social-preview.svg",
+    ]
+    for svg in expected_svgs:
+        assert svg in rels, f"Missing SVG target: {svg}"
+    assert "dot_config/fastfetch/ghost-halfblock.txt" in rels
+    # 27 spec files + 2 generated (palette.lua, theme.json) + 8 JSON/JSONC + 13 SVGs + 1 ghost-halfblock = 51
+    assert len(rels) == 51
+
+
+def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):
+    swapped = _swapped_palette(tmp_path)
+    target = next(t for t in pt.TARGETS if t.rel == "dot_config/fastfetch/ghost-halfblock.txt")
+    cur_text = (REPO_ROOT / target.rel).read_text(encoding="utf-8")
+    out = target.render(cur_text, swapped)
+    # Nord background (#2e3440 -> 46;52;64) and text (#eceff4 -> 236;239;244) must appear
+    assert "46;52;64" in out
+    assert "236;239;244" in out
+    # Old Rosé Pine background (12;11;15) and text (248;242;245) must be gone
+    assert "12;11;15" not in out
+    assert "248;242;245" not in out
+
+
+def test_windows_terminal_handles_braces_in_comments_and_strings(tmp_path):
+    swapped = _swapped_palette(tmp_path)
+    rel = "windows-terminal/settings.json"
+    text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
+    # Inject a comment containing '}' inside the Rose Pine Nebula scheme
+    injected = text.replace('"name": "Rose Pine Nebula",', '"name": "Rose Pine Nebula", // decoy } brace', 1)
+    out = pt.render_windows_terminal(injected, swapped)
+    data = json.loads(_strip_jsonc(out))
+    nebula = next(s for s in data["schemes"] if s["name"] == "Rose Pine Nebula")
+    assert nebula["background"] == "#2e3440"
+    assert nebula["red"] == "#bf616a"
+
+
+def test_respec_supports_root_and_virtual_targets_and_rejects_unknown(tmp_path, monkeypatch, capsys):
+    # Copy specs and target files into tmp_path so repo files are untouched
+    specs_copy = tmp_path / "palette_specs.json"
+    shutil.copy2(pt.SPECS_PATH, specs_copy)
+    monkeypatch.setattr(pt, "SPECS_PATH", specs_copy)
+    (tmp_path / "dot_config" / "colors").mkdir(parents=True)
+    shutil.copy2(REPO_ROOT / "dot_config/colors/palette.yaml", tmp_path / "dot_config/colors/palette.yaml")
+    for rel in ("dot_gitconfig", "windows-terminal/settings.json", "dot_config/zen/vimium-options.json", "AppData/Roaming/Code/User/settings.json"):
+        dst = tmp_path / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO_ROOT / rel, dst)
+
+    assert sp.main(["--root", str(tmp_path), "--respec", "dot_gitconfig"]) == 0
+    assert sp.main(["--root", str(tmp_path), "--respec", "windows-terminal/settings.json"]) == 0
+    assert sp.main(["--root", str(tmp_path), "--respec", "dot_config/zen/vimium-options.json"]) == 0
+    assert sp.main(["--root", str(tmp_path), "--respec", "AppData/Roaming/Code/User/settings.json"]) == 0
+    # Ensure specs file stays LF-only
+    assert b"\r\n" not in specs_copy.read_bytes()
+    # Unknown target exits cleanly with 1 (no unhandled KeyError)
+    assert sp.main(["--root", str(tmp_path), "--respec", "does/not/exist.txt"]) == 1
+    assert "unknown" in capsys.readouterr().err.lower()
+
+
+def test_extra_themes_script_safe_native_commands_and_focus_trail_restart():
+    tmpl = REPO_ROOT / "run_onchange_after_sync-extra-themes.ps1.tmpl"
+    raw = tmpl.read_text(encoding="utf-8")
+    # Must not blindly pipe native commands with 2>&1 | Out-Null under $ErrorActionPreference = "Stop"
+    assert "2>&1 | Out-Null" not in raw
+    # Must guard focus-trail restart with try/finally so a failed compile never leaves it dead
+    ft_section = raw[raw.index("# 8. C# Helper: glazewm-focus-trail.exe") : raw.index("# 9. Zen Browser")]
+    assert "try {" in ft_section and "finally {" in ft_section
+    assert "Start-Process $ftOut" in ft_section[ft_section.index("finally {") :]
+    # Must warn on failed native commands instead of silent swallow
+    assert "Write-Warning" in raw
+
+
+def test_theme_swap_checks_non_hex_color_formats(tmp_path):
+    """Ensure rgb()/rgba(), ANSI 38;2/48;2, JS [r, g, b], and README badges leave zero old core colors."""
+    cur = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    old_core = pl.flat_hexes(cur, ("base", "accent"))
+    old_rgbs = {pl.parse_hex(h) for h in old_core}
+    old_badges = {h[1:].lower() for h in old_core}
+
+    (tmp_path / "dot_config" / "colors").mkdir(parents=True)
+    src = (REPO_ROOT / "dot_config/colors/palette.yaml").read_text(encoding="utf-8")
+    lines = src.replace("derived_mode: explicit", "derived_mode: auto").split("\n")
+    section = token = None
+    for i, line in enumerate(lines):
+        if re.match(r"^[a-z_]+:", line):
+            section, token = line.split(":")[0], None
+        elif re.match(r"^  [a-z_]+:\s*$", line):
+            token = line.strip().rstrip(":")
+        elif line.strip().startswith("hex:") and token and token in SWAP.get(section, {}):
+            lines[i] = re.sub(r'"#[0-9a-fA-F]{6}"', f'"{SWAP[section][token]}"', line)
+    (tmp_path / "dot_config/colors/palette.yaml").write_text("\n".join(lines), encoding="utf-8")
+
+    for t in pt.TARGETS:
+        src_file = REPO_ROOT / t.rel
+        dst_file = tmp_path / t.rel
+        dst_file.parent.mkdir(parents=True, exist_ok=True)
+        if src_file.exists():
+            shutil.copy2(src_file, dst_file)
+    ghost_png = REPO_ROOT / "dot_config/fastfetch/images/ghost.png"
+    dst_png = tmp_path / "dot_config/fastfetch/images/ghost.png"
+    dst_png.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ghost_png, dst_png)
+
+    assert sp.main(["--root", str(tmp_path)]) == 0
+
+    # Check non-hex formats on all targets that use them
+    for rel in (
+        "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
+        "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
+        "dot_config/vscode/custom.css",
+        "dot_config/zen/startpage/index.html",
+        "dot_config/zen/vimium-options.json",
+    ):
+        text = (tmp_path / rel).read_text(encoding="utf-8")
+        for m in pt.COLOR_PATTERNS["css_rgba"].finditer(text):
+            rgb = pl.parse_hex(pt.literal_rgb(m.group(0), "css_rgba"))
+            assert rgb not in old_rgbs, f"Old core rgb() {m.group(0)} left in {rel}"
+
+    ps1 = (tmp_path / "readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1").read_text(encoding="utf-8-sig")
+    for m in pt.COLOR_PATTERNS["ansi"].finditer(ps1):
+        rgb = pl.parse_hex(pt.literal_rgb(m.group(0), "ansi"))
+        assert rgb not in old_rgbs, f"Old core ANSI {m.group(0)} left in PS1 profile"
+
+    mjs = (tmp_path / "dot_gemini/antigravity-cli/statusline.mjs").read_text(encoding="utf-8")
+    for m in pt.COLOR_PATTERNS["triplet"].finditer(mjs):
+        rgb = pl.parse_hex(pt.literal_rgb(m.group(0), "triplet"))
+        assert rgb not in old_rgbs, f"Old core triplet {m.group(0)} left in statusline.mjs"
+
+    readme = (tmp_path / "README.md").read_text(encoding="utf-8")
+    for m in pt.COLOR_PATTERNS["badge"].finditer(readme):
+        assert m.group(0).lower() not in old_badges, f"Old core badge {m.group(0)} left in README.md"
+
+    # Dark SVGs must have zero old dark core hexes; palette-light.svg uses Dawn chrome
+    # (where dawn.subtle == #6e6a86) while displaying all 12 swapped dark swatches.
+    for rel in (
+        "assets/hero-dark.svg",
+        "assets/palette-dark.svg",
+        "assets/layers/terminal-shell-dark.svg",
+        "assets/layers/editors-ai-dark.svg",
+        "assets/layers/wm-desktop-dark.svg",
+        "assets/layers/browser-chat-dark.svg",
+        ".github/assets/social-preview.svg",
+    ):
+        text = (tmp_path / rel).read_text(encoding="utf-8")
+        leftovers = {h for h in re.findall(r"#[0-9a-fA-F]{6}", text.lower()) if h in old_core}
+        assert not leftovers, f"Old core hexes left in SVG {rel}: {leftovers}"
+
+    pl_light = (tmp_path / "assets/palette-light.svg").read_text(encoding="utf-8").lower()
+    for sec in ("base", "accent"):
+        for hx in SWAP[sec].values():
+            assert hx in pl_light, f"Swapped hex {hx} missing from assets/palette-light.svg"
+    dawn_hexes = set(cur["dawn"].values())
+    assert not {h for h in re.findall(r"#[0-9a-fA-F]{6}", pl_light) if h in (old_core - dawn_hexes)}

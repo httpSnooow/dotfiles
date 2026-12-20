@@ -45,17 +45,79 @@ def spec_for(text: str, mode: str, p: dict) -> tuple[str, list[str]]:
     return " ".join(toks), unknown
 
 
-def write_spec(root: Path, rel: str, modes: list[str], p: dict) -> dict[str, list[str]]:
-    text, _, _ = pt.read_text_preserve(root / rel)
+def _write_spec_text(spec_key: str, text: str, modes: list[str], p: dict) -> dict[str, list[str]]:
     specs = json.loads(pt.SPECS_PATH.read_text(encoding="utf-8")) if pt.SPECS_PATH.exists() else {}
     entry, report = [], {}
     for mode in modes:
         spec, unknown = spec_for(text, mode, p)
         entry.append([mode, spec])
         report[mode] = sorted(set(unknown))
-    specs[rel] = entry
-    pt.SPECS_PATH.write_text(json.dumps(specs, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    specs[spec_key] = entry
+    pt.SPECS_PATH.write_text(
+        json.dumps(specs, indent=1, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
     return report
+
+
+def write_spec(root: Path, rel: str, modes: list[str], p: dict) -> dict[str, list[str]]:
+    text, _, _ = pt.read_text_preserve(root / rel)
+    return _write_spec_text(rel, text, modes, p)
+
+
+IDE_SETTINGS_RELS = frozenset(
+    f"AppData/Roaming/{ide}/User/settings.json" for ide in ("Code", "Antigravity IDE", "Cursor")
+)
+
+
+def respec_target(root: Path, rel: str, p: dict) -> dict[str, dict[str, list[str]]]:
+    """Regenerate specs for either a direct file target or a virtual-backed JSON/JSONC target."""
+    specs = json.loads(pt.SPECS_PATH.read_text(encoding="utf-8"))
+    if rel in IDE_SETTINGS_RELS:
+        text, _, _ = pt.read_text_preserve(root / rel)
+        cc_text = pt.extract_jsonc_value(text, ["workbench.colorCustomizations"])
+        ws_text = pt.extract_jsonc_value(text, ["custom-ui-style.webview.stylesheet"])
+        return {
+            "ide.colorCustomizations": _write_spec_text(
+                "ide.colorCustomizations",
+                cc_text,
+                [m for m, _ in specs["ide.colorCustomizations"]],
+                p,
+            ),
+            "ide.webviewStylesheet": _write_spec_text(
+                "ide.webviewStylesheet",
+                ws_text,
+                [m for m, _ in specs["ide.webviewStylesheet"]],
+                p,
+            ),
+        }
+    if rel == "windows-terminal/settings.json":
+        text, _, _ = pt.read_text_preserve(root / rel)
+        scheme_text = pt.extract_windows_terminal_scheme(text)
+        return {
+            "windows-terminal.scheme": _write_spec_text(
+                "windows-terminal.scheme",
+                scheme_text,
+                [m for m, _ in specs["windows-terminal.scheme"]],
+                p,
+            )
+        }
+    if rel == "dot_config/zen/vimium-options.json":
+        text, _, _ = pt.read_text_preserve(root / rel)
+        css_text = json.loads(text)["userDefinedLinkHintCss"]
+        return {
+            "vimium.css": _write_spec_text(
+                "vimium.css",
+                css_text,
+                [m for m, _ in specs["vimium.css"]],
+                p,
+            )
+        }
+    if rel in specs and rel not in pt.VIRTUAL_SPEC_KEYS:
+        modes = [m for m, _ in specs[rel]]
+        return {rel: write_spec(root, rel, modes, p)}
+    raise KeyError(rel)
 
 
 if __name__ == "__main__":
@@ -64,6 +126,6 @@ if __name__ == "__main__":
     palette = pl.load_palette(root / "dot_config/colors/palette.yaml")
     if action == "add":
         modes = sys.argv[3].split(",")
+        print(rel, write_spec(root, rel, modes, palette))
     else:
-        modes = [m for m, _ in json.loads(pt.SPECS_PATH.read_text(encoding="utf-8"))[rel]]
-    print(rel, write_spec(root, rel, modes, palette))
+        print(rel, respec_target(root, rel, palette))
