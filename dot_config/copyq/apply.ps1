@@ -282,7 +282,7 @@ const updated = unmanaged.concat(managed);
 if (exportCommands(updated) !== (existing.length ? exportCommands(existing) : ''))
     setCommands(updated);
 
-config('autostart', true);
+config('autostart', false);
 if (previewCollision)
     popup('CopyQ Nebula', 'F8 ja esta em uso. Tema aplicado e atalho existente preservado.');
 if (restartNeeded)
@@ -314,8 +314,8 @@ if ($evalOutput -match 'RESTART_NEEDED') {
 
 $startup = [Environment]::GetFolderPath('Startup')
 $shortcut = Join-Path $startup 'CopyQ.lnk'
-if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) {
-    throw 'O tema e os comandos foram enviados, mas o atalho de inicio automatico nao foi encontrado.'
+if (Test-Path -LiteralPath $shortcut -PathType Leaf) {
+    Remove-Item -LiteralPath $shortcut -ErrorAction SilentlyContinue
 }
 
-Write-Host 'CopyQ configurado. Abra com Alt+Shift+V e confira se o atalho esta disponivel no Windows.'
+Write-Host 'CopyQ configurado (inicio/encerramento gerenciados pelo GlazeWM). Abra com Alt+Shift+V.'

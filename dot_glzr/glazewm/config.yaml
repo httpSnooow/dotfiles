@@ -7,12 +7,24 @@ general:
     - "shell-exec C:/Users/forro/.glzr/auto-tiling/glazewm-auto-tiling.exe"
     - "shell-exec C:/Users/forro/.glzr/smart-focus/glazewm-smart-focus.exe"
     - "shell-exec C:/Users/forro/.glzr/tacky-borders/tacky-borders.exe"
+    - "shell-exec C:/Users/forro/scoop/apps/flameshot/current/bin/flameshot.exe"
+    - "shell-exec C:/Users/forro/scoop/apps/flow-launcher/current/Flow.Launcher.exe"
+    - "shell-exec C:/Users/forro/scoop/apps/copyq/current/copyq.exe"
+    - "shell-exec C:/Users/forro/AppData/Local/Microsoft/WinGet/Links/kanata_windows_gui_winIOv2_x64.exe --cfg C:/Users/forro/AppData/Roaming/kanata/kanata.kbd"
+    - "shell-exec C:/Users/forro/scoop/apps/quicklook/current/QuickLook.exe"
+    - "shell-exec C:/Users/forro/.local/bin/AutoHideMouseCursor/AutoHideMouseCursor.exe -bg"
   shutdown_commands:
     - "shell-exec --hide-window taskkill /IM zebar.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-focus-trail.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-auto-tiling.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-smart-focus.exe /F"
     - "shell-exec --hide-window taskkill /IM tacky-borders.exe /F"
+    - "shell-exec --hide-window taskkill /IM flameshot.exe /F"
+    - "shell-exec --hide-window taskkill /IM Flow.Launcher.exe /F"
+    - "shell-exec --hide-window C:/Users/forro/scoop/apps/copyq/current/copyq.exe exit"
+    - "shell-exec --hide-window taskkill /IM kanata_windows_gui_winIOv2_x64.exe /F"
+    - "shell-exec --hide-window taskkill /IM QuickLook.exe /F"
+    - "shell-exec --hide-window taskkill /IM AutoHideMouseCursor.exe /F"
 
   # Automatically focus windows underneath the cursor (Hyprland follow_mouse = 1).
   focus_follows_cursor: true
