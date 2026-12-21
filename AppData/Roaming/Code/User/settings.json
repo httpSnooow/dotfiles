@@ -135,7 +135,8 @@
     "custom-ui-style.font.monospace": "'JetBrainsMono NF', 'JetBrainsMono Nerd Font', monospace",
     "custom-ui-style.external.loadStrategy": "refetch",
     "custom-ui-style.external.imports": [
-        "file://${userHome}/.config/vscode/custom.css"
+        "file://${userHome}/.config/vscode/custom.css",
+        "file://${userHome}/.config/vscode/smear-cursor.js"
     ],
     "custom-ui-style.webview.stylesheet": {
         "body.vscode-body:has(.markdown-body)": {
@@ -219,7 +220,7 @@
     "editor.cursorStyle": "line",
     "editor.cursorWidth": 2,
     "editor.cursorBlinking": "solid",
-    "editor.cursorSmoothCaretAnimation": "on",
+    "editor.cursorSmoothCaretAnimation": "off",
     "editor.hideCursorInOverviewRuler": true,
     "accessibility.cursor.useIBeamCursor": false,
     "editor.renderLineHighlight": "none",
@@ -318,6 +319,8 @@
     "terminal.integrated.cursorStyle": "block",
     "terminal.integrated.cursorBlinking": false,
     "terminal.integrated.smoothScrolling": true,
+    // DOM renderer expoe .xterm-cursor para o smear-cursor.js acompanhar Editor <-> Terminal
+    "terminal.integrated.gpuAcceleration": "off",
 
     // ==========================================
     // FLUTTER / DART / KOTLIN
