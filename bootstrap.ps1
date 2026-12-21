@@ -311,22 +311,8 @@ function Restore-ExtraConfigs {
         Write-Success "Sioyek prefs/keys restaurados em $sioyekDst"
     }
 
-    # Startup shortcuts — QuickLook e Flameshot (tray daemons)
-    $startupDir = [Environment]::GetFolderPath("Startup")
-    $wshBoot = New-Object -ComObject WScript.Shell
-    foreach ($daemon in @(
-        @{ Name = "QuickLook"; Exe = (Join-Path $env:USERPROFILE "scoop\apps\quicklook\current\QuickLook.exe"); Desc = "QuickLook instant file preview (Space)" },
-        @{ Name = "Flameshot"; Exe = (Join-Path $env:USERPROFILE "scoop\apps\flameshot\current\bin\flameshot.exe"); Desc = "Flameshot screenshot & annotation daemon" }
-    )) {
-        if (Test-Path $daemon.Exe) {
-            $lnk = $wshBoot.CreateShortcut((Join-Path $startupDir "$($daemon.Name).lnk"))
-            $lnk.TargetPath       = $daemon.Exe
-            $lnk.WorkingDirectory = Split-Path $daemon.Exe -Parent
-            $lnk.Description      = $daemon.Desc
-            $lnk.Save()
-            Write-Success "Autostart configurado para $($daemon.Name)"
-        }
-    }
+    # Tray daemons (QuickLook, Flameshot, Flow Launcher, CopyQ, Kanata, AutoHideMouseCursor)
+    # têm ciclo de vida (startup/shutdown) gerenciado diretamente pelo GlazeWM em config.yaml.
 
     # Zebar (joarieldev.syszebar) — aplica preset Rose Pine x Nebula se o WebView2 já foi inicializado
     $zebarScript = Join-Path $chezmoiSrc "zebar\apply-syszebar-preset.ps1"
@@ -442,19 +428,16 @@ function Restore-ExtraConfigs {
     }
     $kanataCfg = Join-Path $env:APPDATA "kanata\kanata.kbd"
     if ((Test-Path $kanataExe) -and (Test-Path $kanataCfg)) {
-        $startupDir  = [Environment]::GetFolderPath("Startup")
         $programsDir = [Environment]::GetFolderPath("Programs")
         $wsh = New-Object -ComObject WScript.Shell
-        foreach ($dir in @($startupDir, $programsDir)) {
-            $kanataLnk = Join-Path $dir "Kanata.lnk"
-            $sc = $wsh.CreateShortcut($kanataLnk)
-            $sc.TargetPath       = $kanataExe
-            $sc.Arguments        = "--cfg `"$kanataCfg`""
-            $sc.WorkingDirectory = Split-Path $kanataCfg -Parent
-            $sc.Description      = "Kanata (Caps Lock = Esc/Caps, RShift = Meh)"
-            $sc.Save()
-        }
-        Write-Success "Atalhos do Kanata configurados na inicialização e no Menu Iniciar/Flow Launcher"
+        $kanataLnk = Join-Path $programsDir "Kanata.lnk"
+        $sc = $wsh.CreateShortcut($kanataLnk)
+        $sc.TargetPath       = $kanataExe
+        $sc.Arguments        = "--cfg `"$kanataCfg`""
+        $sc.WorkingDirectory = Split-Path $kanataCfg -Parent
+        $sc.Description      = "Kanata (Caps Lock = Esc/Caps, RShift = Meh)"
+        $sc.Save()
+        Write-Success "Atalho do Kanata configurado no Menu Iniciar/Flow Launcher (autostart via GlazeWM)"
     }
 
     # Zen Browser — sincronizar para o perfil ativo real caso o ID aleatório seja diferente
@@ -632,7 +615,7 @@ function Show-ManualChecklist {
     Write-Host "  [ ] GlazeWM — iniciar na sessão:" -ForegroundColor White
     Write-Host "      Adicione glazewm.exe ao Task Scheduler ou Startup Folder" -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "  [ ] CopyQ — aplicar tema, atalhos e início automático:" -ForegroundColor White
+    Write-Host "  [ ] CopyQ — aplicar tema e atalhos (início/encerramento via GlazeWM):" -ForegroundColor White
     Write-Host '      Em um PowerShell sem elevação, execute & "$HOME\.config\copyq\apply.ps1".' -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] Fonte JetBrainsMono Nerd Font — verificar instalação:" -ForegroundColor White
