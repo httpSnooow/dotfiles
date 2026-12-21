@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -56,6 +57,115 @@ namespace FocusTrail
                 TryGetLong(map, "seq", out seq);
 
                 data = new WezTermCaretData(rx, ry, pw, ph, winId, seq);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool TryGetFloat(Dictionary<string, object> map, string key, out float result)
+        {
+            result = 0f;
+            object value;
+            if (!map.TryGetValue(key, out value) || value == null || value is bool)
+                return false;
+
+            try
+            {
+                double num = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                if (double.IsNaN(num) || double.IsInfinity(num))
+                    return false;
+                result = (float)num;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool TryGetLong(Dictionary<string, object> map, string key, out long result)
+        {
+            result = 0;
+            object value;
+            if (!map.TryGetValue(key, out value) || value == null || value is bool)
+                return false;
+
+            try
+            {
+                result = Convert.ToInt64(value, CultureInfo.InvariantCulture);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+
+    public struct WezTermPaneJumpData
+    {
+        public float FromRelX;
+        public float FromRelY;
+        public float ToRelX;
+        public float ToRelY;
+        public float PixelW;
+        public float PixelH;
+        public long WinId;
+        public long Seq;
+
+        public WezTermPaneJumpData(
+            float fromRelX,
+            float fromRelY,
+            float toRelX,
+            float toRelY,
+            float pixelW,
+            float pixelH,
+            long winId,
+            long seq)
+        {
+            FromRelX = fromRelX;
+            FromRelY = fromRelY;
+            ToRelX = toRelX;
+            ToRelY = toRelY;
+            PixelW = pixelW;
+            PixelH = pixelH;
+            WinId = winId;
+            Seq = seq;
+        }
+
+        public static bool TryParse(string json, out WezTermPaneJumpData data)
+        {
+            data = new WezTermPaneJumpData();
+            if (string.IsNullOrWhiteSpace(json))
+                return false;
+
+            try
+            {
+                JavaScriptSerializer serializer = new JavaScriptSerializer();
+                Dictionary<string, object> map = serializer.Deserialize<Dictionary<string, object>>(json);
+                if (map == null)
+                    return false;
+
+                float fx, fy, tx, ty, pw, ph;
+                if (!TryGetFloat(map, "fromRelX", out fx) ||
+                    !TryGetFloat(map, "fromRelY", out fy) ||
+                    !TryGetFloat(map, "toRelX", out tx) ||
+                    !TryGetFloat(map, "toRelY", out ty))
+                {
+                    return false;
+                }
+
+                TryGetFloat(map, "pixelW", out pw);
+                TryGetFloat(map, "pixelH", out ph);
+                long winId = 0;
+                long seq = 0;
+                TryGetLong(map, "winId", out winId);
+                TryGetLong(map, "seq", out seq);
+
+                data = new WezTermPaneJumpData(fx, fy, tx, ty, pw, ph, winId, seq);
                 return true;
             }
             catch
@@ -163,6 +273,61 @@ namespace FocusTrail
             float sx = Clamp(clientOrigin.X + data.RelX, container.X + 2f, container.X + container.Width - 2f);
             float sy = Clamp(clientOrigin.Y + data.RelY, container.Y + 2f, container.Y + container.Height - 2f);
             screenPoint = new PointF2(sx, sy);
+            return true;
+        }
+
+        public static bool IsDuplicateWezTermPaneJump(
+            long prevMtimeTicks,
+            WezTermPaneJumpData prev,
+            long currMtimeTicks,
+            WezTermPaneJumpData curr)
+        {
+            if (prevMtimeTicks <= 0)
+                return false;
+
+            if (curr.Seq > 0 && prev.WinId == curr.WinId && prev.Seq == curr.Seq)
+                return true;
+
+            if (prevMtimeTicks != currMtimeTicks)
+                return false;
+
+            return prev.WinId == curr.WinId &&
+                   prev.Seq == curr.Seq &&
+                   Math.Abs(prev.FromRelX - curr.FromRelX) < 0.01f &&
+                   Math.Abs(prev.FromRelY - curr.FromRelY) < 0.01f &&
+                   Math.Abs(prev.ToRelX - curr.ToRelX) < 0.01f &&
+                   Math.Abs(prev.ToRelY - curr.ToRelY) < 0.01f;
+        }
+
+        public static bool TryResolveWezTermPaneJump(
+            WezTermPaneJumpData data,
+            PointF2 clientOrigin,
+            FocusContainer container,
+            PointF2? activeHead,
+            float minDistance,
+            out JumpDecision decision,
+            out PointF2 targetPoint)
+        {
+            decision = JumpDecision.None;
+            targetPoint = new PointF2(0f, 0f);
+
+            WezTermCaretData fromData = new WezTermCaretData(data.FromRelX, data.FromRelY, data.PixelW, data.PixelH, data.WinId, data.Seq);
+            WezTermCaretData toData = new WezTermCaretData(data.ToRelX, data.ToRelY, data.PixelW, data.PixelH, data.WinId, data.Seq);
+
+            PointF2 fromPt;
+            PointF2 toPt;
+            if (!TryResolveWezTermScreenPoint(fromData, clientOrigin, container, out fromPt) ||
+                !TryResolveWezTermScreenPoint(toData, clientOrigin, container, out toPt))
+            {
+                return false;
+            }
+
+            targetPoint = toPt;
+            PointF2 start = activeHead.HasValue ? activeHead.Value : fromPt;
+            if (PointF2.Distance(start, toPt) < minDistance)
+                return false;
+
+            decision = JumpDecision.Trigger(start, toPt);
             return true;
         }
 
@@ -302,11 +467,14 @@ namespace FocusTrail
     {
         private readonly string _wezTermFocusPath;
         private readonly string _wezTermBlurPath;
+        private readonly string _wezTermPanePath;
         private readonly object _stampLock = new object();
         private long _lastFocusMtimeTicks;
         private WezTermCaretData _lastFocusData;
         private long _lastBlurMtimeTicks;
         private WezTermCaretData _lastBlurData;
+        private long _lastPaneMtimeTicks;
+        private WezTermPaneJumpData _lastPaneData;
         private int _uiaInFlight;
 
         [StructLayout(LayoutKind.Sequential)]
@@ -351,10 +519,68 @@ namespace FocusTrail
         [DllImport("user32.dll")]
         private static extern bool ClientToScreen(IntPtr hWnd, ref POINT lpPoint);
 
+        [DllImport("user32.dll")]
+        private static extern bool GetClientRect(IntPtr hWnd, out RECT lpRect);
+
         public WindowsActionResolver(string dataDir)
         {
             _wezTermFocusPath = Path.Combine(dataDir, "wezterm-focus.json");
             _wezTermBlurPath = Path.Combine(dataDir, "wezterm-blur.json");
+            _wezTermPanePath = Path.Combine(dataDir, "wezterm-pane.json");
+        }
+
+        public bool TryReadWezTermPaneJump(
+            FocusContainer fallbackContainer,
+            PointF2? activeHead,
+            float minDistance,
+            DateTime nowUtc,
+            out JumpDecision decision,
+            out PointF2 targetPoint,
+            out FocusContainer resolvedContainer)
+        {
+            decision = JumpDecision.None;
+            targetPoint = new PointF2(0f, 0f);
+            resolvedContainer = null;
+
+            long prevTicks;
+            WezTermPaneJumpData prevData;
+            lock (_stampLock)
+            {
+                prevTicks = _lastPaneMtimeTicks;
+                prevData = _lastPaneData;
+            }
+
+            WezTermPaneJumpData data;
+            long mtimeTicks;
+            if (!TryReadFreshPaneFileWithRetry(_wezTermPanePath, nowUtc.AddMilliseconds(-500), out data, out mtimeTicks))
+                return false;
+
+            if (ActionTargetMath.IsDuplicateWezTermPaneJump(prevTicks, prevData, mtimeTicks, data))
+                return false;
+
+            FocusContainer container = ResolveForegroundWezTermContainer(fallbackContainer);
+            if (container == null)
+                return false;
+
+            PointF2 origin = GetClientOrigin(container);
+            bool triggered = ActionTargetMath.TryResolveWezTermPaneJump(
+                data,
+                origin,
+                container,
+                activeHead,
+                minDistance,
+                out decision,
+                out targetPoint);
+
+            // Always mark this seq as consumed so duplicate FileSystemWatcher events don't reprocess it
+            lock (_stampLock)
+            {
+                _lastPaneMtimeTicks = mtimeTicks;
+                _lastPaneData = data;
+            }
+
+            resolvedContainer = container;
+            return triggered;
         }
 
         public PointF2? TryReadOutgoingWezTermPoint(FocusContainer prevContainer, DateTime eventUtc)
@@ -712,6 +938,102 @@ namespace FocusTrail
             }
 
             return false;
+        }
+
+        private static bool TryReadFreshPaneFileWithRetry(string path, DateTime minUtc, out WezTermPaneJumpData data, out long mtimeTicks)
+        {
+            data = new WezTermPaneJumpData();
+            mtimeTicks = 0;
+
+            for (int retry = 0; retry < 4; retry++)
+            {
+                try
+                {
+                    if (!File.Exists(path))
+                    {
+                        if (retry < 3) { Thread.Sleep(3); continue; }
+                        return false;
+                    }
+
+                    DateTime mtime = File.GetLastWriteTimeUtc(path);
+                    if (mtime < minUtc)
+                        return false;
+
+                    string content = ReadAllTextShared(path);
+                    if (WezTermPaneJumpData.TryParse(content, out data))
+                    {
+                        mtimeTicks = mtime.Ticks;
+                        return true;
+                    }
+                }
+                catch
+                {
+                }
+
+                if (retry < 3)
+                    Thread.Sleep(3);
+            }
+
+            return false;
+        }
+
+        private static FocusContainer ResolveForegroundWezTermContainer(FocusContainer fallbackContainer)
+        {
+            IntPtr fg = GetForegroundWindow();
+            if (fg != IntPtr.Zero)
+            {
+                try
+                {
+                    bool knownWezTerm = fallbackContainer != null &&
+                        IsWezTerm(fallbackContainer) &&
+                        fallbackContainer.Handle == fg;
+
+                    bool isWezTermFg = knownWezTerm;
+                    if (!isWezTermFg)
+                    {
+                        uint pid;
+                        GetWindowThreadProcessId(fg, out pid);
+                        if (pid != 0)
+                        {
+                            using (Process proc = Process.GetProcessById((int)pid))
+                            {
+                                isWezTermFg = string.Equals(proc.ProcessName, "wezterm-gui", StringComparison.OrdinalIgnoreCase);
+                            }
+                        }
+                    }
+
+                    if (isWezTermFg)
+                    {
+                        RECT rc;
+                        POINT origin = new POINT { X = 0, Y = 0 };
+                        if (GetClientRect(fg, out rc) && ClientToScreen(fg, ref origin))
+                        {
+                            float w = rc.Right - rc.Left;
+                            float h = rc.Bottom - rc.Top;
+                            if (w > 0f && h > 0f)
+                            {
+                                string id = knownWezTerm
+                                    ? fallbackContainer.Id
+                                    : "wezterm-fg-" + fg.ToInt64().ToString(CultureInfo.InvariantCulture);
+                                return new FocusContainer(
+                                    id,
+                                    "window",
+                                    origin.X,
+                                    origin.Y,
+                                    w,
+                                    h,
+                                    fg,
+                                    "wezterm-gui");
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            return (fallbackContainer != null && IsWezTerm(fallbackContainer)) ? fallbackContainer : null;
         }
 
         private static string ReadAllTextShared(string path)

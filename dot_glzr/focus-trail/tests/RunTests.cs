@@ -782,6 +782,51 @@ namespace FocusTrail.Tests
             AssertEqual(Color.FromArgb(0xF8, 0xF2, 0xF5), bad.GlintColor, "Fallback GlintColor");
         }
 
+        private static void Test_WezTermPaneJump_ParseResolveAndChain()
+        {
+            string json = "{\"fromRelX\":120.5,\"fromRelY\":240.0,\"toRelX\":980.25,\"toRelY\":410.5,\"pixelW\":1600,\"pixelH\":900,\"winId\":3,\"seq\":42001}";
+            WezTermPaneJumpData parsed;
+            AssertTrue(WezTermPaneJumpData.TryParse(json, out parsed), "Valid pane jump JSON parses");
+            AssertNear(120.5f, parsed.FromRelX, 0.01f, "FromRelX");
+            AssertNear(240.0f, parsed.FromRelY, 0.01f, "FromRelY");
+            AssertNear(980.25f, parsed.ToRelX, 0.01f, "ToRelX");
+            AssertNear(410.5f, parsed.ToRelY, 0.01f, "ToRelY");
+            AssertEqual(3L, parsed.WinId, "WinId");
+            AssertEqual(42001L, parsed.Seq, "Seq");
+
+            WezTermPaneJumpData bad;
+            AssertTrue(!WezTermPaneJumpData.TryParse("{\"fromRelX\":10}", out bad), "Missing destination rejected");
+
+            FocusContainer win = new FocusContainer("wez-1", "window", 100f, 50f, 1600f, 900f, new IntPtr(1234), "wezterm-gui");
+            PointF2 origin = new PointF2(100f, 50f);
+
+            JumpDecision decision;
+            PointF2 target;
+            AssertTrue(ActionTargetMath.TryResolveWezTermPaneJump(parsed, origin, win, null, 12f, out decision, out target), "Pane jump resolves");
+            AssertTrue(decision.ShouldTrigger, "Pane jump triggers");
+            AssertNear(220.5f, decision.Start.X, 0.01f, "Start.X");
+            AssertNear(290.0f, decision.Start.Y, 0.01f, "Start.Y");
+            AssertNear(1080.25f, decision.End.X, 0.01f, "End.X");
+            AssertNear(460.5f, decision.End.Y, 0.01f, "End.Y");
+            AssertNear(1080.25f, target.X, 0.01f, "Target.X");
+
+            // Chained pane switch starts from live active head
+            PointF2 midHead = new PointF2(600f, 350f);
+            JumpDecision chained;
+            AssertTrue(ActionTargetMath.TryResolveWezTermPaneJump(parsed, origin, win, midHead, 12f, out chained, out target), "Chained pane jump resolves");
+            AssertNear(600f, chained.Start.X, 0.01f, "Chained Start.X");
+            AssertNear(350f, chained.Start.Y, 0.01f, "Chained Start.Y");
+
+            // Too short jump ignored
+            WezTermPaneJumpData tiny = new WezTermPaneJumpData(100f, 100f, 104f, 102f, 1600f, 900f, 3, 42002);
+            JumpDecision tinyDecision;
+            AssertTrue(!ActionTargetMath.TryResolveWezTermPaneJump(tiny, origin, win, null, 12f, out tinyDecision, out target), "Sub-threshold jump ignored");
+
+            // Deduplication by WinId + Seq even across different mtime ticks
+            AssertTrue(ActionTargetMath.IsDuplicateWezTermPaneJump(1000, parsed, 2000, parsed), "Duplicate WinId+Seq rejected");
+            AssertTrue(!ActionTargetMath.IsDuplicateWezTermPaneJump(1000, parsed, 2000, tiny), "New seq accepted");
+        }
+
         public static int Main(string[] args)
         {
             Run("Config_Defaults", Test_Config_Defaults);
@@ -824,6 +869,7 @@ namespace FocusTrail.Tests
             Run("Smear_OvershootCappedOnCrossMonitorJump", Test_Smear_OvershootCappedOnCrossMonitorJump);
             Run("Smear_FrameExposesCursorDimensionsAndContainsHeadBoxInBounds", Test_Smear_FrameExposesCursorDimensionsAndContainsHeadBoxInBounds);
             Run("Config_GlintColorParsesAndFallsBack", Test_Config_GlintColorParsesAndFallsBack);
+            Run("WezTermPaneJump_ParseResolveAndChain", Test_WezTermPaneJump_ParseResolveAndChain);
 
             Console.WriteLine(string.Format("\nResults: {0} passed, {1} failed", _passed, _failed));
             return _failed == 0 ? 0 : 1;
