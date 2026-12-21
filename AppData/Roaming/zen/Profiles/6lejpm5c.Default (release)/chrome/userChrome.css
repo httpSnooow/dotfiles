@@ -92,3 +92,50 @@
 :root:-moz-window-inactive .titlebar-buttonbox:hover .titlebar-restore {
   background-color: #27c93f !important;
 }
+
+/* =============================================================================
+ * COMPACT MODE — WIDER SIDEBAR HOVER TRIGGER ZONE
+ * Expands the invisible hover hitbox along the edge without altering layout
+ * or causing flicker/re-trigger during open/close slide transitions.
+ * Adjust --zen-compact-hover-zone (extra px beyond the default ~5px edge).
+ * ============================================================================= */
+:root {
+  --zen-compact-hover-zone: 18px;
+}
+
+@media -moz-pref('zen.view.compact.hide-tabbar') or -moz-pref('zen.view.use-single-toolbar') {
+  :root[zen-compact-mode="true"]:not([customizing]):not([inDOMFullscreen="true"]):not([zen-compact-animating])
+    #navigator-toolbox:not([animate="true"])::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: var(--zen-compact-hover-zone);
+    pointer-events: auto;
+    background: transparent;
+    transition: width 0s linear 0.18s;
+  }
+
+  :root[zen-compact-mode="true"][zen-right-side="true"]:not([customizing]):not([inDOMFullscreen="true"]):not([zen-compact-animating])
+    #navigator-toolbox:not([animate="true"])::after {
+    left: auto;
+    right: 100%;
+  }
+
+  :root[zen-compact-mode="true"]:not([customizing]):not([inDOMFullscreen="true"]):not([zen-compact-animating])
+    #navigator-toolbox:not([animate="true"]):is(
+      [zen-has-hover],
+      [zen-user-show],
+      [zen-has-empty-tab],
+      [flash-popup],
+      [has-popup-menu],
+      [movingtab],
+      [zen-compact-mode-active]
+    )::after,
+  :root[zen-compact-mode="true"][zen-renaming-tab="true"]:not([customizing]):not([inDOMFullscreen="true"]):not([zen-compact-animating])
+    #navigator-toolbox:not([animate="true"])::after {
+    width: 0px;
+    transition: width 0s linear 0.25s;
+  }
+}
