@@ -171,7 +171,7 @@
   "ShowAtTopmost": true,
   "SearchQueryResultsWithDelay": false,
   "SearchDelayTime": 150,
-  "SearchWindowScreen": "Cursor",
+  "SearchWindowScreen": "Focus",
   "SearchWindowAlign": "Center",
   "CustomScreenNumber": 1,
   "IgnoreHotkeysOnFullscreen": false,

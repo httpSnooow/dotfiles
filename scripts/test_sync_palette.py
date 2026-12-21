@@ -571,8 +571,10 @@ def test_all_expected_targets_registered():
     for svg in expected_svgs:
         assert svg in rels, f"Missing SVG target: {svg}"
     assert "dot_config/fastfetch/ghost-halfblock.txt" in rels
-    # 27 spec files + 2 generated (palette.lua, theme.json) + 8 JSON/JSONC + 13 SVGs + 1 ghost-halfblock = 51
-    assert len(rels) == 51
+    assert "dot_config/copyq/rose-pine-nebula.ini" in rels
+    assert "dot_config/copyq/nebula-items.css" in rels
+    # 29 spec files + 2 generated (palette.lua, theme.json) + 8 JSON/JSONC + 13 SVGs + 1 ghost-halfblock = 53
+    assert len(rels) == 53
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):
@@ -674,6 +676,8 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
     for rel in (
         "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
         "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
+        "dot_config/copyq/rose-pine-nebula.ini",
+        "dot_config/copyq/nebula-items.css",
         "dot_config/vscode/custom.css",
         "dot_config/zen/startpage/index.html",
         "dot_config/zen/vimium-options.json",

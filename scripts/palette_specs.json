@@ -232,5 +232,25 @@
    "css_rgba",
    "base.text base.text accent.rose base.surface accent.iris accent.foam = = accent.rose accent.rose"
   ]
+ ],
+ "dot_config/copyq/rose-pine-nebula.ini": [
+  [
+   "hex6",
+   "base.background base.background base.text base.text base.overlay base.text base.surface base.text base.overlay accent.iris derived.glass base.subtle base.muted accent.rose base.surface base.text base.muted base.surface base.subtle accent.rose derived.glass derived.glass base.subtle derived.glass base.muted accent.rose base.muted accent.rose derived.glass base.subtle base.muted accent.rose accent.rose derived.glass"
+  ],
+  [
+   "css_rgba",
+   "accent.rose accent.rose accent.rose accent.rose accent.rose accent.rose accent.rose accent.rose accent.rose accent.rose accent.rose"
+  ]
+ ],
+ "dot_config/copyq/nebula-items.css": [
+  [
+   "hex6",
+   "base.background base.background derived.glass base.surface derived.glass base.muted base.overlay base.surface derived.glass accent.rose derived.glass base.subtle derived.glass base.muted derived.glass derived.glass base.overlay accent.rose base.overlay accent.rose base.subtle base.surface accent.iris base.overlay accent.gold"
+  ],
+  [
+   "css_rgba",
+   "base.overlay accent.rose accent.rose accent.rose accent.rose"
+  ]
  ]
 }

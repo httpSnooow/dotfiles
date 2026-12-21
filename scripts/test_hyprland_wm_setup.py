@@ -29,7 +29,7 @@ def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam(palette, all
     assert "opacity: 0.45" in tb_text
 
     # Overlays & launchers ignored
-    for ignored in ('"glazewm-focus-trail"', '"glazewm-power-menu"', '"zebar"', '"Flow.Launcher"', '"AutoHideMouseCursor"'):
+    for ignored in ('"glazewm-focus-trail"', '"glazewm-power-menu"', '"zebar"', '"Flow.Launcher"', '"copyq"', '"AutoHideMouseCursor"'):
         assert ignored in tb_text, f"tacky-borders missing ignore rule for {ignored}"
 
 
