@@ -11,10 +11,10 @@
   "cursorHeight": 22,
   "cornerRadius": 3.5,
   "borderWidth": 1.75,
-  "color": "#bea3c7",
-  "coreColor": "#f8f2f5",
-  "outlineColor": "#bea3c7",
-  "pulseColor": "#bea3c7",
+  "color": "#38c4e5",
+  "coreColor": "#e8f6f7",
+  "outlineColor": "#38c4e5",
+  "pulseColor": "#38c4e5",
   "outlineOpacity": 0.9,
   "durationMs": 200,
   "headRadius": 6.5,
@@ -22,5 +22,5 @@
   "opacity": 0.94,
   "minJumpDistance": 80,
   "fps": 60,
-  "glintColor": "#f8f2f5"
+  "glintColor": "#e8f6f7"
 }

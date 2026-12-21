@@ -1,151 +1,150 @@
 # =============================================================================
-# palette.yaml — Source of truth de cores do setup
+# coastal-meadow.yaml — Paleta Coastal Meadow (Ghibli Coast Wallpaper)
 #
-# Este arquivo centraliza toda a paleta de cores usada no setup.
-# Baseado em Rose Pine (https://rosepinetheme.com) com customizações
-# extraídas do tema Nebula do Zen Browser e das configs do WezTerm.
+# Inspirada no wallpaper de paisagem costeira ensolarada:
+#   - Base escura oceânica-petróleo para manter contraste nítido nas janelas
+#     translúcidas (WezTerm 0.7 / Zen / Vencord / CopyQ) sobre o fundo claro.
+#   - Acentos extraídos do céu azul-ciano (#00a7d1), nuvens (#bceaee),
+#     campo verde iluminado (#458d41 / #6fb732), casinha creme-dourada e
+#     telhado terracota.
 #
-# Referenciado por: GlazeWM, WezTerm, Zebar, userChrome.css
-# Formato: hex (padrão), rgb e hsl disponíveis para cada cor
+# Ativar: python scripts/sync_palette.py --use coastal-meadow
+# Voltar: python scripts/sync_palette.py --use rose-pine-nebula
 # =============================================================================
 
 # ---------------------------------------------------------------------------
 # MODO DE DERIVAÇÃO
-#   explicit — usa cada hex de derived/diff exatamente como escrito abaixo
-#              (qualquer token com hex: "auto" é calculado)
-#   auto     — ignora os hexes explícitos de derived/diff e deriva tudo de
-#              base + accent (troca de tema completa mexendo só nos 12 core)
+#   auto — deriva glass, brights e diffs automaticamente de base + accent
 # ---------------------------------------------------------------------------
-derived_mode: explicit
+derived_mode: auto
 
 # ---------------------------------------------------------------------------
-# BASE — Fundos e superfícies
+# BASE — Fundos e superfícies (oceano profundo & névoa costeira)
 # ---------------------------------------------------------------------------
 base:
-  # Fundo principal — dark purple quase preto (usado no WezTerm e tab bar)
+  # Fundo principal — oceano abissal escuro para vidro translúcido legível
   background:
     name: "base"
-    hex: "#0c0b0f"
-    rgb: "rgb(12, 11, 15)"
-    hsl: "hsl(270, 15%, 5%)"
+    hex: "#091318"
+    rgb: "rgb(9, 19, 24)"
+    hsl: "hsl(200, 45%, 6%)"
 
-  # Superfície de painéis/cards levemente mais clara que o fundo
+  # Superfície de painéis/cards — ardósia marinha profunda
   surface:
     name: "surface"
-    hex: "#1a1720"
-    rgb: "rgb(26, 23, 32)"
-    hsl: "hsl(264, 16%, 11%)"
+    hex: "#112028"
+    rgb: "rgb(17, 32, 40)"
+    hsl: "hsl(201, 40%, 11%)"
 
-  # Overlay — para modais, menus flutuantes
+  # Overlay — modais, menus flutuantes e seleções
   overlay:
     name: "overlay"
-    hex: "#26222f"
-    rgb: "rgb(38, 34, 47)"
-    hsl: "hsl(264, 16%, 16%)"
+    hex: "#1b313c"
+    rgb: "rgb(27, 49, 60)"
+    hsl: "hsl(200, 38%, 17%)"
 
-  # Muted — comentários, texto desabilitado, ícones inativos
+  # Muted — comentários, texto desabilitado, ícones inativos (WCAG AA em bg e surface)
   muted:
     name: "muted"
-    hex: "#6e6a86"
-    rgb: "rgb(110, 106, 134)"
-    hsl: "hsl(252, 12%, 47%)"
+    hex: "#6a8f9c"
+    rgb: "rgb(106, 143, 156)"
+    hsl: "hsl(196, 20%, 51%)"
 
-  # Texto principal
+  # Texto principal — branco de nuvem iluminada
   text:
     name: "text"
-    hex: "#f8f2f5"
-    rgb: "rgb(248, 242, 245)"
-    hsl: "hsl(330, 40%, 96%)"
+    hex: "#e8f6f7"
+    rgb: "rgb(232, 246, 247)"
+    hsl: "hsl(184, 48%, 94%)"
 
-  # Texto sutil — parênteses, delimitadores
+  # Texto sutil — parênteses, delimitadores, metadados
   subtle:
     name: "subtle"
-    hex: "#908caa"
-    rgb: "rgb(144, 140, 170)"
-    hsl: "hsl(252, 14%, 61%)"
+    hex: "#8fb5c2"
+    rgb: "rgb(143, 181, 194)"
+    hsl: "hsl(195, 29%, 66%)"
 
 # ---------------------------------------------------------------------------
-# ACENTOS — Cores de destaque (mapeadas ao Rose Pine)
+# ACENTOS — Cores de destaque da cena costeira
 # ---------------------------------------------------------------------------
 accent:
-  # Love / Red — erros, fechamento de janela
+  # Love / Red — telhado terracota da casinha (erros, fechamento, git delete)
   love:
     name: "love"
-    hex: "#eb6f92"
-    rgb: "rgb(235, 111, 146)"
-    hsl: "hsl(343, 76%, 68%)"
+    hex: "#ef7a68"
+    rgb: "rgb(239, 122, 104)"
+    hsl: "hsl(8, 81%, 67%)"
 
-  # Gold / Yellow — warnings, modificações git
+  # Gold / Yellow — paredes creme/douradas ao sol (warnings, git modified)
   gold:
     name: "gold"
-    hex: "#f6c177"
-    rgb: "rgb(246, 193, 119)"
-    hsl: "hsl(35, 88%, 72%)"
+    hex: "#f2cc7e"
+    rgb: "rgb(242, 204, 126)"
+    hsl: "hsl(40, 82%, 72%)"
 
-  # Rose / Pink — acento primário, cursor, bordas de foco (WezTerm + GlazeWM)
+  # Rose / Primary — céu azul-ciano (acento primário, cursor, bordas de foco)
   rose:
     name: "rose"
-    hex: "#bea3c7"
-    rgb: "rgb(190, 163, 199)"
-    hsl: "hsl(285, 24%, 71%)"
+    hex: "#38c4e5"
+    rgb: "rgb(56, 196, 229)"
+    hsl: "hsl(191, 77%, 56%)"
 
-  # Pine / Green — sucesso, adições git, workspaces ativos
+  # Pine / Green — campo verde esmeralda (sucesso, git add, workspaces ativos)
   pine:
     name: "pine"
-    hex: "#31748f"
-    rgb: "rgb(49, 116, 143)"
-    hsl: "hsl(197, 49%, 38%)"
+    hex: "#459e50"
+    rgb: "rgb(69, 158, 80)"
+    hsl: "hsl(127, 39%, 45%)"
 
-  # Foam / Cyan — links, info, highlights
+  # Foam / Cyan — névoa das nuvens (links, info, highlights)
   foam:
     name: "foam"
-    hex: "#9ccfd8"
-    rgb: "rgb(156, 207, 216)"
-    hsl: "hsl(189, 43%, 73%)"
+    hex: "#a6e6ee"
+    rgb: "rgb(166, 230, 238)"
+    hsl: "hsl(187, 68%, 79%)"
 
-  # Iris / Purple — keywords, funções, acento secundário
+  # Iris / Secondary — azul-lavanda do horizonte (keywords, funções, gradiente)
   iris:
     name: "iris"
-    hex: "#c4a7e7"
-    rgb: "rgb(196, 167, 231)"
-    hsl: "hsl(275, 57%, 78%)"
+    hex: "#93a8f4"
+    rgb: "rgb(147, 168, 244)"
+    hsl: "hsl(227, 82%, 77%)"
 
 # ---------------------------------------------------------------------------
 # EXTRAS — Cores utilitárias do setup
 # ---------------------------------------------------------------------------
 extra:
-  # Border inativo (GlazeWM other_windows)
+  # Border inativo (GlazeWM other_windows / Tacky Borders)
   border_inactive:
-    hex: "#a1a1a1"
-    rgb: "rgb(161, 161, 161)"
-    hsl: "hsl(0, 0%, 63%)"
+    hex: "#4b6975"
+    rgb: "rgb(75, 105, 117)"
+    hsl: "hsl(197, 22%, 38%)"
 
-  # Cursor border (WezTerm)
+  # Cursor border (WezTerm / Focus Trail)
   cursor:
-    hex: "#bea3c7"
-    rgb: "rgb(190, 163, 199)"
-    hsl: "hsl(285, 24%, 71%)"
-    note: "Mesmo valor que accent.rose — acento primário do setup"
+    hex: "#38c4e5"
+    rgb: "rgb(56, 196, 229)"
+    hsl: "hsl(191, 77%, 56%)"
+    note: "Mesmo valor que accent.rose — azul-ciano do céu como acento primário"
 
 # ---------------------------------------------------------------------------
-# DERIVED — Variações usadas no setup (cada uma aceita "#rrggbb" ou "auto")
-# Fórmulas auto: ver docs/superpowers/specs/2026-12-16-palette-single-source-of-truth-design.md
+# DERIVED — Referência dos valores derivados automaticamente (derived_mode: auto)
 # ---------------------------------------------------------------------------
 derived:
-  glass:       { hex: "#141219" }  # auto: mix(base.background, base.surface, 0.55) — vidro fumê (Zen/Vencord/Vimium)
-  pine_bright: { hex: "#3e8fb0" }  # auto: shift_lightness(accent.pine, +0.09) — ANSI bright green
-  pine_dark:   { hex: "#285d73" }  # auto: shift_lightness(accent.pine, -0.07) — botão brand pressionado
-  rose_bright: { hex: "#d4bddb" }  # auto: mix(accent.rose, base.text, 0.38) — ANSI bright cyan
-  text_strong: { hex: "#e0def4" }  # auto: mix(base.text, accent.iris, 0.22) — texto forte (README SVGs)
+  glass:       { hex: "#0d1a21" }  # auto: mix(base.background, base.surface, 0.55)
+  pine_bright: { hex: "#5ab765" }  # auto: shift_lightness(accent.pine, +0.09)
+  pine_dark:   { hex: "#3a8543" }  # auto: shift_lightness(accent.pine, -0.07)
+  rose_bright: { hex: "#7bd7ec" }  # auto: mix(accent.rose, base.text, 0.38)
+  text_strong: { hex: "#d5e5f6" }  # auto: mix(base.text, accent.iris, 0.22)
 
 # ---------------------------------------------------------------------------
 # DIFF — Fundos de diff (git delta + Neovim)
 # ---------------------------------------------------------------------------
 diff:
-  add:         { hex: "#16262f" }  # auto: mix(base.background, accent.pine, 0.25)
-  add_emph:    { hex: "#214050" }  # auto: mix(base.background, accent.pine, 0.50)
-  delete:      { hex: "#2d1a26" }  # auto: mix(base.background, accent.love, 0.15)
-  delete_emph: { hex: "#4a2238" }  # auto: mix(base.background, accent.love, 0.28)
+  add:         { hex: "#183626" }  # auto: mix(base.background, accent.pine, 0.25)
+  add_emph:    { hex: "#275934" }  # auto: mix(base.background, accent.pine, 0.50)
+  delete:      { hex: "#2c2224" }  # auto: mix(base.background, accent.love, 0.15)
+  delete_emph: { hex: "#49302e" }  # auto: mix(base.background, accent.love, 0.28)
 
 # ---------------------------------------------------------------------------
 # CHROME — Botões de janela estilo macOS (nunca derivados)
@@ -156,22 +155,22 @@ chrome:
   maximize: { hex: "#27c93f" }
 
 # ---------------------------------------------------------------------------
-# DAWN — Paleta clara (SVGs light do README e light-dark() do Zen)
+# DAWN — Paleta clara costeira (SVGs light do README e light-dark() do Zen)
 # ---------------------------------------------------------------------------
 dawn:
-  background:  { hex: "#faf4ed" }
-  surface:     { hex: "#f2e9e1" }
-  surface_alt: { hex: "#fffaf3" }
-  overlay:     { hex: "#ebe2d8" }
-  muted:       { hex: "#797593" }
-  subtle:      { hex: "#6e6a86" }
-  text:        { hex: "#575279" }
-  text_strong: { hex: "#423e5c" }
-  love:        { hex: "#b4637a" }
-  gold:        { hex: "#ea9d34" }
-  gold_pill:   { hex: "#a86b15" }
-  rose:        { hex: "#d7827e" }
-  pine:        { hex: "#286983" }
-  foam:        { hex: "#56949f" }
-  iris_text:   { hex: "#795b9e" }
-  iris_border: { hex: "#907aa9" }
+  background:  { hex: "#f2fafb" }
+  surface:     { hex: "#e4f3f5" }
+  surface_alt: { hex: "#f8fdfe" }
+  overlay:     { hex: "#d3eaee" }
+  muted:       { hex: "#4f727e" }
+  subtle:      { hex: "#3b5d69" }
+  text:        { hex: "#163a47" }
+  text_strong: { hex: "#0b242e" }
+  love:        { hex: "#c85342" }
+  gold:        { hex: "#c4851d" }
+  gold_pill:   { hex: "#8f5d0e" }
+  rose:        { hex: "#0085a8" }
+  pine:        { hex: "#2f7d3a" }
+  foam:        { hex: "#177b91" }
+  iris_text:   { hex: "#4660b3" }
+  iris_border: { hex: "#6e85cf" }

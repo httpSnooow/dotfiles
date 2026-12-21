@@ -25,29 +25,29 @@ if (-not $logFile) {
     exit 0
 }
 
-# Tabela CRC32C (Castagnoli 0x82F63B78) compatível com LevelDB
+# Tabela CRC32C (Castagnoli 0x82F63B78) compatível com LevelDB (int64 evita overflow de int32/uint no PS 5.1)
 $crcTable = New-Object uint32[] 256
 for ($i = 0; $i -lt 256; $i++) {
-    [uint32]$c = $i
+    [int64]$c = [int64]$i
     for ($b = 0; $b -lt 8; $b++) {
-        if (($c -band 1) -ne 0) {
-            $c = ($c -shr 1) -bxor [uint32]0x82F63B78
+        if (($c -band 1L) -ne 0L) {
+            $c = ($c -shr 1) -bxor 0x82F63B78L
         } else {
             $c = $c -shr 1
         }
     }
-    $crcTable[$i] = $c
+    $crcTable[$i] = [uint32]($c -band 0xFFFFFFFFL)
 }
 
 function Get-LevelDbMaskedCrc([byte[]]$Bytes) {
-    [uint32]$c = [uint32]0xFFFFFFFF
+    [int64]$c = 0xFFFFFFFFL
     foreach ($byte in $Bytes) {
-        $idx = ($c -bxor $byte) -band 0xFF
-        $c = $crcTable[$idx] -bxor ($c -shr 8)
+        $idx = [int](($c -bxor [int64]$byte) -band 0xFFL)
+        $c = [int64]$crcTable[$idx] -bxor ($c -shr 8)
     }
-    $c = $c -bxor [uint32]0xFFFFFFFF
-    [uint64]$rot = (($c -shr 15) -bor (($c -shl 17) -band [uint32]0xFFFFFFFF))
-    [uint32](($rot + [uint64]0xA282EAD8) -band [uint64]0xFFFFFFFF)
+    $c = ($c -bxor 0xFFFFFFFFL) -band 0xFFFFFFFFL
+    [int64]$rot = (($c -shr 15) -bor (($c -shl 17) -band 0xFFFFFFFFL)) -band 0xFFFFFFFFL
+    [uint32](($rot + 0xA282EAD8L) -band 0xFFFFFFFFL)
 }
 
 function Get-VarintBytes([int]$Value) {

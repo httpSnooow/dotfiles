@@ -113,9 +113,10 @@ def _targets():
 
 
 def test_check_write_idempotent(mini_repo):
+    rose = pl.load_palette(mini_repo / "dot_config" / "colors" / "palette.yaml")["accent"]["rose"]
     assert sp.main(["--root", str(mini_repo), "--check"], targets=_targets()) == 1
     assert sp.main(["--root", str(mini_repo)], targets=_targets()) == 0
-    assert "rose=#bea3c7" in (mini_repo / "t.txt").read_text(encoding="utf-8")
+    assert f"rose={rose}" in (mini_repo / "t.txt").read_text(encoding="utf-8")
     before = (mini_repo / "t.txt").read_bytes()
     assert sp.main(["--root", str(mini_repo), "--check"], targets=_targets()) == 0
     assert sp.main(["--root", str(mini_repo)], targets=_targets()) == 0
@@ -123,10 +124,11 @@ def test_check_write_idempotent(mini_repo):
 
 
 def test_diff_does_not_write(mini_repo, capsys):
+    rose = pl.load_palette(mini_repo / "dot_config" / "colors" / "palette.yaml")["accent"]["rose"]
     before = (mini_repo / "t.txt").read_bytes()
     assert sp.main(["--root", str(mini_repo), "--diff"], targets=_targets()) == 0
     assert (mini_repo / "t.txt").read_bytes() == before
-    assert "rose=#bea3c7" in capsys.readouterr().out
+    assert f"rose={rose}" in capsys.readouterr().out
 
 
 def test_auto_derived_requires_diff(mini_repo):
@@ -142,11 +144,40 @@ def test_missing_target_file_is_clear_error(mini_repo, capsys):
 
 
 def test_new_target_file_is_created_on_write(mini_repo):
+    rose = pl.load_palette(mini_repo / "dot_config" / "colors" / "palette.yaml")["accent"]["rose"]
     t = [pt.Target("gen/out.txt", lambda text, p: "rose=" + p["accent"]["rose"] + "\n", create=True)]
     assert sp.main(["--root", str(mini_repo), "--check"], targets=t) == 1
     assert sp.main(["--root", str(mini_repo)], targets=t) == 0
-    assert (mini_repo / "gen" / "out.txt").read_text(encoding="utf-8") == "rose=#bea3c7\n"
+    assert (mini_repo / "gen" / "out.txt").read_text(encoding="utf-8") == f"rose={rose}\n"
     assert sp.main(["--root", str(mini_repo), "--check"], targets=t) == 0
+
+
+def test_presets_list_preview_and_switch(mini_repo, capsys):
+    presets_dst = mini_repo / "dot_config" / "colors" / "palettes"
+    shutil.copytree(REPO_ROOT / "dot_config" / "colors" / "palettes", presets_dst)
+
+    assert sp.main(["--root", str(mini_repo), "--list-presets"]) == 0
+    listed = capsys.readouterr().out
+    assert "rose-pine-nebula" in listed and "coastal-meadow" in listed
+
+    # --diff --use previews without modifying palette.yaml or target
+    before_pal = (mini_repo / "dot_config" / "colors" / "palette.yaml").read_bytes()
+    before_t = (mini_repo / "t.txt").read_bytes()
+    assert sp.main(["--root", str(mini_repo), "--diff", "--use", "coastal-meadow"], targets=_targets()) == 0
+    diff_out = capsys.readouterr().out
+    cm_rose = pl.load_palette(presets_dst / "coastal-meadow.yaml")["accent"]["rose"]
+    assert f"rose={cm_rose}" in diff_out
+    assert (mini_repo / "dot_config" / "colors" / "palette.yaml").read_bytes() == before_pal
+    assert (mini_repo / "t.txt").read_bytes() == before_t
+
+    # --use writes palette.yaml and syncs targets
+    assert sp.main(["--root", str(mini_repo), "--use", "coastal-meadow"], targets=_targets()) == 0
+    assert f"rose={cm_rose}" in (mini_repo / "t.txt").read_text(encoding="utf-8")
+    assert pl.load_palette(mini_repo / "dot_config" / "colors" / "palette.yaml")["accent"]["rose"] == cm_rose
+
+    # Reject unknown / path-traversal presets cleanly
+    assert sp.main(["--root", str(mini_repo), "--use", "../palette"], targets=_targets()) == 1
+    assert sp.main(["--root", str(mini_repo), "--use", "does-not-exist"], targets=_targets()) == 1
 
 
 # --- Task 3: pure theme targets ---------------------------------------------
@@ -203,11 +234,15 @@ def test_pure_theme_swap_leaves_no_old_core_hex(rel, tmp_path):
 def test_generated_palette_lua_and_power_menu_theme():
     p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
     lua = next(t for t in pt.TARGETS if t.rel.endswith("lua/palette.lua")).render("", p)
-    assert 'base = "#0c0b0f"' in lua and 'rose = "#bea3c7"' in lua and 'diff_delete = "#2d1a26"' in lua
+    assert f'base = "{p["base"]["background"]}"' in lua
+    assert f'rose = "{p["accent"]["rose"]}"' in lua
+    assert f'diff_delete = "{p["diff"]["delete"]}"' in lua
     import json
     theme = json.loads(next(t for t in pt.TARGETS if t.rel.endswith("power-menu/theme.json")).render("", p))
-    assert theme["lock"] == "#9ccfd8" and theme["shutdown"] == "#eb6f92" and theme["exitWm"] == "#bea3c7"
-    assert theme["base"] == "#0c0b0f"
+    assert theme["lock"] == p["accent"]["foam"]
+    assert theme["shutdown"] == p["accent"]["love"]
+    assert theme["exitWm"] == p["accent"]["rose"]
+    assert theme["base"] == p["base"]["background"]
 
 
 def test_recolor_count_mismatch_fails_loudly():
@@ -217,7 +252,7 @@ def test_recolor_count_mismatch_fails_loudly():
 
 
 def test_recolor_preserves_alpha_and_case():
-    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palettes/rose-pine-nebula.yaml")
     assert pt.recolor("#E01A1720 #bea3c7", "argb", "base.surface accent.rose", p) == "#E01A1720 #bea3c7"
     swapped = dict(p, base=dict(p["base"], surface="#3b4252"))
     assert pt.recolor("#E01A1720", "argb", "base.surface", swapped) == "#E03B4252"
@@ -330,13 +365,13 @@ def test_focus_trail_and_vimium_approved_unifications():
     p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
     ft = next(t for t in pt.TARGETS if t.rel == "dot_glzr/focus-trail/config.json")
     ft_out = json.loads(ft.render((REPO_ROOT / ft.rel).read_text(encoding="utf-8"), p))
-    assert ft_out["color"] == "#bea3c7"
-    assert ft_out["glintColor"] == "#f8f2f5"
+    assert ft_out["color"] == p["extra"]["cursor"]
+    assert ft_out["glintColor"] == p["base"]["text"]
 
     vm = next(t for t in pt.TARGETS if t.rel == "dot_config/zen/vimium-options.json")
     vm_out = json.loads(vm.render((REPO_ROOT / vm.rel).read_text(encoding="utf-8"), p))
     assert "rgba(18, 17, 22" not in vm_out["userDefinedLinkHintCss"]
-    assert "rgba(20, 18, 25, 0.94)" in vm_out["userDefinedLinkHintCss"]
+    assert f"rgba({pl.fmt_rgb_triplet(p['derived']['glass'])}, 0.94)" in vm_out["userDefinedLinkHintCss"]
 
 
 def test_cmdpal_custom_theme_color_updates_from_surface(tmp_path):
@@ -379,13 +414,13 @@ def test_css_approved_unifications_applied():
     vc = next(t for t in pt.TARGETS if t.rel.endswith("rose-pine-nebula.theme.css"))
     vc_out = vc.render((REPO_ROOT / vc.rel).read_text(encoding="utf-8"), p)
     assert "22, 19, 28" not in vc_out
-    assert "26, 23, 32" in vc_out
+    assert pl.fmt_rgb_triplet(p["base"]["surface"]) in vc_out
 
     rpn = next(t for t in pt.TARGETS if t.rel.endswith("chrome/rose-pine-nebula.css"))
     rpn_out = rpn.render((REPO_ROOT / rpn.rel).read_text(encoding="utf-8"), p)
     assert "14, 13, 18" not in rpn_out
     assert "18, 17, 22" not in rpn_out
-    assert "20, 18, 25" in rpn_out
+    assert pl.fmt_rgb_triplet(p["derived"]["glass"]) in rpn_out
 
 
 # --- Task 9: asset generators on palette_lib --------------------------------

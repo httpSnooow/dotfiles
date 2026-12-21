@@ -9,11 +9,11 @@ $env:BAT_CONFIG_DIR = "$env:USERPROFILE\.config\bat"
 $env:BAT_THEME = "Rose-Pine-Nebula"
 $env:GH_DASH_CONFIG = "$env:USERPROFILE\.config\gh-dash\config.yml"
 $env:FZF_DEFAULT_OPTS = @(
-    "--color=fg:#908caa,bg:#0c0b0f,hl:#bea3c7"
-    "--color=fg+:#f8f2f5,bg:#1a1720,hl+:#c4a7e7"
-    "--color=border:#26222f,header:#31748f,gutter:#0c0b0f"
-    "--color=spinner:#f6c177,info:#9ccfd8"
-    "--color=pointer:#c4a7e7,marker:#eb6f92,prompt:#bea3c7"
+    "--color=fg:#8fb5c2,bg:#091318,hl:#38c4e5"
+    "--color=fg+:#e8f6f7,bg:#112028,hl+:#93a8f4"
+    "--color=border:#1b313c,header:#459e50,gutter:#091318"
+    "--color=spinner:#f2cc7e,info:#a6e6ee"
+    "--color=pointer:#93a8f4,marker:#ef7a68,prompt:#38c4e5"
     "--border=rounded --height=45% --layout=reverse --margin=1 --padding=1"
     "--prompt='λ ' --pointer='❯' --marker='✓'"
 ) -join " "
@@ -105,23 +105,23 @@ if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'd
     if ($psrl) {
         $esc = [char]27
         $psrlColors = @{
-            Command                = '#9ccfd8'
-            Parameter              = '#bea3c7'
-            Operator               = '#908caa'
-            Variable               = '#c4a7e7'
-            String                 = '#f6c177'
-            Number                 = '#f6c177'
-            Type                   = '#9ccfd8'
-            Comment                = '#6e6a86'
-            Keyword                = '#31748f'
-            Error                  = '#eb6f92'
-            Selection              = "$esc[48;2;38;34;47m"
-            Default                = '#f8f2f5'
+            Command                = '#a6e6ee'
+            Parameter              = '#38c4e5'
+            Operator               = '#8fb5c2'
+            Variable               = '#93a8f4'
+            String                 = '#f2cc7e'
+            Number                 = '#f2cc7e'
+            Type                   = '#a6e6ee'
+            Comment                = '#6a8f9c'
+            Keyword                = '#459e50'
+            Error                  = '#ef7a68'
+            Selection              = "$esc[48;2;27;49;60m"
+            Default                = '#e8f6f7'
         }
         if ($psrl.Version -ge [version]'2.2.0') {
-            $psrlColors['InlinePrediction'] = '#6e6a86'
-            $psrlColors['ListPrediction'] = '#bea3c7'
-            $psrlColors['ListPredictionSelected'] = "$esc[48;2;38;34;47m"
+            $psrlColors['InlinePrediction'] = '#6a8f9c'
+            $psrlColors['ListPrediction'] = '#38c4e5'
+            $psrlColors['ListPredictionSelected'] = "$esc[48;2;27;49;60m"
             Set-PSReadLineOption -PredictionSource History -PredictionViewStyle InlineView -BellStyle None -Colors $psrlColors
         } else {
             Set-PSReadLineOption -BellStyle None -Colors $psrlColors
