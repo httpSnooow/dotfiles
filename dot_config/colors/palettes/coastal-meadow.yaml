@@ -1,0 +1,176 @@
+# =============================================================================
+# coastal-meadow.yaml — Paleta Coastal Meadow (Ghibli Coast Wallpaper)
+#
+# Inspirada no wallpaper de paisagem costeira ensolarada:
+#   - Base escura oceânica-petróleo para manter contraste nítido nas janelas
+#     translúcidas (WezTerm 0.7 / Zen / Vencord / CopyQ) sobre o fundo claro.
+#   - Acentos extraídos do céu azul-ciano (#00a7d1), nuvens (#bceaee),
+#     campo verde iluminado (#458d41 / #6fb732), casinha creme-dourada e
+#     telhado terracota.
+#
+# Ativar: python scripts/sync_palette.py --use coastal-meadow
+# Voltar: python scripts/sync_palette.py --use rose-pine-nebula
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# MODO DE DERIVAÇÃO
+#   auto — deriva glass, brights e diffs automaticamente de base + accent
+# ---------------------------------------------------------------------------
+derived_mode: auto
+
+# ---------------------------------------------------------------------------
+# BASE — Fundos e superfícies (oceano profundo & névoa costeira)
+# ---------------------------------------------------------------------------
+base:
+  # Fundo principal — oceano abissal escuro para vidro translúcido legível
+  background:
+    name: "base"
+    hex: "#091318"
+    rgb: "rgb(9, 19, 24)"
+    hsl: "hsl(200, 45%, 6%)"
+
+  # Superfície de painéis/cards — ardósia marinha profunda
+  surface:
+    name: "surface"
+    hex: "#112028"
+    rgb: "rgb(17, 32, 40)"
+    hsl: "hsl(201, 40%, 11%)"
+
+  # Overlay — modais, menus flutuantes e seleções
+  overlay:
+    name: "overlay"
+    hex: "#1b313c"
+    rgb: "rgb(27, 49, 60)"
+    hsl: "hsl(200, 38%, 17%)"
+
+  # Muted — comentários, texto desabilitado, ícones inativos (WCAG AA em bg e surface)
+  muted:
+    name: "muted"
+    hex: "#6a8f9c"
+    rgb: "rgb(106, 143, 156)"
+    hsl: "hsl(196, 20%, 51%)"
+
+  # Texto principal — branco de nuvem iluminada
+  text:
+    name: "text"
+    hex: "#e8f6f7"
+    rgb: "rgb(232, 246, 247)"
+    hsl: "hsl(184, 48%, 94%)"
+
+  # Texto sutil — parênteses, delimitadores, metadados
+  subtle:
+    name: "subtle"
+    hex: "#8fb5c2"
+    rgb: "rgb(143, 181, 194)"
+    hsl: "hsl(195, 29%, 66%)"
+
+# ---------------------------------------------------------------------------
+# ACENTOS — Cores de destaque da cena costeira
+# ---------------------------------------------------------------------------
+accent:
+  # Love / Red — telhado terracota da casinha (erros, fechamento, git delete)
+  love:
+    name: "love"
+    hex: "#ef7a68"
+    rgb: "rgb(239, 122, 104)"
+    hsl: "hsl(8, 81%, 67%)"
+
+  # Gold / Yellow — paredes creme/douradas ao sol (warnings, git modified)
+  gold:
+    name: "gold"
+    hex: "#f2cc7e"
+    rgb: "rgb(242, 204, 126)"
+    hsl: "hsl(40, 82%, 72%)"
+
+  # Rose / Primary — céu azul-ciano (acento primário, cursor, bordas de foco)
+  rose:
+    name: "rose"
+    hex: "#38c4e5"
+    rgb: "rgb(56, 196, 229)"
+    hsl: "hsl(191, 77%, 56%)"
+
+  # Pine / Green — campo verde esmeralda (sucesso, git add, workspaces ativos)
+  pine:
+    name: "pine"
+    hex: "#459e50"
+    rgb: "rgb(69, 158, 80)"
+    hsl: "hsl(127, 39%, 45%)"
+
+  # Foam / Cyan — névoa das nuvens (links, info, highlights)
+  foam:
+    name: "foam"
+    hex: "#a6e6ee"
+    rgb: "rgb(166, 230, 238)"
+    hsl: "hsl(187, 68%, 79%)"
+
+  # Iris / Secondary — azul-lavanda do horizonte (keywords, funções, gradiente)
+  iris:
+    name: "iris"
+    hex: "#93a8f4"
+    rgb: "rgb(147, 168, 244)"
+    hsl: "hsl(227, 82%, 77%)"
+
+# ---------------------------------------------------------------------------
+# EXTRAS — Cores utilitárias do setup
+# ---------------------------------------------------------------------------
+extra:
+  # Border inativo (GlazeWM other_windows / Tacky Borders)
+  border_inactive:
+    hex: "#4b6975"
+    rgb: "rgb(75, 105, 117)"
+    hsl: "hsl(197, 22%, 38%)"
+
+  # Cursor border (WezTerm / Focus Trail)
+  cursor:
+    hex: "#38c4e5"
+    rgb: "rgb(56, 196, 229)"
+    hsl: "hsl(191, 77%, 56%)"
+    note: "Mesmo valor que accent.rose — azul-ciano do céu como acento primário"
+
+# ---------------------------------------------------------------------------
+# DERIVED — Referência dos valores derivados automaticamente (derived_mode: auto)
+# ---------------------------------------------------------------------------
+derived:
+  glass:       { hex: "#0d1a21" }  # auto: mix(base.background, base.surface, 0.55)
+  pine_bright: { hex: "#5ab765" }  # auto: shift_lightness(accent.pine, +0.09)
+  pine_dark:   { hex: "#3a8543" }  # auto: shift_lightness(accent.pine, -0.07)
+  rose_bright: { hex: "#7bd7ec" }  # auto: mix(accent.rose, base.text, 0.38)
+  text_strong: { hex: "#d5e5f6" }  # auto: mix(base.text, accent.iris, 0.22)
+
+# ---------------------------------------------------------------------------
+# DIFF — Fundos de diff (git delta + Neovim)
+# ---------------------------------------------------------------------------
+diff:
+  add:         { hex: "#183626" }  # auto: mix(base.background, accent.pine, 0.25)
+  add_emph:    { hex: "#275934" }  # auto: mix(base.background, accent.pine, 0.50)
+  delete:      { hex: "#2c2224" }  # auto: mix(base.background, accent.love, 0.15)
+  delete_emph: { hex: "#49302e" }  # auto: mix(base.background, accent.love, 0.28)
+
+# ---------------------------------------------------------------------------
+# CHROME — Botões de janela estilo macOS (nunca derivados)
+# ---------------------------------------------------------------------------
+chrome:
+  close:    { hex: "#ff5f56" }
+  minimize: { hex: "#ffbd2e" }
+  maximize: { hex: "#27c93f" }
+
+# ---------------------------------------------------------------------------
+# DAWN — Paleta clara costeira (SVGs light do README e light-dark() do Zen)
+# ---------------------------------------------------------------------------
+dawn:
+  background:  { hex: "#f2fafb" }
+  surface:     { hex: "#e4f3f5" }
+  surface_alt: { hex: "#f8fdfe" }
+  overlay:     { hex: "#d3eaee" }
+  muted:       { hex: "#4f727e" }
+  subtle:      { hex: "#3b5d69" }
+  text:        { hex: "#163a47" }
+  text_strong: { hex: "#0b242e" }
+  love:        { hex: "#c85342" }
+  gold:        { hex: "#c4851d" }
+  gold_pill:   { hex: "#8f5d0e" }
+  rose:        { hex: "#0085a8" }
+  pine:        { hex: "#2f7d3a" }
+  foam:        { hex: "#177b91" }
+  iris_text:   { hex: "#4660b3" }
+  iris_border: { hex: "#6e85cf" }

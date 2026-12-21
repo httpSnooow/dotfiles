@@ -1,0 +1,177 @@
+# =============================================================================
+# palette.yaml — Source of truth de cores do setup
+#
+# Este arquivo centraliza toda a paleta de cores usada no setup.
+# Baseado em Rose Pine (https://rosepinetheme.com) com customizações
+# extraídas do tema Nebula do Zen Browser e das configs do WezTerm.
+#
+# Referenciado por: GlazeWM, WezTerm, Zebar, userChrome.css
+# Formato: hex (padrão), rgb e hsl disponíveis para cada cor
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# MODO DE DERIVAÇÃO
+#   explicit — usa cada hex de derived/diff exatamente como escrito abaixo
+#              (qualquer token com hex: "auto" é calculado)
+#   auto     — ignora os hexes explícitos de derived/diff e deriva tudo de
+#              base + accent (troca de tema completa mexendo só nos 12 core)
+# ---------------------------------------------------------------------------
+derived_mode: explicit
+
+# ---------------------------------------------------------------------------
+# BASE — Fundos e superfícies
+# ---------------------------------------------------------------------------
+base:
+  # Fundo principal — dark purple quase preto (usado no WezTerm e tab bar)
+  background:
+    name: "base"
+    hex: "#0c0b0f"
+    rgb: "rgb(12, 11, 15)"
+    hsl: "hsl(270, 15%, 5%)"
+
+  # Superfície de painéis/cards levemente mais clara que o fundo
+  surface:
+    name: "surface"
+    hex: "#1a1720"
+    rgb: "rgb(26, 23, 32)"
+    hsl: "hsl(264, 16%, 11%)"
+
+  # Overlay — para modais, menus flutuantes
+  overlay:
+    name: "overlay"
+    hex: "#26222f"
+    rgb: "rgb(38, 34, 47)"
+    hsl: "hsl(264, 16%, 16%)"
+
+  # Muted — comentários, texto desabilitado, ícones inativos
+  muted:
+    name: "muted"
+    hex: "#6e6a86"
+    rgb: "rgb(110, 106, 134)"
+    hsl: "hsl(252, 12%, 47%)"
+
+  # Texto principal
+  text:
+    name: "text"
+    hex: "#f8f2f5"
+    rgb: "rgb(248, 242, 245)"
+    hsl: "hsl(330, 40%, 96%)"
+
+  # Texto sutil — parênteses, delimitadores
+  subtle:
+    name: "subtle"
+    hex: "#908caa"
+    rgb: "rgb(144, 140, 170)"
+    hsl: "hsl(252, 14%, 61%)"
+
+# ---------------------------------------------------------------------------
+# ACENTOS — Cores de destaque (mapeadas ao Rose Pine)
+# ---------------------------------------------------------------------------
+accent:
+  # Love / Red — erros, fechamento de janela
+  love:
+    name: "love"
+    hex: "#eb6f92"
+    rgb: "rgb(235, 111, 146)"
+    hsl: "hsl(343, 76%, 68%)"
+
+  # Gold / Yellow — warnings, modificações git
+  gold:
+    name: "gold"
+    hex: "#f6c177"
+    rgb: "rgb(246, 193, 119)"
+    hsl: "hsl(35, 88%, 72%)"
+
+  # Rose / Pink — acento primário, cursor, bordas de foco (WezTerm + GlazeWM)
+  rose:
+    name: "rose"
+    hex: "#bea3c7"
+    rgb: "rgb(190, 163, 199)"
+    hsl: "hsl(285, 24%, 71%)"
+
+  # Pine / Green — sucesso, adições git, workspaces ativos
+  pine:
+    name: "pine"
+    hex: "#31748f"
+    rgb: "rgb(49, 116, 143)"
+    hsl: "hsl(197, 49%, 38%)"
+
+  # Foam / Cyan — links, info, highlights
+  foam:
+    name: "foam"
+    hex: "#9ccfd8"
+    rgb: "rgb(156, 207, 216)"
+    hsl: "hsl(189, 43%, 73%)"
+
+  # Iris / Purple — keywords, funções, acento secundário
+  iris:
+    name: "iris"
+    hex: "#c4a7e7"
+    rgb: "rgb(196, 167, 231)"
+    hsl: "hsl(275, 57%, 78%)"
+
+# ---------------------------------------------------------------------------
+# EXTRAS — Cores utilitárias do setup
+# ---------------------------------------------------------------------------
+extra:
+  # Border inativo (GlazeWM other_windows)
+  border_inactive:
+    hex: "#a1a1a1"
+    rgb: "rgb(161, 161, 161)"
+    hsl: "hsl(0, 0%, 63%)"
+
+  # Cursor border (WezTerm)
+  cursor:
+    hex: "#bea3c7"
+    rgb: "rgb(190, 163, 199)"
+    hsl: "hsl(285, 24%, 71%)"
+    note: "Mesmo valor que accent.rose — acento primário do setup"
+
+# ---------------------------------------------------------------------------
+# DERIVED — Variações usadas no setup (cada uma aceita "#rrggbb" ou "auto")
+# Fórmulas auto: ver docs/superpowers/specs/2026-12-16-palette-single-source-of-truth-design.md
+# ---------------------------------------------------------------------------
+derived:
+  glass:       { hex: "#141219" }  # auto: mix(base.background, base.surface, 0.55) — vidro fumê (Zen/Vencord/Vimium)
+  pine_bright: { hex: "#3e8fb0" }  # auto: shift_lightness(accent.pine, +0.09) — ANSI bright green
+  pine_dark:   { hex: "#285d73" }  # auto: shift_lightness(accent.pine, -0.07) — botão brand pressionado
+  rose_bright: { hex: "#d4bddb" }  # auto: mix(accent.rose, base.text, 0.38) — ANSI bright cyan
+  text_strong: { hex: "#e0def4" }  # auto: mix(base.text, accent.iris, 0.22) — texto forte (README SVGs)
+
+# ---------------------------------------------------------------------------
+# DIFF — Fundos de diff (git delta + Neovim)
+# ---------------------------------------------------------------------------
+diff:
+  add:         { hex: "#16262f" }  # auto: mix(base.background, accent.pine, 0.25)
+  add_emph:    { hex: "#214050" }  # auto: mix(base.background, accent.pine, 0.50)
+  delete:      { hex: "#2d1a26" }  # auto: mix(base.background, accent.love, 0.15)
+  delete_emph: { hex: "#4a2238" }  # auto: mix(base.background, accent.love, 0.28)
+
+# ---------------------------------------------------------------------------
+# CHROME — Botões de janela estilo macOS (nunca derivados)
+# ---------------------------------------------------------------------------
+chrome:
+  close:    { hex: "#ff5f56" }
+  minimize: { hex: "#ffbd2e" }
+  maximize: { hex: "#27c93f" }
+
+# ---------------------------------------------------------------------------
+# DAWN — Paleta clara (SVGs light do README e light-dark() do Zen)
+# ---------------------------------------------------------------------------
+dawn:
+  background:  { hex: "#faf4ed" }
+  surface:     { hex: "#f2e9e1" }
+  surface_alt: { hex: "#fffaf3" }
+  overlay:     { hex: "#ebe2d8" }
+  muted:       { hex: "#797593" }
+  subtle:      { hex: "#6e6a86" }
+  text:        { hex: "#575279" }
+  text_strong: { hex: "#423e5c" }
+  love:        { hex: "#b4637a" }
+  gold:        { hex: "#ea9d34" }
+  gold_pill:   { hex: "#a86b15" }
+  rose:        { hex: "#d7827e" }
+  pine:        { hex: "#286983" }
+  foam:        { hex: "#56949f" }
+  iris_text:   { hex: "#795b9e" }
+  iris_border: { hex: "#907aa9" }

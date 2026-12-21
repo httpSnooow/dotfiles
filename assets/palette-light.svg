@@ -5,72 +5,72 @@
     .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif; }
   </style>
 
-  <rect x="1" y="1" width="858" height="212" rx="12" ry="12" fill="#faf4ed" stroke="#907aa9" stroke-opacity="0.30" stroke-width="1"/>
-  <text x="24" y="25" class="mono" font-size="11.5" font-weight="700" fill="#575279">palette.yaml</text>
-  <text x="122" y="25" class="mono" font-size="10.5" fill="#6e6a86">— single source of truth across WezTerm, VS Code, Neovim, Starship, Yazi, btop &amp; Discord</text>
-  <line x1="24" y1="34" x2="836" y2="34" stroke="#907aa9" stroke-opacity="0.14" stroke-width="1"/>
+  <rect x="1" y="1" width="858" height="212" rx="12" ry="12" fill="#f2fafb" stroke="#6e85cf" stroke-opacity="0.30" stroke-width="1"/>
+  <text x="24" y="25" class="mono" font-size="11.5" font-weight="700" fill="#163a47">palette.yaml</text>
+  <text x="122" y="25" class="mono" font-size="10.5" fill="#3b5d69">— single source of truth across WezTerm, VS Code, Neovim, Starship, Yazi, btop &amp; Discord</text>
+  <line x1="24" y1="34" x2="836" y2="34" stroke="#6e85cf" stroke-opacity="0.14" stroke-width="1"/>
 
-  <text x="24" y="46" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#797593">BASE SURFACES &amp; TEXT</text>
-  <rect x="24" y="54" width="127" height="62" rx="7" ry="7" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.16" stroke-width="1"/>
-  <rect x="34" y="64" width="24" height="24" rx="5" ry="5" fill="#0c0b0f" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="66" y="75" class="mono" font-size="10.5" font-weight="600" fill="#575279">background</text>
-  <text x="66" y="88" class="mono" font-size="9.5" fill="#795b9e">#0c0b0f</text>
-  <text x="34" y="106" class="sans" font-size="10" fill="#6e6a86">Canvas &amp; bg</text>
-  <rect x="161" y="54" width="127" height="62" rx="7" ry="7" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.16" stroke-width="1"/>
-  <rect x="171" y="64" width="24" height="24" rx="5" ry="5" fill="#1a1720" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="203" y="75" class="mono" font-size="10.5" font-weight="600" fill="#575279">surface</text>
-  <text x="203" y="88" class="mono" font-size="9.5" fill="#795b9e">#1a1720</text>
-  <text x="171" y="106" class="sans" font-size="10" fill="#6e6a86">Panels &amp; cards</text>
-  <rect x="298" y="54" width="127" height="62" rx="7" ry="7" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.16" stroke-width="1"/>
-  <rect x="308" y="64" width="24" height="24" rx="5" ry="5" fill="#26222f" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="340" y="75" class="mono" font-size="10.5" font-weight="600" fill="#575279">overlay</text>
-  <text x="340" y="88" class="mono" font-size="9.5" fill="#795b9e">#26222f</text>
-  <text x="308" y="106" class="sans" font-size="10" fill="#6e6a86">Modals &amp; hover</text>
-  <rect x="435" y="54" width="127" height="62" rx="7" ry="7" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.16" stroke-width="1"/>
-  <rect x="445" y="64" width="24" height="24" rx="5" ry="5" fill="#6e6a86" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="477" y="75" class="mono" font-size="10.5" font-weight="600" fill="#575279">muted</text>
-  <text x="477" y="88" class="mono" font-size="9.5" fill="#795b9e">#6e6a86</text>
-  <text x="445" y="106" class="sans" font-size="10" fill="#6e6a86">Comments &amp; dim</text>
-  <rect x="572" y="54" width="127" height="62" rx="7" ry="7" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.16" stroke-width="1"/>
-  <rect x="582" y="64" width="24" height="24" rx="5" ry="5" fill="#908caa" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="614" y="75" class="mono" font-size="10.5" font-weight="600" fill="#575279">subtle</text>
-  <text x="614" y="88" class="mono" font-size="9.5" fill="#795b9e">#908caa</text>
-  <text x="582" y="106" class="sans" font-size="10" fill="#6e6a86">Secondary text</text>
-  <rect x="709" y="54" width="127" height="62" rx="7" ry="7" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.16" stroke-width="1"/>
-  <rect x="719" y="64" width="24" height="24" rx="5" ry="5" fill="#f8f2f5" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="751" y="75" class="mono" font-size="10.5" font-weight="600" fill="#575279">text</text>
-  <text x="751" y="88" class="mono" font-size="9.5" fill="#795b9e">#f8f2f5</text>
-  <text x="719" y="106" class="sans" font-size="10" fill="#6e6a86">Primary copy</text>
+  <text x="24" y="46" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#4f727e">BASE SURFACES &amp; TEXT</text>
+  <rect x="24" y="54" width="127" height="62" rx="7" ry="7" fill="#e4f3f5" stroke="#6e85cf" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="34" y="64" width="24" height="24" rx="5" ry="5" fill="#091318" stroke="#6e85cf" stroke-opacity="0.24" stroke-width="1"/>
+  <text x="66" y="75" class="mono" font-size="10.5" font-weight="600" fill="#163a47">background</text>
+  <text x="66" y="88" class="mono" font-size="9.5" fill="#4660b3">#091318</text>
+  <text x="34" y="106" class="sans" font-size="10" fill="#3b5d69">Canvas &amp; bg</text>
+  <rect x="161" y="54" width="127" height="62" rx="7" ry="7" fill="#e4f3f5" stroke="#6e85cf" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="171" y="64" width="24" height="24" rx="5" ry="5" fill="#112028" stroke="#6e85cf" stroke-opacity="0.24" stroke-width="1"/>
+  <text x="203" y="75" class="mono" font-size="10.5" font-weight="600" fill="#163a47">surface</text>
+  <text x="203" y="88" class="mono" font-size="9.5" fill="#4660b3">#112028</text>
+  <text x="171" y="106" class="sans" font-size="10" fill="#3b5d69">Panels &amp; cards</text>
+  <rect x="298" y="54" width="127" height="62" rx="7" ry="7" fill="#e4f3f5" stroke="#6e85cf" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="308" y="64" width="24" height="24" rx="5" ry="5" fill="#1b313c" stroke="#6e85cf" stroke-opacity="0.24" stroke-width="1"/>
+  <text x="340" y="75" class="mono" font-size="10.5" font-weight="600" fill="#163a47">overlay</text>
+  <text x="340" y="88" class="mono" font-size="9.5" fill="#4660b3">#1b313c</text>
+  <text x="308" y="106" class="sans" font-size="10" fill="#3b5d69">Modals &amp; hover</text>
+  <rect x="435" y="54" width="127" height="62" rx="7" ry="7" fill="#e4f3f5" stroke="#6e85cf" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="445" y="64" width="24" height="24" rx="5" ry="5" fill="#6a8f9c" stroke="#6e85cf" stroke-opacity="0.24" stroke-width="1"/>
+  <text x="477" y="75" class="mono" font-size="10.5" font-weight="600" fill="#163a47">muted</text>
+  <text x="477" y="88" class="mono" font-size="9.5" fill="#4660b3">#6a8f9c</text>
+  <text x="445" y="106" class="sans" font-size="10" fill="#3b5d69">Comments &amp; dim</text>
+  <rect x="572" y="54" width="127" height="62" rx="7" ry="7" fill="#e4f3f5" stroke="#6e85cf" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="582" y="64" width="24" height="24" rx="5" ry="5" fill="#8fb5c2" stroke="#6e85cf" stroke-opacity="0.24" stroke-width="1"/>
+  <text x="614" y="75" class="mono" font-size="10.5" font-weight="600" fill="#163a47">subtle</text>
+  <text x="614" y="88" class="mono" font-size="9.5" fill="#4660b3">#8fb5c2</text>
+  <text x="582" y="106" class="sans" font-size="10" fill="#3b5d69">Secondary text</text>
+  <rect x="709" y="54" width="127" height="62" rx="7" ry="7" fill="#e4f3f5" stroke="#6e85cf" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="719" y="64" width="24" height="24" rx="5" ry="5" fill="#e8f6f7" stroke="#6e85cf" stroke-opacity="0.24" stroke-width="1"/>
+  <text x="751" y="75" class="mono" font-size="10.5" font-weight="600" fill="#163a47">text</text>
+  <text x="751" y="88" class="mono" font-size="9.5" fill="#4660b3">#e8f6f7</text>
+  <text x="719" y="106" class="sans" font-size="10" fill="#3b5d69">Primary copy</text>
 
-  <text x="24" y="132" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#797593">SEMANTIC ACCENTS</text>
-  <rect x="24" y="140" width="127" height="62" rx="7" ry="7" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.16" stroke-width="1"/>
-  <rect x="34" y="150" width="24" height="24" rx="5" ry="5" fill="#bea3c7" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="66" y="161" class="mono" font-size="10.5" font-weight="600" fill="#575279">rose</text>
-  <text x="66" y="174" class="mono" font-size="9.5" fill="#795b9e">#bea3c7</text>
-  <text x="34" y="192" class="sans" font-size="10" fill="#6e6a86">Primary accent</text>
-  <rect x="161" y="140" width="127" height="62" rx="7" ry="7" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.16" stroke-width="1"/>
-  <rect x="171" y="150" width="24" height="24" rx="5" ry="5" fill="#c4a7e7" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="203" y="161" class="mono" font-size="10.5" font-weight="600" fill="#575279">iris</text>
-  <text x="203" y="174" class="mono" font-size="9.5" fill="#795b9e">#c4a7e7</text>
-  <text x="171" y="192" class="sans" font-size="10" fill="#6e6a86">Keywords &amp; λ</text>
-  <rect x="298" y="140" width="127" height="62" rx="7" ry="7" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.16" stroke-width="1"/>
-  <rect x="308" y="150" width="24" height="24" rx="5" ry="5" fill="#9ccfd8" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="340" y="161" class="mono" font-size="10.5" font-weight="600" fill="#575279">foam</text>
-  <text x="340" y="174" class="mono" font-size="9.5" fill="#795b9e">#9ccfd8</text>
-  <text x="308" y="192" class="sans" font-size="10" fill="#6e6a86">Links &amp; info</text>
-  <rect x="435" y="140" width="127" height="62" rx="7" ry="7" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.16" stroke-width="1"/>
-  <rect x="445" y="150" width="24" height="24" rx="5" ry="5" fill="#31748f" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="477" y="161" class="mono" font-size="10.5" font-weight="600" fill="#575279">pine</text>
-  <text x="477" y="174" class="mono" font-size="9.5" fill="#795b9e">#31748f</text>
-  <text x="445" y="192" class="sans" font-size="10" fill="#6e6a86">Success &amp; add</text>
-  <rect x="572" y="140" width="127" height="62" rx="7" ry="7" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.16" stroke-width="1"/>
-  <rect x="582" y="150" width="24" height="24" rx="5" ry="5" fill="#f6c177" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="614" y="161" class="mono" font-size="10.5" font-weight="600" fill="#575279">gold</text>
-  <text x="614" y="174" class="mono" font-size="9.5" fill="#795b9e">#f6c177</text>
-  <text x="582" y="192" class="sans" font-size="10" fill="#6e6a86">Warn &amp; modified</text>
-  <rect x="709" y="140" width="127" height="62" rx="7" ry="7" fill="#f2e9e1" stroke="#907aa9" stroke-opacity="0.16" stroke-width="1"/>
-  <rect x="719" y="150" width="24" height="24" rx="5" ry="5" fill="#eb6f92" stroke="#907aa9" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="751" y="161" class="mono" font-size="10.5" font-weight="600" fill="#575279">love</text>
-  <text x="751" y="174" class="mono" font-size="9.5" fill="#795b9e">#eb6f92</text>
-  <text x="719" y="192" class="sans" font-size="10" fill="#6e6a86">Errors &amp; delete</text>
+  <text x="24" y="132" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#4f727e">SEMANTIC ACCENTS</text>
+  <rect x="24" y="140" width="127" height="62" rx="7" ry="7" fill="#e4f3f5" stroke="#6e85cf" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="34" y="150" width="24" height="24" rx="5" ry="5" fill="#38c4e5" stroke="#6e85cf" stroke-opacity="0.24" stroke-width="1"/>
+  <text x="66" y="161" class="mono" font-size="10.5" font-weight="600" fill="#163a47">rose</text>
+  <text x="66" y="174" class="mono" font-size="9.5" fill="#4660b3">#38c4e5</text>
+  <text x="34" y="192" class="sans" font-size="10" fill="#3b5d69">Primary accent</text>
+  <rect x="161" y="140" width="127" height="62" rx="7" ry="7" fill="#e4f3f5" stroke="#6e85cf" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="171" y="150" width="24" height="24" rx="5" ry="5" fill="#93a8f4" stroke="#6e85cf" stroke-opacity="0.24" stroke-width="1"/>
+  <text x="203" y="161" class="mono" font-size="10.5" font-weight="600" fill="#163a47">iris</text>
+  <text x="203" y="174" class="mono" font-size="9.5" fill="#4660b3">#93a8f4</text>
+  <text x="171" y="192" class="sans" font-size="10" fill="#3b5d69">Keywords &amp; λ</text>
+  <rect x="298" y="140" width="127" height="62" rx="7" ry="7" fill="#e4f3f5" stroke="#6e85cf" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="308" y="150" width="24" height="24" rx="5" ry="5" fill="#a6e6ee" stroke="#6e85cf" stroke-opacity="0.24" stroke-width="1"/>
+  <text x="340" y="161" class="mono" font-size="10.5" font-weight="600" fill="#163a47">foam</text>
+  <text x="340" y="174" class="mono" font-size="9.5" fill="#4660b3">#a6e6ee</text>
+  <text x="308" y="192" class="sans" font-size="10" fill="#3b5d69">Links &amp; info</text>
+  <rect x="435" y="140" width="127" height="62" rx="7" ry="7" fill="#e4f3f5" stroke="#6e85cf" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="445" y="150" width="24" height="24" rx="5" ry="5" fill="#459e50" stroke="#6e85cf" stroke-opacity="0.24" stroke-width="1"/>
+  <text x="477" y="161" class="mono" font-size="10.5" font-weight="600" fill="#163a47">pine</text>
+  <text x="477" y="174" class="mono" font-size="9.5" fill="#4660b3">#459e50</text>
+  <text x="445" y="192" class="sans" font-size="10" fill="#3b5d69">Success &amp; add</text>
+  <rect x="572" y="140" width="127" height="62" rx="7" ry="7" fill="#e4f3f5" stroke="#6e85cf" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="582" y="150" width="24" height="24" rx="5" ry="5" fill="#f2cc7e" stroke="#6e85cf" stroke-opacity="0.24" stroke-width="1"/>
+  <text x="614" y="161" class="mono" font-size="10.5" font-weight="600" fill="#163a47">gold</text>
+  <text x="614" y="174" class="mono" font-size="9.5" fill="#4660b3">#f2cc7e</text>
+  <text x="582" y="192" class="sans" font-size="10" fill="#3b5d69">Warn &amp; modified</text>
+  <rect x="709" y="140" width="127" height="62" rx="7" ry="7" fill="#e4f3f5" stroke="#6e85cf" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="719" y="150" width="24" height="24" rx="5" ry="5" fill="#ef7a68" stroke="#6e85cf" stroke-opacity="0.24" stroke-width="1"/>
+  <text x="751" y="161" class="mono" font-size="10.5" font-weight="600" fill="#163a47">love</text>
+  <text x="751" y="174" class="mono" font-size="9.5" fill="#4660b3">#ef7a68</text>
+  <text x="719" y="192" class="sans" font-size="10" fill="#3b5d69">Errors &amp; delete</text>
 </svg>

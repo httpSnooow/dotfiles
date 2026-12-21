@@ -5,13 +5,13 @@
       <rect x="1" y="1" width="410" height="146" rx="10" ry="10"/>
     </clipPath>
     <radialGradient id="glow-browser-chat-dark" cx="12%" cy="0%" r="72%">
-      <stop offset="0%" stop-color="#f6c177" stop-opacity="0.08"/>
-      <stop offset="100%" stop-color="#0c0b0f" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#f2cc7e" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#091318" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="sheen-browser-chat-dark" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#f6c177" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#f6c177" stop-opacity="0.26"/>
-      <stop offset="100%" stop-color="#f6c177" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#f2cc7e" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#f2cc7e" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#f2cc7e" stop-opacity="0"/>
     </linearGradient>
   </defs>
 
@@ -21,31 +21,31 @@
   </style>
 
   <g clip-path="url(#clip-browser-chat-dark)">
-    <rect x="1" y="1" width="410" height="146" fill="#0c0b0f"/>
+    <rect x="1" y="1" width="410" height="146" fill="#091318"/>
     <rect x="1" y="1" width="410" height="146" fill="url(#glow-browser-chat-dark)"/>
     <line x1="1" y1="2" x2="411" y2="2" stroke="url(#sheen-browser-chat-dark)" stroke-width="1"/>
   </g>
 
-  <rect x="1" y="1" width="410" height="146" rx="10" ry="10" fill="none" stroke="#bea3c7" stroke-opacity="0.22" stroke-width="1"/>
+  <rect x="1" y="1" width="410" height="146" rx="10" ry="10" fill="none" stroke="#38c4e5" stroke-opacity="0.22" stroke-width="1"/>
 
   <!-- Header -->
-  <circle cx="22" cy="25.5" r="4" fill="#f6c177"/>
-  <text x="34" y="29.5" class="mono" font-size="13" font-weight="700" fill="#f8f2f5">browser-chat</text>
-  <text x="394" y="29" text-anchor="end" class="mono" font-size="10.5" fill="#f6c177">Apps ↗</text>
-  <line x1="18" y1="43" x2="394" y2="43" stroke="#bea3c7" stroke-opacity="0.14" stroke-width="1"/>
+  <circle cx="22" cy="25.5" r="4" fill="#f2cc7e"/>
+  <text x="34" y="29.5" class="mono" font-size="13" font-weight="700" fill="#e8f6f7">browser-chat</text>
+  <text x="394" y="29" text-anchor="end" class="mono" font-size="10.5" fill="#f2cc7e">Apps ↗</text>
+  <line x1="18" y1="43" x2="394" y2="43" stroke="#38c4e5" stroke-opacity="0.14" stroke-width="1"/>
 
   <!-- Description -->
-  <text x="18" y="63" class="sans" font-size="12" font-weight="400" fill="#908caa">Zen Browser styled with Nebula CSS &amp; 7 mods,</text>
-  <text x="18" y="80" class="sans" font-size="12" font-weight="400" fill="#908caa">Discord patched with Vencord Rose Pine theme</text>
-  <text x="18" y="97" class="sans" font-size="12" font-weight="500" fill="#e0def4">and Git diffs syntax-highlighted via Delta.</text>
+  <text x="18" y="63" class="sans" font-size="12" font-weight="400" fill="#8fb5c2">Zen Browser styled with Nebula CSS &amp; 7 mods,</text>
+  <text x="18" y="80" class="sans" font-size="12" font-weight="400" fill="#8fb5c2">Discord patched with Vencord Rose Pine theme</text>
+  <text x="18" y="97" class="sans" font-size="12" font-weight="500" fill="#d5e5f6">and Git diffs syntax-highlighted via Delta.</text>
 
   <!-- Stack pills -->
-  <rect x="18.0" y="113" width="83.0" height="21" rx="5" ry="5" fill="#1a1720" stroke="#bea3c7" stroke-opacity="0.20" stroke-width="1"/>
-  <text x="59.5" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#f6c177">Zen Nebula</text>
-  <rect x="108.0" y="113" width="63.5" height="21" rx="5" ry="5" fill="#1a1720" stroke="#bea3c7" stroke-opacity="0.20" stroke-width="1"/>
-  <text x="139.8" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#c4a7e7">Discord</text>
-  <rect x="178.5" y="113" width="63.5" height="21" rx="5" ry="5" fill="#1a1720" stroke="#bea3c7" stroke-opacity="0.20" stroke-width="1"/>
-  <text x="210.2" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#bea3c7">Vencord</text>
-  <rect x="249.0" y="113" width="50.5" height="21" rx="5" ry="5" fill="#1a1720" stroke="#bea3c7" stroke-opacity="0.20" stroke-width="1"/>
-  <text x="274.2" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#9ccfd8">Delta</text>
+  <rect x="18.0" y="113" width="83.0" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
+  <text x="59.5" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#f2cc7e">Zen Nebula</text>
+  <rect x="108.0" y="113" width="63.5" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
+  <text x="139.8" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#93a8f4">Discord</text>
+  <rect x="178.5" y="113" width="63.5" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
+  <text x="210.2" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#38c4e5">Vencord</text>
+  <rect x="249.0" y="113" width="50.5" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
+  <text x="274.2" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#a6e6ee">Delta</text>
 </svg>

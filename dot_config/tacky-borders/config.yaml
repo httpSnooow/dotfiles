@@ -19,16 +19,16 @@ global:
 
   # Gradiente Rose Pine (accent.rose -> accent.iris) na janela ativa; overlay sutil nas inativas
   active_color:
-    colors: ["#bea3c7", "#c4a7e7"]
+    colors: ["#38c4e5", "#93a8f4"]
     direction:
       start: [0.0, 1.0]
       end: [1.0, 0.0]
-  inactive_color: "#26222f88"
+  inactive_color: "#1b313c88"
 
   komorebi_colors:
-    stack_color: "#eb6f92"
-    monocle_color: "#9ccfd8"
-    floating_color: "#f6c177"
+    stack_color: "#ef7a68"
+    monocle_color: "#a6e6ee"
+    floating_color: "#f2cc7e"
     enabled: False
 
   animations:

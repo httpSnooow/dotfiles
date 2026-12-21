@@ -34,21 +34,21 @@
 	line-numbers = true
 	side-by-side = false
 	syntax-theme = Rose-Pine-Nebula
-	file-style = bold "#bea3c7"
-	file-decoration-style = "#26222f" ul
+	file-style = bold "#38c4e5"
+	file-decoration-style = "#1b313c" ul
 	hunk-header-style = file line-number syntax
-	hunk-header-decoration-style = "#26222f" box
-	hunk-header-file-style = "#9ccfd8"
-	hunk-header-line-number-style = "#c4a7e7"
-	minus-style = syntax "#2d1a26"
-	minus-emph-style = syntax "#4a2238"
-	plus-style = syntax "#16262f"
-	plus-emph-style = syntax "#214050"
-	line-numbers-left-style = "#6e6a86"
-	line-numbers-right-style = "#6e6a86"
-	line-numbers-minus-style = "#eb6f92"
-	line-numbers-plus-style = "#9ccfd8"
-	line-numbers-zero-style = "#6e6a86"
+	hunk-header-decoration-style = "#1b313c" box
+	hunk-header-file-style = "#a6e6ee"
+	hunk-header-line-number-style = "#93a8f4"
+	minus-style = syntax "#2c2224"
+	minus-emph-style = syntax "#49302e"
+	plus-style = syntax "#183626"
+	plus-emph-style = syntax "#275934"
+	line-numbers-left-style = "#6a8f9c"
+	line-numbers-right-style = "#6a8f9c"
+	line-numbers-minus-style = "#ef7a68"
+	line-numbers-plus-style = "#a6e6ee"
+	line-numbers-zero-style = "#6a8f9c"
 	zero-style = syntax
 
 [merge]
@@ -70,6 +70,6 @@
 	sw = switch
 	br = branch
 	cm = commit -m
-	lg = "log --graph --abbrev-commit --decorate --format=format:'%C(bold #c4a7e7)%h%C(reset) - %C(#9ccfd8)(%ar)%C(reset) %C(#f8f2f5)%s%C(reset) %C(#6e6a86)- %an%C(reset)%C(auto)%d%C(reset)' --all"
+	lg = "log --graph --abbrev-commit --decorate --format=format:'%C(bold #93a8f4)%h%C(reset) - %C(#a6e6ee)(%ar)%C(reset) %C(#e8f6f7)%s%C(reset) %C(#6a8f9c)- %an%C(reset)%C(auto)%d%C(reset)' --all"
 	last = log -1 HEAD --stat
 	unstage = reset HEAD --

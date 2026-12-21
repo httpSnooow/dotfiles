@@ -16,10 +16,10 @@ Minimal, keyboard-first **Windows 11** environment built around a single color s
 Every surface — tiling WM, terminal, shell, editors, browser, chat, and AI CLI — speaks the same **Rosé Pine × Nebula** visual language with zero chrome clutter.
 
 <p align="left">
-  <img src="https://img.shields.io/badge/OS-Windows_11-1a1720?style=flat-square&logo=windows11&logoColor=0c0b0f&labelColor=9ccfd8" alt="Windows 11" />
-  <img src="https://img.shields.io/badge/Managed_with-chezmoi-1a1720?style=flat-square&logo=git&logoColor=0c0b0f&labelColor=bea3c7" alt="chezmoi" />
-  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_Zebar-1a1720?style=flat-square&labelColor=c4a7e7" alt="GlazeWM + Zebar" />
-  <img src="https://img.shields.io/badge/Theme-Ros%C3%A9_Pine_%C3%97_Nebula-1a1720?style=flat-square&labelColor=f6c177" alt="Rosé Pine × Nebula" />
+  <img src="https://img.shields.io/badge/OS-Windows_11-112028?style=flat-square&logo=windows11&logoColor=091318&labelColor=a6e6ee" alt="Windows 11" />
+  <img src="https://img.shields.io/badge/Managed_with-chezmoi-112028?style=flat-square&logo=git&logoColor=091318&labelColor=38c4e5" alt="chezmoi" />
+  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_Zebar-112028?style=flat-square&labelColor=93a8f4" alt="GlazeWM + Zebar" />
+  <img src="https://img.shields.io/badge/Theme-Ros%C3%A9_Pine_%C3%97_Nebula-112028?style=flat-square&labelColor=f2cc7e" alt="Rosé Pine × Nebula" />
 </p>
 
 ---
@@ -111,7 +111,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **Git** | Git &amp; GitHub CLI | `.gitconfig` (`delta` Rosé Pine × Nebula, `histogram`, `zdiff3`, `rerere`), `.gitignore_global`, `AppData/Roaming/GitHub CLI/config.yml` |
 | **System** | Flow Launcher | [`flow-launcher/`](./flow-launcher/) (`Rose Pine Nebula.xaml` estilo VS Code `Ctrl+P`, `Alt+Space`, `Ctrl+J`/`Ctrl+K`, `JetBrainsMono NFP/NF`, `Everything` engine) *(restored by `bootstrap.ps1`)* |
 | **System** | Kanata | [`AppData/Roaming/kanata/kanata.kbd`](./AppData/Roaming/kanata/kanata.kbd) (`Caps Lock` tap → `Esc`, hold → `Caps Lock`; `jtroo.kanata_gui` + Startup shortcut via `bootstrap.ps1`) |
-| **System** | PowerToys | `powertoys/` (`settings.json`, `CmdPal` Acrylic `#1a1720`, `Keyboard Manager`, `FancyZones`) *(restored by `bootstrap.ps1`)* |
+| **System** | PowerToys | `powertoys/` (`settings.json`, `CmdPal` Acrylic `#112028`, `Keyboard Manager`, `FancyZones`) *(restored by `bootstrap.ps1`)* |
 | **System** | Windhawk | [`windhawk/`](./windhawk/) (`userprofile.json` + `mods-settings.reg` — 33 mods) *(manual restore)* |
 | **System** | Windows Themes &amp; Cursors | [`windows-themes/`](./windows-themes/) — Niivu **AYU Dark (Night) mac NA** + **Windows 11 Concept Light** cursors *(manual restore)* |
 | **System** | Docker &amp; OBS Studio | `.docker/daemon.json`, [`obs/`](./obs/) *(manual restore)* |
@@ -214,12 +214,12 @@ Install with `scoop install extras/copyq`. After applying the dotfiles, run `& "
 
 <p align="center">
   <a href="https://github.com/httpSnooow">
-    <img src="https://img.shields.io/badge/GitHub-%40httpSnooow-1a1720?style=flat-square&logo=github&logoColor=0c0b0f&labelColor=bea3c7" alt="GitHub @httpSnooow" />
+    <img src="https://img.shields.io/badge/GitHub-%40httpSnooow-112028?style=flat-square&logo=github&logoColor=091318&labelColor=38c4e5" alt="GitHub @httpSnooow" />
   </a>
   <a href="https://linkedin.com/in/gedo">
-    <img src="https://img.shields.io/badge/LinkedIn-in%2Fgedo-1a1720?style=flat-square&labelColor=9ccfd8" alt="LinkedIn" />
+    <img src="https://img.shields.io/badge/LinkedIn-in%2Fgedo-112028?style=flat-square&labelColor=a6e6ee" alt="LinkedIn" />
   </a>
   <a href="mailto:gededeus@gmail.com">
-    <img src="https://img.shields.io/badge/Email-gededeus@gmail.com-1a1720?style=flat-square&logo=gmail&logoColor=0c0b0f&labelColor=c4a7e7" alt="Email" />
+    <img src="https://img.shields.io/badge/Email-gededeus@gmail.com-112028?style=flat-square&logo=gmail&logoColor=091318&labelColor=93a8f4" alt="Email" />
   </a>
 </p>

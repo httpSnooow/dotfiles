@@ -13,6 +13,8 @@ import palette_lib as pl  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 PALETTE_PATH = REPO_ROOT / "dot_config" / "colors" / "palette.yaml"
+PRESETS_DIR = REPO_ROOT / "dot_config" / "colors" / "palettes"
+ROSE_PINE_PRESET = PRESETS_DIR / "rose-pine-nebula.yaml"
 
 CORE_BASE = ("background", "surface", "overlay", "muted", "subtle", "text")
 CORE_ACCENT = ("love", "gold", "rose", "pine", "foam", "iris")
@@ -20,18 +22,31 @@ CORE_ACCENT = ("love", "gold", "rose", "pine", "foam", "iris")
 
 def test_load_palette_current_core_tokens():
     p = pl.load_palette(PALETTE_PATH)
-    assert p["base"]["background"] == "#0c0b0f"
     for k in CORE_BASE:
         assert re.fullmatch(r"#[0-9a-f]{6}", p["base"][k])
     for k in CORE_ACCENT:
         assert re.fullmatch(r"#[0-9a-f]{6}", p["accent"][k])
+    assert re.fullmatch(r"#[0-9a-f]{6}", p["extra"]["border_inactive"])
+    assert p["derived_mode"] in pl.MODES
+
+
+def test_all_presets_load_and_have_consistent_metadata():
+    presets = sorted(PRESETS_DIR.glob("*.yaml"))
+    assert len(presets) >= 2
+    for preset in presets:
+        p = pl.load_palette(preset)
+        for k in CORE_BASE:
+            assert re.fullmatch(r"#[0-9a-f]{6}", p["base"][k]), (preset.name, k)
+        for k in CORE_ACCENT:
+            assert re.fullmatch(r"#[0-9a-f]{6}", p["accent"][k]), (preset.name, k)
+
+
+def test_explicit_mode_preserves_rose_pine_derived_values():
+    p = pl.load_palette(ROSE_PINE_PRESET)
+    assert p["base"]["background"] == "#0c0b0f"
     assert p["accent"]["rose"] == "#bea3c7"
     assert p["extra"]["border_inactive"] == "#a1a1a1"
     assert p["derived_mode"] == "explicit"
-
-
-def test_explicit_mode_preserves_current_derived_values():
-    p = pl.load_palette(PALETTE_PATH)
     assert p["derived"]["pine_bright"] == "#3e8fb0"
     assert p["derived"]["pine_dark"] == "#285d73"
     assert p["derived"]["rose_bright"] == "#d4bddb"
@@ -63,7 +78,7 @@ def test_missing_core_token_raises_palette_error(tmp_path):
 
 
 def test_invalid_derived_mode_raises(tmp_path):
-    text = PALETTE_PATH.read_text(encoding="utf-8").replace("derived_mode: explicit", "derived_mode: bogus")
+    text = ROSE_PINE_PRESET.read_text(encoding="utf-8").replace("derived_mode: explicit", "derived_mode: bogus")
     bad = tmp_path / "palette.yaml"
     bad.write_text(text, encoding="utf-8")
     with pytest.raises(pl.PaletteError):
@@ -102,7 +117,7 @@ def test_auto_mode_yields_valid_hexes():
 
 
 def test_per_token_auto_in_explicit_mode(tmp_path):
-    text = PALETTE_PATH.read_text(encoding="utf-8")
+    text = ROSE_PINE_PRESET.read_text(encoding="utf-8")
     text = re.sub(r'(  glass:\s*\{ hex: )"#141219"', r'\1"auto"', text)
     f = tmp_path / "palette.yaml"
     f.write_text(text, encoding="utf-8")
@@ -140,7 +155,7 @@ def test_delta_e_known_distances():
 
 def test_write_metadata_is_idempotent_and_syncs_rgb(tmp_path):
     f = tmp_path / "palette.yaml"
-    text = PALETTE_PATH.read_text(encoding="utf-8")
+    text = ROSE_PINE_PRESET.read_text(encoding="utf-8")
     f.write_text(text, encoding="utf-8")
     pl.write_metadata(f)
     assert f.read_text(encoding="utf-8") == text  # current metadata already consistent
@@ -155,7 +170,7 @@ def test_write_metadata_is_idempotent_and_syncs_rgb(tmp_path):
 
 def test_write_metadata_preserves_crlf(tmp_path):
     f = tmp_path / "palette.yaml"
-    text = PALETTE_PATH.read_text(encoding="utf-8").replace('hex: "#0c0b0f"', 'hex: "#112233"', 1)
+    text = ROSE_PINE_PRESET.read_text(encoding="utf-8").replace('hex: "#0c0b0f"', 'hex: "#112233"', 1)
     crlf = text.replace("\r\n", "\n").replace("\n", "\r\n")
     f.write_bytes(crlf.encode("utf-8"))
     assert pl.write_metadata(f) is True
@@ -165,9 +180,9 @@ def test_write_metadata_preserves_crlf(tmp_path):
     assert b'rgb: "rgb(17, 34, 51)"' in raw
 
 
-def test_current_palette_matches_rose_pine_nebula():
-    """Pin the baseline Rosé Pine x Nebula values so any accidental drift is caught."""
-    p = pl.load_palette(PALETTE_PATH)
+def test_rose_pine_preset_matches_baseline():
+    """Pin the baseline Rosé Pine x Nebula preset so any accidental drift is caught."""
+    p = pl.load_palette(ROSE_PINE_PRESET)
     assert p["base"] == {
         "background": "#0c0b0f",
         "surface": "#1a1720",

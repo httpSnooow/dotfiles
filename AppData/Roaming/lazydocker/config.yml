@@ -7,11 +7,11 @@ gui:
   wrapMainPanel: true
   theme:
     activeBorderColor:
-      - "#bea3c7"
+      - "#38c4e5"
       - bold
     inactiveBorderColor:
-      - "#26222f"
+      - "#1b313c"
     selectedLineBgColor:
-      - "#26222f"
+      - "#1b313c"
     optionsTextColor:
-      - "#9ccfd8"
+      - "#a6e6ee"

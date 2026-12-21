@@ -9,22 +9,22 @@
 @-moz-document domain("github.com") {
   :root[data-color-mode="dark"],
   :root[data-color-mode="auto"][data-dark-theme*="dark"] {
-    --bgColor-default: #0c0b0f !important;
-    --bgColor-muted: #1a1720 !important;
-    --bgColor-inset: #0c0b0f !important;
-    --bgColor-neutral-muted: rgba(38, 34, 47, 0.55) !important;
-    --borderColor-default: rgba(190, 163, 199, 0.14) !important;
-    --borderColor-muted: rgba(248, 242, 245, 0.08) !important;
-    --fgColor-default: #f8f2f5 !important;
-    --fgColor-muted: #908caa !important;
-    --fgColor-accent: #9ccfd8 !important;
-    --fgColor-done: #c4a7e7 !important;
-    --fgColor-danger: #eb6f92 !important;
-    --fgColor-attention: #f6c177 !important;
-    --fgColor-success: #9ccfd8 !important;
-    --bgColor-accent-emphasis: #31748f !important;
-    --button-primary-bgColor-rest: #31748f !important;
-    --button-primary-bgColor-hover: #9ccfd8 !important;
+    --bgColor-default: #091318 !important;
+    --bgColor-muted: #112028 !important;
+    --bgColor-inset: #091318 !important;
+    --bgColor-neutral-muted: rgba(27, 49, 60, 0.55) !important;
+    --borderColor-default: rgba(56, 196, 229, 0.14) !important;
+    --borderColor-muted: rgba(232, 246, 247, 0.08) !important;
+    --fgColor-default: #e8f6f7 !important;
+    --fgColor-muted: #8fb5c2 !important;
+    --fgColor-accent: #a6e6ee !important;
+    --fgColor-done: #93a8f4 !important;
+    --fgColor-danger: #ef7a68 !important;
+    --fgColor-attention: #f2cc7e !important;
+    --fgColor-success: #a6e6ee !important;
+    --bgColor-accent-emphasis: #459e50 !important;
+    --button-primary-bgColor-rest: #459e50 !important;
+    --button-primary-bgColor-hover: #a6e6ee !important;
     --fontStack-monospace: "JetBrainsMono NF", "JetBrainsMono Nerd Font", ui-monospace, monospace !important;
   }
 
@@ -39,28 +39,28 @@
 /* --- LeetCode (Dark mode surface & editor parity) --- */
 @-moz-document domain("leetcode.com") {
   html.dark {
-    --layer-0: #0c0b0f !important;
-    --layer-1: #1a1720 !important;
-    --layer-2: #26222f !important;
-    --bg-layer-1: #0c0b0f !important;
-    --bg-layer-2: #1a1720 !important;
-    --fill-secondary: #1a1720 !important;
-    --fill-tertiary: #26222f !important;
-    --divider-3: rgba(248, 242, 245, 0.08) !important;
-    --text-primary: #f8f2f5 !important;
-    --text-secondary: #908caa !important;
-    --text-tertiary: #6e6a86 !important;
+    --layer-0: #091318 !important;
+    --layer-1: #112028 !important;
+    --layer-2: #1b313c !important;
+    --bg-layer-1: #091318 !important;
+    --bg-layer-2: #112028 !important;
+    --fill-secondary: #112028 !important;
+    --fill-tertiary: #1b313c !important;
+    --divider-3: rgba(232, 246, 247, 0.08) !important;
+    --text-primary: #e8f6f7 !important;
+    --text-secondary: #8fb5c2 !important;
+    --text-tertiary: #6a8f9c !important;
   }
 
   html.dark body {
-    background-color: #0c0b0f !important;
-    color: #f8f2f5 !important;
+    background-color: #091318 !important;
+    color: #e8f6f7 !important;
   }
 
   html.dark .monaco-editor,
   html.dark .monaco-editor .margin,
   html.dark .monaco-editor-background {
-    background-color: #0c0b0f !important;
+    background-color: #091318 !important;
   }
 }
 
@@ -69,8 +69,8 @@
   url-prefix("https://www.google.com/") {
   @media (prefers-color-scheme: dark) {
     :root {
-      --xhUGwc: #0c0b0f !important;
-      --COJxcf: #1a1720 !important;
+      --xhUGwc: #091318 !important;
+      --COJxcf: #112028 !important;
     }
 
     body,
@@ -79,21 +79,21 @@
     .appbar,
     #hdtb,
     #fbar {
-      background-color: #0c0b0f !important;
+      background-color: #091318 !important;
     }
 
     .RNNXgb,
     .aajZCb {
-      background-color: #1a1720 !important;
-      border: 1px solid rgba(190, 163, 199, 0.16) !important;
+      background-color: #112028 !important;
+      border: 1px solid rgba(56, 196, 229, 0.16) !important;
     }
 
     a h3 {
-      color: #9ccfd8 !important;
+      color: #a6e6ee !important;
     }
 
     a:visited h3 {
-      color: #c4a7e7 !important;
+      color: #93a8f4 !important;
     }
   }
 }
@@ -101,45 +101,45 @@
 /* --- YouTube (Dark mode surface alignment, preserves player & controls) --- */
 @-moz-document domain("youtube.com") {
   html[dark] {
-    --yt-spec-base-background: #0c0b0f !important;
-    --yt-spec-raised-background: #1a1720 !important;
-    --yt-spec-menu-background: #1a1720 !important;
-    --yt-spec-additive-background: rgba(38, 34, 47, 0.55) !important;
-    --yt-spec-text-primary: #f8f2f5 !important;
-    --yt-spec-text-secondary: #908caa !important;
-    --yt-spec-call-to-action: #9ccfd8 !important;
-    --yt-spec-outline: rgba(248, 242, 245, 0.10) !important;
+    --yt-spec-base-background: #091318 !important;
+    --yt-spec-raised-background: #112028 !important;
+    --yt-spec-menu-background: #112028 !important;
+    --yt-spec-additive-background: rgba(27, 49, 60, 0.55) !important;
+    --yt-spec-text-primary: #e8f6f7 !important;
+    --yt-spec-text-secondary: #8fb5c2 !important;
+    --yt-spec-call-to-action: #a6e6ee !important;
+    --yt-spec-outline: rgba(232, 246, 247, 0.10) !important;
   }
 }
 
 /* --- Twitch (Dark mode surface alignment — compatible with FFZ & 7TV) --- */
 @-moz-document domain("twitch.tv") {
   :root.tw-root--theme-dark {
-    --color-background-body: #0c0b0f !important;
-    --color-background-base: #0c0b0f !important;
-    --color-background-alt: #1a1720 !important;
-    --color-background-alt-2: #26222f !important;
-    --color-background-float: #1a1720 !important;
-    --color-border-base: rgba(248, 242, 245, 0.08) !important;
-    --color-text-base: #f8f2f5 !important;
-    --color-text-alt: #908caa !important;
-    --color-text-alt-2: #6e6a86 !important;
-    --color-text-link: #9ccfd8 !important;
-    --color-background-accent-alt: #c4a7e7 !important;
+    --color-background-body: #091318 !important;
+    --color-background-base: #091318 !important;
+    --color-background-alt: #112028 !important;
+    --color-background-alt-2: #1b313c !important;
+    --color-background-float: #112028 !important;
+    --color-border-base: rgba(232, 246, 247, 0.08) !important;
+    --color-text-base: #e8f6f7 !important;
+    --color-text-alt: #8fb5c2 !important;
+    --color-text-alt-2: #6a8f9c !important;
+    --color-text-link: #a6e6ee !important;
+    --color-background-accent-alt: #93a8f4 !important;
   }
 }
 
 /* --- MDN Web Docs (Dark mode) --- */
 @-moz-document domain("developer.mozilla.org") {
   :root.dark {
-    --background-primary: #0c0b0f !important;
-    --background-secondary: #1a1720 !important;
-    --background-tertiary: #26222f !important;
-    --text-primary: #f8f2f5 !important;
-    --text-secondary: #908caa !important;
-    --text-link: #9ccfd8 !important;
-    --border-primary: rgba(190, 163, 199, 0.16) !important;
-    --border-secondary: rgba(248, 242, 245, 0.08) !important;
+    --background-primary: #091318 !important;
+    --background-secondary: #112028 !important;
+    --background-tertiary: #1b313c !important;
+    --text-primary: #e8f6f7 !important;
+    --text-secondary: #8fb5c2 !important;
+    --text-link: #a6e6ee !important;
+    --border-primary: rgba(56, 196, 229, 0.16) !important;
+    --border-secondary: rgba(232, 246, 247, 0.08) !important;
     --font-code: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
   }
 }
@@ -149,15 +149,15 @@
   @media (prefers-color-scheme: dark) {
     html.dark,
     :root[data-theme="claude"][data-mode="dark"] {
-      --main-surface-primary: #0c0b0f !important;
-      --main-surface-secondary: #1a1720 !important;
-      --main-surface-tertiary: #26222f !important;
-      --sidebar-surface-primary: #0c0b0f !important;
-      --sidebar-surface-secondary: #1a1720 !important;
-      --text-primary: #f8f2f5 !important;
-      --text-secondary: #908caa !important;
-      --border-light: rgba(248, 242, 245, 0.08) !important;
-      --border-medium: rgba(190, 163, 199, 0.16) !important;
+      --main-surface-primary: #091318 !important;
+      --main-surface-secondary: #112028 !important;
+      --main-surface-tertiary: #1b313c !important;
+      --sidebar-surface-primary: #091318 !important;
+      --sidebar-surface-secondary: #112028 !important;
+      --text-primary: #e8f6f7 !important;
+      --text-secondary: #8fb5c2 !important;
+      --border-light: rgba(232, 246, 247, 0.08) !important;
+      --border-medium: rgba(56, 196, 229, 0.16) !important;
     }
 
     pre,
