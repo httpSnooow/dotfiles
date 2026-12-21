@@ -608,8 +608,9 @@ def test_all_expected_targets_registered():
     assert "dot_config/fastfetch/ghost-halfblock.txt" in rels
     assert "dot_config/copyq/rose-pine-nebula.ini" in rels
     assert "dot_config/copyq/nebula-items.css" in rels
-    # 29 spec files + 2 generated (palette.lua, theme.json) + 8 JSON/JSONC + 13 SVGs + 1 ghost-halfblock = 53
-    assert len(rels) == 53
+    assert "dot_codex/themes/palette-sync.tmTheme" in rels
+    # 30 spec files + 2 generated (palette.lua, theme.json) + 8 JSON/JSONC + 13 SVGs + 1 ghost-halfblock = 54
+    assert len(rels) == 54
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):
