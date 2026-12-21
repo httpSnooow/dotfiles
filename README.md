@@ -202,6 +202,12 @@ Get-ChildItem ".\obs" -Exclude "README.md" | Copy-Item -Destination "$env:APPDAT
 
 ---
 
+## CopyQ
+
+Install with `scoop install extras/copyq`. After applying the dotfiles, run `& "$HOME\.config\copyq\apply.ps1"` in a non-elevated PowerShell session to set up the Nebula theme, shortcuts, and autostart. Use `Alt+Shift+V` to open the panel, `j/k` to navigate, `/` to search, `F8` to toggle the preview, `Enter` to paste, and `Ctrl+Shift+Enter` to paste as plain text. The clipboard history stays in Scoop's persistent CopyQ data directory.
+
+---
+
 <p align="center">
   <b>Built for flow on Windows 11 — single palette, zero clutter.</b>
 </p>

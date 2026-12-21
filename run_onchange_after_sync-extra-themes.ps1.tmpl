@@ -12,6 +12,7 @@
 #   powermenu:  {{ include "dot_glzr/power-menu/build.ps1" | sha256sum }}-{{ include "dot_glzr/power-menu/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/power-menu/src/PowerMenuForm.cs" | sha256sum }}-{{ include "dot_glzr/power-menu/src/PowerMenuModel.cs" | sha256sum }}-{{ include "dot_glzr/power-menu/src/PowerMenuTheme.cs" | sha256sum }}
 #   focustrail: {{ include "dot_glzr/focus-trail/build.ps1" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/Config.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/OverlayWindow.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/ActionTargetResolver.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/IpcClient.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/JumpDetector.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/TrailAnimator.cs" | sha256sum }}
 #   zen:        {{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}
+#   copyq:      {{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}
 
 $ErrorActionPreference = "Stop"
 
@@ -43,6 +44,7 @@ $hashes = @{
     powermenu  = "{{ include "dot_glzr/power-menu/build.ps1" | sha256sum }}-{{ include "dot_glzr/power-menu/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/power-menu/src/PowerMenuForm.cs" | sha256sum }}-{{ include "dot_glzr/power-menu/src/PowerMenuModel.cs" | sha256sum }}-{{ include "dot_glzr/power-menu/src/PowerMenuTheme.cs" | sha256sum }}"
     focustrail = "{{ include "dot_glzr/focus-trail/build.ps1" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/Config.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/OverlayWindow.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/ActionTargetResolver.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/IpcClient.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/JumpDetector.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/TrailAnimator.cs" | sha256sum }}"
     zen        = "{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}"
+    copyq      = "{{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}"
 }
 
 function Test-ComponentChanged([string]$key, [string]$mustExistPath = "") {
@@ -204,6 +206,27 @@ if (Test-ComponentChanged "zen") {
             }
         }
         $state["zen"] = $hashes["zen"]
+    }
+}
+
+# 10. CopyQ Rose Pine x Nebula Theme
+if (Test-ComponentChanged "copyq") {
+    $copyqScript = Join-Path $env:USERPROFILE ".config\copyq\apply.ps1"
+    $scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $env:USERPROFILE "scoop" }
+    $copyqExe = Join-Path $scoopRoot "apps\copyq\current\copyq.exe"
+    if ((Test-Path $copyqScript) -and (Test-Path $copyqExe)) {
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+        if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            Write-Warning 'CopyQ theme sync skipped (elevated session). Run & "$HOME\.config\copyq\apply.ps1" in a normal PowerShell.'
+        } else {
+            try {
+                & $copyqScript
+                $state["copyq"] = $hashes["copyq"]
+            } catch {
+                Write-Warning "CopyQ theme apply failed: $($_.Exception.Message)"
+            }
+        }
     }
 }
 

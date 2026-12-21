@@ -98,6 +98,10 @@ window_rules:
     enabled: False
 
   - match: Process
+    name: "copyq"
+    enabled: False
+
+  - match: Process
     name: "PowerToys"
     enabled: False
 

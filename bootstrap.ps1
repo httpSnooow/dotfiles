@@ -132,6 +132,7 @@ function Install-Apps {
             @{ Source = "extras";     Name = "wezterm"               },
             @{ Source = "extras";     Name = "everything"            },
             @{ Source = "extras";     Name = "flow-launcher"         },
+            @{ Source = "extras";     Name = "copyq"                 },
             @{ Source = "extras";     Name = "glazewm"               },
             @{ Source = "extras";     Name = "lazygit"               },
             @{ Source = "extras";     Name = "zebar"                 },
@@ -574,6 +575,9 @@ function Show-ManualChecklist {
     Write-Host ""
     Write-Host "  [ ] GlazeWM — iniciar na sessão:" -ForegroundColor White
     Write-Host "      Adicione glazewm.exe ao Task Scheduler ou Startup Folder" -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host "  [ ] CopyQ — aplicar tema, atalhos e início automático:" -ForegroundColor White
+    Write-Host '      Em um PowerShell sem elevação, execute & "$HOME\.config\copyq\apply.ps1".' -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] Fonte JetBrainsMono Nerd Font — verificar instalação:" -ForegroundColor White
     Write-Host "      scoop install nerd-fonts/JetBrainsMono-NF" -ForegroundColor DarkGray

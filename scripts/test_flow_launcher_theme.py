@@ -70,7 +70,7 @@ def test_flow_launcher_settings_and_plugins_parity():
     assert cfg["ResultSubFont"] == "JetBrainsMono NF"
     assert cfg["SelectNextItemHotkey2"] == "Ctrl + J"
     assert cfg["SelectPrevItemHotkey2"] == "Ctrl + K"
-    assert cfg["SearchWindowScreen"] == "Cursor"
+    assert cfg["SearchWindowScreen"] == "Focus"
     assert cfg["SearchWindowAlign"] == "Center"
     assert cfg["LastQueryMode"] == "Empty"
     assert cfg["UseClock"] is False
