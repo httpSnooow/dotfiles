@@ -289,6 +289,7 @@ namespace FocusTrail
             private volatile int _targetFrameMs;
             private int _framePending;
             private FileSystemWatcher _configWatcher;
+            private FileSystemWatcher _wezTermPaneWatcher;
             private GlazeIpcClient _ipc;
             private TrailConfig _config;
             private FocusContainer _pendingContainer;
@@ -340,6 +341,7 @@ namespace FocusTrail
                 _reloadDebounceTimer.Tick += OnConfigReloadTick;
 
                 SetupConfigWatcher();
+                SetupWezTermPaneWatcher(dataDir);
                 _ipc = new GlazeIpcClient(_config.IpcUri, OnIpcFocusChanged, OnIpcInitialFocused, LogError);
             }
 
@@ -384,6 +386,79 @@ namespace FocusTrail
                     _reloadDebounceTimer.Stop();
                     _reloadDebounceTimer.Start();
                 });
+            }
+
+            private void SetupWezTermPaneWatcher(string dataDir)
+            {
+                try
+                {
+                    if (string.IsNullOrEmpty(dataDir) || !Directory.Exists(dataDir))
+                        return;
+
+                    _wezTermPaneWatcher = new FileSystemWatcher(dataDir, "wezterm-pane.json*");
+                    _wezTermPaneWatcher.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.CreationTime | NotifyFilters.FileName | NotifyFilters.Size;
+                    _wezTermPaneWatcher.Changed += OnWezTermPaneFileEvent;
+                    _wezTermPaneWatcher.Created += OnWezTermPaneFileEvent;
+                    _wezTermPaneWatcher.Renamed += OnWezTermPaneFileEvent;
+                    _wezTermPaneWatcher.EnableRaisingEvents = true;
+                }
+                catch (Exception ex)
+                {
+                    LogError("WezTerm pane watcher failed: " + ex.Message);
+                }
+            }
+
+            private void OnWezTermPaneFileEvent(object sender, FileSystemEventArgs e)
+            {
+                if (e == null || !string.Equals(Path.GetFileName(e.FullPath), "wezterm-pane.json", StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                MarshalToUi(HandleWezTermPaneSwitch);
+            }
+
+            private void HandleWezTermPaneSwitch()
+            {
+                if (_disposed)
+                    return;
+
+                long nowMs = _clock.ElapsedMilliseconds;
+                DateTime nowUtc = DateTime.UtcNow;
+                FocusContainer fallback = _actionState.LastContainer ?? _lastSeenContainer;
+                float minPaneDist = Math.Min(_config.MinJumpDistance, 12f);
+
+                JumpDecision decision;
+                PointF2 targetPoint;
+                FocusContainer resolvedContainer;
+                if (!_actionResolver.TryReadWezTermPaneJump(
+                    fallback,
+                    _animator.GetHeadAt(nowMs),
+                    minPaneDist,
+                    nowUtc,
+                    out decision,
+                    out targetPoint,
+                    out resolvedContainer))
+                {
+                    return;
+                }
+
+                if (resolvedContainer != null)
+                {
+                    if (_actionState.LastContainer != null)
+                    {
+                        _actionState.UpdateLastActionPointIfSame(_actionState.LastContainer.Id, targetPoint);
+                    }
+                    else
+                    {
+                        _actionState.Seed(resolvedContainer, targetPoint);
+                    }
+                }
+
+                if (!decision.ShouldTrigger)
+                    return;
+
+                _animator.Start(decision.Start, decision.End, _config, nowMs);
+                BeginAnimationLoop();
+                RenderCurrentFrame(nowMs);
             }
 
             private void OnConfigReloadTick(object sender, EventArgs e)
@@ -787,6 +862,8 @@ namespace FocusTrail
 
                 if (_configWatcher != null)
                     _configWatcher.Dispose();
+                if (_wezTermPaneWatcher != null)
+                    _wezTermPaneWatcher.Dispose();
                 if (_ipc != null)
                     _ipc.Dispose();
 

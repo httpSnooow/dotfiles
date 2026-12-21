@@ -127,6 +127,163 @@ config.quick_select_patterns = {
   "https?://[^\\s\\)\\]\"'<>]+",
 }
 
+-- Focus Trail helpers: calcula posicao exata do cursor de texto em pixels relativos a janela
+-- (usado por ~/.glzr/focus-trail/glazewm-focus-trail.exe na troca de janelas e de paineis).
+local _focus_trail_seq = 0
+local function compute_cursor_rel_pos(window, target_pane)
+  if not window or not target_pane then
+    return nil
+  end
+
+  local tab = window:active_tab()
+  if not tab then
+    return nil
+  end
+
+  local dims = window:get_dimensions()
+  local tab_size = tab:get_size()
+  if not dims or not tab_size or not tab_size.cols or not tab_size.rows then
+    return nil
+  end
+  if tab_size.cols <= 0 or tab_size.rows <= 0 then
+    return nil
+  end
+
+  local cursor = target_pane:get_cursor_position()
+  if not cursor then
+    return nil
+  end
+
+  local target_id = target_pane:pane_id()
+  local pane_left = 0
+  local pane_top = 0
+  local panes_info = tab:panes_with_info()
+  if panes_info then
+    local matched = false
+    for _, info in ipairs(panes_info) do
+      if info.pane and info.pane:pane_id() == target_id then
+        if info.is_zoomed then
+          pane_left = 0
+          pane_top = 0
+        else
+          pane_left = info.left or 0
+          pane_top = info.top or 0
+        end
+        matched = true
+        break
+      end
+    end
+    if not matched then
+      for _, info in ipairs(panes_info) do
+        if info.is_active then
+          if info.is_zoomed then
+            pane_left = 0
+            pane_top = 0
+          else
+            pane_left = info.left or 0
+            pane_top = info.top or 0
+          end
+          break
+        end
+      end
+    end
+  end
+
+  -- cursor.y e um indice estavel no scrollback; subtrair physical_top converte para linha visivel
+  local p_dims = target_pane:get_dimensions()
+  local physical_top = (p_dims and p_dims.physical_top) or 0
+  local viewport_rows = (p_dims and p_dims.viewport_rows) or tab_size.rows
+  local vis_y = (cursor.y or 0) - physical_top
+  if vis_y < 0 then
+    vis_y = 0
+  elseif vis_y >= viewport_rows then
+    vis_y = math.max(0, viewport_rows - 1)
+  end
+
+  local cfg = window:effective_config()
+  local pad = (cfg and cfg.window_padding) or {}
+  local pad_left = (type(pad.left) == "number") and pad.left or 10
+  local pad_top = (type(pad.top) == "number") and pad.top or 8
+
+  local cell_w = tab_size.pixel_width / tab_size.cols
+  local cell_h = tab_size.pixel_height / tab_size.rows
+
+  local tab_bar_h = 0
+  local mux_win = window:mux_window()
+  local tabs = mux_win and mux_win:tabs() or nil
+  local tab_bar_enabled = not (cfg and cfg.enable_tab_bar == false)
+  local has_tab_bar = tab_bar_enabled and ((tabs and #tabs > 1) or (cfg and cfg.hide_tab_bar_if_only_one_tab == false))
+  if has_tab_bar and not (cfg and cfg.tab_bar_at_bottom) then
+    tab_bar_h = cell_h
+  end
+
+  local col = pane_left + (cursor.x or 0)
+  local row = pane_top + vis_y
+  return {
+    rel_x = pad_left + (col + 0.5) * cell_w,
+    rel_y = tab_bar_h + pad_top + (row + 0.5) * cell_h,
+    pixel_w = dims.pixel_width or 0,
+    pixel_h = dims.pixel_height or 0,
+    win_id = window:window_id() or 0,
+  }
+end
+
+local function write_focus_trail_json(filename, win_id, payload)
+  local base_dir = wezterm.home_dir .. "/.glzr/focus-trail/"
+  local out_path = base_dir .. filename
+  local tmp_path = base_dir .. filename .. "." .. tostring(win_id) .. ".tmp"
+  local f = io.open(tmp_path, "w")
+  if f then
+    f:write(payload)
+    f:close()
+    os.remove(out_path)
+    os.rename(tmp_path, out_path)
+  end
+end
+
+local function activate_pane_with_trail(direction)
+  return wezterm.action_callback(function(window, pane)
+    local old_id = pane and pane:pane_id() or nil
+    local ok_from, from_pos = pcall(compute_cursor_rel_pos, window, pane)
+
+    window:perform_action(act.ActivatePaneDirection(direction), pane)
+
+    local function emit_if_changed()
+      pcall(function()
+        if not ok_from or not from_pos then
+          return
+        end
+        local new_pane = window:active_pane()
+        if not new_pane or new_pane:pane_id() == old_id then
+          return
+        end
+        local to_pos = compute_cursor_rel_pos(window, new_pane)
+        if not to_pos then
+          return
+        end
+        _focus_trail_seq = _focus_trail_seq + 1
+        local seq = (os.time() * 1000) + (_focus_trail_seq % 1000)
+        write_focus_trail_json(
+          "wezterm-pane.json",
+          to_pos.win_id,
+          string.format(
+            '{"fromRelX":%.2f,"fromRelY":%.2f,"toRelX":%.2f,"toRelY":%.2f,"pixelW":%d,"pixelH":%d,"winId":%d,"seq":%d}',
+            from_pos.rel_x, from_pos.rel_y, to_pos.rel_x, to_pos.rel_y,
+            to_pos.pixel_w, to_pos.pixel_h, to_pos.win_id, seq
+          )
+        )
+      end)
+    end
+
+    local immediate = window:active_pane()
+    if immediate and immediate:pane_id() ~= old_id then
+      emit_if_changed()
+    else
+      wezterm.time.call_after(0.015, emit_if_changed)
+    end
+  end)
+end
+
 -- keymaps
 config.keys = {
   {
@@ -169,6 +326,26 @@ config.keys = {
     key = "P",
     mods = "CTRL|SHIFT",
     action = act.AdjustPaneSize({ "Right", 5 }),
+  },
+  {
+    key = "h",
+    mods = "CTRL|ALT",
+    action = activate_pane_with_trail("Left"),
+  },
+  {
+    key = "j",
+    mods = "CTRL|ALT",
+    action = activate_pane_with_trail("Down"),
+  },
+  {
+    key = "k",
+    mods = "CTRL|ALT",
+    action = activate_pane_with_trail("Up"),
+  },
+  {
+    key = "l",
+    mods = "CTRL|ALT",
+    action = activate_pane_with_trail("Right"),
   },
   { key = "9", mods = "CTRL", action = act.PaneSelect },
   { key = "L", mods = "CTRL", action = act.ShowDebugOverlay },
@@ -339,101 +516,24 @@ config.mouse_bindings = {
 -- Focus Trail: publica a posicao exata do cursor de texto ao focar/desfocar a janela
 -- (usado por ~/.glzr/focus-trail/glazewm-focus-trail.exe no modo "action").
 -- Para desativar, basta comentar este bloco.
-local _focus_trail_seq = 0
 wezterm.on("window-focus-changed", function(window, pane)
   pcall(function()
-    if not window or not pane then
+    local pos = compute_cursor_rel_pos(window, pane)
+    if not pos then
       return
     end
-
-    local tab = window:active_tab()
-    if not tab then
-      return
-    end
-
-    local dims = window:get_dimensions()
-    local tab_size = tab:get_size()
-    if not dims or not tab_size or not tab_size.cols or not tab_size.rows then
-      return
-    end
-    if tab_size.cols <= 0 or tab_size.rows <= 0 then
-      return
-    end
-
-    local cursor = pane:get_cursor_position()
-    if not cursor then
-      return
-    end
-
-    local pane_left = 0
-    local pane_top = 0
-    local panes_info = tab:panes_with_info()
-    if panes_info then
-      for _, info in ipairs(panes_info) do
-        if info.is_active then
-          if info.is_zoomed then
-            pane_left = 0
-            pane_top = 0
-          else
-            pane_left = info.left or 0
-            pane_top = info.top or 0
-          end
-          break
-        end
-      end
-    end
-
-    -- cursor.y e um indice estavel no scrollback; subtrair physical_top converte para linha visivel
-    local p_dims = pane:get_dimensions()
-    local physical_top = (p_dims and p_dims.physical_top) or 0
-    local viewport_rows = (p_dims and p_dims.viewport_rows) or tab_size.rows
-    local vis_y = (cursor.y or 0) - physical_top
-    if vis_y < 0 then
-      vis_y = 0
-    elseif vis_y >= viewport_rows then
-      vis_y = math.max(0, viewport_rows - 1)
-    end
-
-    local cfg = window:effective_config()
-    local pad = (cfg and cfg.window_padding) or {}
-    local pad_left = (type(pad.left) == "number") and pad.left or 10
-    local pad_top = (type(pad.top) == "number") and pad.top or 8
-
-    local cell_w = tab_size.pixel_width / tab_size.cols
-    local cell_h = tab_size.pixel_height / tab_size.rows
-
-    local tab_bar_h = 0
-    local mux_win = window:mux_window()
-    local tabs = mux_win and mux_win:tabs() or nil
-    local tab_bar_enabled = not (cfg and cfg.enable_tab_bar == false)
-    local has_tab_bar = tab_bar_enabled and ((tabs and #tabs > 1) or (cfg and cfg.hide_tab_bar_if_only_one_tab == false))
-    if has_tab_bar and not (cfg and cfg.tab_bar_at_bottom) then
-      tab_bar_h = cell_h
-    end
-
-    local col = pane_left + (cursor.x or 0)
-    local row = pane_top + vis_y
-    local rel_x = pad_left + (col + 0.5) * cell_w
-    local rel_y = tab_bar_h + pad_top + (row + 0.5) * cell_h
 
     _focus_trail_seq = _focus_trail_seq + 1
-    local win_id = window:window_id() or 0
     local seq = (os.time() * 1000) + (_focus_trail_seq % 1000)
-
     local filename = window:is_focused() and "wezterm-focus.json" or "wezterm-blur.json"
-    local base_dir = wezterm.home_dir .. "/.glzr/focus-trail/"
-    local out_path = base_dir .. filename
-    local tmp_path = base_dir .. filename .. "." .. tostring(win_id) .. ".tmp"
-    local f = io.open(tmp_path, "w")
-    if f then
-      f:write(string.format(
+    write_focus_trail_json(
+      filename,
+      pos.win_id,
+      string.format(
         '{"relX":%.2f,"relY":%.2f,"pixelW":%d,"pixelH":%d,"winId":%d,"seq":%d}',
-        rel_x, rel_y, dims.pixel_width or 0, dims.pixel_height or 0, win_id, seq
-      ))
-      f:close()
-      os.remove(out_path)
-      os.rename(tmp_path, out_path)
-    end
+        pos.rel_x, pos.rel_y, pos.pixel_w, pos.pixel_h, pos.win_id, seq
+      )
+    )
   end)
 end)
 
