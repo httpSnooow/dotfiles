@@ -401,10 +401,10 @@ def render_cmdpal(text: str, p: dict[str, Any]) -> str:
 def render_focus_trail(text: str, p: dict[str, Any]) -> str:
     data = json.loads(text)
     data["color"] = p["extra"]["cursor"]
-    data["coreColor"] = p["base"]["text"]
+    data["coreColor"] = p["extra"]["cursor"]
     data["outlineColor"] = p["accent"]["rose"]
     data["pulseColor"] = p["accent"]["rose"]
-    data["glintColor"] = p["base"]["text"]
+    data["glintColor"] = p["extra"]["cursor"]
     return json.dumps(data, indent=2) + "\n"
 
 
