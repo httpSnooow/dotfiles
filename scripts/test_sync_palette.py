@@ -330,7 +330,7 @@ def test_focus_trail_and_vimium_approved_unifications():
     p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
     ft = next(t for t in pt.TARGETS if t.rel == "dot_glzr/focus-trail/config.json")
     ft_out = json.loads(ft.render((REPO_ROOT / ft.rel).read_text(encoding="utf-8"), p))
-    assert ft_out["color"] == "#0c0b0f"
+    assert ft_out["color"] == "#bea3c7"
     assert ft_out["glintColor"] == "#f8f2f5"
 
     vm = next(t for t in pt.TARGETS if t.rel == "dot_config/zen/vimium-options.json")
