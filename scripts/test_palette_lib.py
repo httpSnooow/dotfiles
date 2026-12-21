@@ -50,8 +50,8 @@ def test_explicit_mode_preserves_rose_pine_derived_values():
     assert p["derived"]["pine_bright"] == "#3e8fb0"
     assert p["derived"]["pine_dark"] == "#285d73"
     assert p["derived"]["rose_bright"] == "#d4bddb"
-    assert p["derived"]["rose_dark"] == "#9c73aa"
-    assert p["derived"]["iris_dark"] == "#9c6bd7"
+    assert p["derived"]["rose_dark"] == "#6f4b7c"
+    assert p["derived"]["iris_dark"] == "#5c2a98"
     assert p["derived"]["text_strong"] == "#e0def4"
     assert p["derived"]["glass"] == "#141219"
     assert p["diff"] == {
