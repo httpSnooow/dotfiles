@@ -377,7 +377,7 @@ function Restore-ExtraConfigs {
         if ($LASTEXITCODE -eq 0) { Write-Success "MCP Context7 configurado no agy" }
     }
 
-    # Kanata GUI — remapeamento tap-hold do Caps Lock (Esc no toque rápido, Caps Lock ao segurar)
+    # Kanata GUI — remapeamento tap-hold do Caps Lock (Esc/Caps Lock) e Shift direito -> Meh (LCtrl+LAlt+LShift)
     $kanataExe = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\kanata_windows_gui_winIOv2_x64.exe"
     if ((-not (Test-Path $kanataExe)) -and (Get-Command winget -ErrorAction SilentlyContinue)) {
         winget install --id jtroo.kanata_gui --accept-package-agreements --accept-source-agreements 2>&1 | Out-Null
@@ -389,16 +389,19 @@ function Restore-ExtraConfigs {
     }
     $kanataCfg = Join-Path $env:APPDATA "kanata\kanata.kbd"
     if ((Test-Path $kanataExe) -and (Test-Path $kanataCfg)) {
-        $startupDir = [Environment]::GetFolderPath("Startup")
-        $kanataLnk  = Join-Path $startupDir "Kanata.lnk"
+        $startupDir  = [Environment]::GetFolderPath("Startup")
+        $programsDir = [Environment]::GetFolderPath("Programs")
         $wsh = New-Object -ComObject WScript.Shell
-        $sc  = $wsh.CreateShortcut($kanataLnk)
-        $sc.TargetPath       = $kanataExe
-        $sc.Arguments        = "--cfg `"$kanataCfg`""
-        $sc.WorkingDirectory = Split-Path $kanataCfg -Parent
-        $sc.Description      = "Kanata (Caps Lock: toque rapido = Esc, segurar = Caps Lock)"
-        $sc.Save()
-        Write-Success "Atalho do Kanata configurado na inicialização ($kanataLnk)"
+        foreach ($dir in @($startupDir, $programsDir)) {
+            $kanataLnk = Join-Path $dir "Kanata.lnk"
+            $sc = $wsh.CreateShortcut($kanataLnk)
+            $sc.TargetPath       = $kanataExe
+            $sc.Arguments        = "--cfg `"$kanataCfg`""
+            $sc.WorkingDirectory = Split-Path $kanataCfg -Parent
+            $sc.Description      = "Kanata (Caps Lock = Esc/Caps, RShift = Meh)"
+            $sc.Save()
+        }
+        Write-Success "Atalhos do Kanata configurados na inicialização e no Menu Iniciar/Flow Launcher"
     }
 
     # Zen Browser — sincronizar para o perfil ativo real caso o ID aleatório seja diferente
