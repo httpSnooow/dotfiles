@@ -372,16 +372,16 @@
  * ============================================================================ */
 
 .editor-instance .monaco-editor .cursors-layer > .cursor {
-  border-radius: 2px !important;
-  box-shadow: 0 0 8px rgba(56, 196, 229, 0.45) !important;
+  border-radius: 1px !important;
+  box-shadow: 0 0 4px rgba(56, 196, 229, 0.22) !important;
 }
 
 .editor-instance .monaco-editor .cursors-layer.cursor-line-style > .cursor {
   background-color: var(--rp-foam) !important;
-  box-shadow: 0 0 8px rgba(166, 230, 238, 0.55) !important;
+  box-shadow: 0 0 4px rgba(166, 230, 238, 0.26) !important;
 }
 
 .editor-instance .monaco-editor .cursors-layer.cursor-underline-style > .cursor {
   border-bottom-color: var(--rp-love) !important;
-  box-shadow: 0 2px 8px rgba(239, 122, 104, 0.5) !important;
+  box-shadow: 0 1px 4px rgba(239, 122, 104, 0.24) !important;
 }
