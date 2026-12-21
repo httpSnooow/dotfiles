@@ -4,9 +4,13 @@
 #
 # Component hashes (trigger chezmoi run_onchange_ deterministically):
 #   wt:         {{ include "windows-terminal/settings.json" | sha256sum }}
-#   flow:       {{ include "flow-launcher/Themes/Rose Pine Nebula.xaml" | sha256sum }}
+#   flow:       {{ include "flow-launcher/Themes/Rose Pine Nebula.xaml" | sha256sum }}-{{ include "flow-launcher/Settings/Settings.json" | sha256sum }}-{{ include "flow-launcher/Plugins/KeybindCheatsheet/main.py" | sha256sum }}-{{ include "flow-launcher/Plugins/KeybindCheatsheet/plugin.json" | sha256sum }}
 #   btop:       {{ include "btop/themes/rose-pine-nebula.theme" | sha256sum }}-{{ include "btop/btop.conf" | sha256sum }}
 #   cmdpal:     {{ include "powertoys/CmdPal/settings.json" | sha256sum }}
+#   powertoys:  {{ include "powertoys/settings.json" | sha256sum }}-{{ include "powertoys/ColorPicker/settings.json" | sha256sum }}-{{ include "powertoys/TextExtractor/settings.json" | sha256sum }}
+#   mpv:        {{ include "mpv/mpv.conf" | sha256sum }}-{{ include "mpv/input.conf" | sha256sum }}-{{ include "mpv/script-opts/osc.conf" | sha256sum }}-{{ include "mpv/script-opts/console.conf" | sha256sum }}
+#   ytdlp:      {{ include "yt-dlp/yt-dlp.conf" | sha256sum }}
+#   sioyek:     {{ include "sioyek/prefs_user.config" | sha256sum }}-{{ include "sioyek/keys_user.config" | sha256sum }}
 #   bat:        {{ include "dot_config/bat/themes/Rose-Pine-Nebula.tmTheme" | sha256sum }}
 #   zebar:      {{ include "zebar/syszebar-preset.json" | sha256sum }}
 #   powermenu:  {{ include "dot_glzr/power-menu/build.ps1" | sha256sum }}-{{ include "dot_glzr/power-menu/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/power-menu/src/PowerMenuForm.cs" | sha256sum }}-{{ include "dot_glzr/power-menu/src/PowerMenuModel.cs" | sha256sum }}-{{ include "dot_glzr/power-menu/src/PowerMenuTheme.cs" | sha256sum }}
@@ -36,9 +40,13 @@ if (Test-Path $stateFile) {
 
 $hashes = @{
     wt         = {{ include "windows-terminal/settings.json" | sha256sum | quote }}
-    flow       = {{ include "flow-launcher/Themes/Rose Pine Nebula.xaml" | sha256sum | quote }}
+    flow       = "{{ include "flow-launcher/Themes/Rose Pine Nebula.xaml" | sha256sum }}-{{ include "flow-launcher/Settings/Settings.json" | sha256sum }}-{{ include "flow-launcher/Plugins/KeybindCheatsheet/main.py" | sha256sum }}-{{ include "flow-launcher/Plugins/KeybindCheatsheet/plugin.json" | sha256sum }}"
     btop       = "{{ include "btop/themes/rose-pine-nebula.theme" | sha256sum }}-{{ include "btop/btop.conf" | sha256sum }}"
     cmdpal     = {{ include "powertoys/CmdPal/settings.json" | sha256sum | quote }}
+    powertoys  = "{{ include "powertoys/settings.json" | sha256sum }}-{{ include "powertoys/ColorPicker/settings.json" | sha256sum }}-{{ include "powertoys/TextExtractor/settings.json" | sha256sum }}"
+    mpv        = "{{ include "mpv/mpv.conf" | sha256sum }}-{{ include "mpv/input.conf" | sha256sum }}-{{ include "mpv/script-opts/osc.conf" | sha256sum }}-{{ include "mpv/script-opts/console.conf" | sha256sum }}"
+    ytdlp      = {{ include "yt-dlp/yt-dlp.conf" | sha256sum | quote }}
+    sioyek     = "{{ include "sioyek/prefs_user.config" | sha256sum }}-{{ include "sioyek/keys_user.config" | sha256sum }}"
     bat        = {{ include "dot_config/bat/themes/Rose-Pine-Nebula.tmTheme" | sha256sum | quote }}
     zebar      = {{ include "zebar/syszebar-preset.json" | sha256sum | quote }}
     powermenu  = "{{ include "dot_glzr/power-menu/build.ps1" | sha256sum }}-{{ include "dot_glzr/power-menu/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/power-menu/src/PowerMenuForm.cs" | sha256sum }}-{{ include "dot_glzr/power-menu/src/PowerMenuModel.cs" | sha256sum }}-{{ include "dot_glzr/power-menu/src/PowerMenuTheme.cs" | sha256sum }}"
@@ -81,13 +89,23 @@ if (Test-ComponentChanged "wt") {
     }
 }
 
-# 2. Flow Launcher Theme
+# 2. Flow Launcher Theme, Settings & Custom Plugins
 if (Test-ComponentChanged "flow") {
-    $flSrc = Join-Path $srcRoot "flow-launcher\Themes\Rose Pine Nebula.xaml"
-    $flDstDir = Join-Path $env:USERPROFILE "scoop\persist\flow-launcher\UserData\Themes"
-    if ((Test-Path $flSrc) -and (Test-Path (Split-Path $flDstDir -Parent))) {
-        New-Item -ItemType Directory -Force $flDstDir | Out-Null
-        Copy-Item $flSrc (Join-Path $flDstDir "Rose Pine Nebula.xaml") -Force
+    $flSrc = Join-Path $srcRoot "flow-launcher"
+    $flDstRoot = Join-Path $env:USERPROFILE "scoop\persist\flow-launcher\UserData"
+    if ((Test-Path $flSrc) -and (Test-Path $flDstRoot)) {
+        $flThemesDir = Join-Path $flDstRoot "Themes"
+        New-Item -ItemType Directory -Force $flThemesDir | Out-Null
+        Copy-Item (Join-Path $flSrc "Themes\Rose Pine Nebula.xaml") (Join-Path $flThemesDir "Rose Pine Nebula.xaml") -Force
+        $flSettingsDst = Join-Path $flDstRoot "Settings"
+        New-Item -ItemType Directory -Force $flSettingsDst | Out-Null
+        Copy-Item (Join-Path $flSrc "Settings\Settings.json") (Join-Path $flSettingsDst "Settings.json") -Force
+        $flPluginSrc = Join-Path $flSrc "Plugins\KeybindCheatsheet"
+        if (Test-Path $flPluginSrc) {
+            $flPluginDst = Join-Path $flDstRoot "Plugins\KeybindCheatsheet"
+            New-Item -ItemType Directory -Force $flPluginDst | Out-Null
+            Copy-Item (Join-Path $flPluginSrc "*") -Destination $flPluginDst -Recurse -Force
+        }
         $state["flow"] = $hashes["flow"]
     }
 }
@@ -227,6 +245,55 @@ if (Test-ComponentChanged "copyq") {
                 Write-Warning "CopyQ theme apply failed: $($_.Exception.Message)"
             }
         }
+    }
+}
+
+# 11. PowerToys (ColorPicker + TextExtractor)
+if (Test-ComponentChanged "powertoys") {
+    $ptSrc = Join-Path $srcRoot "powertoys"
+    $ptDst = Join-Path $env:LOCALAPPDATA "Microsoft\PowerToys"
+    if ((Test-Path $ptSrc) -and (Test-Path $ptDst)) {
+        Copy-Item (Join-Path $ptSrc "settings.json") (Join-Path $ptDst "settings.json") -Force
+        foreach ($sub in @("ColorPicker", "TextExtractor")) {
+            $subSrc = Join-Path $ptSrc "$sub\settings.json"
+            if (Test-Path $subSrc) {
+                $subDstDir = Join-Path $ptDst $sub
+                New-Item -ItemType Directory -Force $subDstDir | Out-Null
+                Copy-Item $subSrc (Join-Path $subDstDir "settings.json") -Force
+            }
+        }
+        $state["powertoys"] = $hashes["powertoys"]
+    }
+}
+
+# 12. mpv portable_config (palette synced)
+if (Test-ComponentChanged "mpv") {
+    $mpvSrc = Join-Path $srcRoot "mpv"
+    $mpvDst = Join-Path $env:USERPROFILE "scoop\persist\mpv\portable_config"
+    if ((Test-Path $mpvSrc) -and (Test-Path (Split-Path $mpvDst -Parent))) {
+        New-Item -ItemType Directory -Force $mpvDst | Out-Null
+        Copy-Item (Join-Path $mpvSrc "*") -Destination $mpvDst -Recurse -Force
+        $state["mpv"] = $hashes["mpv"]
+    }
+}
+
+# 13. yt-dlp.conf
+if (Test-ComponentChanged "ytdlp") {
+    $ytSrc = Join-Path $srcRoot "yt-dlp\yt-dlp.conf"
+    $ytDst = Join-Path $env:USERPROFILE "scoop\persist\yt-dlp\yt-dlp.conf"
+    if ((Test-Path $ytSrc) -and (Test-Path (Split-Path $ytDst -Parent))) {
+        Copy-Item $ytSrc $ytDst -Force
+        $state["ytdlp"] = $hashes["ytdlp"]
+    }
+}
+
+# 14. Sioyek prefs & keys (palette synced)
+if (Test-ComponentChanged "sioyek") {
+    $sioyekSrc = Join-Path $srcRoot "sioyek"
+    $sioyekDst = Join-Path $env:USERPROFILE "scoop\persist\sioyek"
+    if ((Test-Path $sioyekSrc) -and (Test-Path $sioyekDst)) {
+        Copy-Item (Join-Path $sioyekSrc "*") -Destination $sioyekDst -Recurse -Force
+        $state["sioyek"] = $hashes["sioyek"]
     }
 }
 

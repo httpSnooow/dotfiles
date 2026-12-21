@@ -128,11 +128,16 @@ function Install-Apps {
             @{ Source = "main";       Name = "uv"                    },
             @{ Source = "main";       Name = "vencord-installer-cli" },
             @{ Source = "main";       Name = "yazi"                  },
+            @{ Source = "main";       Name = "yt-dlp"                },
             @{ Source = "main";       Name = "zoxide"                },
             @{ Source = "extras";     Name = "wezterm"               },
             @{ Source = "extras";     Name = "everything"            },
             @{ Source = "extras";     Name = "flow-launcher"         },
             @{ Source = "extras";     Name = "copyq"                 },
+            @{ Source = "extras";     Name = "flameshot"             },
+            @{ Source = "extras";     Name = "mpv"                   },
+            @{ Source = "extras";     Name = "sioyek"                },
+            @{ Source = "extras";     Name = "quicklook"             },
             @{ Source = "extras";     Name = "glazewm"               },
             @{ Source = "extras";     Name = "lazygit"               },
             @{ Source = "extras";     Name = "zebar"                 },
@@ -266,13 +271,61 @@ function Restore-ExtraConfigs {
         Write-Success "PowerToys Command Palette settings.json restaurado"
     }
 
-    # Flow Launcher — tema Rose Pine Nebula (estilo VS Code Ctrl+P) + settings
+    # Flow Launcher — tema Rose Pine Nebula (estilo VS Code Ctrl+P) + settings + plugins
     $flSrc = Join-Path $chezmoiSrc "flow-launcher"
     $flDst = Join-Path $env:USERPROFILE "scoop\persist\flow-launcher\UserData"
     if (Test-Path $flSrc) {
         New-Item -ItemType Directory -Force $flDst | Out-Null
-        Get-ChildItem $flSrc -Exclude "README.md" | Copy-Item -Destination $flDst -Recurse -Force
-        Write-Success "Flow Launcher tema Rose Pine Nebula e settings restaurados em $flDst"
+        Get-ChildItem $flSrc -Exclude "README.md", "install-plugins.py", "Plugins" | Copy-Item -Destination $flDst -Recurse -Force
+        $flPluginInstaller = Join-Path $flSrc "install-plugins.py"
+        if ((Test-Path $flPluginInstaller) -and (Get-Command python -ErrorAction SilentlyContinue)) {
+            python $flPluginInstaller 2>&1 | Out-Null
+        }
+        Write-Success "Flow Launcher tema Rose Pine Nebula, settings e plugins restaurados em $flDst"
+    }
+
+    # mpv — borderless Hyprland-style player (portable_config)
+    $mpvSrc = Join-Path $chezmoiSrc "mpv"
+    $mpvDst = Join-Path $env:USERPROFILE "scoop\persist\mpv\portable_config"
+    if (Test-Path $mpvSrc) {
+        New-Item -ItemType Directory -Force $mpvDst | Out-Null
+        Copy-Item (Join-Path $mpvSrc "*") -Destination $mpvDst -Recurse -Force
+        Write-Success "mpv config borderless restaurado em $mpvDst"
+    }
+
+    # yt-dlp — runtime Node.js + metadados
+    $ytdlpSrc = Join-Path $chezmoiSrc "yt-dlp\yt-dlp.conf"
+    $ytdlpDst = Join-Path $env:USERPROFILE "scoop\persist\yt-dlp\yt-dlp.conf"
+    if (Test-Path $ytdlpSrc) {
+        New-Item -ItemType Directory -Force (Split-Path $ytdlpDst -Parent) | Out-Null
+        Copy-Item $ytdlpSrc $ytdlpDst -Force
+        Write-Success "yt-dlp.conf restaurado em $ytdlpDst"
+    }
+
+    # Sioyek — leitor PDF zathura-like com paleta sincronizada
+    $sioyekSrc = Join-Path $chezmoiSrc "sioyek"
+    $sioyekDst = Join-Path $env:USERPROFILE "scoop\persist\sioyek"
+    if (Test-Path $sioyekSrc) {
+        New-Item -ItemType Directory -Force $sioyekDst | Out-Null
+        Copy-Item (Join-Path $sioyekSrc "*") -Destination $sioyekDst -Recurse -Force
+        Write-Success "Sioyek prefs/keys restaurados em $sioyekDst"
+    }
+
+    # Startup shortcuts — QuickLook e Flameshot (tray daemons)
+    $startupDir = [Environment]::GetFolderPath("Startup")
+    $wshBoot = New-Object -ComObject WScript.Shell
+    foreach ($daemon in @(
+        @{ Name = "QuickLook"; Exe = (Join-Path $env:USERPROFILE "scoop\apps\quicklook\current\QuickLook.exe"); Desc = "QuickLook instant file preview (Space)" },
+        @{ Name = "Flameshot"; Exe = (Join-Path $env:USERPROFILE "scoop\apps\flameshot\current\bin\flameshot.exe"); Desc = "Flameshot screenshot & annotation daemon" }
+    )) {
+        if (Test-Path $daemon.Exe) {
+            $lnk = $wshBoot.CreateShortcut((Join-Path $startupDir "$($daemon.Name).lnk"))
+            $lnk.TargetPath       = $daemon.Exe
+            $lnk.WorkingDirectory = Split-Path $daemon.Exe -Parent
+            $lnk.Description      = $daemon.Desc
+            $lnk.Save()
+            Write-Success "Autostart configurado para $($daemon.Name)"
+        }
     }
 
     # Zebar (joarieldev.syszebar) — aplica preset Rose Pine x Nebula se o WebView2 já foi inicializado

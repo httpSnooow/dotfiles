@@ -57,9 +57,15 @@ global:
     enabled: True
 
 window_rules:
-  # WezTerm usa window_decorations = "NONE", entao precisa forcar a borda
+  # WezTerm e mpv usam janelas sem borda nativa, entao precisam forcar a borda
   - match: Process
     name: "wezterm-gui"
+    enabled: True
+    follow_native_border: False
+    border_radius: Round
+
+  - match: Process
+    name: "mpv"
     enabled: True
     follow_native_border: False
     border_radius: Round
@@ -102,7 +108,23 @@ window_rules:
     enabled: False
 
   - match: Process
+    name: "flameshot"
+    enabled: False
+
+  - match: Process
+    name: "QuickLook"
+    enabled: False
+
+  - match: Process
     name: "PowerToys"
+    enabled: False
+
+  - match: Process
+    name: "PowerToys.ColorPickerUI"
+    enabled: False
+
+  - match: Process
+    name: "PowerToys.TextExtractor"
     enabled: False
 
   - match: Process
