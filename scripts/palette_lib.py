@@ -20,7 +20,7 @@ RGB_LINE_RE = re.compile(r'^(\s*)rgb:\s*"rgb\((\d+),\s*(\d+),\s*(\d+)\)"\s*$')
 
 REQUIRED_BASE = ("background", "surface", "overlay", "muted", "subtle", "text")
 REQUIRED_ACCENT = ("love", "gold", "rose", "pine", "foam", "iris")
-DERIVED_NAMES = ("glass", "pine_bright", "pine_dark", "rose_bright", "text_strong")
+DERIVED_NAMES = ("glass", "pine_bright", "pine_dark", "rose_bright", "rose_dark", "iris_dark", "text_strong")
 DIFF_NAMES = ("add", "add_emph", "delete", "delete_emph")
 MODES = ("explicit", "auto")
 
@@ -206,6 +206,8 @@ def derive(p: dict[str, Any], name: str) -> str:
         "derived.pine_bright": lambda: shift_lightness(a["pine"], +0.09),
         "derived.pine_dark": lambda: shift_lightness(a["pine"], -0.07),
         "derived.rose_bright": lambda: mix(a["rose"], b["text"], 0.38),
+        "derived.rose_dark": lambda: shift_lightness(a["rose"], -0.15),
+        "derived.iris_dark": lambda: shift_lightness(a["iris"], -0.15),
         "derived.text_strong": lambda: mix(b["text"], a["iris"], 0.22),
         "diff.add": lambda: mix(b["background"], a["pine"], 0.25),
         "diff.add_emph": lambda: mix(b["background"], a["pine"], 0.50),

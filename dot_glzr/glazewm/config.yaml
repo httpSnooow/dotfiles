@@ -47,7 +47,7 @@ window_effects:
   focused_window:
     border:
       enabled: false
-      color: "#38c4e5"
+      color: "#189ab8"
     corner_style:
       enabled: true
       style: "rounded"

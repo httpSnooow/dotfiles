@@ -50,6 +50,8 @@ def test_explicit_mode_preserves_rose_pine_derived_values():
     assert p["derived"]["pine_bright"] == "#3e8fb0"
     assert p["derived"]["pine_dark"] == "#285d73"
     assert p["derived"]["rose_bright"] == "#d4bddb"
+    assert p["derived"]["rose_dark"] == "#9c73aa"
+    assert p["derived"]["iris_dark"] == "#9c6bd7"
     assert p["derived"]["text_strong"] == "#e0def4"
     assert p["derived"]["glass"] == "#141219"
     assert p["diff"] == {
@@ -107,7 +109,7 @@ def test_alpha_formats_match_current_repo_values():
 
 def test_auto_mode_yields_valid_hexes():
     p = pl.load_palette(PALETTE_PATH, mode="auto")
-    for name in ("glass", "pine_bright", "pine_dark", "rose_bright", "text_strong"):
+    for name in ("glass", "pine_bright", "pine_dark", "rose_bright", "rose_dark", "iris_dark", "text_strong"):
         assert re.fullmatch(r"#[0-9a-f]{6}", p["derived"][name])
     for name in ("add", "add_emph", "delete", "delete_emph"):
         assert re.fullmatch(r"#[0-9a-f]{6}", p["diff"][name])
@@ -134,7 +136,7 @@ def test_derive_extreme_palettes_stay_in_range():
         }
         for name in (
             "derived.glass", "derived.pine_bright", "derived.pine_dark", "derived.rose_bright",
-            "derived.text_strong", "diff.add", "diff.add_emph", "diff.delete", "diff.delete_emph",
+            "derived.rose_dark", "derived.iris_dark", "derived.text_strong", "diff.add", "diff.add_emph", "diff.delete", "diff.delete_emph",
         ):
             out = pl.derive(core, name)
             assert re.fullmatch(r"#[0-9a-f]{6}", out), (name, out)
