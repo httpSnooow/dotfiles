@@ -136,8 +136,8 @@ derived:
   pine_bright: { hex: "#3e8fb0" }  # auto: shift_lightness(accent.pine, +0.09) — ANSI bright green
   pine_dark:   { hex: "#285d73" }  # auto: shift_lightness(accent.pine, -0.07) — botão brand pressionado
   rose_bright: { hex: "#d4bddb" }  # auto: mix(accent.rose, base.text, 0.38) — ANSI bright cyan
-  rose_dark:   { hex: "#9c73aa" }  # auto: shift_lightness(accent.rose, -0.15) — borda ativa (início)
-  iris_dark:   { hex: "#9c6bd7" }  # auto: shift_lightness(accent.iris, -0.15) — borda ativa (fim)
+  rose_dark:   { hex: "#6f4b7c" }  # auto: shift_lightness(accent.rose, -0.32) — borda ativa (início)
+  iris_dark:   { hex: "#5c2a98" }  # auto: shift_lightness(accent.iris, -0.40) — borda ativa (fim)
   text_strong: { hex: "#e0def4" }  # auto: mix(base.text, accent.iris, 0.22) — texto forte (README SVGs)
 
 # ---------------------------------------------------------------------------

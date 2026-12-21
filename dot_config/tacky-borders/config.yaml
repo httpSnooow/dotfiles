@@ -19,7 +19,7 @@ global:
 
   # Gradiente (derived.rose_dark -> derived.iris_dark) na janela ativa; overlay sutil nas inativas
   active_color:
-    colors: ["#189ab8", "#4e70ed"]
+    colors: ["#0e5a6c", "#1132aa"]
     direction:
       start: [0.0, 1.0]
       end: [1.0, 0.0]
