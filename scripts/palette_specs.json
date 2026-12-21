@@ -74,13 +74,13 @@
  "dot_glzr/glazewm/config.yaml": [
   [
    "hex6",
-   "accent.rose base.overlay"
+   "derived.rose_dark base.overlay"
   ]
  ],
  "dot_config/tacky-borders/config.yaml": [
   [
    "rgba",
-   "accent.rose accent.iris base.overlay accent.love accent.foam accent.gold"
+   "derived.rose_dark derived.iris_dark base.overlay accent.love accent.foam accent.gold"
   ]
  ],
  "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js": [

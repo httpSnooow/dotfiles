@@ -135,6 +135,8 @@ derived:
   pine_bright: { hex: "#5ab765" }  # auto: shift_lightness(accent.pine, +0.09)
   pine_dark:   { hex: "#3a8543" }  # auto: shift_lightness(accent.pine, -0.07)
   rose_bright: { hex: "#7bd7ec" }  # auto: mix(accent.rose, base.text, 0.38)
+  rose_dark:   { hex: "#189ab8" }  # auto: shift_lightness(accent.rose, -0.15)
+  iris_dark:   { hex: "#4e70ed" }  # auto: shift_lightness(accent.iris, -0.15)
   text_strong: { hex: "#d5e5f6" }  # auto: mix(base.text, accent.iris, 0.22)
 
 # ---------------------------------------------------------------------------
