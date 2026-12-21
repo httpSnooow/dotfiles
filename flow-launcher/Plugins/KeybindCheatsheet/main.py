@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Flow Launcher plugin: Live Keybind Cheatsheet (stdlib only, zero dependencies).
+
+Parses live dotfiles on disk so the cheatsheet never drifts out of date:
+  - ~/.glzr/glazewm/config.yaml        (keybindings & binding_modes)
+  - %APPDATA%/kanata/kanata.kbd        (remaps & layers)
+  - ~/scoop/persist/flow-launcher/UserData/Settings/Settings.json (hotkeys & plugin keywords)
+  - ~/scoop/persist/mpv/portable_config/input.conf
+  - ~/scoop/persist/sioyek/keys_user.config
+  - Plus curated hotkeys for CopyQ, Flameshot, PowerToys, QuickLook & WezTerm/Neovim.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+HOME = Path.home()
+APPDATA = Path(os.environ.get("APPDATA", str(HOME / "AppData" / "Roaming")))
+ICO_PATH = "icon.png"
+
+
+def _humanize_glaze_cmd(cmd: str) -> str:
+    c = cmd.strip().strip('"').strip("'")
+    if "glazewm-smart-focus-send.exe" in c:
+        return f"Focus window {c.split()[-1]}"
+    if "glazewm-window-animations-send.exe" in c:
+        return f"Move window {c.split()[-1]} (animated)"
+    if "glazewm-power-menu.exe" in c:
+        return "Open power menu (wlogout)"
+    if "glazewm-scratchpad.exe" in c:
+        action = c.split()[-1]
+        return "Scratchpad toggle" if action == "toggle" else "Scratchpad stash focused window"
+    if "glazewm-wezterm-launcher.exe" in c:
+        return "Launch WezTerm (tiling)"
+    if "flameshot" in c:
+        return f"Screenshot ({c.split('flameshot', 1)[1].strip()})"
+    return c
+
+
+def parse_glazewm(path: Path) -> list[dict[str, str]]:
+    if not path.is_file():
+        return []
+    entries: list[dict[str, str]] = []
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    in_keybindings = False
+    in_modes = False
+    current_mode = ""
+    pending_comment = ""
+    pending_cmds: list[str] = []
+
+    for raw in lines:
+        stripped = raw.strip()
+        if not stripped:
+            continue
+        if not raw.startswith(" ") and stripped.endswith(":"):
+            in_keybindings = stripped == "keybindings:"
+            in_modes = stripped == "binding_modes:"
+            current_mode = ""
+            pending_comment = ""
+            pending_cmds = []
+            continue
+        if in_modes:
+            m_name = re.match(r'^-\s*name:\s*["\']?([^"\']+)["\']?', stripped)
+            if m_name:
+                current_mode = m_name.group(1)
+        if not (in_keybindings or in_modes):
+            continue
+        if stripped.startswith("#"):
+            c = stripped.lstrip("#").strip()
+            if not c.lower().startswith("anterior:") and not c.lower().startswith("bound to"):
+                pending_comment = c
+            continue
+        m_cmd = re.match(r'^-\s*commands:\s*\[(.+)\]', stripped)
+        if m_cmd:
+            pending_cmds = [x.strip().strip('"').strip("'") for x in m_cmd.group(1).split(",")]
+            continue
+        m_bind = re.match(r'^bindings:\s*\[(.+)\]', stripped)
+        if m_bind and pending_cmds:
+            binds = [x.strip().strip('"').strip("'") for x in m_bind.group(1).split(",")]
+            keys = " / ".join(binds)
+            cmd_desc = " -> ".join(_humanize_glaze_cmd(c) for c in pending_cmds)
+            if current_mode:
+                source = f"GlazeWM ({current_mode} mode)"
+            else:
+                source = "GlazeWM"
+            title = f"{keys}  —  {cmd_desc}"
+            sub = f"[{source}] {pending_comment}" if pending_comment else f"[{source}]"
+            entries.append({"keys": keys, "title": title, "sub": sub, "source": source})
+            pending_cmds = []
+    return entries
+
+
+def parse_kanata(path: Path) -> list[dict[str, str]]:
+    if not path.is_file():
+        return []
+    entries: list[dict[str, str]] = []
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        s = raw.strip()
+        if s.startswith(";;") and "->" in s:
+            body = s.lstrip(";").strip()
+            left, _, right = body.partition("->")
+            keys = left.strip()
+            desc = right.strip()
+            entries.append({
+                "keys": keys,
+                "title": f"{keys}  —  {desc}",
+                "sub": "[Kanata] Low-level keyboard remap",
+                "source": "Kanata",
+            })
+    return entries
+
+
+def parse_flow_launcher(path: Path) -> list[dict[str, str]]:
+    if not path.is_file():
+        return []
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    entries: list[dict[str, str]] = []
+    hotkey = cfg.get("Hotkey")
+    if hotkey:
+        entries.append({
+            "keys": hotkey,
+            "title": f"{hotkey}  —  Open Flow Launcher palette",
+            "sub": "[Flow Launcher] Global launcher (Ctrl+J/K navigate, F1 preview, Ctrl+O actions)",
+            "source": "Flow Launcher",
+        })
+    plugins = cfg.get("PluginSettings", {}).get("Plugins", {})
+    for p in plugins.values():
+        if p.get("Disabled"):
+            continue
+        kws = [k for k in p.get("ActionKeywords", []) if k and k != "*"]
+        if not kws:
+            continue
+        name = p.get("Name", "Plugin")
+        kw_str = " / ".join(kws)
+        entries.append({
+            "keys": kw_str,
+            "title": f"{kw_str} <query>  —  {name}",
+            "sub": "[Flow Launcher] Plugin keyword",
+            "source": "Flow Launcher",
+        })
+    return entries
+
+
+def parse_mpv(path: Path) -> list[dict[str, str]]:
+    if not path.is_file():
+        return []
+    entries: list[dict[str, str]] = []
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        s = raw.strip()
+        if not s or s.startswith("#"):
+            continue
+        parts = s.split(None, 1)
+        if len(parts) == 2:
+            keys, cmd = parts
+            entries.append({
+                "keys": keys,
+                "title": f"{keys}  —  {cmd}",
+                "sub": "[mpv] Borderless media player",
+                "source": "mpv",
+            })
+    return entries
+
+
+def parse_sioyek(path: Path) -> list[dict[str, str]]:
+    if not path.is_file():
+        return []
+    entries: list[dict[str, str]] = []
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        s = raw.strip()
+        if not s or s.startswith("#"):
+            continue
+        parts = s.split(None, 1)
+        if len(parts) == 2:
+            cmd, keys = parts
+            entries.append({
+                "keys": keys,
+                "title": f"{keys}  —  {cmd.replace('_', ' ')}",
+                "sub": "[Sioyek] Vim/Zathura PDF viewer",
+                "source": "Sioyek",
+            })
+    return entries
+
+
+CURATED_ENTRIES: list[dict[str, str]] = [
+    {"keys": "Alt + Shift + V", "title": "Alt + Shift + V  —  Clipboard history (j/k, / search, F8 preview)", "sub": "[CopyQ] Hyprland clipboard manager", "source": "CopyQ"},
+    {"keys": "PrintScreen", "title": "PrintScreen  —  Interactive screenshot & annotate (Flameshot GUI)", "sub": "[Flameshot] Region capture, blur, arrows, pin & copy", "source": "Flameshot"},
+    {"keys": "Ctrl + PrintScreen", "title": "Ctrl + PrintScreen  —  Capture active screen to clipboard", "sub": "[Flameshot] Full screen quick copy", "source": "Flameshot"},
+    {"keys": "Win + Shift + C", "title": "Win + Shift + C  —  Screen Color Picker (copy #hex)", "sub": "[PowerToys] Hyprpicker equivalent", "source": "PowerToys"},
+    {"keys": "Win + Shift + T", "title": "Win + Shift + T  —  Screen OCR Text Extractor", "sub": "[PowerToys] Copy text from any image/window", "source": "PowerToys"},
+    {"keys": "Space", "title": "Space  —  Instant file preview in Explorer", "sub": "[QuickLook] Preview images, PDF, code & media", "source": "QuickLook"},
+    {"keys": "Alt + Shift + /", "title": "Alt + Shift + /  —  Open Keybind Cheatsheet", "sub": "[Flow Launcher] Search all keybindings (kb)", "source": "Flow Launcher"},
+]
+
+
+def collect_entries() -> list[dict[str, str]]:
+    entries: list[dict[str, str]] = []
+    entries.extend(CURATED_ENTRIES)
+    entries.extend(parse_glazewm(HOME / ".glzr" / "glazewm" / "config.yaml"))
+    entries.extend(parse_kanata(APPDATA / "kanata" / "kanata.kbd"))
+    entries.extend(parse_flow_launcher(HOME / "scoop" / "persist" / "flow-launcher" / "UserData" / "Settings" / "Settings.json"))
+    entries.extend(parse_mpv(HOME / "scoop" / "persist" / "mpv" / "portable_config" / "input.conf"))
+    entries.extend(parse_sioyek(HOME / "scoop" / "persist" / "sioyek" / "keys_user.config"))
+    return entries
+
+
+def score_entry(entry: dict[str, str], terms: list[str]) -> int:
+    if not terms:
+        return 100
+    haystack = f"{entry['keys']} {entry['title']} {entry['sub']} {entry['source']}".lower()
+    score = 0
+    for term in terms:
+        if term not in haystack:
+            return 0
+        if term in entry["source"].lower():
+            score += 40
+        if term in entry["keys"].lower():
+            score += 35
+        if term in entry["title"].lower():
+            score += 25
+        else:
+            score += 10
+    return score
+
+
+def query(raw_query: str) -> list[dict[str, Any]]:
+    terms = [t for t in raw_query.lower().split() if t]
+    scored: list[tuple[int, dict[str, str]]] = []
+    for entry in collect_entries():
+        s = score_entry(entry, terms)
+        if s > 0:
+            scored.append((s, entry))
+    scored.sort(key=lambda pair: (-pair[0], pair[1]["source"], pair[1]["keys"]))
+    results = []
+    for s, e in scored[:30]:
+        results.append({
+            "Title": e["title"],
+            "SubTitle": e["sub"],
+            "IcoPath": ICO_PATH,
+            "Score": s,
+            "JsonRPCAction": {
+                "method": "copy_shortcut",
+                "parameters": [e["keys"]],
+                "dontHideAfterAction": False,
+            },
+        })
+    if not results:
+        results.append({
+            "Title": f"No keybinding matching '{raw_query}'",
+            "SubTitle": "Try: glazewm, kanata, copyq, flameshot, mpv, sioyek, scratchpad, resize",
+            "IcoPath": ICO_PATH,
+        })
+    return results
+
+
+def copy_shortcut(text: str) -> None:
+    try:
+        subprocess.run(["clip"], input=text.encode("utf-16-le"), check=False)
+    except OSError:
+        pass
+
+
+def main() -> None:
+    if len(sys.argv) < 2:
+        print(json.dumps({"result": query("")}))
+        return
+    req = json.loads(sys.argv[1])
+    method = req.get("method", "query")
+    params = req.get("parameters", [])
+    if method == "query":
+        q = str(params[0]) if params else ""
+        print(json.dumps({"result": query(q)}))
+    elif method == "copy_shortcut":
+        if params:
+            copy_shortcut(str(params[0]))
+        print(json.dumps({"result": []}))
+    else:
+        print(json.dumps({"result": []}))
+
+
+if __name__ == "__main__":
+    main()

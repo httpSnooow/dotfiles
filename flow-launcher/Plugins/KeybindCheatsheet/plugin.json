@@ -1,0 +1,12 @@
+{
+  "ID": "E4B8A1F0-7C3D-4E9A-9B2F-1A8D6C5E3B70",
+  "ActionKeyword": "kb",
+  "Name": "Keybind Cheatsheet",
+  "Description": "Live searchable keybindings from GlazeWM, Kanata, Flow Launcher, CopyQ, mpv, Sioyek and tools",
+  "Author": "httpSnooow",
+  "Version": "1.0.0",
+  "Language": "python",
+  "Website": "https://github.com/httpSnooow/dotfiles",
+  "IcoPath": "icon.png",
+  "ExecuteFileName": "main.py"
+}

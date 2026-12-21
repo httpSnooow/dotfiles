@@ -610,8 +610,11 @@ def test_all_expected_targets_registered():
     assert "dot_config/copyq/rose-pine-nebula.ini" in rels
     assert "dot_config/copyq/nebula-items.css" in rels
     assert "dot_codex/themes/palette-sync.tmTheme" in rels
-    # 30 spec files + 2 generated (palette.lua, theme.json) + 8 JSON/JSONC + 13 SVGs + 1 ghost-halfblock = 54
-    assert len(rels) == 54
+    assert "AppData/Roaming/flameshot/flameshot.ini" in rels
+    assert "mpv/mpv.conf" in rels
+    assert "sioyek/prefs_user.config" in rels
+    # 30 spec files + 2 generated (palette.lua, theme.json) + 8 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 13 SVGs + 1 ghost-halfblock = 57
+    assert len(rels) == 57
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):

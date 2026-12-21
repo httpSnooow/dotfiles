@@ -149,6 +149,11 @@ window_rules:
       - window_process: {equals: "PowerToys.QuickAccess"}
       - window_process: {equals: "Flow.Launcher"}
       - window_process: {equals: "copyq"}
+      - window_process: {equals: "flameshot"}
+      - window_process: {equals: "QuickLook"}
+      - window_process: {equals: "PowerToys.ColorPickerUI"}
+      - window_process: {equals: "PowerToys.TextExtractor"}
+      - window_process: {equals: "PowerToys.MeasureToolUI"}
       - window_process: {equals: "Lively"}
         window_class: {regex: "HwndWrapper"}
       - window_process: {equals: "EXCEL"}
@@ -247,6 +252,12 @@ keybindings:
   # anterior: - commands: ["shell-exec wezterm-gui"]
   - commands: ["shell-exec C:/Users/forro/.glzr/wezterm-launcher/glazewm-wezterm-launcher.exe"]
     bindings: ["alt+enter"]
+
+  # Screenshots (Flameshot — Hyprland grim+slurp+satty parity).
+  - commands: ["shell-exec flameshot gui"]
+    bindings: ["print_screen"]
+  - commands: ["shell-exec flameshot screen -c"]
+    bindings: ["ctrl+print_screen"]
 
   # Cycle workspaces on the current monitor (predictable in dual-monitor).
   - commands: ["focus --next-active-workspace-on-monitor"]

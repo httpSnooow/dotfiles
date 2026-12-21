@@ -420,6 +420,78 @@ def render_vimium(text: str, p: dict[str, Any]) -> str:
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
+def _hex_to_sioyek_rgb(hexcolor: str) -> str:
+    r, g, b = (int(hexcolor[i : i + 2], 16) / 255.0 for i in (1, 3, 5))
+    return f"{r:.3f} {g:.3f} {b:.3f}"
+
+
+def render_flameshot_ini(text: str, p: dict[str, Any]) -> str:
+    user_colors = ", ".join(
+        [
+            p["accent"]["love"],
+            p["accent"]["gold"],
+            p["accent"]["rose"],
+            p["accent"]["pine"],
+            p["accent"]["foam"],
+            p["accent"]["iris"],
+            p["base"]["text"],
+            p["base"]["background"],
+        ]
+    )
+    replacements = {
+        "uiColor": p["accent"]["rose"],
+        "contrastUiColor": p["base"]["surface"],
+        "drawColor": p["accent"]["love"],
+        "userColors": user_colors,
+    }
+    for key, val in replacements.items():
+        text = re.sub(rf"(?m)^{key}=.*$", f"{key}={val}", text)
+    return text
+
+
+def render_mpv_conf(text: str, p: dict[str, Any]) -> str:
+    surf = p["base"]["surface"][1:]
+    body = "\n".join(
+        [
+            f"background-color='{p['base']['background']}'",
+            f"osd-color='{p['base']['text']}'",
+            f"osd-border-color='{p['base']['background']}'",
+            f"osd-back-color='#CC{surf}'",
+            f"sub-color='{p['base']['text']}'",
+            f"sub-border-color='{p['base']['background']}'",
+        ]
+    )
+    return replace_fenced(text, "@palette:start", "@palette:end", body)
+
+
+def render_sioyek_prefs(text: str, p: dict[str, Any]) -> str:
+    bg = _hex_to_sioyek_rgb(p["base"]["background"])
+    surface = _hex_to_sioyek_rgb(p["base"]["surface"])
+    overlay = _hex_to_sioyek_rgb(p["base"]["overlay"])
+    fg = _hex_to_sioyek_rgb(p["base"]["text"])
+    gold = _hex_to_sioyek_rgb(p["accent"]["gold"])
+    foam = _hex_to_sioyek_rgb(p["accent"]["foam"])
+    iris = _hex_to_sioyek_rgb(p["accent"]["iris"])
+    rose = _hex_to_sioyek_rgb(p["accent"]["rose"])
+    body = "\n".join(
+        [
+            f"background_color {bg}",
+            f"dark_mode_background_color {bg}",
+            f"custom_background_color {bg}",
+            f"custom_text_color {fg}",
+            f"status_bar_color {surface}",
+            f"status_bar_text_color {fg}",
+            f"page_separator_color {overlay}",
+            f"text_highlight_color {gold}",
+            f"search_highlight_color {foam}",
+            f"link_highlight_color {iris}",
+            f"synctex_highlight_color {rose}",
+            f"visual_mark_color {overlay} 0.35",
+        ]
+    )
+    return replace_fenced(text, "@palette:start", "@palette:end", body)
+
+
 for _ide in ("Code", "Antigravity IDE", "Cursor"):
     TARGETS.append(Target(f"AppData/Roaming/{_ide}/User/settings.json", render_ide_settings))
 TARGETS.extend([
@@ -428,6 +500,9 @@ TARGETS.extend([
     Target("dot_glzr/focus-trail/config.json", render_focus_trail),
     Target("dot_agy-powerline/statusline.config.json", render_agy_powerline),
     Target("dot_config/zen/vimium-options.json", render_vimium),
+    Target("AppData/Roaming/flameshot/flameshot.ini", render_flameshot_ini),
+    Target("mpv/mpv.conf", render_mpv_conf),
+    Target("sioyek/prefs_user.config", render_sioyek_prefs),
 ])
 
 

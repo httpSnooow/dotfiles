@@ -7,12 +7,15 @@ assets/**
 btop/**
 docs/**
 flow-launcher/**
+mpv/**
 obs/**
 powertoys/**
 scripts/**
+sioyek/**
 windhawk/**
 windows-terminal/**
 windows-themes/**
+yt-dlp/**
 zebar/**
 zen/**
 AppData/Roaming/Code/User/extensions.json

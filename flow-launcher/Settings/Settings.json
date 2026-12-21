@@ -59,7 +59,7 @@
   "SettingWindowLeft": null,
   "SettingWindowState": 0,
   "ShowPlaceholder": true,
-  "PlaceholderText": "Search apps, files, > shell, { code, < windows...",
+  "PlaceholderText": "Search apps, files, > shell, { code, < win, kb keys...",
   "ShowHomePage": false,
   "ShowHistoryResultsForHomePage": false,
   "MaxHistoryResultsToShowForHomePage": 5,
@@ -157,7 +157,12 @@
   "KeepMaxResults": false,
   "MaxResultsToShow": 7,
   "ActivateTimes": 0,
-  "CustomPluginHotkeys": [],
+  "CustomPluginHotkeys": [
+    {
+      "Hotkey": "Alt + Shift + OemQuestion",
+      "ActionKeyword": "kb "
+    }
+  ],
   "CustomShortcuts": [],
   "DontPromptUpdateMsg": false,
   "EnableUpdateLog": false,
@@ -186,7 +191,7 @@
   "AnimationSpeed": "Fast",
   "CustomAnimationLength": 160,
   "PluginSettings": {
-    "PythonExecutablePath": "",
+    "PythonExecutablePath": "C:\\Users\\forro\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
     "NodeExecutablePath": "",
     "Plugins": {
       "791FC278BA414111B8D1886DFE447410": {
@@ -365,6 +370,67 @@
           "<"
         ],
         "Priority": 1,
+        "SearchDelayTime": null,
+        "Disabled": false,
+        "HomeDisabled": false
+      },
+      "9B36CE6181FC47FBB597AA2C29CD9B0A": {
+        "ID": "9B36CE6181FC47FBB597AA2C29CD9B0A",
+        "Name": "Colors",
+        "Version": "3.0.0",
+        "ActionKeywords": [
+          "#",
+          "col"
+        ],
+        "Priority": 0,
+        "SearchDelayTime": null,
+        "Disabled": false,
+        "HomeDisabled": false
+      },
+      "C04175CF5284406DAA9E30A85EC7DA76": {
+        "ID": "C04175CF5284406DAA9E30A85EC7DA76",
+        "Name": "Audio Device Selector",
+        "Version": "1.0.3",
+        "ActionKeywords": [
+          "audio"
+        ],
+        "Priority": 0,
+        "SearchDelayTime": null,
+        "Disabled": false,
+        "HomeDisabled": false
+      },
+      "BB55C11CB9FB4AAF81B670D9FF0BFBEE": {
+        "ID": "BB55C11CB9FB4AAF81B670D9FF0BFBEE",
+        "Name": "Search Unicode \u2013 Emoji",
+        "Version": "1.0.4",
+        "ActionKeywords": [
+          ":"
+        ],
+        "Priority": 0,
+        "SearchDelayTime": null,
+        "Disabled": false,
+        "HomeDisabled": false
+      },
+      "D87F82F1-5A19-46CC-B5CC-50430B2F77AB": {
+        "ID": "D87F82F1-5A19-46CC-B5CC-50430B2F77AB",
+        "Name": "Unit converter",
+        "Version": "2.0.6",
+        "ActionKeywords": [
+          "conv"
+        ],
+        "Priority": 0,
+        "SearchDelayTime": null,
+        "Disabled": false,
+        "HomeDisabled": false
+      },
+      "E4B8A1F0-7C3D-4E9A-9B2F-1A8D6C5E3B70": {
+        "ID": "E4B8A1F0-7C3D-4E9A-9B2F-1A8D6C5E3B70",
+        "Name": "Keybind Cheatsheet",
+        "Version": "1.0.0",
+        "ActionKeywords": [
+          "kb"
+        ],
+        "Priority": 0,
         "SearchDelayTime": null,
         "Disabled": false,
         "HomeDisabled": false
