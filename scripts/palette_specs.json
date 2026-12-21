@@ -252,5 +252,11 @@
    "css_rgba",
    "base.overlay accent.rose accent.rose accent.rose accent.rose"
   ]
+ ],
+ "dot_codex/themes/palette-sync.tmTheme": [
+  [
+   "hex6",
+   "base.background base.text accent.rose base.surface base.overlay base.muted base.background base.muted base.overlay base.muted base.muted accent.gold accent.pine accent.rose accent.foam accent.gold accent.iris accent.love accent.foam base.subtle accent.rose accent.foam accent.iris base.subtle accent.pine accent.love accent.gold"
+  ]
  ]
 }

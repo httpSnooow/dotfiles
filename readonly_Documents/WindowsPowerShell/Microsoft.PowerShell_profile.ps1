@@ -188,6 +188,44 @@ if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'd
             & $global:__ghCompleterBlock $wordToComplete $commandAst $cursorPosition
         }
     }
+
+    # Autocomplete nativo do Codex CLI — lazy-load no primeiro `codex <Tab>`
+    Register-ArgumentCompleter -Native -CommandName 'codex' -ScriptBlock {
+        param($wordToComplete, $commandAst, $cursorPosition)
+        if (-not $global:__codexCompletionLoaded) {
+            $global:__codexCompletionLoaded = $true
+            $cxCache = [System.IO.Path]::Combine($env:LOCALAPPDATA, "pwsh-cache", "codex-completion.ps1")
+            $cxMeta  = [System.IO.Path]::Combine($env:LOCALAPPDATA, "pwsh-cache", "codex-completion.meta")
+            $cxCmd   = Get-Command codex -ErrorAction SilentlyContinue | Select-Object -First 1
+            $needCx  = $true
+            if ($cxCmd -and [System.IO.File]::Exists($cxCache) -and [System.IO.File]::Exists($cxMeta)) {
+                $m = [System.IO.File]::ReadAllText($cxMeta).Split('|')
+                if ($m.Length -eq 2 -and [System.IO.File]::Exists($m[0]) -and
+                    [System.IO.File]::GetLastWriteTimeUtc($m[0]).Ticks.ToString() -eq $m[1]) {
+                    $needCx = $false
+                }
+            }
+            if ($needCx -and $cxCmd) {
+                $dir = [System.IO.Path]::GetDirectoryName($cxCache)
+                if (-not [System.IO.Directory]::Exists($dir)) { [void][System.IO.Directory]::CreateDirectory($dir) }
+                $txt = (& codex completion powershell | Out-String)
+                if (-not [string]::IsNullOrWhiteSpace($txt)) {
+                    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+                    [System.IO.File]::WriteAllText($cxCache, $txt, $utf8NoBom)
+                    $ticks = [System.IO.File]::GetLastWriteTimeUtc($cxCmd.Source).Ticks.ToString()
+                    [System.IO.File]::WriteAllText($cxMeta, "$($cxCmd.Source)|$ticks", $utf8NoBom)
+                }
+            }
+            if ([System.IO.File]::Exists($cxCache)) {
+                $code = [System.IO.File]::ReadAllText($cxCache)
+                $code = $code -replace "Register-ArgumentCompleter -Native -CommandName 'codex' -ScriptBlock \{", '$global:__codexCompleterBlock = {'
+                Invoke-Expression $code
+            }
+        }
+        if ($null -ne $global:__codexCompleterBlock) {
+            & $global:__codexCompleterBlock $wordToComplete $commandAst $cursorPosition
+        }
+    }
 }
 
 # Aliases modernos com eza (sem Get-Command em todo boot)
@@ -210,11 +248,15 @@ function y {
     }
 }
 
-# Atalhos TUI (lazygit / lazydocker / gh-dash / posting) e busca rápida de arquivo com preview bat
-function lg  { lazygit @args }
-function ld  { lazydocker @args }
-function ghd { gh dash @args }
-function api { posting @args }
+# Atalhos TUI (lazygit / lazydocker / gh-dash / posting / codex) e busca rápida de arquivo com preview bat
+function lg    { lazygit @args }
+function ld    { lazydocker @args }
+function ghd   { gh dash @args }
+function api   { posting @args }
+function cx    { codex @args }
+function cxr   { codex resume @args }
+function cxa   { codex agents @args }
+function cxrev { codex review @args }
 
 function ff {
     param([switch]$Code)
