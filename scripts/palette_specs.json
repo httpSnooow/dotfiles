@@ -160,7 +160,7 @@
  "dot_config/vscode/custom.css": [
   [
    "hex6",
-   "base.background base.surface base.overlay base.muted base.subtle base.text accent.love accent.gold accent.rose accent.pine accent.foam accent.iris chrome.close chrome.minimize chrome.maximize chrome.close chrome.minimize chrome.maximize chrome.close chrome.minimize chrome.maximize"
+   "base.background base.surface base.overlay base.muted base.subtle base.text accent.love accent.gold accent.rose accent.pine accent.foam accent.iris = = = = = = ="
   ],
   [
    "css_rgba",
@@ -180,7 +180,7 @@
  "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css": [
   [
    "hex6",
-   "base.overlay chrome.close chrome.minimize chrome.maximize chrome.close chrome.minimize chrome.maximize base.overlay base.overlay chrome.close chrome.minimize chrome.maximize"
+   "base.overlay = = = base.overlay base.overlay = ="
   ]
  ],
  "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css": [

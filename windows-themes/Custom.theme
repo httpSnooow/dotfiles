@@ -49,7 +49,7 @@ MultimonBackgrounds=0
 PicturePosition=4
 
 [VisualStyles]
-Path=%SystemRoot%\resources\Themes\AYU\AYU - Dark (Night) mac NA.msstyles
+Path=%SystemRoot%\resources\Themes\AYU\AYU - Dark (Night) mac-gray NA.msstyles
 ColorStyle=NormalColor
 Size=NormalSize
 AutoColorization=0

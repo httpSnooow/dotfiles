@@ -1,14 +1,14 @@
 # Windows Themes & Cursors
 
-Tema ativo do Windows 11 (**Niivu AYU — Dark (Night) mac NA**) + pacote de cursores **Bibata-Modern-Ice** (`v2.0.7`, padrão dos principais dotfiles Hyprland).
+Tema ativo do Windows 11 (**Niivu AYU — Dark (Night) mac-gray NA**, com botões de semáforo em cinza grafite) + pacote de cursores **Bibata-Modern-Ice** (`v2.0.7`, padrão dos principais dotfiles Hyprland).
 
 > O visual style AYU requer o mod `uxtheme-hook` ativo no **Windhawk** (já incluído em `../windhawk/`). O cursor **Bibata-Modern-Ice** é instalado e aplicado automaticamente via `bootstrap.ps1` e `chezmoi apply` sem precisar de elevação.
 
 ## Conteúdo
 
 - `apply-bibata-cursor.ps1` — baixa `Bibata-Modern-Ice-Windows.zip` (`ful1e5/Bibata_Cursor`) em `%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice`, registra os esquemas `Regular`, `Large` e `Extra-Large` no Registro e aplica imediatamente via `SPI_SETCURSORS`.
-- `AYU - Dark (Night) mac NA.theme` + `AYU/` — visual style (`.msstyles`), `shellstyle.dll`, ícone e wallpaper.
-- `Custom.theme` — tema combinado apontando os cursores para `%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows`.
+- `AYU - Dark (Night) mac-gray NA.theme` + `AYU - Dark (Night) mac NA.theme` + `AYU/` — visual styles (`.msstyles` com botões cinza e original colorido), `shellstyle.dll`, ícone e wallpaper.
+- `Custom.theme` — tema combinado apontando para `AYU - Dark (Night) mac-gray NA.msstyles` e cursores `%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows`.
 - `cursors/windows-11-concept-light/` — pacote legado mantido como fallback offline.
 
 ## Aplicar ou alternar tamanho do cursor (sem Administrador)
