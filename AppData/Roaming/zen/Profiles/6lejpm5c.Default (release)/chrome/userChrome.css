@@ -44,53 +44,33 @@
   visibility: hidden !important;
 }
 
-.titlebar-close {
-  background-color: #ff5f56 !important;
-}
-
-.titlebar-min {
-  background-color: #ffbd2e !important;
-}
-
+.titlebar-close,
+.titlebar-min,
 .titlebar-max,
 .titlebar-restore {
-  background-color: #27c93f !important;
+  background-color: #82878f !important;
 }
 
 .titlebar-button:hover {
-  filter: brightness(1.15) !important;
+  background-color: #aab0b8 !important;
   transform: scale(1.08) !important;
 }
 
-.titlebar-close:hover {
-  background-color: #ff5f56 !important;
+.titlebar-button:active {
+  background-color: #787d84 !important;
 }
 
-.titlebar-min:hover {
-  background-color: #ffbd2e !important;
-}
-
-.titlebar-max:hover,
-.titlebar-restore:hover {
-  background-color: #27c93f !important;
-}
-
-/* Dim to overlay (#1b313c) when window loses focus, reveal on hover (VS Code parity) */
+/* Dim to overlay (#1b313c) when window loses focus, reveal gray on hover (VS Code parity) */
 :root:-moz-window-inactive .titlebar-button {
   background-color: #1b313c !important;
 }
 
-:root:-moz-window-inactive .titlebar-buttonbox:hover .titlebar-close {
-  background-color: #ff5f56 !important;
+:root:-moz-window-inactive .titlebar-buttonbox:hover .titlebar-button {
+  background-color: #82878f !important;
 }
 
-:root:-moz-window-inactive .titlebar-buttonbox:hover .titlebar-min {
-  background-color: #ffbd2e !important;
-}
-
-:root:-moz-window-inactive .titlebar-buttonbox:hover .titlebar-max,
-:root:-moz-window-inactive .titlebar-buttonbox:hover .titlebar-restore {
-  background-color: #27c93f !important;
+:root:-moz-window-inactive .titlebar-buttonbox:hover .titlebar-button:hover {
+  background-color: #aab0b8 !important;
 }
 
 /* =============================================================================

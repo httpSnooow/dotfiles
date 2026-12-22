@@ -1,0 +1,101 @@
+; Based on NIIVU DESIGNS 2024 AYU - Dark (Night) mac NA (Gray traffic-light buttons variant)
+
+[Theme]
+DisplayName=AYU - Dark (Night) mac-gray NA
+SetLogonBackground=0
+
+; Computer - SHIDI_SERVER
+[CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\DefaultIcon]
+DefaultValue=%SystemRoot%\Resources\Themes\AYU\Icons\AYU - Dark.ico
+
+; UsersFiles - SHIDI_USERFILES
+[CLSID\{59031A47-3F72-44A7-89C5-5595FE6B30EE}\DefaultIcon]
+DefaultValue=%SystemRoot%\System32\imageres.dll,-123
+
+; Network - SHIDI_MYNETWORK
+[CLSID\{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}\DefaultIcon]
+DefaultValue=%SystemRoot%\System32\imageres.dll,-25
+
+; Recycle Bin - SHIDI_RECYCLERFULL SHIDI_RECYCLER
+[CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon]
+Full=%SystemRoot%\System32\imageres.dll,-54
+Empty=%SystemRoot%\System32\imageres.dll,-55
+
+[Control Panel\Cursors]
+AppStarting=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Work.ani
+Arrow=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Pointer.cur
+Crosshair=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Cross.cur
+Hand=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Link.cur
+Help=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Help.cur
+IBeam=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Text.cur
+No=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Unavailable.cur
+NWPen=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Handwriting.cur
+Person=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Person.cur
+Pin=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Pin.cur
+SizeAll=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Move.cur
+SizeNESW=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Dgn2.cur
+SizeNS=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Vert.cur
+SizeNWSE=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Dgn1.cur
+SizeWE=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Horz.cur
+UpArrow=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Alternate.cur
+Wait=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Busy.ani
+DefaultValue=Bibata-Modern-Ice Regular
+
+[Control Panel\Desktop]
+Wallpaper=%SystemRoot%\Resources\Themes\AYU\Wallpapers\steve-johnson-unsplash.jpg
+Pattern=
+MultimonBackgrounds=0
+PicturePosition=4
+
+[VisualStyles]
+Path=%SystemRoot%\Resources\Themes\AYU\AYU - Dark (Night) mac-gray NA.msstyles
+ColorStyle=NormalColor
+Size=NormalSize
+AutoColorization=0
+SystemMode=Dark
+AppMode=Dark
+ColorizationColor=0XC44C4A48
+VisualStyleVersion=10
+
+[boot]
+SCRNSAVE.EXE=
+
+[MasterThemeSelector]
+MTSM=RJSPBS
+
+[Sounds]
+; IDS_SCHEME_DEFAULT
+SchemeName=@%SystemRoot%\System32\mmres.dll,-800
+
+[Control Panel\Colors]
+Scrollbar=0 0 0
+Background=0 0 0
+ActiveTitle=91 88 85
+InactiveTitle=91 88 85
+Menu=0 0 0
+Window=0 0 0
+WindowFrame=96 96 96
+MenuText=255 255 255
+WindowText=240 240 240
+TitleText=255 255 255
+ActiveBorder=32 32 32
+InactiveBorder=0 0 0
+AppWorkspace=8 8 8
+Hilight=91 88 85
+HilightText=255 255 255
+ButtonFace=0 0 0
+ButtonShadow=32 32 32
+GrayText=128 128 128
+ButtonText=255 255 255
+InactiveTitleText=160 160 160
+ButtonHilight=64 64 64
+ButtonDkShadow=16 16 16
+ButtonLight=4 4 4
+InfoText=255 255 255
+InfoWindow=0 0 0
+ButtonAlternateFace=0 0 0
+HotTrackingColor=91 88 85
+GradientActiveTitle=91 88 85
+GradientInactiveTitle=91 88 85
+MenuHilight=91 88 85
+MenuBar=0 0 0

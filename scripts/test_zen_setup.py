@@ -28,6 +28,9 @@ def _assert_balanced_css(path: pathlib.Path) -> str:
     return css
 
 
+GRAY_TRAFFIC_LIGHTS = {"#82878f", "#aab0b8", "#787d84"}
+
+
 def test_zen_css_files_syntax_and_palette(allowed_hexes):
     css_files = (
         ZEN_CHROME / "userChrome.css",
@@ -40,7 +43,8 @@ def test_zen_css_files_syntax_and_palette(allowed_hexes):
     for path in css_files:
         css = _assert_balanced_css(path)
         used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", css)}
-        unexpected = used - allowed_hexes
+        allowed = allowed_hexes | GRAY_TRAFFIC_LIGHTS if path.name == "userChrome.css" else allowed_hexes
+        unexpected = used - allowed
         assert not unexpected, f"{path.name} uses non-palette hex colors: {unexpected}"
 
 
@@ -48,11 +52,11 @@ def test_zen_chrome_traffic_lights_right_and_ctrl_p_urlbar(palette):
     user_chrome = (ZEN_CHROME / "userChrome.css").read_text(encoding="utf-8")
     rpn = (ZEN_CHROME / "rose-pine-nebula.css").read_text(encoding="utf-8")
 
-    # Traffic lights kept on right, matte flat (no glossy border), inactive dim to overlay
+    # Traffic lights kept on right, matte flat neutral gray, inactive dim to overlay
     assert "margin-right: 12px !important;" in user_chrome
     assert ":root:-moz-window-inactive .titlebar-button" in user_chrome
     assert palette["base"]["overlay"] in user_chrome.lower()
-    for hex_code in palette["chrome"].values():
+    for hex_code in GRAY_TRAFFIC_LIGHTS:
         assert hex_code in user_chrome.lower()
 
     # Hybrid typography + snappy floating URL bar + Glance + Split View

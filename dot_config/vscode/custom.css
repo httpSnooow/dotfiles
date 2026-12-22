@@ -80,50 +80,38 @@
 
 .monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close {
   order: 1 !important;
-  background-color: #ff5f56 !important;
+  background-color: #82878f !important;
 }
 
 .monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-minimize {
   order: 2 !important;
-  background-color: #ffbd2e !important;
+  background-color: #82878f !important;
 }
 
 .monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-max-restore {
   order: 3 !important;
-  background-color: #27c93f !important;
+  background-color: #82878f !important;
 }
 
 .monaco-workbench .part.titlebar .window-controls-container > .window-icon:hover {
-  filter: brightness(1.15) !important;
+  background-color: #aab0b8 !important;
   transform: scale(1.08) !important;
 }
 
-.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close:hover {
-  background-color: #ff5f56 !important;
-}
-
-.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-minimize:hover {
-  background-color: #ffbd2e !important;
-}
-
-.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-max-restore:hover {
-  background-color: #27c93f !important;
+.monaco-workbench .part.titlebar .window-controls-container > .window-icon:active {
+  background-color: #787d84 !important;
 }
 
 .monaco-workbench .part.titlebar.inactive .window-controls-container > .window-icon {
   background-color: var(--rp-overlay) !important;
 }
 
-.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-close {
-  background-color: #ff5f56 !important;
+.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon {
+  background-color: #82878f !important;
 }
 
-.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-minimize {
-  background-color: #ffbd2e !important;
-}
-
-.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon.window-max-restore {
-  background-color: #27c93f !important;
+.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon:hover {
+  background-color: #aab0b8 !important;
 }
 
 /* ============================================================================

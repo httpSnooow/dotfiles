@@ -52,10 +52,11 @@ def test_discord_theme_palette_and_vscode_parity(palette, allowed_hexes):
     unexpected = used - allowed_hexes
     assert not unexpected, f"Discord theme uses unexpected hex colors: {unexpected}"
 
-    # Verify traffic lights match VS Code custom.css
+    # Verify Discord traffic lights use chrome tokens (VS Code uses neutral graphite gray)
     for hex_code in palette["chrome"].values():
-        assert hex_code in vscode_css.lower()
         assert hex_code in css.lower()
+    for gray_hex in ("#82878f", "#aab0b8", "#787d84"):
+        assert gray_hex in vscode_css.lower()
 
     # Verify hybrid typography, Raycast Ctrl+K, Shiki styling, and de-bloat rules
     for marker in (
