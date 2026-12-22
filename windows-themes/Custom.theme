@@ -23,24 +23,24 @@ Full=%SystemRoot%\System32\imageres.dll,-54
 Empty=%SystemRoot%\System32\imageres.dll,-55
 
 [Control Panel\Cursors]
-AppStarting=%USERPROFILE%\.config\cursors\windows-11-concept-light\appstarting.ani
-Arrow=%USERPROFILE%\.config\cursors\windows-11-concept-light\arrow.cur
-Crosshair=%USERPROFILE%\.config\cursors\windows-11-concept-light\crosshair.cur
-Hand=%USERPROFILE%\.config\cursors\windows-11-concept-light\hand.cur
-Help=%USERPROFILE%\.config\cursors\windows-11-concept-light\help.cur
-IBeam=%USERPROFILE%\.config\cursors\windows-11-concept-light\ibeam.cur
-No=%USERPROFILE%\.config\cursors\windows-11-concept-light\no.cur
-NWPen=%USERPROFILE%\.config\cursors\windows-11-concept-light\nwpen.cur
-Person=%SystemRoot%\Resources\Themes\AYU\Cursors\aero_person.cur
-Pin=%SystemRoot%\Resources\Themes\AYU\Cursors\aero_pin.cur
-SizeAll=%USERPROFILE%\.config\cursors\windows-11-concept-light\sizeall.cur
-SizeNESW=%USERPROFILE%\.config\cursors\windows-11-concept-light\sizenesw.cur
-SizeNS=%USERPROFILE%\.config\cursors\windows-11-concept-light\sizens.cur
-SizeNWSE=%USERPROFILE%\.config\cursors\windows-11-concept-light\sizenwse.cur
-SizeWE=%USERPROFILE%\.config\cursors\windows-11-concept-light\sizewe.cur
-UpArrow=%USERPROFILE%\.config\cursors\windows-11-concept-light\uparrow.cur
-Wait=%USERPROFILE%\.config\cursors\windows-11-concept-light\wait.ani
-DefaultValue=aa
+AppStarting=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Work.ani
+Arrow=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Pointer.cur
+Crosshair=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Cross.cur
+Hand=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Link.cur
+Help=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Help.cur
+IBeam=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Text.cur
+No=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Unavailable.cur
+NWPen=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Handwriting.cur
+Person=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Person.cur
+Pin=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Pin.cur
+SizeAll=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Move.cur
+SizeNESW=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Dgn2.cur
+SizeNS=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Vert.cur
+SizeNWSE=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Dgn1.cur
+SizeWE=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Horz.cur
+UpArrow=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Alternate.cur
+Wait=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Busy.ani
+DefaultValue=Bibata-Modern-Ice Regular
 
 [Control Panel\Desktop]
 Wallpaper=%SystemRoot%\Resources\Themes\AYU\Wallpapers\steve-johnson-unsplash.jpg

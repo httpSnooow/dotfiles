@@ -453,6 +453,17 @@ function Restore-ExtraConfigs {
         }
     }
 
+    # Bibata-Modern-Ice — cursor padrão Hyprland-style (baixa, registra esquemas e aplica)
+    $bibataScript = Join-Path $chezmoiSrc "windows-themes\apply-bibata-cursor.ps1"
+    if (Test-Path $bibataScript) {
+        try {
+            & $bibataScript
+            Write-Success "Cursor Bibata-Modern-Ice instalado e aplicado"
+        } catch {
+            Write-Warn "Falha ao instalar cursor Bibata-Modern-Ice — rode manualmente: & '$bibataScript'"
+        }
+    }
+
     # Zen Browser — sincronizar para o perfil ativo real caso o ID aleatório seja diferente
     $zenProfilesRoot = Join-Path $env:APPDATA "zen\Profiles"
     $zenDefaultSrc   = Join-Path $zenProfilesRoot "6lejpm5c.Default (release)"
@@ -600,12 +611,10 @@ function Show-ManualChecklist {
     Write-Host "         reg import '.\windhawk\mods-settings.reg'" -ForegroundColor DarkGray
     Write-Host "      3. Reinicie o Windhawk para reimportar os 33 mods + temas (WindowGlass, Catppuccin Blue, etc.)" -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "  [ ] Windows Themes & Cursors (Niivu AYU + Windows 11 Concept Light):" -ForegroundColor White
+    Write-Host "  [ ] Windows Themes (Niivu AYU — cursor Bibata-Modern-Ice já aplicado automaticamente):" -ForegroundColor White
     Write-Host "      (Com Windhawk + uxtheme-hook já ativos) execute como Admin na pasta do repo chezmoi:" -ForegroundColor DarkGray
     Write-Host "      Copy-Item '.\windows-themes\AYU - Dark (Night) mac NA.theme' 'C:\Windows\Resources\Themes\' -Force" -ForegroundColor DarkGray
     Write-Host "      Copy-Item '.\windows-themes\AYU' 'C:\Windows\Resources\Themes\AYU' -Recurse -Force" -ForegroundColor DarkGray
-    Write-Host "      New-Item -ItemType Directory -Force `"`$env:USERPROFILE\.config\cursors\windows-11-concept-light`" | Out-Null" -ForegroundColor DarkGray
-    Write-Host "      Copy-Item '.\windows-themes\cursors\windows-11-concept-light\*' `"`$env:USERPROFILE\.config\cursors\windows-11-concept-light\`" -Force" -ForegroundColor DarkGray
     Write-Host "      Copy-Item '.\windows-themes\Custom.theme' `"`$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme`" -Force" -ForegroundColor DarkGray
     Write-Host "      Start-Process `"`$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme`"" -ForegroundColor DarkGray
     Write-Host ""

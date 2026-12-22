@@ -1,25 +1,35 @@
 # Windows Themes & Cursors
 
-Tema ativo do Windows 11 (**Niivu AYU — Dark (Night) mac NA**) + pacote de cursores (**Windows 11 Cursors Concept — Light**).
+Tema ativo do Windows 11 (**Niivu AYU — Dark (Night) mac NA**) + pacote de cursores **Bibata-Modern-Ice** (`v2.0.7`, padrão dos principais dotfiles Hyprland).
 
-> Requer o mod `uxtheme-hook` ativo no **Windhawk** (já incluído em `../windhawk/`).
+> O visual style AYU requer o mod `uxtheme-hook` ativo no **Windhawk** (já incluído em `../windhawk/`). O cursor **Bibata-Modern-Ice** é instalado e aplicado automaticamente via `bootstrap.ps1` e `chezmoi apply` sem precisar de elevação.
 
 ## Conteúdo
 
+- `apply-bibata-cursor.ps1` — baixa `Bibata-Modern-Ice-Windows.zip` (`ful1e5/Bibata_Cursor`) em `%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice`, registra os esquemas `Regular`, `Large` e `Extra-Large` no Registro e aplica imediatamente via `SPI_SETCURSORS`.
 - `AYU - Dark (Night) mac NA.theme` + `AYU/` — visual style (`.msstyles`), `shellstyle.dll`, ícone e wallpaper.
-- `cursors/windows-11-concept-light/` — pacote completo de cursores (`.cur` / `.ani`).
-- `Custom.theme` — tema combinado apontando os cursores para `%USERPROFILE%\.config\cursors\windows-11-concept-light`.
+- `Custom.theme` — tema combinado apontando os cursores para `%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows`.
+- `cursors/windows-11-concept-light/` — pacote legado mantido como fallback offline.
 
-## Restaurar em uma nova máquina (PowerShell como Administrador)
+## Aplicar ou alternar tamanho do cursor (sem Administrador)
+
+```powershell
+# Regular (padrão)
+& ".\windows-themes\apply-bibata-cursor.ps1"
+
+# Outras variantes disponíveis: Large ou Extra-Large
+& ".\windows-themes\apply-bibata-cursor.ps1" -Variant Large
+```
+
+## Restaurar o visual style AYU em uma nova máquina (PowerShell como Administrador)
 
 ```powershell
 # 1. Instalar o tema AYU no Windows
 Copy-Item ".\windows-themes\AYU - Dark (Night) mac NA.theme" "C:\Windows\Resources\Themes\" -Force
 Copy-Item ".\windows-themes\AYU" "C:\Windows\Resources\Themes\AYU" -Recurse -Force
 
-# 2. Instalar os cursores em local permanente (fora da pasta Downloads)
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.config\cursors\windows-11-concept-light" | Out-Null
-Copy-Item ".\windows-themes\cursors\windows-11-concept-light\*" "$env:USERPROFILE\.config\cursors\windows-11-concept-light\" -Force
+# 2. Garantir o cursor Bibata-Modern-Ice instalado e aplicado
+& ".\windows-themes\apply-bibata-cursor.ps1"
 
 # 3. Copiar e aplicar o Custom.theme (com Windhawk + uxtheme-hook já ativos)
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Microsoft\Windows\Themes" | Out-Null

@@ -17,6 +17,7 @@
 #   focustrail: {{ include "dot_glzr/focus-trail/build.ps1" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/Config.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/OverlayWindow.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/ActionTargetResolver.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/IpcClient.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/JumpDetector.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/TrailAnimator.cs" | sha256sum }}
 #   zen:        {{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}
 #   copyq:      {{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}
+#   cursor:     {{ include "windows-themes/apply-bibata-cursor.ps1" | sha256sum }}
 
 $ErrorActionPreference = "Stop"
 
@@ -53,6 +54,7 @@ $hashes = @{
     focustrail = "{{ include "dot_glzr/focus-trail/build.ps1" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/Config.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/OverlayWindow.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/ActionTargetResolver.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/IpcClient.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/JumpDetector.cs" | sha256sum }}-{{ include "dot_glzr/focus-trail/src/TrailAnimator.cs" | sha256sum }}"
     zen        = "{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}"
     copyq      = "{{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}"
+    cursor     = {{ include "windows-themes/apply-bibata-cursor.ps1" | sha256sum | quote }}
 }
 
 function Test-ComponentChanged([string]$key, [string]$mustExistPath = "") {
@@ -294,6 +296,20 @@ if (Test-ComponentChanged "sioyek") {
     if ((Test-Path $sioyekSrc) -and (Test-Path $sioyekDst)) {
         Copy-Item (Join-Path $sioyekSrc "*") -Destination $sioyekDst -Recurse -Force
         $state["sioyek"] = $hashes["sioyek"]
+    }
+}
+
+# 15. Bibata-Modern-Ice Windows cursor theme
+$bibataPointer = Join-Path $env:USERPROFILE ".local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Pointer.cur"
+if (Test-ComponentChanged "cursor" $bibataPointer) {
+    $cursorScript = Join-Path $srcRoot "windows-themes\apply-bibata-cursor.ps1"
+    if (Test-Path $cursorScript) {
+        try {
+            & $cursorScript
+            $state["cursor"] = $hashes["cursor"]
+        } catch {
+            Write-Warning "Bibata-Modern-Ice cursor apply failed: $($_.Exception.Message)"
+        }
     }
 }
 
