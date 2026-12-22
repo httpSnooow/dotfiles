@@ -113,7 +113,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **System** | Kanata | [`AppData/Roaming/kanata/kanata.kbd`](./AppData/Roaming/kanata/kanata.kbd) (`Caps Lock` tap → `Esc`, hold → `Caps Lock`; `RShift` → `Meh` (`LCtrl+LAlt+LShift`); `jtroo.kanata_gui` + Startup &amp; Start Menu shortcuts via `bootstrap.ps1`) |
 | **System** | PowerToys | `powertoys/` (`settings.json`, `CmdPal` Acrylic `#112028`, `Keyboard Manager`, `FancyZones`) *(restored by `bootstrap.ps1`)* |
 | **System** | Windhawk | [`windhawk/`](./windhawk/) (`userprofile.json` + `mods-settings.reg` — 33 mods) *(manual restore)* |
-| **System** | Windows Themes &amp; Cursors | [`windows-themes/`](./windows-themes/) — Niivu **AYU Dark (Night) mac NA** + **Windows 11 Concept Light** cursors *(manual restore)* |
+| **System** | Windows Themes &amp; Cursors | [`windows-themes/`](./windows-themes/) — **Bibata-Modern-Ice** cursor *(automated via `apply-bibata-cursor.ps1` / `bootstrap.ps1`)* + Niivu **AYU Dark (Night) mac NA** visual style *(manual restore)* |
 | **System** | Docker &amp; OBS Studio | `.docker/daemon.json`, [`obs/`](./obs/) *(manual restore)* |
 | **Packages** | Scoop | `.config/scoop/packages.json` (30 packages) + `config.json` |
 | **Colors** | Global Palette | [`dot_config/colors/palette.yaml`](./dot_config/colors/palette.yaml) |
@@ -180,7 +180,7 @@ reg import ".\windhawk\mods-settings.reg"
 Restart Windhawk to reload all 33 mods (`windows-11-taskbar-styler`, `windows-11-start-menu-styler`, `windows-11-file-explorer-styler`, `windows-11-notification-center-styler`, `windows-11-settings-styler`, `translucent-windows`, `translucent-taskmgr`, `uxtheme-hook`, `icon-resource-redirect`, `radial-window-switcher`, `volu-macos-volume-hud`, `taskbar-autohide-instant-show`, `taskbar-dock-animation-plus`, `taskbar-elastic-pill`, `hide-titlebar-elements`, `prevent-focus-stealing`, `invisible-borders`, `fix-explorer-white-flash`, `explorer-details-better-file-sizes`, `hide-start-button`, `shell-flyout-positions`, `taskbar-tray-system-icon-tweaks`, plus 11 saved disabled toggles).
 
 #### Windows Themes &amp; Cursors
-Active visual style **Niivu AYU — Dark (Night) mac NA** and **Windows 11 Concept Light** cursors live in [`windows-themes/`](./windows-themes/) (requires Windhawk with `uxtheme-hook`). Full restore commands are documented in [`windows-themes/README.md`](./windows-themes/README.md).
+The **Bibata-Modern-Ice** cursor theme (`v2.0.7`, Regular / Large / Extra-Large) is installed and applied automatically via [`windows-themes/apply-bibata-cursor.ps1`](./windows-themes/apply-bibata-cursor.ps1) during `bootstrap.ps1` and `chezmoi apply`. The active visual style **Niivu AYU — Dark (Night) mac NA** lives in [`windows-themes/`](./windows-themes/) (requires Windhawk with `uxtheme-hook`). Full restore commands are documented in [`windows-themes/README.md`](./windows-themes/README.md).
 
 #### Discord (Vencord)
 If Discord is installed after running `bootstrap.ps1`, close Discord and run:
