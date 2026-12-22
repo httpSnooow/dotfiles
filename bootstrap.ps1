@@ -440,6 +440,19 @@ function Restore-ExtraConfigs {
         Write-Success "Atalho do Kanata configurado no Menu Iniciar/Flow Launcher (autostart via GlazeWM)"
     }
 
+    # Mousemaster — navegação global de cursor/hints (warpd / wl-kbptr / Vimium) via Meh (autostart via GlazeWM)
+    $mmDir = Join-Path $env:USERPROFILE ".local\bin\mousemaster"
+    $mmExe = Join-Path $mmDir "mousemaster.exe"
+    if (-not (Test-Path $mmExe)) {
+        try {
+            New-Item -ItemType Directory -Force -Path $mmDir | Out-Null
+            Invoke-WebRequest -Uri "https://github.com/petoncle/mousemaster/releases/latest/download/mousemaster.exe" -OutFile $mmExe
+            Write-Success "Mousemaster baixado em $mmExe (autostart via GlazeWM)"
+        } catch {
+            Write-Warn "Falha ao baixar mousemaster.exe — baixe manualmente em https://github.com/petoncle/mousemaster/releases/latest"
+        }
+    }
+
     # Zen Browser — sincronizar para o perfil ativo real caso o ID aleatório seja diferente
     $zenProfilesRoot = Join-Path $env:APPDATA "zen\Profiles"
     $zenDefaultSrc   = Join-Path $zenProfilesRoot "6lejpm5c.Default (release)"

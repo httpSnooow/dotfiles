@@ -106,11 +106,11 @@ def test_flow_launcher_ecosystem_integration():
     assert by_name.get("flow-launcher") == "extras"
     assert by_name.get("everything") == "extras"
 
-    # GlazeWM ignores Flow.Launcher floating palette and tracks cursor monitor focus
-    # so apps spawned via Alt+Space or Alt+Enter land on the monitor under the cursor
+    # GlazeWM ignores Flow.Launcher floating palette and keeps focus_follows_cursor disabled
+    # for keyboard-first navigation (AutoHideMouseCursor + mousemaster)
     glaze = (REPO_ROOT / "dot_glzr" / "glazewm" / "config.yaml").read_text(encoding="utf-8")
     assert 'window_process: {equals: "Flow.Launcher"}' in glaze
-    assert "focus_follows_cursor: true" in glaze
+    assert "focus_follows_cursor: false" in glaze
 
     # PowerToys Run disabled to avoid Alt+Space hotkey conflict
     pt = json.loads((REPO_ROOT / "powertoys" / "settings.json").read_text(encoding="utf-8"))

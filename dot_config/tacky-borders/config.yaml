@@ -100,6 +100,10 @@ window_rules:
     enabled: False
 
   - match: Process
+    name: "mousemaster"
+    enabled: False
+
+  - match: Process
     name: "Flow.Launcher"
     enabled: False
 
