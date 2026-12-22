@@ -80,16 +80,16 @@ namespace GlazeWezTermLauncher.Tests
         private static void Test_LaunchPlanBuilder_UsesWarmCliSpawnWhenLiveSocketAvailable()
         {
             LaunchPlan plan = LaunchPlanBuilder.Build(
-                @"C:\Users\forro\.local\share\wezterm\gui-sock-3824",
+                @"C:\Users\dev\.local\share\wezterm\gui-sock-3824",
                 @"C:\Program Files\WezTerm\wezterm.exe",
                 @"C:\Program Files\WezTerm\wezterm-gui.exe",
-                @"C:\Users\forro");
+                @"C:\Users\dev");
 
             AssertEqual(LaunchMode.WarmCliSpawn, plan.Mode, "mode");
             AssertEqual(@"C:\Program Files\WezTerm\wezterm.exe", plan.ExecutablePath, "exe");
             AssertTrue(plan.Arguments.Contains("-n cli spawn --new-window"), "uses -n cli spawn --new-window");
-            AssertTrue(plan.Arguments.Contains("--cwd \"C:\\Users\\forro\""), "includes cwd");
-            AssertEqual(@"C:\Users\forro\.local\share\wezterm\gui-sock-3824", plan.UnixSocketPath, "socket");
+            AssertTrue(plan.Arguments.Contains("--cwd \"C:\\Users\\dev\""), "includes cwd");
+            AssertEqual(@"C:\Users\dev\.local\share\wezterm\gui-sock-3824", plan.UnixSocketPath, "socket");
             AssertTrue(plan.CreateNoWindow, "hides console window for CLI");
         }
 
@@ -99,14 +99,14 @@ namespace GlazeWezTermLauncher.Tests
                 null,
                 @"C:\Program Files\WezTerm\wezterm.exe",
                 @"C:\Program Files\WezTerm\wezterm-gui.exe",
-                @"C:\Users\forro");
+                @"C:\Users\dev");
 
             AssertEqual(LaunchMode.ColdGui, plan.Mode, "mode");
             AssertEqual(@"C:\Program Files\WezTerm\wezterm-gui.exe", plan.ExecutablePath, "exe");
             AssertTrue(plan.Arguments.Contains("start --position=-32000,-32000"), "cold gui spawns offscreen to prevent center flash");
-            AssertTrue(plan.Arguments.Contains("--cwd \"C:\\Users\\forro\""), "cold gui preserves cwd");
+            AssertTrue(plan.Arguments.Contains("--cwd \"C:\\Users\\dev\""), "cold gui preserves cwd");
             AssertNull(plan.UnixSocketPath, "no socket for cold gui");
-            AssertEqual(@"C:\Users\forro", plan.WorkingDirectory, "working dir");
+            AssertEqual(@"C:\Users\dev", plan.WorkingDirectory, "working dir");
         }
 
         private static void Test_LaunchPlanBuilder_EscapesTrailingBackslashInCwd()
@@ -203,6 +203,52 @@ namespace GlazeWezTermLauncher.Tests
             AssertTrue(!FlashGuardStateMachine.IsOffscreen(new WindowRect(-1920, 0, 1920, 1080)), "negative secondary monitor on left is onscreen");
         }
 
+        private static void Test_SocketResolver_MatchesExpectedExecutableCaseAndSlashInsensitive()
+        {
+            AssertTrue(
+                SocketResolver.MatchesExpectedExecutable(
+                    @"C:\Users\forro\AppData\Local\Programs\WezTerm\wezterm-gui.exe",
+                    @"c:/Users/forro/AppData/Local/Programs/WezTerm/wezterm-gui.exe"),
+                "same binary path matches regardless of case and slash");
+
+            AssertTrue(
+                !SocketResolver.MatchesExpectedExecutable(
+                    @"C:\Program Files\WezTerm\wezterm-gui.exe",
+                    @"C:\Users\forro\AppData\Local\Programs\WezTerm\wezterm-gui.exe"),
+                "different install binary does not match");
+
+            AssertTrue(
+                !SocketResolver.MatchesExpectedExecutable(null, @"C:\Users\forro\AppData\Local\Programs\WezTerm\wezterm-gui.exe"),
+                "null actual path fails when expected is set");
+        }
+
+        private static void Test_SocketResolver_PrefersLocalAppDataInstallOverProgramFiles()
+        {
+            string localDir = @"C:\Users\forro\AppData\Local\Programs\WezTerm";
+            string pfDir = @"C:\Program Files\WezTerm";
+
+            string bothExist = SocketResolver.SelectWezTermInstallDir(
+                localDir,
+                pfDir,
+                new string[] { @"C:\custom\wezterm" },
+                dir => dir == localDir || dir == pfDir);
+            AssertEqual(localDir, bothExist, "prefers LocalAppData nightly when both exist");
+
+            string onlyPf = SocketResolver.SelectWezTermInstallDir(
+                localDir,
+                pfDir,
+                new string[] { @"C:\custom\wezterm" },
+                dir => dir == pfDir);
+            AssertEqual(pfDir, onlyPf, "falls back to Program Files when LocalAppData missing");
+
+            string onlyPath = SocketResolver.SelectWezTermInstallDir(
+                localDir,
+                pfDir,
+                new string[] { @"C:\other", @"C:\custom\wezterm" },
+                dir => dir == @"C:\custom\wezterm");
+            AssertEqual(@"C:\custom\wezterm", onlyPath, "falls back to PATH dir");
+        }
+
         public static int Main()
         {
             Run("Test_SocketResolver_SkipsDeadPidsAndPicksNewestLiveSocket", Test_SocketResolver_SkipsDeadPidsAndPicksNewestLiveSocket);
@@ -216,6 +262,8 @@ namespace GlazeWezTermLauncher.Tests
             Run("Test_FlashGuard_SafetyTimeoutRevealsWhenGlazeWmPaused", Test_FlashGuard_SafetyTimeoutRevealsWhenGlazeWmPaused);
             Run("Test_FlashGuard_IgnoresInvisibleMovesBeforeShow", Test_FlashGuard_IgnoresInvisibleMovesBeforeShow);
             Run("Test_FlashGuard_DetectsOffscreenColdWindow", Test_FlashGuard_DetectsOffscreenColdWindow);
+            Run("Test_SocketResolver_MatchesExpectedExecutableCaseAndSlashInsensitive", Test_SocketResolver_MatchesExpectedExecutableCaseAndSlashInsensitive);
+            Run("Test_SocketResolver_PrefersLocalAppDataInstallOverProgramFiles", Test_SocketResolver_PrefersLocalAppDataInstallOverProgramFiles);
 
             Console.WriteLine(string.Format("Total: {0} passed, {1} failed", _passed, _failed));
             return _failed == 0 ? 0 : 1;
