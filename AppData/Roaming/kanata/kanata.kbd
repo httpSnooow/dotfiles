@@ -18,7 +18,9 @@
   ;; (tap-hold <tap-timeout-ms> <hold-timeout-ms> <tap-action> <hold-action>)
   ;; Dica: se um dia quiser segurar = Ctrl, troque para: (tap-hold-press 200 200 esc lctl)
   esc_caps (tap-hold 0 200 esc caps)
-  meh (multi lctl lalt lsft)
+  ;; Usa rctl em vez de lctl: continua sendo Meh (Ctrl+Alt+Shift) em todos os apps,
+  ;; mas permite o mousemaster distinguir Meh de LCtrl+LShift (contornando o bug de lalt injetado no mousemaster v96)
+  meh (multi rctl lalt lsft)
 )
 
 (deflayer base

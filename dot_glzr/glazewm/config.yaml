@@ -13,6 +13,7 @@ general:
     - "shell-exec C:/Users/forro/AppData/Local/Microsoft/WinGet/Links/kanata_windows_gui_winIOv2_x64.exe --cfg C:/Users/forro/AppData/Roaming/kanata/kanata.kbd"
     - "shell-exec C:/Users/forro/scoop/apps/quicklook/current/QuickLook.exe"
     - "shell-exec C:/Users/forro/.local/bin/AutoHideMouseCursor/AutoHideMouseCursor.exe -bg"
+    - "shell-exec --hide-window C:/Users/forro/.local/bin/mousemaster/mousemaster.exe --configuration-file=C:/Users/forro/.config/mousemaster/mousemaster.properties --pause-on-error=false"
   shutdown_commands:
     - "shell-exec --hide-window taskkill /IM zebar.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-focus-trail.exe /F"
@@ -25,9 +26,11 @@ general:
     - "shell-exec --hide-window taskkill /IM kanata_windows_gui_winIOv2_x64.exe /F"
     - "shell-exec --hide-window taskkill /IM QuickLook.exe /F"
     - "shell-exec --hide-window taskkill /IM AutoHideMouseCursor.exe /F"
+    - "shell-exec --hide-window taskkill /IM mousemaster.exe /F"
 
-  # Automatically focus windows underneath the cursor (Hyprland follow_mouse = 1).
-  focus_follows_cursor: true
+  # Disabled for keyboard-first navigation (AutoHideMouseCursor + mousemaster):
+  # prevents a stationary/hidden cursor on another pane or monitor from stealing focus.
+  focus_follows_cursor: false
 
   # Whether to switch back and forth between the previously focused
   # workspace when focusing the current workspace.
@@ -150,6 +153,7 @@ window_rules:
       - window_process: {equals: "glazewm-power-menu"}
       - window_process: {equals: "tacky-borders"}
       - window_process: {equals: "AutoHideMouseCursor"}
+      - window_process: {equals: "mousemaster"}
       - window_title: {regex: '[Pp]icture.in.[Pp]icture'}
         window_class: {regex: 'Chrome_WidgetWin_1|MozillaDialogClass'}
       - window_process: {equals: "PowerToys"}

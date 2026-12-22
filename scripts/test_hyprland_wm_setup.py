@@ -29,7 +29,7 @@ def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam(palette, all
     assert "opacity: 0.45" in tb_text
 
     # Overlays & launchers ignored
-    for ignored in ('"glazewm-focus-trail"', '"glazewm-power-menu"', '"zebar"', '"Flow.Launcher"', '"copyq"', '"AutoHideMouseCursor"'):
+    for ignored in ('"glazewm-focus-trail"', '"glazewm-power-menu"', '"zebar"', '"Flow.Launcher"', '"copyq"', '"AutoHideMouseCursor"', '"mousemaster"'):
         assert ignored in tb_text, f"tacky-borders missing ignore rule for {ignored}"
 
 
@@ -40,10 +40,12 @@ def test_glazewm_hyprland_parity_config():
     # No window-movement animations section (explicitly excluded for 60Hz stability)
     assert "\nanimations:" not in glaze_text
 
-    # Ergonomics & dual-monitor focus (cursor_jump disabled so SetCursorPos doesn't wake AutoHideMouseCursor)
-    assert "focus_follows_cursor: true" in glaze_text
+    # Ergonomics & dual-monitor focus (focus_follows_cursor + cursor_jump disabled for keyboard-first nav)
+    assert "focus_follows_cursor: false" in glaze_text
     assert re.search(r"cursor_jump:\s*\n\s*enabled:\s*false", glaze_text), "cursor_jump must stay disabled"
     assert 'hide_method: "cloak"' in glaze_text
+    assert "mousemaster.exe" in glaze_text
+    assert 'window_process: {equals: "mousemaster"}' in glaze_text
 
     # Smart-focus IPC daemon + ultra-fast trigger wired on directional bindings
     assert "glazewm-smart-focus.exe" in glaze_text
