@@ -321,6 +321,19 @@
     "terminal.integrated.smoothScrolling": true,
     // DOM renderer expoe .xterm-cursor para o smear-cursor.js acompanhar Editor <-> Terminal
     "terminal.integrated.gpuAcceleration": "off",
+    "terminal.integrated.commandsToSkipShell": [
+        "workbench.action.terminal.focusNextPane",
+        "workbench.action.terminal.focusPreviousPane"
+    ],
+
+    // Silenciar sinais sonoros de erro/aviso no codigo
+    "accessibility.signalOptions.volume": 0,
+    "accessibility.signals.lineHasError": {
+        "sound": "off"
+    },
+    "accessibility.signals.lineHasWarning": {
+        "sound": "off"
+    },
 
     // ==========================================
     // FLUTTER / DART / KOTLIN
