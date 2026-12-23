@@ -6,19 +6,27 @@ O Windhawk armazena:
 
 Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 
-## Mods salvos (33 mods — 22 ativos, 11 desativados)
+## Mods salvos (44 mods — 29 ativos, 15 desativados)
+- `alt-tab-flip-3d`
+- `cursor-motion-blur` *(desativado)*
 - `custom-corner-radius` *(desativado)*
 - `dark-menus` *(desativado)*
+- `desktop-snowfall` *(desativado)*
 - `explorer-details-better-file-sizes`
 - `fix-explorer-white-flash`
 - `hide-start-button`
 - `hide-titlebar-elements`
 - `icon-resource-redirect` *(Catppuccin Blue)*
 - `invisible-borders`
-- `macos-minimize-animation` *(desativado)*
+- `lock-screen-clock-styler`
+- `macos-minimize-animation`
+- `modern-run-dialog-ui` *(desativado)*
+- `modernize-folder-picker-dialog`
+- `mond-desktop-clock` *(desativado)*
 - `overhaulded-alt-tab` *(desativado)*
+- `pointer-afterimage-motion-blur`
 - `prevent-focus-stealing`
-- `radial-window-switcher`
+- `radial-window-switcher` *(desativado)*
 - `shell-flyout-positions`
 - `simple-window-switcher` *(desativado)*
 - `taskbar-autohide-instant-show`
@@ -33,6 +41,7 @@ Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 - `translucent-windows`
 - `uxtheme-hook`
 - `volu-macos-volume-hud`
+- `win11-accent-border`
 - `windows-11-file-explorer-styler`
 - `windows-11-notification-center-styler`
 - `windows-11-settings-styler`
@@ -40,6 +49,8 @@ Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 - `windows-11-start-menu-styler`
 - `windows-11-taskbar-styler` *(WindowGlass)*
 - `windows-animations` *(desativado)*
+- `winui-context-menu-animation`
+- `wobbly-windows`
 
 ## Como restaurar em uma nova máquina
 
@@ -54,7 +65,7 @@ Copy-Item ".\windhawk\userprofile.json" "C:\ProgramData\Windhawk\userprofile.jso
 reg import ".\windhawk\mods-settings.reg"
 ```
 
-3. Reinicie o Windhawk — todos os 33 mods e suas configurações/temas serão restaurados.
+3. Reinicie o Windhawk — todos os 44 mods e suas configurações/temas serão restaurados.
 
 ## Como atualizar este backup no futuro
 
