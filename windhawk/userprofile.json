@@ -27,6 +27,10 @@
       "latestVersion": "1.0",
       "version": "1.0"
     },
+    "hide-titlebar-elements": {
+      "latestVersion": "1.0",
+      "version": "1.0"
+    },
     "icon-resource-redirect": {
       "latestVersion": "1.3",
       "version": "1.3"
@@ -36,8 +40,21 @@
       "version": "1.0.0"
     },
     "macos-minimize-animation": {
-      "version": "3.3.0",
-      "latestVersion": "3.3.0",
+      "version": "3.3.1",
+      "latestVersion": "3.3.1"
+    },
+    "overhaulded-alt-tab": {
+      "disabled": true,
+      "latestVersion": "1.3.3",
+      "version": "1.3.3"
+    },
+    "prevent-focus-stealing": {
+      "latestVersion": "1.0.2",
+      "version": "1.0.2"
+    },
+    "radial-window-switcher": {
+      "latestVersion": "1.0.0",
+      "version": "1.0.0",
       "disabled": true
     },
     "shell-flyout-positions": {
@@ -45,14 +62,18 @@
       "version": "1.3"
     },
     "simple-window-switcher": {
-      "version": "3.1",
-      "latestVersion": "3.1",
-      "disabled": true
+      "disabled": true,
+      "latestVersion": "3.2",
+      "version": "3.1"
+    },
+    "taskbar-autohide-instant-show": {
+      "latestVersion": "2.2",
+      "version": "2.2"
     },
     "taskbar-dock-animation": {
       "disabled": true,
-      "version": "1.9.3",
-      "latestVersion": "1.9.3"
+      "latestVersion": "1.9.3",
+      "version": "1.9.3"
     },
     "taskbar-dock-animation-plus": {
       "latestVersion": "2.0.1",
@@ -81,6 +102,10 @@
       "latestVersion": "1.5.1",
       "version": "1.4.2"
     },
+    "translucent-taskmgr": {
+      "latestVersion": "1.1",
+      "version": "1.0"
+    },
     "translucent-windows": {
       "latestVersion": "1.8.2",
       "version": "1.8.2"
@@ -88,6 +113,10 @@
     "uxtheme-hook": {
       "latestVersion": "1.4",
       "version": "1.4"
+    },
+    "volu-macos-volume-hud": {
+      "latestVersion": "1.0.0",
+      "version": "1.0.0"
     },
     "windows-11-file-explorer-styler": {
       "latestVersion": "1.7.2",
@@ -119,34 +148,53 @@
       "latestVersion": "1.3.7",
       "version": "1.3.6"
     },
-    "hide-titlebar-elements": {
-      "version": "1.0",
-      "latestVersion": "1.0"
+    "winui-context-menu-animation": {
+      "version": "1.0.2.1",
+      "latestVersion": "1.0.2.1"
     },
-    "prevent-focus-stealing": {
-      "version": "1.0.2",
-      "latestVersion": "1.0.2"
+    "modernize-folder-picker-dialog": {
+      "version": "1.0.0",
+      "latestVersion": "1.0.0"
     },
-    "taskbar-autohide-instant-show": {
-      "version": "2.2",
-      "latestVersion": "2.2"
+    "alt-tab-flip-3d": {
+      "version": "1.8.0",
+      "latestVersion": "1.8.0"
     },
-    "translucent-taskmgr": {
-      "version": "1.0",
-      "latestVersion": "1.0"
+    "lock-screen-clock-styler": {
+      "version": "3.1.0",
+      "latestVersion": "3.1.0"
     },
-    "overhaulded-alt-tab": {
-      "version": "1.3.3",
+    "pointer-afterimage-motion-blur": {
+      "version": "1.2",
+      "latestVersion": "1.2"
+    },
+    "win11-accent-border": {
+      "version": "1.0.5",
+      "latestVersion": "1.0.5"
+    },
+    "wobbly-windows": {
+      "version": "0.115.4",
+      "latestVersion": "0.115.4"
+    },
+    "mond-desktop-clock": {
+      "version": "5.1",
       "disabled": true,
-      "latestVersion": "1.3.3"
+      "latestVersion": "5.1"
     },
-    "radial-window-switcher": {
-      "version": "1.0.0",
-      "latestVersion": "1.0.0"
+    "modern-run-dialog-ui": {
+      "version": "7.0.1.0",
+      "disabled": true,
+      "latestVersion": "7.0.1.0"
     },
-    "volu-macos-volume-hud": {
-      "version": "1.0.0",
-      "latestVersion": "1.0.0"
+    "cursor-motion-blur": {
+      "version": "2.0",
+      "disabled": true,
+      "latestVersion": "2.0"
+    },
+    "desktop-snowfall": {
+      "version": "1.2.1",
+      "disabled": true,
+      "latestVersion": "1.2.1"
     }
   },
   "os": "10.0.26200"
