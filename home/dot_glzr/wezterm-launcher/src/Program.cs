@@ -19,7 +19,6 @@ namespace GlazeWezTermLauncher
         private const int OBJID_WINDOW = 0;
 
         private const int NULLREGION = 1;
-        private const int DWMWA_CLOAKED = 14;
         private const uint SWP_NOSIZE = 0x0001;
         private const uint SWP_NOZORDER = 0x0004;
         private const uint SWP_NOACTIVATE = 0x0010;
@@ -34,39 +33,6 @@ namespace GlazeWezTermLauncher
         private const long MaxHideAfterShowMs = 260;
         private const long MaxHideWithoutShowMs = 1400;
         private const long MaxLauncherLifetimeMs = 3000;
-
-        [ComImport, Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        private interface IServiceProvider
-        {
-            [PreserveSig]
-            int QueryService(ref Guid guidService, ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object ppvObject);
-        }
-
-        [ComImport, Guid("1841C6D7-4F9D-42C0-AF41-8747538F10E5"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        private interface IApplicationViewCollection
-        {
-            int Unused1();
-            int Unused2();
-            int Unused3();
-            [PreserveSig]
-            int GetViewForHwnd(IntPtr hwnd, [MarshalAs(UnmanagedType.IUnknown)] out object view);
-        }
-
-        [ComImport, Guid("372E1D3B-38D3-42E4-A15B-8AB2B178F513"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        private interface IApplicationView
-        {
-            int Unused1();
-            int Unused2();
-            int Unused3();
-            int Unused4();
-            int Unused5();
-            int Unused6();
-            int Unused7();
-            int Unused8();
-            int Unused9();
-            [PreserveSig]
-            int SetCloak(uint cloakType, int cloakFlag);
-        }
 
         private delegate void WinEventDelegate(
             IntPtr hWinEventHook,
@@ -174,9 +140,6 @@ namespace GlazeWezTermLauncher
         [DllImport("user32.dll")]
         private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
 
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
-
         [DllImport("winmm.dll")]
         private static extern uint timeBeginPeriod(uint uPeriod);
 
@@ -184,7 +147,6 @@ namespace GlazeWezTermLauncher
         private static extern uint timeEndPeriod(uint uPeriod);
 
         private static WinEventDelegate _winEventCallback;
-        private static IApplicationViewCollection _viewCollection;
 
         [STAThread]
         public static int Main(string[] args)
@@ -236,7 +198,6 @@ namespace GlazeWezTermLauncher
                 return 0;
             }
 
-            InitShellViewCollection();
             RunWithFlashGuard(plan, wezGui, cwd, extraCmd);
             return 0;
         }
@@ -261,7 +222,6 @@ namespace GlazeWezTermLauncher
                         RedrawWindow(capturedHwnd, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
                         guard.MarkRevealed();
                     }
-                    TrySetAppViewCloak(capturedHwnd, false);
                     WindowRect cur = ReadWindowRect(capturedHwnd);
                     if (FlashGuardStateMachine.IsOffscreen(cur))
                     {
@@ -273,17 +233,17 @@ namespace GlazeWezTermLauncher
 
             Action<IntPtr, GuardAction> handleAction = delegate(IntPtr hwnd, GuardAction action)
             {
-                if (action == GuardAction.CloakThenHideRegion)
+                if (action == GuardAction.HideRegion)
                 {
-                    // 1. Instant non-blocking DWM cloak (~2ms) before VSync can show center flash
-                    TrySetAppViewCloak(hwnd, true);
-                    // 2. Apply empty 0x0 region while cloaked (preserves ExStyle / WS_EX_ACCEPTFILES)
-                    HideWithEmptyRegion(hwnd);
-                    guard.MarkRegionHidden();
-                    // 3. Uncloak so GlazeWM manages and tiles the 0x0-clipped window immediately
-                    TrySetAppViewCloak(hwnd, false);
+                    // Apply empty 0x0 region without DWM cloaking: cloaking emits EVENT_OBJECT_CLOAKED
+                    // and drops Win32 foreground, making GlazeWM unmanage/re-manage the window and
+                    // race focus back to the previous window.
+                    if (HideWithEmptyRegion(hwnd))
+                    {
+                        guard.MarkRegionHidden();
+                    }
 
-                    // 4. Re-check rect in case GlazeWM already tiled while SetWindowRgn was syncing
+                    // Re-check rect in case GlazeWM already tiled while SetWindowRgn was syncing
                     WindowRect postRect = ReadWindowRect(hwnd);
                     if (guard.OnWindowMoved(postRect, IsWindowVisible(hwnd), clock.ElapsedMilliseconds) == GuardAction.RevealAfterPaint &&
                         !revealAtMs.HasValue)
@@ -318,12 +278,14 @@ namespace GlazeWezTermLauncher
                         return;
 
                     RECT rgnBox;
-                    bool alreadyHidden = (GetWindowRgnBox(hwnd, out rgnBox) == NULLREGION) || IsWindowCloaked(hwnd);
+                    bool alreadyHidden = GetWindowRgnBox(hwnd, out rgnBox) == NULLREGION;
                     WindowRect rect = ReadWindowRect(hwnd);
                     GuardAction action = guard.OnWindowCreated(rect, clock.ElapsedMilliseconds, alreadyHidden);
-                    if (action == GuardAction.CaptureOnly)
+                    if (action == GuardAction.HideRegion)
                     {
                         capturedHwnd = hwnd;
+                        handleAction(hwnd, action);
+                        if (guard.IsRevealed) done = true;
                     }
                     else if (action == GuardAction.SkipWindow)
                     {
@@ -427,7 +389,6 @@ namespace GlazeWezTermLauncher
                         RedrawWindow(capturedHwnd, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
                         guard.MarkRevealed();
                     }
-                    TrySetAppViewCloak(capturedHwnd, false);
                     WindowRect cur = ReadWindowRect(capturedHwnd);
                     if (FlashGuardStateMachine.IsOffscreen(cur))
                     {
@@ -447,82 +408,19 @@ namespace GlazeWezTermLauncher
             }
         }
 
-        private static void InitShellViewCollection()
-        {
-            try
-            {
-                Type shellType = Type.GetTypeFromCLSID(new Guid("C2F03A33-21F5-47FA-B4BB-156362A2F239"));
-                if (shellType == null)
-                    return;
-
-                IServiceProvider sp = Activator.CreateInstance(shellType) as IServiceProvider;
-                if (sp == null)
-                    return;
-
-                Guid iid = new Guid("1841C6D7-4F9D-42C0-AF41-8747538F10E5");
-                object obj;
-                if (sp.QueryService(ref iid, ref iid, out obj) == 0)
-                {
-                    _viewCollection = obj as IApplicationViewCollection;
-                }
-            }
-            catch
-            {
-                _viewCollection = null;
-            }
-        }
-
-        private static bool TrySetAppViewCloak(IntPtr hwnd, bool cloak)
-        {
-            if (_viewCollection == null || hwnd == IntPtr.Zero)
-                return false;
-
-            int maxAttempts = cloak ? 8 : 1;
-            for (int attempt = 0; attempt < maxAttempts; attempt++)
-            {
-                try
-                {
-                    object viewObj;
-                    if (_viewCollection.GetViewForHwnd(hwnd, out viewObj) == 0 && viewObj != null)
-                    {
-                        IApplicationView view = viewObj as IApplicationView;
-                        if (view != null && view.SetCloak(1, cloak ? 2 : 0) == 0)
-                            return true;
-                    }
-                }
-                catch
-                {
-                    return false;
-                }
-
-                if (attempt + 1 < maxAttempts)
-                {
-                    System.Threading.Thread.Sleep(1);
-                }
-            }
-
-            return false;
-        }
-
-        private static bool IsWindowCloaked(IntPtr hwnd)
-        {
-            int cloaked;
-            if (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out cloaked, sizeof(int)) != 0)
-                return false;
-            return cloaked != 0;
-        }
-
-        private static void HideWithEmptyRegion(IntPtr hwnd)
+        private static bool HideWithEmptyRegion(IntPtr hwnd)
         {
             IntPtr emptyRgn = CreateRectRgn(0, 0, 0, 0);
             if (emptyRgn == IntPtr.Zero)
-                return;
+                return false;
 
             // On success, the OS owns the region handle; only delete on failure.
             if (SetWindowRgn(hwnd, emptyRgn, false) == 0)
             {
                 DeleteObject(emptyRgn);
+                return false;
             }
+            return true;
         }
 
         private static Process StartPlan(LaunchPlan plan, string extraCmd)
