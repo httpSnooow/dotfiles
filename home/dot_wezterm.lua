@@ -41,8 +41,8 @@ config.cell_width = 1.0
 -- config.font = wezterm.font("M+ 1m")
 -- config.font = wezterm.font("Hack Regular")
 -- config.cell_width = 0.9
--- anterior: config.window_background_opacity = 0.7 (textos muted perdiam contraste sobre áreas claras do wallpaper)
-config.window_background_opacity = 0.84
+-- anterior: config.window_background_opacity = 0.84 (anteriormente 0.7)
+config.window_background_opacity = 0.75
 config.win32_system_backdrop = "Disable"
 -- anterior: config.prefer_egl = false (forçava WGL atio6axx.dll com ~475MB Priv e ~210MB VRAM em 1 painel)
 config.prefer_egl = true
@@ -135,16 +135,18 @@ end)
 --
 
 -- background backdrop toggling (Ctrl+Shift+Alt+E):
--- padrão (transparente limpo 0.7) <-> secundário (fosco/vidro translúcido Acrylic mantendo Rosé Pine Nebula)
--- anterior: alternava entre "Zenburn" e "Cloud (terminal.sexy)"
+-- padrão (transparente limpo 0.75) <-> secundário (Perfil A - Hyprland Smoky Matte: Acrylic + 0.88)
+-- anterior: alternava Acrylic com window_background_opacity = 0.72
 wezterm.on("toggle-colorscheme", function(window, _pane)
   local overrides = window:get_config_overrides() or {}
   if overrides.win32_system_backdrop == "Acrylic" then
     overrides.win32_system_backdrop = nil
     overrides.window_background_opacity = nil
+    overrides.text_background_opacity = nil
   else
     overrides.win32_system_backdrop = "Acrylic"
-    overrides.window_background_opacity = 0.72
+    overrides.window_background_opacity = 0.88
+    overrides.text_background_opacity = 1.0
   end
   window:set_config_overrides(overrides)
 end)
@@ -383,13 +385,17 @@ config.keys = {
   {
     key = "o",
     mods = "CTRL|ALT",
-    -- toggling opacity: 1.0 (opaco focado) <-> padrão da config (0.84)
+    -- toggling opacity: 1.0 (opaco focado, sem Acrylic) <-> padrão da config (0.75)
     action = wezterm.action_callback(function(window, _)
       local overrides = window:get_config_overrides() or {}
       if overrides.window_background_opacity == 1.0 then
         overrides.window_background_opacity = nil
+        overrides.win32_system_backdrop = nil
+        overrides.text_background_opacity = nil
       else
         overrides.window_background_opacity = 1.0
+        overrides.win32_system_backdrop = nil
+        overrides.text_background_opacity = nil
       end
       window:set_config_overrides(overrides)
     end),
