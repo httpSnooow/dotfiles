@@ -325,8 +325,8 @@ def render_power_menu_theme(_text: str, p: dict[str, Any]) -> str:
 
 
 TARGETS.extend(Target(rel, _spec_renderer(rel)) for rel in SPECS if rel not in VIRTUAL_SPEC_KEYS)
-TARGETS.append(Target("AppData/Local/nvim/lua/palette.lua", render_palette_lua, create=True))
-TARGETS.append(Target("dot_glzr/power-menu/theme.json", render_power_menu_theme, create=True))
+TARGETS.append(Target("home/AppData/Local/nvim/lua/palette.lua", render_palette_lua, create=True))
+TARGETS.append(Target("home/dot_glzr/power-menu/theme.json", render_power_menu_theme, create=True))
 
 
 # ---------------------------------------------------------------------------
@@ -493,16 +493,16 @@ def render_sioyek_prefs(text: str, p: dict[str, Any]) -> str:
 
 
 for _ide in ("Code", "Antigravity IDE", "Cursor"):
-    TARGETS.append(Target(f"AppData/Roaming/{_ide}/User/settings.json", render_ide_settings))
+    TARGETS.append(Target(f"home/AppData/Roaming/{_ide}/User/settings.json.tmpl", render_ide_settings))
 TARGETS.extend([
-    Target("windows-terminal/settings.json", render_windows_terminal),
-    Target("powertoys/CmdPal/settings.json", render_cmdpal),
-    Target("dot_glzr/focus-trail/config.json", render_focus_trail),
-    Target("dot_agy-powerline/statusline.config.json", render_agy_powerline),
-    Target("dot_config/zen/vimium-options.json", render_vimium),
-    Target("AppData/Roaming/flameshot/flameshot.ini", render_flameshot_ini),
-    Target("mpv/mpv.conf", render_mpv_conf),
-    Target("sioyek/prefs_user.config", render_sioyek_prefs),
+    Target("extras/windows-terminal/settings.json", render_windows_terminal),
+    Target("extras/powertoys/CmdPal/settings.json", render_cmdpal),
+    Target("home/dot_glzr/focus-trail/config.json", render_focus_trail),
+    Target("home/dot_agy-powerline/statusline.config.json", render_agy_powerline),
+    Target("home/dot_config/zen/vimium-options.json", render_vimium),
+    Target("home/AppData/Roaming/flameshot/flameshot.ini.tmpl", render_flameshot_ini),
+    Target("extras/mpv/mpv.conf", render_mpv_conf),
+    Target("extras/sioyek/prefs_user.config", render_sioyek_prefs),
 ])
 
 
@@ -523,14 +523,14 @@ def _svg_palette_renderer(mode: str) -> Callable[[str, dict[str, Any]], str]:
 
 
 def _render_ghost_halfblock_for_root(root: Path, current: str, p: dict[str, Any]) -> str:
-    png_path = root / "dot_config" / "fastfetch" / "images" / "ghost.png"
+    png_path = root / "home" / "dot_config" / "fastfetch" / "images" / "ghost.png"
     if not png_path.is_file():
-        print(f"WARN     dot_config/fastfetch/ghost-halfblock.txt: {png_path} not found; skipping", file=sys.stderr)
+        print(f"WARN     home/dot_config/fastfetch/ghost-halfblock.txt: {png_path} not found; skipping", file=sys.stderr)
         return current
     try:
         import generate_fastfetch_ghost as gf
     except ImportError as exc:
-        print(f"WARN     dot_config/fastfetch/ghost-halfblock.txt: Pillow unavailable ({exc}); skipping", file=sys.stderr)
+        print(f"WARN     home/dot_config/fastfetch/ghost-halfblock.txt: Pillow unavailable ({exc}); skipping", file=sys.stderr)
         return current
     return gf.render_halfblock_from_png(png_path, p)
 
@@ -549,7 +549,7 @@ for _mode in ("dark", "light"):
 TARGETS.append(Target(".github/assets/social-preview.svg", lambda _t, p: ga.render_social_preview(p), create=True))
 TARGETS.append(
     Target(
-        "dot_config/fastfetch/ghost-halfblock.txt",
+        "home/dot_config/fastfetch/ghost-halfblock.txt",
         render_ghost_halfblock,
         create=True,
         render_root=_render_ghost_halfblock_for_root,

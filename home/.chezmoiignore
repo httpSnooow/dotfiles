@@ -1,0 +1,26 @@
+﻿# Arquivos em home/ que não devem ser aplicados diretamente no $HOME
+AppData/Roaming/Code/User/extensions.json
+AppData/Roaming/Antigravity IDE/User/extensions.json
+
+# Arquivos voláteis sobrescritos pelos próprios apps em runtime
+.config/scoop/config.json
+AppData/Roaming/Vencord/settings/settings.json
+
+# Logs, caches e arquivos temporários
+*.log
+*.bak
+*.tmp
+**/__pycache__/**
+**/node_modules/**
+
+# Arquivos de sistema Windows
+*.dat
+*.dat.log*
+ntuser.*
+NTUSER.*
+
+# Neovim — sessão e dicionários compilados
+AppData/Local/nvim/Session.vim
+AppData/Local/nvim/spell/*.spl
+AppData/Local/nvim/spell/*.add.spl
+AppData/Local/nvim/assets/*.png

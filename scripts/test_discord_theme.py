@@ -8,8 +8,8 @@ import re
 import palette_lib as pl  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-THEME_PATH = REPO_ROOT / "AppData" / "Roaming" / "Vencord" / "themes" / "rose-pine-nebula.theme.css"
-VSCODE_CSS_PATH = REPO_ROOT / "dot_config" / "vscode" / "custom.css"
+THEME_PATH = REPO_ROOT / "home" / "AppData" / "Roaming" / "Vencord" / "themes" / "rose-pine-nebula.theme.css"
+VSCODE_CSS_PATH = REPO_ROOT / "home" / "dot_config" / "vscode" / "custom.css"
 
 
 def _strip_comments(css: str) -> str:

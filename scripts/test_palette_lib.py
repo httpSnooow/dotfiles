@@ -12,8 +12,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import palette_lib as pl  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-PALETTE_PATH = REPO_ROOT / "dot_config" / "colors" / "palette.yaml"
-PRESETS_DIR = REPO_ROOT / "dot_config" / "colors" / "palettes"
+PALETTE_PATH = REPO_ROOT / "home" / "dot_config" / "colors" / "palette.yaml"
+PRESETS_DIR = REPO_ROOT / "home" / "dot_config" / "colors" / "palettes"
 ROSE_PINE_PRESET = PRESETS_DIR / "rose-pine-nebula.yaml"
 
 CORE_BASE = ("background", "surface", "overlay", "muted", "subtle", "text")

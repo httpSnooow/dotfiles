@@ -95,8 +95,9 @@ function Add-ScoopBuckets {
 function Install-Apps {
     Write-Step "Instalando aplicativos..."
 
-    # Descobrir packages.json (no repo chezmoi fica em dot_config\scoop\packages.json)
+    # Descobrir packages.json (no repo chezmoi fica em home\dot_config\scoop\packages.json)
     $packagesFile = @(
+        (Join-Path $PSScriptRoot "home\dot_config\scoop\packages.json"),
         (Join-Path $PSScriptRoot "dot_config\scoop\packages.json"),
         (Join-Path $PSScriptRoot ".config\scoop\packages.json"),
         (Join-Path $env:USERPROFILE ".config\scoop\packages.json")
@@ -140,7 +141,6 @@ function Install-Apps {
             @{ Source = "extras";     Name = "quicklook"             },
             @{ Source = "extras";     Name = "glazewm"               },
             @{ Source = "extras";     Name = "lazygit"               },
-            @{ Source = "extras";     Name = "zebar"                 },
             @{ Source = "extras";     Name = "powertoys"             },
             @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF"      },
             @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF-Mono" }
@@ -241,21 +241,22 @@ function Install-PowerShellModules {
 # 6. Restaurar configs fora do escopo automático do chezmoi
 # ---------------------------------------------------------------------------
 function Restore-ExtraConfigs {
-    Write-Step "Restaurando configs extras (Windows Terminal, PowerToys, bat, btop, Discord, Zen)..."
+    Write-Step "Restaurando configs extras (Windows Terminal, PowerToys, bat, btop, Discord, Zen, YASB, daemons)..."
     $chezmoiSrc = Join-Path $env:USERPROFILE ".local\share\chezmoi"
+    $extrasRoot = Join-Path $chezmoiSrc "extras"
 
     # Windows Terminal
-    $wtSrc = Join-Path $chezmoiSrc "windows-terminal\settings.json"
+    $wtSrc = Join-Path $extrasRoot "windows-terminal\settings.json"
     $wtDir = Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal*\LocalState" -ErrorAction SilentlyContinue | Select-Object -First 1
     if ((Test-Path $wtSrc) -and $wtDir) {
         Copy-Item $wtSrc (Join-Path $wtDir.FullName "settings.json") -Force
         Write-Success "Windows Terminal settings.json restaurado"
     } else {
-        Write-Warn "Windows Terminal não encontrado — restaure windows-terminal/settings.json manualmente se necessário."
+        Write-Warn "Windows Terminal não encontrado — restaure extras/windows-terminal/settings.json manualmente se necessário."
     }
 
     # PowerToys (geral + PowerToys Run)
-    $ptSrc = Join-Path $chezmoiSrc "powertoys"
+    $ptSrc = Join-Path $extrasRoot "powertoys"
     $ptDst = Join-Path $env:LOCALAPPDATA "Microsoft\PowerToys"
     if (Test-Path $ptSrc) {
         New-Item -ItemType Directory -Force $ptDst | Out-Null
@@ -264,28 +265,34 @@ function Restore-ExtraConfigs {
     }
 
     # PowerToys Command Palette (CmdPal — pacote MSIX)
-    $cmdPalSrc = Join-Path $chezmoiSrc "powertoys\CmdPal\settings.json"
+    $cmdPalSrc = Join-Path $extrasRoot "powertoys\CmdPal\settings.json"
     $cmdPalDir = Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.CommandPalette*\LocalState" -ErrorAction SilentlyContinue | Select-Object -First 1
     if ((Test-Path $cmdPalSrc) -and $cmdPalDir) {
         Copy-Item $cmdPalSrc (Join-Path $cmdPalDir.FullName "settings.json") -Force
         Write-Success "PowerToys Command Palette settings.json restaurado"
     }
 
-    # Flow Launcher — tema Rose Pine Nebula (estilo VS Code Ctrl+P) + settings + plugins
-    $flSrc = Join-Path $chezmoiSrc "flow-launcher"
+    # Flow Launcher — tema + settings + plugins
+    $flSrc = Join-Path $extrasRoot "flow-launcher"
     $flDst = Join-Path $env:USERPROFILE "scoop\persist\flow-launcher\UserData"
     if (Test-Path $flSrc) {
         New-Item -ItemType Directory -Force $flDst | Out-Null
         Get-ChildItem $flSrc -Exclude "README.md", "install-plugins.py", "Plugins" | Copy-Item -Destination $flDst -Recurse -Force
+        $flPluginSrc = Join-Path $flSrc "Plugins\KeybindCheatsheet"
+        if (Test-Path $flPluginSrc) {
+            $flPluginDst = Join-Path $flDst "Plugins\KeybindCheatsheet"
+            New-Item -ItemType Directory -Force $flPluginDst | Out-Null
+            Copy-Item (Join-Path $flPluginSrc "*") -Destination $flPluginDst -Recurse -Force
+        }
         $flPluginInstaller = Join-Path $flSrc "install-plugins.py"
         if ((Test-Path $flPluginInstaller) -and (Get-Command python -ErrorAction SilentlyContinue)) {
             python $flPluginInstaller 2>&1 | Out-Null
         }
-        Write-Success "Flow Launcher tema Rose Pine Nebula, settings e plugins restaurados em $flDst"
+        Write-Success "Flow Launcher tema, settings e plugins restaurados em $flDst"
     }
 
     # mpv — borderless Hyprland-style player (portable_config)
-    $mpvSrc = Join-Path $chezmoiSrc "mpv"
+    $mpvSrc = Join-Path $extrasRoot "mpv"
     $mpvDst = Join-Path $env:USERPROFILE "scoop\persist\mpv\portable_config"
     if (Test-Path $mpvSrc) {
         New-Item -ItemType Directory -Force $mpvDst | Out-Null
@@ -294,7 +301,7 @@ function Restore-ExtraConfigs {
     }
 
     # yt-dlp — runtime Node.js + metadados
-    $ytdlpSrc = Join-Path $chezmoiSrc "yt-dlp\yt-dlp.conf"
+    $ytdlpSrc = Join-Path $extrasRoot "yt-dlp\yt-dlp.conf"
     $ytdlpDst = Join-Path $env:USERPROFILE "scoop\persist\yt-dlp\yt-dlp.conf"
     if (Test-Path $ytdlpSrc) {
         New-Item -ItemType Directory -Force (Split-Path $ytdlpDst -Parent) | Out-Null
@@ -303,7 +310,7 @@ function Restore-ExtraConfigs {
     }
 
     # Sioyek — leitor PDF zathura-like com paleta sincronizada
-    $sioyekSrc = Join-Path $chezmoiSrc "sioyek"
+    $sioyekSrc = Join-Path $extrasRoot "sioyek"
     $sioyekDst = Join-Path $env:USERPROFILE "scoop\persist\sioyek"
     if (Test-Path $sioyekSrc) {
         New-Item -ItemType Directory -Force $sioyekDst | Out-Null
@@ -311,15 +318,49 @@ function Restore-ExtraConfigs {
         Write-Success "Sioyek prefs/keys restaurados em $sioyekDst"
     }
 
-    # Tray daemons (QuickLook, Flameshot, Flow Launcher, CopyQ, Kanata, AutoHideMouseCursor)
-    # têm ciclo de vida (startup/shutdown) gerenciado diretamente pelo GlazeWM em config.yaml.
+    # YASB Reborn — barra de status leve (substitui o Zebar; autostart via GlazeWM)
+    $yasbExe = "C:\Program Files\YASB\yasb.exe"
+    if ((-not (Test-Path $yasbExe)) -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+        winget install --id AmN.yasb --accept-package-agreements --accept-source-agreements 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Success "YASB Reborn (AmN.yasb) instalado via winget"
+        } else {
+            Write-Warn "Falha ao instalar YASB — rode manualmente: winget install --id AmN.yasb"
+        }
+    }
 
-    # Zebar (joarieldev.syszebar) — aplica preset Rose Pine x Nebula se o WebView2 já foi inicializado
-    $zebarScript = Join-Path $chezmoiSrc "zebar\apply-syszebar-preset.ps1"
-    $zebarLdb    = Join-Path $env:APPDATA "zebar\webview-cache\joarieldev.syszebar\EBWebView\Default\Local Storage\leveldb"
-    if ((Test-Path $zebarScript) -and (Test-Path $zebarLdb)) {
-        & $zebarScript -NoRestart
-        Write-Success "Zebar syszebar preset Rose Pine x Nebula aplicado"
+    # tacky-borders — bordas com gradiente (autostart via GlazeWM)
+    $tbDir = Join-Path $env:USERPROFILE ".glzr\tacky-borders"
+    $tbExe = Join-Path $tbDir "tacky-borders.exe"
+    if (-not (Test-Path $tbExe)) {
+        try {
+            New-Item -ItemType Directory -Force -Path $tbDir | Out-Null
+            $tbRel = Invoke-RestMethod -Uri "https://api.github.com/repos/luke-you/tacky-borders/releases/latest" -Headers @{ "User-Agent" = "dotfiles-bootstrap" }
+            $tbAsset = $tbRel.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
+            if ($tbAsset) {
+                $tbZip = Join-Path $tbDir $tbAsset.name
+                Invoke-WebRequest -Uri $tbAsset.browser_download_url -OutFile $tbZip
+                Expand-Archive -Path $tbZip -DestinationPath $tbDir -Force
+                Write-Success "tacky-borders baixado em $tbExe (autostart via GlazeWM)"
+            }
+        } catch {
+            Write-Warn "Falha ao baixar tacky-borders — baixe manualmente em https://github.com/luke-you/tacky-borders/releases/latest"
+        }
+    }
+
+    # AutoHideMouseCursor — oculta cursor inativo (autostart via GlazeWM)
+    $ahDir = Join-Path $env:USERPROFILE ".local\bin\AutoHideMouseCursor"
+    $ahExe = Join-Path $ahDir "AutoHideMouseCursor.exe"
+    if (-not (Test-Path $ahExe)) {
+        try {
+            New-Item -ItemType Directory -Force -Path $ahDir | Out-Null
+            $ahZip = Join-Path $ahDir "AutoHideMouseCursor_x64.zip"
+            Invoke-WebRequest -Uri "https://www.softwareok.com/Download/AutoHideMouseCursor_x64.zip" -OutFile $ahZip
+            Expand-Archive -Path $ahZip -DestinationPath $ahDir -Force
+            Write-Success "AutoHideMouseCursor baixado em $ahExe (autostart via GlazeWM)"
+        } catch {
+            Write-Warn "Falha ao baixar AutoHideMouseCursor — baixe manualmente em https://www.softwareok.com/?seite=Microsoft/AutoHideMouseCursor"
+        }
     }
 
     # bat — BAT_CONFIG_DIR + compilar tema Rose-Pine-Nebula
@@ -333,8 +374,8 @@ function Restore-ExtraConfigs {
         }
     }
 
-    # btop — config + tema Rose Pine x Nebula
-    $btopSrc = Join-Path $chezmoiSrc "btop"
+    # btop — config + tema sincronizado
+    $btopSrc = Join-Path $extrasRoot "btop"
     $btopDst = @(
         (Join-Path $env:USERPROFILE "scoop\apps\btop\current"),
         (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\*btop*\btop4win" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName)
@@ -343,7 +384,7 @@ function Restore-ExtraConfigs {
         Copy-Item (Join-Path $btopSrc "btop.conf") (Join-Path $btopDst "btop.conf") -Force
         New-Item -ItemType Directory -Force (Join-Path $btopDst "themes") | Out-Null
         Copy-Item (Join-Path $btopSrc "themes\*") (Join-Path $btopDst "themes\") -Force
-        Write-Success "btop config e tema Rose Pine x Nebula restaurados em $btopDst"
+        Write-Success "btop config e tema restaurados em $btopDst"
     }
 
     # Discord (Vencord) — injeta o mod e sincroniza tema + 7 plugins (sem sobrescrever prefs extras)
@@ -389,7 +430,7 @@ function Restore-ExtraConfigs {
     if (Get-Command agy -ErrorAction SilentlyContinue) {
         $installedAgyPlugins = (agy plugin list 2>$null | Out-String)
 
-        $agyNotifyDir = Join-Path $chezmoiSrc "agy-plugins\agy-notify"
+        $agyNotifyDir = Join-Path $extrasRoot "agy-plugins\agy-notify"
         if ((Test-Path $agyNotifyDir) -and ($installedAgyPlugins -notmatch "\bagy-notify\b")) {
             agy plugin install $agyNotifyDir 2>&1 | Out-Null
             if ($LASTEXITCODE -eq 0) { Write-Success "Plugin agy-notify instalado no agy" }
@@ -454,7 +495,7 @@ function Restore-ExtraConfigs {
     }
 
     # Bibata-Modern-Ice — cursor padrão Hyprland-style (baixa, registra esquemas e aplica)
-    $bibataScript = Join-Path $chezmoiSrc "windows-themes\apply-bibata-cursor.ps1"
+    $bibataScript = Join-Path $extrasRoot "windows-themes\apply-bibata-cursor.ps1"
     if (Test-Path $bibataScript) {
         try {
             & $bibataScript
@@ -559,8 +600,8 @@ function Sync-VencordSettings {
 function Install-Extensions {
     Write-Step "Instalando extensões dos editores..."
 
-    $extensionsFile = Join-Path $env:USERPROFILE ".local\share\chezmoi\AppData\Roaming\Code\User\extensions.json"
-    $agyExtFile     = Join-Path $env:USERPROFILE ".local\share\chezmoi\AppData\Roaming\Antigravity IDE\User\extensions.json"
+    $extensionsFile = Join-Path $env:USERPROFILE ".local\share\chezmoi\home\AppData\Roaming\Code\User\extensions.json"
+    $agyExtFile     = Join-Path $env:USERPROFILE ".local\share\chezmoi\home\AppData\Roaming\Antigravity IDE\User\extensions.json"
 
     foreach ($pair in @(
         @{ Editor = "code";            File = $extensionsFile; Name = "VSCode" },
@@ -604,18 +645,18 @@ function Show-ManualChecklist {
     Write-Host "         icacls 'C:\Program Files\Microsoft VS Code' /grant `"`$env:USERNAME:(OI)(CI)F`" /T" -ForegroundColor DarkGray
     Write-Host "      2. No VSCode, rode Ctrl+Shift+P -> 'Custom UI Style: Reload' e reinicie" -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "  [ ] Windhawk — restaurar perfil e configurações dos 33 mods:" -ForegroundColor White
+    Write-Host "  [ ] Windhawk — restaurar perfil e configurações dos 44 mods:" -ForegroundColor White
     Write-Host "      1. Instale o Windhawk: https://windhawk.net" -ForegroundColor DarkGray
     Write-Host "      2. Feche o Windhawk e execute como Admin na pasta do repo chezmoi:" -ForegroundColor DarkGray
-    Write-Host "         Copy-Item '.\windhawk\userprofile.json' 'C:\ProgramData\Windhawk\userprofile.json' -Force" -ForegroundColor DarkGray
-    Write-Host "         reg import '.\windhawk\mods-settings.reg'" -ForegroundColor DarkGray
-    Write-Host "      3. Reinicie o Windhawk para reimportar os 33 mods + temas (WindowGlass, Catppuccin Blue, etc.)" -ForegroundColor DarkGray
+    Write-Host "         Copy-Item '.\extras\windhawk\userprofile.json' 'C:\ProgramData\Windhawk\userprofile.json' -Force" -ForegroundColor DarkGray
+    Write-Host "         reg import '.\extras\windhawk\mods-settings.reg'" -ForegroundColor DarkGray
+    Write-Host "      3. Reinicie o Windhawk para reimportar os 44 mods + temas (WindowGlass, Catppuccin Blue, etc.)" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] Windows Themes (Niivu AYU — cursor Bibata-Modern-Ice já aplicado automaticamente):" -ForegroundColor White
     Write-Host "      (Com Windhawk + uxtheme-hook já ativos) execute como Admin na pasta do repo chezmoi:" -ForegroundColor DarkGray
-    Write-Host "      Copy-Item '.\windows-themes\AYU - Dark (Night) mac NA.theme' 'C:\Windows\Resources\Themes\' -Force" -ForegroundColor DarkGray
-    Write-Host "      Copy-Item '.\windows-themes\AYU' 'C:\Windows\Resources\Themes\AYU' -Recurse -Force" -ForegroundColor DarkGray
-    Write-Host "      Copy-Item '.\windows-themes\Custom.theme' `"`$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme`" -Force" -ForegroundColor DarkGray
+    Write-Host "      Copy-Item '.\extras\windows-themes\AYU - Dark (Night) mac NA.theme' 'C:\Windows\Resources\Themes\' -Force" -ForegroundColor DarkGray
+    Write-Host "      Copy-Item '.\extras\windows-themes\AYU' 'C:\Windows\Resources\Themes\AYU' -Recurse -Force" -ForegroundColor DarkGray
+    Write-Host "      Copy-Item '.\extras\windows-themes\Custom.theme' `"`$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme`" -Force" -ForegroundColor DarkGray
     Write-Host "      Start-Process `"`$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme`"" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] Discord — tema Rose Pine x Nebula (Vencord):" -ForegroundColor White
@@ -628,7 +669,7 @@ function Show-ManualChecklist {
     Write-Host "      Para o tema do Vimium: Ctrl+Shift+A -> Vimium -> Preferences -> Restore from backup -> ~/.config/zen/vimium-options.json" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] OBS Studio — restaurar cenas e perfis (se usar OBS):" -ForegroundColor White
-    Write-Host "      Get-ChildItem '.\obs' -Exclude 'README.md' | Copy-Item -Destination `"`$env:APPDATA\obs-studio\`" -Recurse -Force" -ForegroundColor DarkGray
+    Write-Host "      Get-ChildItem '.\extras\obs' -Exclude 'README.md' | Copy-Item -Destination `"`$env:APPDATA\obs-studio\`" -Recurse -Force" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] Antigravity CLI — caso instale o agy depois do bootstrap:" -ForegroundColor White
     Write-Host "      agy plugin install agy-powerline ; agy plugin install figma@antigravity-plugins-partners ; agy plugin install superpowers" -ForegroundColor DarkGray

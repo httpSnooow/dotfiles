@@ -11,11 +11,11 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def test_scoop_packages_pruned_legacy_and_added_tui_tools():
-    pkg_path = REPO_ROOT / "dot_config" / "scoop" / "packages.json"
+    pkg_path = REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json"
     data = json.loads(pkg_path.read_text(encoding="utf-8"))
     by_name = {app["Name"]: app["Source"] for app in data["apps"]}
 
-    for removed in ("komorebi", "whkd", "yasb"):
+    for removed in ("komorebi", "whkd", "zebar", "yasb"):
         assert removed not in by_name, f"Legacy package still in packages.json: {removed}"
 
     assert by_name.get("lazygit") == "extras"
@@ -24,8 +24,8 @@ def test_scoop_packages_pruned_legacy_and_added_tui_tools():
 
 def test_lazygit_and_lazydocker_configs_use_palette_and_delta(allowed_hexes):
 
-    lg_path = REPO_ROOT / "AppData" / "Local" / "lazygit" / "config.yml"
-    ld_path = REPO_ROOT / "AppData" / "Roaming" / "lazydocker" / "config.yml"
+    lg_path = REPO_ROOT / "home" / "AppData" / "Local" / "lazygit" / "config.yml"
+    ld_path = REPO_ROOT / "home" / "AppData" / "Roaming" / "lazydocker" / "config.yml"
 
     lg_text = lg_path.read_text(encoding="utf-8")
     ld_text = ld_path.read_text(encoding="utf-8")
@@ -42,7 +42,7 @@ def test_lazygit_and_lazydocker_configs_use_palette_and_delta(allowed_hexes):
 
 
 def test_wezterm_config_syntax_and_nebula_frosted_upgrades():
-    wt_path = REPO_ROOT / "dot_wezterm.lua"
+    wt_path = REPO_ROOT / "home" / "dot_wezterm.lua"
     text = wt_path.read_text(encoding="utf-8")
 
     assert "config.animation_fps = 60" in text
@@ -68,10 +68,10 @@ def test_wezterm_config_syntax_and_nebula_frosted_upgrades():
 
 
 def test_powershell_profile_parses_cleanly_and_exposes_helpers():
-    ps_path = REPO_ROOT / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
+    ps_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
     text = ps_path.read_text(encoding="utf-8-sig")
 
-    for token in ("function lg", "function ld", "function ff", "gh completion -s powershell"):
+    for token in ("function lg", "function ld", "function ff", "completion -s powershell"):
         assert token in text
 
     ps_cmd = (
@@ -90,6 +90,6 @@ def test_powershell_profile_parses_cleanly_and_exposes_helpers():
 
 
 def test_chezmoiignore_excludes_volatile_runtime_configs():
-    ign = (REPO_ROOT / ".chezmoiignore").read_text(encoding="utf-8")
+    ign = (REPO_ROOT / "home" / ".chezmoiignore").read_text(encoding="utf-8")
     assert ".config/scoop/config.json" in ign
     assert "AppData/Roaming/Vencord/settings/settings.json" in ign

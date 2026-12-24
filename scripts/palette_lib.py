@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-DEFAULT_PATH = Path(__file__).resolve().parent.parent / "dot_config" / "colors" / "palette.yaml"
+DEFAULT_PATH = Path(__file__).resolve().parent.parent / "home" / "dot_config" / "colors" / "palette.yaml"
 
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 RGB_LINE_RE = re.compile(r'^(\s*)rgb:\s*"rgb\((\d+),\s*(\d+),\s*(\d+)\)"\s*$')

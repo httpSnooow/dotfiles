@@ -67,7 +67,7 @@ def write_spec(root: Path, rel: str, modes: list[str], p: dict) -> dict[str, lis
 
 
 IDE_SETTINGS_RELS = frozenset(
-    f"AppData/Roaming/{ide}/User/settings.json" for ide in ("Code", "Antigravity IDE", "Cursor")
+    f"home/AppData/Roaming/{ide}/User/settings.json.tmpl" for ide in ("Code", "Antigravity IDE", "Cursor")
 )
 
 
@@ -92,7 +92,7 @@ def respec_target(root: Path, rel: str, p: dict) -> dict[str, dict[str, list[str
                 p,
             ),
         }
-    if rel == "windows-terminal/settings.json":
+    if rel == "extras/windows-terminal/settings.json":
         text, _, _ = pt.read_text_preserve(root / rel)
         scheme_text = pt.extract_windows_terminal_scheme(text)
         return {
@@ -103,7 +103,7 @@ def respec_target(root: Path, rel: str, p: dict) -> dict[str, dict[str, list[str
                 p,
             )
         }
-    if rel == "dot_config/zen/vimium-options.json":
+    if rel == "home/dot_config/zen/vimium-options.json":
         text, _, _ = pt.read_text_preserve(root / rel)
         css_text = json.loads(text)["userDefinedLinkHintCss"]
         return {
@@ -123,7 +123,7 @@ def respec_target(root: Path, rel: str, p: dict) -> dict[str, dict[str, list[str
 if __name__ == "__main__":
     action, rel = sys.argv[1], sys.argv[2]
     root = Path(__file__).resolve().parent.parent
-    palette = pl.load_palette(root / "dot_config/colors/palette.yaml")
+    palette = pl.load_palette(root / "home/dot_config/colors/palette.yaml")
     if action == "add":
         modes = sys.argv[3].split(",")
         print(rel, write_spec(root, rel, modes, palette))

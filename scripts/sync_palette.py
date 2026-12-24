@@ -26,7 +26,7 @@ PRESET_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
 def _presets_dir(root: Path) -> Path:
-    return root / "dot_config" / "colors" / "palettes"
+    return root / "home" / "dot_config" / "colors" / "palettes"
 
 
 def list_presets(root: Path) -> list[Path]:
@@ -56,12 +56,12 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
     mode.add_argument("--diff", action="store_true", help="print diff, write nothing")
     ap.add_argument("--auto-derived", action="store_true", help="preview with derived_mode=auto (only with --diff)")
     ap.add_argument("--respec", metavar="REL", help="regenerate the color spec of a target after a color was added/removed")
-    ap.add_argument("--list-presets", action="store_true", help="list available presets under dot_config/colors/palettes/")
-    ap.add_argument("--use", metavar="PRESET", help="activate preset from dot_config/colors/palettes/<PRESET>.yaml")
+    ap.add_argument("--list-presets", action="store_true", help="list available presets under home/dot_config/colors/palettes/")
+    ap.add_argument("--use", metavar="PRESET", help="activate preset from home/dot_config/colors/palettes/<PRESET>.yaml")
     args = ap.parse_args(argv)
 
     root: Path = args.root
-    palette_path = root / "dot_config" / "colors" / "palette.yaml"
+    palette_path = root / "home" / "dot_config" / "colors" / "palette.yaml"
 
     if args.list_presets:
         presets = list_presets(root)
@@ -111,7 +111,7 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
             if writing:
                 preset_text, eol, bom = pt.read_text_preserve(preset_path)
                 pt.write_text_preserve(palette_path, preset_text, eol, bom)
-                print(f"PRESET   {preset_path.stem} -> dot_config/colors/palette.yaml")
+                print(f"PRESET   {preset_path.stem} -> home/dot_config/colors/palette.yaml")
             else:
                 source_palette_path = preset_path
         if writing:

@@ -36,16 +36,16 @@
 
   <!-- Description -->
   <text x="18" y="63" class="sans" font-size="12" font-weight="400" fill="#8fb5c2">Keyboard-first tiling via GlazeWM (Alt+HJKL)</text>
-  <text x="18" y="80" class="sans" font-size="12" font-weight="400" fill="#8fb5c2">with Zebar, Flow Launcher (Ctrl+P Nebula),</text>
-  <text x="18" y="97" class="sans" font-size="12" font-weight="500" fill="#d5e5f6">33 Windhawk mods, Niivu AYU &amp; PowerToys.</text>
+  <text x="18" y="80" class="sans" font-size="12" font-weight="400" fill="#8fb5c2">with YASB, Flow Launcher, tacky-borders,</text>
+  <text x="18" y="97" class="sans" font-size="12" font-weight="500" fill="#d5e5f6">mousemaster, 44 Windhawk mods &amp; PowerToys.</text>
 
   <!-- Stack pills -->
   <rect x="18.0" y="113" width="63.5" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
   <text x="49.8" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#38c4e5">GlazeWM</text>
-  <rect x="88.5" y="113" width="50.5" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
-  <text x="113.8" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#a6e6ee">Zebar</text>
-  <rect x="146.0" y="113" width="102.5" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
-  <text x="197.2" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#93a8f4">Flow Launcher</text>
-  <rect x="255.5" y="113" width="70.0" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
-  <text x="290.5" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#f2cc7e">Windhawk</text>
+  <rect x="88.5" y="113" width="44.0" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
+  <text x="110.5" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#a6e6ee">YASB</text>
+  <rect x="139.5" y="113" width="44.0" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
+  <text x="161.5" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#93a8f4">Flow</text>
+  <rect x="190.5" y="113" width="70.0" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
+  <text x="225.5" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#f2cc7e">Windhawk</text>
 </svg>

@@ -1,0 +1,43 @@
+"""Validation tests for YASB Reborn status bar configuration and ecosystem integration."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+YASB_DIR = REPO_ROOT / "home" / "dot_config" / "yasb"
+CONFIG_PATH = YASB_DIR / "config.yaml"
+STYLES_PATH = YASB_DIR / "styles.css"
+
+
+def test_yasb_config_and_styles_exist_and_balanced():
+    cfg = CONFIG_PATH.read_text(encoding="utf-8")
+    css = STYLES_PATH.read_text(encoding="utf-8")
+
+    assert "glazewm_workspaces" in cfg
+    assert "glazewm.workspaces.GlazewmWorkspacesWidget" in cfg
+    assert "yasb-bar" in cfg
+
+    stripped = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    assert stripped.count("{") == stripped.count("}") and stripped.count("{") > 5
+
+
+def test_yasb_replaces_zebar_across_glazewm_tacky_scoop_and_bootstrap():
+    glaze = (REPO_ROOT / "home" / "dot_glzr" / "glazewm" / "config.yaml.tmpl").read_text(encoding="utf-8")
+    assert "YASB/yasb.exe" in glaze
+    assert "taskkill /IM yasb.exe /F" in glaze
+    assert 'window_process: {equals: "yasb"}' in glaze
+
+    tacky = (REPO_ROOT / "home" / "dot_config" / "tacky-borders" / "config.yaml").read_text(encoding="utf-8")
+    assert 'name: "yasb"' in tacky
+
+    pkgs = json.loads((REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))
+    names = {app["Name"] for app in pkgs["apps"]}
+    assert "zebar" not in names
+
+    bs = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
+    assert "AmN.yasb" in bs
+    assert "apply-syszebar-preset.ps1" not in bs
+    assert 'Name = "zebar"' not in bs

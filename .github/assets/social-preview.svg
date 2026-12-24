@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="social-title">
-  <title id="social-title">httpSnooow/dotfiles — Windows 11 · Rosé Pine × Nebula</title>
+  <title id="social-title">httpSnooow/dotfiles — Windows 11 · Coastal Meadow</title>
   <defs>
     <clipPath id="sp-clip">
       <rect x="40" y="36" width="1200" height="568" rx="18" ry="18"/>
@@ -39,11 +39,11 @@
   <circle cx="104" cy="63" r="8" fill="#ffbd2e"/>
   <circle cx="132" cy="63" r="8" fill="#27c93f"/>
   <text x="640" y="68" text-anchor="middle" class="mono" font-size="16" fill="#8fb5c2">~/dotfiles — wezterm</text>
-  <text x="1208" y="68" text-anchor="end" class="mono" font-size="14" fill="#6a8f9c">rose-pine · nebula</text>
+  <text x="1208" y="68" text-anchor="end" class="mono" font-size="14" fill="#6a8f9c">coastal · meadow</text>
 
   <!-- Centerpiece -->
   <text x="640" y="290" text-anchor="middle" class="mono" font-size="96" font-weight="700" letter-spacing="-2" fill="#e8f6f7">dotfiles</text>
-  <text x="640" y="352" text-anchor="middle" class="mono" font-size="26" font-weight="500" fill="#38c4e5">Windows 11 · Rosé Pine × Nebula · Keyboard-First</text>
+  <text x="640" y="352" text-anchor="middle" class="mono" font-size="26" font-weight="500" fill="#38c4e5">Windows 11 · Coastal Meadow · Keyboard-First</text>
   <text x="640" y="424" text-anchor="middle" class="mono" font-size="20">
     <tspan fill="#a6e6ee">└[</tspan><tspan fill="#8fb5c2">httpSnooow/dotfiles</tspan><tspan fill="#a6e6ee">]</tspan><tspan fill="#93a8f4" font-weight="700"> λ </tspan><tspan fill="#e8f6f7">chezmoi init --apply</tspan>
   </text>

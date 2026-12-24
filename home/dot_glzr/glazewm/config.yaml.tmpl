@@ -1,0 +1,367 @@
+general:
+  # Commands to run when the WM has started (e.g. to run a script or launch
+  # another application).
+  startup_commands:
+    # anterior: - "shell-exec zebar" (~824 MB WS em 14 processos WebView2 -> migrado para YASB ~110 MB em 1 processo)
+    - "shell-exec C:/Program Files/YASB/yasb.exe"
+    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/focus-trail/glazewm-focus-trail.exe"
+    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/auto-tiling/glazewm-auto-tiling.exe"
+    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/smart-focus/glazewm-smart-focus.exe"
+    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/scratchpad/glazewm-scratchpad.exe --daemon"
+    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations.exe"
+    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/tacky-borders/tacky-borders.exe"
+    - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flameshot/current/bin/flameshot.exe"
+    - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flow-launcher/current/Flow.Launcher.exe"
+    - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/copyq/current/copyq.exe"
+    - "shell-exec {{ .chezmoi.homeDir }}/AppData/Local/Microsoft/WinGet/Links/kanata_windows_gui_winIOv2_x64.exe --cfg {{ .chezmoi.homeDir }}/AppData/Roaming/kanata/kanata.kbd"
+    - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/quicklook/current/QuickLook.exe"
+    - "shell-exec {{ .chezmoi.homeDir }}/.local/bin/AutoHideMouseCursor/AutoHideMouseCursor.exe -bg"
+    - "shell-exec --hide-window {{ .chezmoi.homeDir }}/.local/bin/mousemaster/mousemaster.exe --configuration-file={{ .chezmoi.homeDir }}/.config/mousemaster/mousemaster.properties --pause-on-error=false"
+  shutdown_commands:
+    # anterior: - "shell-exec --hide-window taskkill /IM zebar.exe /F"
+    - "shell-exec --hide-window taskkill /IM yasb.exe /F"
+    - "shell-exec --hide-window taskkill /IM glazewm-focus-trail.exe /F"
+    - "shell-exec --hide-window taskkill /IM glazewm-auto-tiling.exe /F"
+    - "shell-exec --hide-window taskkill /IM glazewm-smart-focus.exe /F"
+    - "shell-exec --hide-window taskkill /IM glazewm-scratchpad.exe /F"
+    - "shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations.exe --stop"
+    - "shell-exec --hide-window taskkill /IM tacky-borders.exe /F"
+    - "shell-exec --hide-window taskkill /IM flameshot.exe /F"
+    - "shell-exec --hide-window taskkill /IM Flow.Launcher.exe /F"
+    - "shell-exec --hide-window {{ .chezmoi.homeDir }}/scoop/apps/copyq/current/copyq.exe exit"
+    - "shell-exec --hide-window taskkill /IM kanata_windows_gui_winIOv2_x64.exe /F"
+    - "shell-exec --hide-window taskkill /IM QuickLook.exe /F"
+    - "shell-exec --hide-window taskkill /IM AutoHideMouseCursor.exe /F"
+    - "shell-exec --hide-window taskkill /IM mousemaster.exe /F"
+
+  # Disabled for keyboard-first navigation (AutoHideMouseCursor + mousemaster):
+  # prevents a stationary/hidden cursor on another pane or monitor from stealing focus.
+  focus_follows_cursor: false
+
+  # Whether to switch back and forth between the previously focused
+  # workspace when focusing the current workspace.
+  toggle_workspace_on_refocus: false
+
+  # Disabled so SetCursorPos doesn't wake AutoHideMouseCursor when switching focus across monitors
+  # (focus-trail runs in "action" mode and does not depend on cursor_jump).
+  cursor_jump:
+    enabled: false
+    trigger: "monitor_focus"
+
+  # Hide windows on inactive workspaces via DWM cloak (no minimize/unminimize flash).
+  hide_method: "cloak"
+  show_all_in_taskbar: false
+
+gaps:
+  scale_with_dpi: true
+  # Gap between adjacent windows.
+  inner_gap: "10px"
+  # Gap between windows and the screen edge.
+  outer_gap:
+    top: "50px"
+    right: "10px"
+    bottom: "10px"
+    left: "10px"
+
+window_effects:
+  # Borders are rendered by tacky-borders (Rose Pine gradient + subtle glow).
+  focused_window:
+    border:
+      enabled: false
+      color: "#0e5a6c"
+    corner_style:
+      enabled: true
+      style: "rounded"
+    transparency:
+      enabled: false
+      opacity: "100%"
+
+  other_windows:
+    border:
+      enabled: false
+      color: "#1b313c"
+    corner_style:
+      enabled: true
+      style: "rounded"
+    # Kept disabled by default: GlazeWM window_rules has no unfocus event, so global
+    # inactive opacity would also dim video streams on monitor 2 and stack on WezTerm's 0.7 alpha.
+    transparency:
+      enabled: false
+      opacity: "94%"
+
+window_behavior:
+  initial_state: "tiling"
+  state_defaults:
+    floating:
+      centered: true
+      shown_on_top: false
+    fullscreen:
+      maximized: false
+      shown_on_top: false
+
+workspaces:
+  # Primary monitor (DISPLAY1 1920x1200)
+  - name: "1"
+    bind_to_monitor: 0
+    keep_alive: true
+  - name: "2"
+    bind_to_monitor: 0
+  - name: "3"
+    bind_to_monitor: 0
+  - name: "4"
+    bind_to_monitor: 0
+  - name: "5"
+    bind_to_monitor: 0
+  # Secondary monitor (DISPLAY2 1920x1080)
+  - name: "6"
+    bind_to_monitor: 1
+    keep_alive: true
+  - name: "7"
+    bind_to_monitor: 1
+  - name: "8"
+    bind_to_monitor: 1
+  - name: "9"
+    bind_to_monitor: 1
+  # Dedicated Hyprland-style scratchpad workspace (visible in Zebar only when holding a window)
+  - name: "S"
+    display_name: "✦"
+    keep_alive: false
+
+window_rules:
+  # Force WezTerm to tile even when using borderless (NONE) decorations.
+  - commands: ["set-tiling"]
+    match:
+      - window_process: {equals: "wezterm-gui"}
+
+  # Float & center utility/system/settings dialogs (Hyprland windowrulev2 parity).
+  - commands: ["set-floating --centered=true"]
+    match:
+      - window_process: {equals: "CalculatorApp"}
+      - window_process: {equals: "ApplicationFrameHost"}
+        window_title: {regex: "^(Calculator|Calculadora)$"}
+      - window_process: {equals: "Taskmgr"}
+      - window_process: {equals: "SnippingTool"}
+      - window_process: {equals: "SystemSettings"}
+      - window_process: {equals: "windhawk"}
+      - window_process: {equals: "regedit"}
+      - window_process: {equals: "mmc"}
+      - window_process: {equals: "msinfo32"}
+      - window_process: {equals: "mspaint"}
+      - window_class: {equals: "Credential Dialog Xaml Host"}
+
+  # Ignore overlays, bars, launchers, PiP and Office splash/popups.
+  - commands: ["ignore"]
+    match:
+      - window_process: {equals: "zebar"}
+      - window_process: {equals: "yasb"}
+      - window_process: {equals: "glazewm-focus-trail"}
+      - window_process: {equals: "glazewm-smart-focus"}
+      - window_process: {equals: "glazewm-smart-focus-send"}
+      - window_process: {equals: "glazewm-scratchpad"}
+      - window_process: {equals: "glazewm-scratchpad-send"}
+      - window_process: {equals: "glazewm-window-animations"}
+      - window_process: {equals: "glazewm-window-animations-send"}
+      - window_process: {equals: "glazewm-power-menu"}
+      - window_process: {equals: "tacky-borders"}
+      - window_process: {equals: "AutoHideMouseCursor"}
+      - window_process: {equals: "mousemaster"}
+      - window_title: {regex: '[Pp]icture.in.[Pp]icture'}
+        window_class: {regex: 'Chrome_WidgetWin_1|MozillaDialogClass'}
+      - window_process: {equals: "PowerToys"}
+        window_class: {regex: 'HwndWrapper\[PowerToys\.PowerAccent.*?\]'}
+      - window_title: {equals: "Command Palette"}
+        window_class: {equals: "WinUIDesktopWin32WindowClass"}
+      - window_process: {equals: "PowerToys"}
+        window_title: {regex: '.*? - Peek'}
+      - window_process: {equals: "PowerToys.QuickAccess"}
+      - window_process: {equals: "Flow.Launcher"}
+      - window_process: {equals: "copyq"}
+      - window_process: {equals: "flameshot"}
+      - window_process: {equals: "QuickLook"}
+      - window_process: {equals: "PowerToys.ColorPickerUI"}
+      - window_process: {equals: "PowerToys.TextExtractor"}
+      - window_process: {equals: "PowerToys.PowerOCR"}
+      - window_process: {equals: "PowerToys.GrabAndMove"}
+      - window_process: {equals: "PowerToys.MeasureToolUI"}
+      - window_process: {equals: "Lively"}
+        window_class: {regex: "HwndWrapper"}
+      - window_process: {equals: "EXCEL"}
+        window_class: {not_regex: "XLMAIN"}
+      - window_process: {equals: "WINWORD"}
+        window_class: {not_regex: "OpusApp"}
+      - window_process: {equals: "POWERPNT"}
+        window_class: {not_regex: "PPTFrameClass"}
+
+binding_modes:
+  # When enabled, the focused window can be resized via arrow keys or HJKL.
+  - name: "resize"
+    display_name: "RESIZE"
+    keybindings:
+      - commands: ["resize --width -2%"]
+        bindings: ["h", "left"]
+      - commands: ["resize --width +2%"]
+        bindings: ["l", "right"]
+      - commands: ["resize --height +2%"]
+        bindings: ["k", "up"]
+      - commands: ["resize --height -2%"]
+        bindings: ["j", "down"]
+      - commands: ["wm-disable-binding-mode --name resize"]
+        bindings: ["escape", "enter", "alt+r"]
+
+keybindings:
+  # Shift focus in a given direction (smart IPC helper escapes minimized windows & floating scratchpad).
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/smart-focus/glazewm-smart-focus-send.exe left"]
+    bindings: ["alt+h", "alt+left"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/smart-focus/glazewm-smart-focus-send.exe right"]
+    bindings: ["alt+l", "alt+right"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/smart-focus/glazewm-smart-focus-send.exe up"]
+    bindings: ["alt+k", "alt+up"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/smart-focus/glazewm-smart-focus-send.exe down"]
+    bindings: ["alt+j", "alt+down"]
+
+  # Move focused window in a given direction (Hyprland-style Cubic Bezier swap/move animations).
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe left"]
+    bindings: ["alt+shift+h", "alt+shift+left"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe right"]
+    bindings: ["alt+shift+l", "alt+shift+right"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe up"]
+    bindings: ["alt+shift+k", "alt+shift+up"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe down"]
+    bindings: ["alt+shift+j", "alt+shift+down"]
+
+  # Resize focused window by a percentage.
+  - commands: ["resize --width -2%"]
+    bindings: ["alt+u"]
+  - commands: ["resize --width +2%"]
+    bindings: ["alt+p"]
+  - commands: ["resize --height +2%"]
+    bindings: ["alt+o"]
+  - commands: ["resize --height -2%"]
+    bindings: ["alt+i"]
+
+  # Binding modes & visual power menu (Hyprland wlogout equivalent).
+  - commands: ["wm-enable-binding-mode --name resize"]
+    bindings: ["alt+r"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/power-menu/glazewm-power-menu.exe"]
+    bindings: ["alt+x"]
+  - commands: ["wm-toggle-pause"]
+    bindings: ["alt+shift+p"]
+
+  # Scratchpad (Hyprland specialworkspace equivalent: resident daemon + <5ms C trigger).
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/scratchpad/glazewm-scratchpad-send.exe toggle"]
+    bindings: ["alt+oem_tilde"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/scratchpad/glazewm-scratchpad-send.exe stash"]
+    bindings: ["alt+shift+oem_tilde"]
+
+  # Window state & layout controls.
+  - commands: ["toggle-tiling-direction"]
+    bindings: ["alt+v"]
+  - commands: ["wm-cycle-focus"]
+    # Bound to alt+c so it does not conflict with Flow Launcher (alt+space).
+    bindings: ["alt+c"]
+  - commands: ["toggle-floating --centered"]
+    bindings: ["alt+shift+space"]
+  - commands: ["toggle-tiling"]
+    bindings: ["alt+t"]
+  - commands: ["toggle-fullscreen"]
+    bindings: ["alt+f"]
+  - commands: ["toggle-minimized"]
+    bindings: ["alt+m"]
+  - commands: ["close"]
+    bindings: ["alt+shift+q"]
+
+  # WM lifecycle & launchers.
+  - commands: ["wm-exit"]
+    bindings: ["alt+shift+e"]
+  - commands: ["wm-reload-config"]
+    bindings: ["alt+shift+r"]
+  - commands: ["wm-redraw"]
+    bindings: ["alt+shift+w"]
+  # Reutiliza o wezterm-gui aberto e oculta o flash central até o GlazeWM encaixar no tile
+  # anterior: - commands: ["shell-exec wezterm-gui"]
+  - commands: ["shell-exec {{ .chezmoi.homeDir }}/.glzr/wezterm-launcher/glazewm-wezterm-launcher.exe"]
+    bindings: ["alt+enter"]
+
+  # Screenshots (Flameshot — Hyprland grim+slurp+satty parity).
+  - commands: ["shell-exec flameshot gui"]
+    bindings: ["print_screen"]
+  - commands: ["shell-exec flameshot screen -c"]
+    bindings: ["ctrl+print_screen"]
+
+  # Cycle workspaces on the current monitor (predictable in dual-monitor).
+  - commands: ["focus --next-active-workspace-on-monitor"]
+    bindings: ["alt+s"]
+  - commands: ["focus --prev-active-workspace-on-monitor"]
+    bindings: ["alt+a"]
+  - commands: ["focus --recent-workspace"]
+    bindings: ["alt+d"]
+
+  # Switch to workspace 1-9.
+  - commands: ["focus --workspace 1"]
+    bindings: ["alt+1"]
+  - commands: ["focus --workspace 2"]
+    bindings: ["alt+2"]
+  - commands: ["focus --workspace 3"]
+    bindings: ["alt+3"]
+  - commands: ["focus --workspace 4"]
+    bindings: ["alt+4"]
+  - commands: ["focus --workspace 5"]
+    bindings: ["alt+5"]
+  - commands: ["focus --workspace 6"]
+    bindings: ["alt+6"]
+  - commands: ["focus --workspace 7"]
+    bindings: ["alt+7"]
+  - commands: ["focus --workspace 8"]
+    bindings: ["alt+8"]
+  - commands: ["focus --workspace 9"]
+    bindings: ["alt+9"]
+
+  # Move active workspace to another monitor.
+  - commands: ["move-workspace --direction left"]
+    bindings: ["alt+shift+a"]
+  - commands: ["move-workspace --direction right"]
+    bindings: ["alt+shift+f"]
+  - commands: ["move-workspace --direction up"]
+    bindings: ["alt+shift+d"]
+  - commands: ["move-workspace --direction down"]
+    bindings: ["alt+shift+s"]
+
+  # Move focused window to workspace 1-9 and follow it.
+  - commands: ["move --workspace 1", "focus --workspace 1"]
+    bindings: ["alt+shift+1"]
+  - commands: ["move --workspace 2", "focus --workspace 2"]
+    bindings: ["alt+shift+2"]
+  - commands: ["move --workspace 3", "focus --workspace 3"]
+    bindings: ["alt+shift+3"]
+  - commands: ["move --workspace 4", "focus --workspace 4"]
+    bindings: ["alt+shift+4"]
+  - commands: ["move --workspace 5", "focus --workspace 5"]
+    bindings: ["alt+shift+5"]
+  - commands: ["move --workspace 6", "focus --workspace 6"]
+    bindings: ["alt+shift+6"]
+  - commands: ["move --workspace 7", "focus --workspace 7"]
+    bindings: ["alt+shift+7"]
+  - commands: ["move --workspace 8", "focus --workspace 8"]
+    bindings: ["alt+shift+8"]
+  - commands: ["move --workspace 9", "focus --workspace 9"]
+    bindings: ["alt+shift+9"]
+
+  # Move focused window silently to workspace 1-9 (Hyprland movetoworkspacesilent).
+  - commands: ["move --workspace 1"]
+    bindings: ["alt+ctrl+1"]
+  - commands: ["move --workspace 2"]
+    bindings: ["alt+ctrl+2"]
+  - commands: ["move --workspace 3"]
+    bindings: ["alt+ctrl+3"]
+  - commands: ["move --workspace 4"]
+    bindings: ["alt+ctrl+4"]
+  - commands: ["move --workspace 5"]
+    bindings: ["alt+ctrl+5"]
+  - commands: ["move --workspace 6"]
+    bindings: ["alt+ctrl+6"]
+  - commands: ["move --workspace 7"]
+    bindings: ["alt+ctrl+7"]
+  - commands: ["move --workspace 8"]
+    bindings: ["alt+ctrl+8"]
+  - commands: ["move --workspace 9"]
+    bindings: ["alt+ctrl+9"]
