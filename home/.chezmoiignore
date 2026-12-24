@@ -2,7 +2,8 @@
 AppData/Roaming/Code/User/extensions.json
 AppData/Roaming/Antigravity IDE/User/extensions.json
 
-# Arquivos voláteis sobrescritos pelos próprios apps em runtime
+# Arquivos voláteis / com credenciais locais
+.claude/settings.json
 .config/scoop/config.json
 AppData/Roaming/Vencord/settings/settings.json
 
