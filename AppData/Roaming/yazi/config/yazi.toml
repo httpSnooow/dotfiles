@@ -20,6 +20,11 @@ tab_size   = 2
 max_width  = 600
 max_height = 900
 
+[plugin]
+prepend_fetchers = [
+  { id = "mime", name = "*", run = "mime-ext", if = "!mime", prio = "high" },
+]
+
 [opener]
 edit = [
   { run = 'nvim "%*"', block = true, desc = "nvim", for = "windows" },

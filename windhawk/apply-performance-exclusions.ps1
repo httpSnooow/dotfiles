@@ -21,8 +21,13 @@ $excludeList = @(
     "glazewm.exe", "glazewm-watcher.exe", "glazewm-auto-tiling.exe", "glazewm-focus-trail.exe",
     "glazewm-smart-focus.exe", "glazewm-smart-focus-send.exe", "glazewm-scratchpad.exe",
     "glazewm-scratchpad-send.exe", "glazewm-window-animations.exe", "glazewm-window-animations-send.exe",
-    "glazewm-wezterm-launcher.exe", "tacky-borders.exe", "zebar.exe", "mousemaster.exe",
-    "kanata_windows_gui_winIOv2_x64.exe", "AutoHideMouseCursor.exe", "everything.exe"
+    "glazewm-wezterm-launcher.exe", "tacky-borders.exe", "zebar.exe", "yasb.exe", "mousemaster.exe",
+    "kanata_windows_gui_winIOv2_x64.exe", "AutoHideMouseCursor.exe", "everything.exe",
+    "zen.exe", "msedgewebview2.exe", "file.exe", "agy.exe",
+    "Code.exe", "Cursor.exe", "Antigravity.exe",
+    "Flow.Launcher.exe", "QuickLook.exe", "copyq.exe", "flameshot.exe",
+    "RadeonSoftware.exe", "AMDRSSrcExt.exe", "AMDRSServ.exe",
+    "PowerToys.exe", "PowerToys.QuickAccess.exe", "PowerToys.ColorPickerUI.exe", "PowerToys.PowerOCR.exe"
 ) -join "|"
 
 $engineSettings = "HKLM:\SOFTWARE\Windhawk\Engine\Settings"

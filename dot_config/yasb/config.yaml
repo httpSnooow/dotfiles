@@ -1,0 +1,150 @@
+# =============================================================================
+# YASB Reborn v2.0.2 — Paridade visual 1:1 com syszebar (Rose Pine x Nebula)
+# Source palette: ~/.config/colors/palette.yaml
+# =============================================================================
+watch_stylesheet: true
+watch_config: true
+debug: false
+update_check: false
+
+bars:
+  syszebar-bar:
+    enabled: true
+    screens: ["*"]
+    class_name: "yasb-bar"
+    alignment:
+      position: "top"
+      align: "center"
+    animation:
+      enabled: false
+    blur_effect:
+      enabled: false
+      dark_mode: true
+      round_corners: false
+      border_color: "None"
+    window_flags:
+      always_on_top: false
+      windows_app_bar: false
+      hide_on_fullscreen: true
+    dimensions:
+      width: "100%"
+      height: 30
+    padding:
+      top: 10
+      left: 10
+      bottom: 0
+      right: 10
+    widgets:
+      left:
+        - "glazewm_workspaces"
+      center:
+        - "clock"
+      right:
+        - "memory"
+        - "cpu"
+        - "battery"
+        - "open_meteo"
+
+widgets:
+  glazewm_workspaces:
+    type: "glazewm.workspaces.GlazewmWorkspacesWidget"
+    options:
+      offline_label: "GlazeWM"
+      hide_if_offline: false
+      monitor_exclusive: true
+      enable_scroll_switching: true
+      app_icons:
+        enabled_populated: false
+        enabled_active: false
+
+  clock:
+    type: "yasb.clock.ClockWidget"
+    options:
+      label: "<span class='icon'>\udb80\udced</span> {%a %d %b %H:%M}"
+      label_alt: "<span class='icon'>\udb80\udced</span> {%A %d %B %H:%M:%S}"
+      locale: "en_US"
+      update_interval: 1000
+      timezones: []
+      calendar:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "center"
+        direction: "down"
+      callbacks:
+        on_left: "toggle_label"
+        on_right: "toggle_calendar"
+
+  memory:
+    type: "yasb.memory.MemoryWidget"
+    options:
+      label: "<span class='icon'>\udb82\ude07</span> {virtual_mem_percent}%"
+      label_alt: "<span class='icon'>\udb82\ude07</span> {virtual_mem_used}/{virtual_mem_total}"
+      hide_decimal: true
+      update_interval: 10000
+      callbacks:
+        on_left: "toggle_label"
+        on_middle: "do_nothing"
+        on_right: "do_nothing"
+
+  cpu:
+    type: "yasb.cpu.CpuWidget"
+    options:
+      label: "<span class='icon'>\uf4bc</span> {info[percent][total]:.0f}%"
+      label_alt: "<span class='icon'>\uf4bc</span> {info[freq][current]:.1f}GHz"
+      update_interval: 5000
+      callbacks:
+        on_left: "toggle_label"
+        on_middle: "do_nothing"
+        on_right: "do_nothing"
+
+  battery:
+    type: "yasb.battery.BatteryWidget"
+    options:
+      label: "<span class='icon'>{icon}</span> {percent}%"
+      label_alt: "<span class='icon'>{icon}</span> {percent}% ({time_remaining})"
+      update_interval: 10000
+      time_remaining_natural: true
+      hide_unsupported: true
+      charging_options:
+        icon_format: "{charging_icon}"
+        blink_charging_icon: false
+      status_thresholds:
+        critical: 10
+        low: 25
+        medium: 60
+        high: 90
+        full: 100
+      status_icons:
+        icon_charging: "\uf240"
+        icon_critical: "\uf244"
+        icon_low: "\uf243"
+        icon_medium: "\uf242"
+        icon_high: "\uf241"
+        icon_full: "\uf240"
+      callbacks:
+        on_left: "toggle_label"
+        on_middle: "do_nothing"
+        on_right: "do_nothing"
+
+  open_meteo:
+    type: "yasb.open_meteo.OpenMeteoWidget"
+    options:
+      label: "<span class='icon'>{icon}</span> {temp}"
+      label_alt: "<span class='icon'>{icon}</span> {location} {temp}"
+      tooltip: true
+      update_interval: 600
+      hide_decimal: true
+      units: "metric"
+      weather_card:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+      callbacks:
+        on_left: "toggle_card"
+        on_middle: "do_nothing"
+        on_right: "toggle_label"
