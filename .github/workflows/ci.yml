@@ -12,20 +12,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Install CLI verification tools (Neovim & chezmoi)
+        run: |
+          choco install neovim chezmoi --no-progress -y
+          $nvimBin = (Get-ChildItem 'C:\tools\neovim','C:\ProgramData\chocolatey\bin' -Recurse -Filter 'nvim.exe' -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
+          if ($nvimBin) {
+            $nvimBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            $env:Path = "$nvimBin;$env:Path"
+          }
+          nvim --version | Select-Object -First 1
+          chezmoi --version
+
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-
-      - name: Install CLI verification tools (Neovim & chezmoi)
-        run: |
-          choco install neovim chezmoi --no-progress -y
-          $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
-          $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-          $env:Path = "$machinePath;$userPath;$env:Path"
-          ($machinePath -split ';') + ($userPath -split ';') | Where-Object { $_ } | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          nvim --version | Select-Object -First 1
-          chezmoi --version
 
       - name: Install Python test dependencies
         run: python -m pip install --upgrade pytest pillow
