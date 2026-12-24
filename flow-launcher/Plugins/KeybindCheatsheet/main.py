@@ -195,9 +195,25 @@ CURATED_ENTRIES: list[dict[str, str]] = [
     {"keys": "PrintScreen", "title": "PrintScreen  —  Interactive screenshot & annotate (Flameshot GUI)", "sub": "[Flameshot] Region capture, blur, arrows, pin & copy", "source": "Flameshot"},
     {"keys": "Ctrl + PrintScreen", "title": "Ctrl + PrintScreen  —  Capture active screen to clipboard", "sub": "[Flameshot] Full screen quick copy", "source": "Flameshot"},
     {"keys": "Win + Shift + C", "title": "Win + Shift + C  —  Screen Color Picker (copy #hex)", "sub": "[PowerToys] Hyprpicker equivalent", "source": "PowerToys"},
-    {"keys": "Win + Shift + T", "title": "Win + Shift + T  —  Screen OCR Text Extractor", "sub": "[PowerToys] Copy text from any image/window", "source": "PowerToys"},
+    {"keys": "Win + Shift + ,", "title": "Win + Shift + ,  —  Screen OCR Text Extractor (PowerOCR)", "sub": "[PowerToys] Copy text from any image/window", "source": "PowerToys"},
     {"keys": "Space", "title": "Space  —  Instant file preview in Explorer", "sub": "[QuickLook] Preview images, PDF, code & media", "source": "QuickLook"},
     {"keys": "Alt + Shift + /", "title": "Alt + Shift + /  —  Open Keybind Cheatsheet", "sub": "[Flow Launcher] Search all keybindings (kb)", "source": "Flow Launcher"},
+    # WezTerm core workflow shortcuts
+    {"keys": "Ctrl + Shift + Alt + H / V", "title": "Ctrl + Shift + Alt + H / V  —  Split pane Right / Down", "sub": "[WezTerm] Terminal pane splitting", "source": "WezTerm"},
+    {"keys": "Ctrl + Alt + H / J / K / L", "title": "Ctrl + Alt + H / J / K / L  —  Focus pane Left / Down / Up / Right", "sub": "[WezTerm] Pane navigation with focus trail", "source": "WezTerm"},
+    {"keys": "Ctrl + Shift + U / I / O / P", "title": "Ctrl + Shift + U / I / O / P  —  Resize pane Left / Down / Up / Right", "sub": "[WezTerm] Adjust pane size", "source": "WezTerm"},
+    {"keys": "Ctrl + Shift + Z", "title": "Ctrl + Shift + Z  —  Toggle Pane Zoom", "sub": "[WezTerm] Focus single pane temporarily", "source": "WezTerm"},
+    {"keys": "Ctrl + Shift + Space", "title": "Ctrl + Shift + Space  —  Quick Select (Git hash, UUID, path, URL)", "sub": "[WezTerm] Copy matches without mouse", "source": "WezTerm"},
+    {"keys": "Ctrl + 9", "title": "Ctrl + 9  —  Pane Select overlay", "sub": "[WezTerm] Jump directly to any pane by label", "source": "WezTerm"},
+    {"keys": "Ctrl + Shift + Alt + E", "title": "Ctrl + Shift + Alt + E  —  Toggle Acrylic frosted backdrop", "sub": "[WezTerm] Switch transparent <-> frosted glass", "source": "WezTerm"},
+    {"keys": "Ctrl + Alt + O", "title": "Ctrl + Alt + O  —  Toggle full opacity (1.0 <-> 0.84)", "sub": "[WezTerm] Instant high-contrast reading mode", "source": "WezTerm"},
+    # Mousemaster (Meh = Right Shift via Kanata)
+    {"keys": "Meh + F", "title": "Meh + F  —  Hint Grid click (2-letter target)", "sub": "[mousemaster] Keyboard-first screen click (RShift = Meh)", "source": "mousemaster"},
+    {"keys": "Meh + Space", "title": "Meh + Space  —  UI Hints (click buttons in active window)", "sub": "[mousemaster] Vimium-style UI element click", "source": "mousemaster"},
+    {"keys": "Meh + M", "title": "Meh + M  —  Normal Mode (HJKL move, m/,/. click, r/e scroll, F1 help)", "sub": "[mousemaster] Continuous cursor & wheel control", "source": "mousemaster"},
+    {"keys": "Meh + G", "title": "Meh + G  —  Bisection Grid (u/i/j/k quadrants)", "sub": "[mousemaster] Recursive screen bisection", "source": "mousemaster"},
+    {"keys": "Meh + S", "title": "Meh + S  —  Screen Selection (jump Monitor 1 <-> Monitor 2)", "sub": "[mousemaster] Multi-monitor cursor jump", "source": "mousemaster"},
+    {"keys": "Meh + ;", "title": "Meh + ;  —  Position History (cursor bookmarks)", "sub": "[mousemaster] Recall saved cursor coordinates", "source": "mousemaster"},
 ]
 
 
@@ -255,7 +271,7 @@ def query(raw_query: str) -> list[dict[str, Any]]:
     if not results:
         results.append({
             "Title": f"No keybinding matching '{raw_query}'",
-            "SubTitle": "Try: glazewm, kanata, copyq, flameshot, mpv, sioyek, scratchpad, resize",
+            "SubTitle": "Try: glazewm, wezterm, mousemaster, kanata, copyq, flameshot, mpv, sioyek, scratchpad, resize",
             "IcoPath": ICO_PATH,
         })
     return results

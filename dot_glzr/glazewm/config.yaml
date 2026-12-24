@@ -6,6 +6,7 @@ general:
     - "shell-exec C:/Users/forro/.glzr/focus-trail/glazewm-focus-trail.exe"
     - "shell-exec C:/Users/forro/.glzr/auto-tiling/glazewm-auto-tiling.exe"
     - "shell-exec C:/Users/forro/.glzr/smart-focus/glazewm-smart-focus.exe"
+    - "shell-exec C:/Users/forro/.glzr/window-animations/glazewm-window-animations.exe"
     - "shell-exec C:/Users/forro/.glzr/tacky-borders/tacky-borders.exe"
     - "shell-exec C:/Users/forro/scoop/apps/flameshot/current/bin/flameshot.exe"
     - "shell-exec C:/Users/forro/scoop/apps/flow-launcher/current/Flow.Launcher.exe"
@@ -19,6 +20,7 @@ general:
     - "shell-exec --hide-window taskkill /IM glazewm-focus-trail.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-auto-tiling.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-smart-focus.exe /F"
+    - "shell-exec --hide-window C:/Users/forro/.glzr/window-animations/glazewm-window-animations.exe --stop"
     - "shell-exec --hide-window taskkill /IM tacky-borders.exe /F"
     - "shell-exec --hide-window taskkill /IM flameshot.exe /F"
     - "shell-exec --hide-window taskkill /IM Flow.Launcher.exe /F"
@@ -150,6 +152,8 @@ window_rules:
       - window_process: {equals: "glazewm-focus-trail"}
       - window_process: {equals: "glazewm-smart-focus"}
       - window_process: {equals: "glazewm-smart-focus-send"}
+      - window_process: {equals: "glazewm-window-animations"}
+      - window_process: {equals: "glazewm-window-animations-send"}
       - window_process: {equals: "glazewm-power-menu"}
       - window_process: {equals: "tacky-borders"}
       - window_process: {equals: "AutoHideMouseCursor"}
@@ -169,6 +173,8 @@ window_rules:
       - window_process: {equals: "QuickLook"}
       - window_process: {equals: "PowerToys.ColorPickerUI"}
       - window_process: {equals: "PowerToys.TextExtractor"}
+      - window_process: {equals: "PowerToys.PowerOCR"}
+      - window_process: {equals: "PowerToys.GrabAndMove"}
       - window_process: {equals: "PowerToys.MeasureToolUI"}
       - window_process: {equals: "Lively"}
         window_class: {regex: "HwndWrapper"}
@@ -206,14 +212,14 @@ keybindings:
   - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/smart-focus/glazewm-smart-focus-send.exe down"]
     bindings: ["alt+j", "alt+down"]
 
-  # Move focused window in a given direction.
-  - commands: ["move --direction left"]
+  # Move focused window in a given direction (Hyprland-style Cubic Bezier swap/move animations).
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/window-animations/glazewm-window-animations-send.exe left"]
     bindings: ["alt+shift+h", "alt+shift+left"]
-  - commands: ["move --direction right"]
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/window-animations/glazewm-window-animations-send.exe right"]
     bindings: ["alt+shift+l", "alt+shift+right"]
-  - commands: ["move --direction up"]
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/window-animations/glazewm-window-animations-send.exe up"]
     bindings: ["alt+shift+k", "alt+shift+up"]
-  - commands: ["move --direction down"]
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/window-animations/glazewm-window-animations-send.exe down"]
     bindings: ["alt+shift+j", "alt+shift+down"]
 
   # Resize focused window by a percentage.

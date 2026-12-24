@@ -1,6 +1,6 @@
 {
   "Hotkey": "Alt \u002B Space",
-  "OpenResultModifiers": "Alt",
+  "OpenResultModifiers": "Ctrl",
   "ColorScheme": "Dark",
   "ShowOpenResultHotkey": false,
   "WindowSize": 640,
@@ -16,8 +16,8 @@
   "OpenContextMenuHotkey": "Ctrl\u002BO",
   "SettingWindowHotkey": "Ctrl\u002BI",
   "OpenHistoryHotkey": "Ctrl\u002BH",
-  "CycleHistoryUpHotkey": "Alt \u002B Up",
-  "CycleHistoryDownHotkey": "Alt \u002B Down",
+  "CycleHistoryUpHotkey": "Ctrl \u002B Up",
+  "CycleHistoryDownHotkey": "Ctrl \u002B Down",
   "DialogJumpHotkey": "Alt \u002B G",
   "Language": "system",
   "Theme": "Rose Pine Nebula",
@@ -59,7 +59,7 @@
   "SettingWindowLeft": null,
   "SettingWindowState": 0,
   "ShowPlaceholder": true,
-  "PlaceholderText": "Search apps, files, > shell, { code, < win, kb keys...",
+  "PlaceholderText": "Search apps, files, \u003E shell, { code, \u003C win, kb keys...",
   "ShowHomePage": false,
   "ShowHistoryResultsForHomePage": false,
   "MaxHistoryResultsToShowForHomePage": 5,
@@ -132,7 +132,7 @@
       "Editable": false
     }
   ],
-  "EnableDialogJump": true,
+  "EnableDialogJump": false,
   "AutoDialogJump": false,
   "ShowDialogJumpWindow": false,
   "DialogJumpWindowPosition": "UnderDialog",
@@ -147,7 +147,7 @@
   "QuerySearchPrecision": "Regular",
   "AutoUpdates": false,
   "WindowLeft": 448,
-  "WindowTop": 10.4,
+  "WindowTop": 229.60000000000002,
   "PreviousScreenWidth": 0,
   "PreviousScreenHeight": 0,
   "PreviousDpiX": 0,
@@ -156,10 +156,10 @@
   "CustomWindowTop": 0,
   "KeepMaxResults": false,
   "MaxResultsToShow": 7,
-  "ActivateTimes": 0,
+  "ActivateTimes": 27,
   "CustomPluginHotkeys": [
     {
-      "Hotkey": "Alt + Shift + OemQuestion",
+      "Hotkey": "Alt \u002B Shift \u002B OemQuestion",
       "ActionKeyword": "kb "
     }
   ],
@@ -176,7 +176,7 @@
   "ShowAtTopmost": true,
   "SearchQueryResultsWithDelay": false,
   "SearchDelayTime": 150,
-  "SearchWindowScreen": "Focus",
+  "SearchWindowScreen": "Primary",
   "SearchWindowAlign": "Center",
   "CustomScreenNumber": 1,
   "IgnoreHotkeysOnFullscreen": false,
@@ -308,10 +308,7 @@
         "Version": "2.1.4",
         "ActionKeywords": [
           "*",
-          "doc:",
-          "*",
-          "*",
-          "*"
+          "doc:"
         ],
         "Priority": 0,
         "SearchDelayTime": null,
@@ -367,7 +364,7 @@
         "Version": "3.1.2",
         "ActionKeywords": [
           "*",
-          "<"
+          "\u003C"
         ],
         "Priority": 1,
         "SearchDelayTime": null,
@@ -402,7 +399,7 @@
       "BB55C11CB9FB4AAF81B670D9FF0BFBEE": {
         "ID": "BB55C11CB9FB4AAF81B670D9FF0BFBEE",
         "Name": "Search Unicode \u2013 Emoji",
-        "Version": "1.0.4",
+        "Version": "1.3.1",
         "ActionKeywords": [
           ":"
         ],

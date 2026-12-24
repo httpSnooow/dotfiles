@@ -54,7 +54,8 @@ global:
         blur: 4.0
         spread: 0.0
         opacity: 0.0
-    enabled: True
+    # anterior: enabled: True (Glow contínuo contribuiu para ~1120s de CPU em 3 dias)
+    enabled: False
 
 window_rules:
   # Ignorar janelas Static (ex.: ghost canvas do Windhawk macos-minimize-animation)
@@ -143,6 +144,14 @@ window_rules:
 
   - match: Process
     name: "PowerToys.TextExtractor"
+    enabled: False
+
+  - match: Process
+    name: "PowerToys.PowerOCR"
+    enabled: False
+
+  - match: Process
+    name: "PowerToys.GrabAndMove"
     enabled: False
 
   - match: Process
