@@ -11,7 +11,7 @@ import subprocess
 import pytest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-COPYQ_DIR = REPO_ROOT / "dot_config" / "copyq"
+COPYQ_DIR = REPO_ROOT / "home" / "dot_config" / "copyq"
 INI_PATH = COPYQ_DIR / "rose-pine-nebula.ini"
 CSS_PATH = COPYQ_DIR / "nebula-items.css"
 APPLY_PATH = COPYQ_DIR / "apply.ps1"
@@ -118,19 +118,19 @@ def test_copyq_apply_script_parses_and_sets_ergonomic_defaults():
 
 
 def test_copyq_ecosystem_integration():
-    glaze = (REPO_ROOT / "dot_glzr" / "glazewm" / "config.yaml").read_text(encoding="utf-8")
+    glaze = (REPO_ROOT / "home" / "dot_glzr" / "glazewm" / "config.yaml.tmpl").read_text(encoding="utf-8")
     assert 'window_process: {equals: "copyq"}' in glaze
 
-    tacky = (REPO_ROOT / "dot_config" / "tacky-borders" / "config.yaml").read_text(encoding="utf-8")
+    tacky = (REPO_ROOT / "home" / "dot_config" / "tacky-borders" / "config.yaml").read_text(encoding="utf-8")
     assert 'name: "copyq"' in tacky
 
-    pkgs = json.loads((REPO_ROOT / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))
+    pkgs = json.loads((REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))
     by_name = {app["Name"]: app["Source"] for app in pkgs["apps"]}
     assert by_name.get("copyq") == "extras"
 
     bs = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
     assert 'Name = "copyq"' in bs
 
-    tmpl = (REPO_ROOT / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
+    tmpl = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
     assert 'dot_config/copyq/rose-pine-nebula.ini' in tmpl
     assert 'Test-ComponentChanged "copyq"' in tmpl

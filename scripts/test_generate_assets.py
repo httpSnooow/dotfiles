@@ -11,8 +11,8 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 class TestGenerateAssets(unittest.TestCase):
     def test_load_nebula_palette_reads_all_12_tokens(self):
-        p = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
-        full = ga.load_full_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        p = ga.load_nebula_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
+        full = ga.load_full_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
         self.assertEqual(
             set(p["base"].keys()),
             {"background", "surface", "overlay", "muted", "subtle", "text"},
@@ -32,7 +32,7 @@ class TestGenerateAssets(unittest.TestCase):
                 ga.load_nebula_palette(bad)
 
     def test_xml_escaping_and_valid_xml(self):
-        nebula = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        nebula = ga.load_nebula_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
         sample = {
             "slug": "test-card",
             "badge": "A & B ↗",
@@ -46,7 +46,7 @@ class TestGenerateAssets(unittest.TestCase):
         self.assertIn("aria-labelledby", root.attrib)
 
     def test_hero_dark_and_light_contract(self):
-        nebula = ga.load_full_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        nebula = ga.load_full_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
         for mode, bg in [("dark", nebula["base"]["background"]), ("light", nebula["dawn"]["background"])]:
             svg = ga.render_hero(mode, nebula)
             root = ET.fromstring(svg)
@@ -57,7 +57,7 @@ class TestGenerateAssets(unittest.TestCase):
             self.assertIn("chezmoi status --summary", svg)
 
     def test_layer_cards_pills_fit_within_card(self):
-        nebula = ga.load_nebula_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        nebula = ga.load_nebula_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
         self.assertEqual(len(ga.LAYERS), 4)
         for layer in ga.LAYERS:
             for mode in ("dark", "light"):
@@ -77,7 +77,7 @@ class TestGenerateAssets(unittest.TestCase):
                     )
 
     def test_palette_light_preserves_nebula_hexes_with_swatch_borders(self):
-        nebula = ga.load_full_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        nebula = ga.load_full_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
         for mode, frame_bg in [("dark", nebula["base"]["background"]), ("light", nebula["dawn"]["background"])]:
             svg = ga.render_palette_card(mode, nebula)
             root = ET.fromstring(svg)
@@ -90,7 +90,7 @@ class TestGenerateAssets(unittest.TestCase):
                 self.assertIn(f'stroke="{nebula["dawn"]["iris_border"]}" stroke-opacity="0.24"', svg)
 
     def test_social_preview_contract(self):
-        nebula = ga.load_full_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+        nebula = ga.load_full_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
         svg = ga.render_social_preview(nebula)
         root = ET.fromstring(svg)
         self.assertEqual((root.attrib["width"], root.attrib["height"]), ("1280", "640"))
@@ -101,9 +101,9 @@ class TestGenerateAssets(unittest.TestCase):
     def test_generate_all_writes_13_deterministic_svgs(self):
         with tempfile.TemporaryDirectory() as td:
             tmp_root = pathlib.Path(td)
-            (tmp_root / "dot_config/colors").mkdir(parents=True)
-            (tmp_root / "dot_config/colors/palette.yaml").write_text(
-                (REPO_ROOT / "dot_config/colors/palette.yaml").read_text(encoding="utf-8"),
+            (tmp_root / "home/dot_config/colors").mkdir(parents=True)
+            (tmp_root / "home/dot_config/colors/palette.yaml").write_text(
+                (REPO_ROOT / "home/dot_config/colors/palette.yaml").read_text(encoding="utf-8"),
                 encoding="utf-8",
             )
             paths1 = ga.generate_all(tmp_root)

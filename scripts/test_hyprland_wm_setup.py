@@ -11,7 +11,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam(palette, allowed_hexes):
-    tb_path = REPO_ROOT / "dot_config" / "tacky-borders" / "config.yaml"
+    tb_path = REPO_ROOT / "home" / "dot_config" / "tacky-borders" / "config.yaml"
     tb_text = tb_path.read_text(encoding="utf-8")
 
     # Logging disabled in production to avoid per-frame disk I/O from focus-trail overlay
@@ -34,7 +34,7 @@ def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam(palette, all
 
 
 def test_glazewm_hyprland_parity_config():
-    glaze_path = REPO_ROOT / "dot_glzr" / "glazewm" / "config.yaml"
+    glaze_path = REPO_ROOT / "home" / "dot_glzr" / "glazewm" / "config.yaml.tmpl"
     glaze_text = glaze_path.read_text(encoding="utf-8")
 
     # No window-movement animations section (explicitly excluded for 60Hz stability)
@@ -84,7 +84,7 @@ def test_glazewm_hyprland_parity_config():
 
 
 def test_scratchpad_plugin_sources_tracked_without_runtime_artifacts():
-    sp_root = REPO_ROOT / "dot_glzr" / "scratchpad"
+    sp_root = REPO_ROOT / "home" / "dot_glzr" / "scratchpad"
     for rel in (
         "build.ps1",
         "src/Program.cs",
@@ -105,7 +105,7 @@ def test_scratchpad_plugin_sources_tracked_without_runtime_artifacts():
 
 
 def test_power_menu_plugin_sources_tracked_without_runtime_artifacts():
-    pm_root = REPO_ROOT / "dot_glzr" / "power-menu"
+    pm_root = REPO_ROOT / "home" / "dot_glzr" / "power-menu"
     for rel in (
         "build.ps1",
         "src/Program.cs",
@@ -122,7 +122,7 @@ def test_power_menu_plugin_sources_tracked_without_runtime_artifacts():
 
 
 def test_smart_focus_plugin_sources_tracked_without_runtime_artifacts():
-    sf_root = REPO_ROOT / "dot_glzr" / "smart-focus"
+    sf_root = REPO_ROOT / "home" / "dot_glzr" / "smart-focus"
     for rel in (
         "build.ps1",
         "src/Program.cs",
@@ -136,4 +136,21 @@ def test_smart_focus_plugin_sources_tracked_without_runtime_artifacts():
 
     for pattern in ("*.exe", "*.pdb", "*.log"):
         for bad in sf_root.rglob(pattern):
+            raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
+
+
+def test_window_animations_plugin_sources_tracked_without_runtime_artifacts():
+    wa_root = REPO_ROOT / "home" / "dot_glzr" / "window-animations"
+    for rel in (
+        "build.ps1",
+        "config.json",
+        "src/Program.cs",
+        "src/AnimationEngine.cs",
+        "src/send.c",
+        "tests/RunTests.cs",
+    ):
+        assert (wa_root / rel).is_file(), f"Missing tracked window-animations file: {rel}"
+
+    for pattern in ("*.exe", "*.pdb", "*.log"):
+        for bad in wa_root.rglob(pattern):
             raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")

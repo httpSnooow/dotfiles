@@ -8,7 +8,7 @@ import re
 import xml.etree.ElementTree as ET
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-FLOW_DIR = REPO_ROOT / "flow-launcher"
+FLOW_DIR = REPO_ROOT / "extras" / "flow-launcher"
 THEME_PATH = FLOW_DIR / "Themes" / "Rose Pine Nebula.xaml"
 SETTINGS_PATH = FLOW_DIR / "Settings" / "Settings.json"
 SHELL_PATH = FLOW_DIR / "Settings" / "Plugins" / "Flow.Launcher.Plugin.Shell" / "Settings.json"
@@ -70,7 +70,7 @@ def test_flow_launcher_settings_and_plugins_parity():
     assert cfg["ResultSubFont"] == "JetBrainsMono NF"
     assert cfg["SelectNextItemHotkey2"] == "Ctrl + J"
     assert cfg["SelectPrevItemHotkey2"] == "Ctrl + K"
-    assert cfg["SearchWindowScreen"] == "Focus"
+    assert cfg["SearchWindowScreen"] == "Primary"
     assert cfg["SearchWindowAlign"] == "Center"
     assert cfg["LastQueryMode"] == "Empty"
     assert cfg["UseClock"] is False
@@ -101,24 +101,23 @@ def test_flow_launcher_settings_and_plugins_parity():
 
 def test_flow_launcher_ecosystem_integration():
     # Scoop packages.json tracks extras/flow-launcher and extras/everything
-    pkgs = json.loads((REPO_ROOT / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))
+    pkgs = json.loads((REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))
     by_name = {app["Name"]: app["Source"] for app in pkgs["apps"]}
     assert by_name.get("flow-launcher") == "extras"
     assert by_name.get("everything") == "extras"
 
     # GlazeWM ignores Flow.Launcher floating palette and keeps focus_follows_cursor disabled
     # for keyboard-first navigation (AutoHideMouseCursor + mousemaster)
-    glaze = (REPO_ROOT / "dot_glzr" / "glazewm" / "config.yaml").read_text(encoding="utf-8")
+    glaze = (REPO_ROOT / "home" / "dot_glzr" / "glazewm" / "config.yaml.tmpl").read_text(encoding="utf-8")
     assert 'window_process: {equals: "Flow.Launcher"}' in glaze
     assert "focus_follows_cursor: false" in glaze
 
     # PowerToys Run disabled to avoid Alt+Space hotkey conflict
-    pt = json.loads((REPO_ROOT / "powertoys" / "settings.json").read_text(encoding="utf-8"))
+    pt = json.loads((REPO_ROOT / "extras" / "powertoys" / "settings.json").read_text(encoding="utf-8"))
     assert pt["enabled"]["PowerToys Run"] is False
 
-    # .chezmoiignore and bootstrap.ps1 handle flow-launcher/ cleanly
-    ign = (REPO_ROOT / ".chezmoiignore").read_text(encoding="utf-8")
-    assert "flow-launcher/**" in ign
+    # .chezmoiroot isolates extras/flow-launcher outside $HOME and bootstrap.ps1 deploys it
+    assert (REPO_ROOT / ".chezmoiroot").read_text(encoding="utf-8").strip() == "home"
 
     bs = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
     assert 'Name = "flow-launcher"' in bs

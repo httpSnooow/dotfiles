@@ -15,10 +15,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import palette_lib as pl  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-PALETTE_PATH = REPO_ROOT / "dot_config" / "colors" / "palette.yaml"
+PALETTE_PATH = REPO_ROOT / "home" / "dot_config" / "colors" / "palette.yaml"
 DEFAULT_AVATAR_URL = "https://avatars.githubusercontent.com/u/172220963?v=4"
-DEFAULT_PNG_OUT = REPO_ROOT / "dot_config" / "fastfetch" / "images" / "ghost.png"
-DEFAULT_HALFBLOCK_OUT = REPO_ROOT / "dot_config" / "fastfetch" / "ghost-halfblock.txt"
+DEFAULT_PNG_OUT = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "images" / "ghost.png"
+DEFAULT_HALFBLOCK_OUT = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "ghost-halfblock.txt"
 
 RGB = tuple[int, int, int]
 

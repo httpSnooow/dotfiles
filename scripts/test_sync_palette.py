@@ -98,8 +98,8 @@ def test_read_write_preserve_roundtrip(tmp_path, bom, eol):
 
 @pytest.fixture()
 def mini_repo(tmp_path):
-    (tmp_path / "dot_config" / "colors").mkdir(parents=True)
-    shutil.copy(REPO_ROOT / "dot_config" / "colors" / "palette.yaml", tmp_path / "dot_config" / "colors" / "palette.yaml")
+    (tmp_path / "home" / "dot_config" / "colors").mkdir(parents=True)
+    shutil.copy(REPO_ROOT / "home" / "dot_config" / "colors" / "palette.yaml", tmp_path / "home" / "dot_config" / "colors" / "palette.yaml")
     (tmp_path / "t.txt").write_text("x\n# @palette:start\nold\n# @palette:end\ny\n", encoding="utf-8")
     return tmp_path
 
@@ -113,7 +113,7 @@ def _targets():
 
 
 def test_check_write_idempotent(mini_repo):
-    rose = pl.load_palette(mini_repo / "dot_config" / "colors" / "palette.yaml")["accent"]["rose"]
+    rose = pl.load_palette(mini_repo / "home" / "dot_config" / "colors" / "palette.yaml")["accent"]["rose"]
     assert sp.main(["--root", str(mini_repo), "--check"], targets=_targets()) == 1
     assert sp.main(["--root", str(mini_repo)], targets=_targets()) == 0
     assert f"rose={rose}" in (mini_repo / "t.txt").read_text(encoding="utf-8")
@@ -124,7 +124,7 @@ def test_check_write_idempotent(mini_repo):
 
 
 def test_diff_does_not_write(mini_repo, capsys):
-    rose = pl.load_palette(mini_repo / "dot_config" / "colors" / "palette.yaml")["accent"]["rose"]
+    rose = pl.load_palette(mini_repo / "home" / "dot_config" / "colors" / "palette.yaml")["accent"]["rose"]
     before = (mini_repo / "t.txt").read_bytes()
     assert sp.main(["--root", str(mini_repo), "--diff"], targets=_targets()) == 0
     assert (mini_repo / "t.txt").read_bytes() == before
@@ -144,7 +144,7 @@ def test_missing_target_file_is_clear_error(mini_repo, capsys):
 
 
 def test_new_target_file_is_created_on_write(mini_repo):
-    rose = pl.load_palette(mini_repo / "dot_config" / "colors" / "palette.yaml")["accent"]["rose"]
+    rose = pl.load_palette(mini_repo / "home" / "dot_config" / "colors" / "palette.yaml")["accent"]["rose"]
     t = [pt.Target("gen/out.txt", lambda text, p: "rose=" + p["accent"]["rose"] + "\n", create=True)]
     assert sp.main(["--root", str(mini_repo), "--check"], targets=t) == 1
     assert sp.main(["--root", str(mini_repo)], targets=t) == 0
@@ -153,27 +153,27 @@ def test_new_target_file_is_created_on_write(mini_repo):
 
 
 def test_presets_list_preview_and_switch(mini_repo, capsys):
-    presets_dst = mini_repo / "dot_config" / "colors" / "palettes"
-    shutil.copytree(REPO_ROOT / "dot_config" / "colors" / "palettes", presets_dst)
+    presets_dst = mini_repo / "home" / "dot_config" / "colors" / "palettes"
+    shutil.copytree(REPO_ROOT / "home" / "dot_config" / "colors" / "palettes", presets_dst)
 
     assert sp.main(["--root", str(mini_repo), "--list-presets"]) == 0
     listed = capsys.readouterr().out
     assert "rose-pine-nebula" in listed and "coastal-meadow" in listed
 
     # --diff --use previews without modifying palette.yaml or target
-    before_pal = (mini_repo / "dot_config" / "colors" / "palette.yaml").read_bytes()
+    before_pal = (mini_repo / "home" / "dot_config" / "colors" / "palette.yaml").read_bytes()
     before_t = (mini_repo / "t.txt").read_bytes()
     assert sp.main(["--root", str(mini_repo), "--diff", "--use", "coastal-meadow"], targets=_targets()) == 0
     diff_out = capsys.readouterr().out
     cm_rose = pl.load_palette(presets_dst / "coastal-meadow.yaml")["accent"]["rose"]
     assert f"rose={cm_rose}" in diff_out
-    assert (mini_repo / "dot_config" / "colors" / "palette.yaml").read_bytes() == before_pal
+    assert (mini_repo / "home" / "dot_config" / "colors" / "palette.yaml").read_bytes() == before_pal
     assert (mini_repo / "t.txt").read_bytes() == before_t
 
     # --use writes palette.yaml and syncs targets
     assert sp.main(["--root", str(mini_repo), "--use", "coastal-meadow"], targets=_targets()) == 0
     assert f"rose={cm_rose}" in (mini_repo / "t.txt").read_text(encoding="utf-8")
-    assert pl.load_palette(mini_repo / "dot_config" / "colors" / "palette.yaml")["accent"]["rose"] == cm_rose
+    assert pl.load_palette(mini_repo / "home" / "dot_config" / "colors" / "palette.yaml")["accent"]["rose"] == cm_rose
 
     # Reject unknown / path-traversal presets cleanly
     assert sp.main(["--root", str(mini_repo), "--use", "../palette"], targets=_targets()) == 1
@@ -195,7 +195,7 @@ SWAP = {
 
 
 def _swapped_palette(tmp_path):
-    src = (REPO_ROOT / "dot_config/colors/palette.yaml").read_text(encoding="utf-8")
+    src = (REPO_ROOT / "home/dot_config/colors/palette.yaml").read_text(encoding="utf-8")
     lines = src.replace("derived_mode: explicit", "derived_mode: auto").split("\n")
     section = token = None
     for i, line in enumerate(lines):
@@ -213,7 +213,7 @@ def _swapped_palette(tmp_path):
 
 @pytest.mark.parametrize("rel", sorted(SPECS))
 def test_pure_theme_parity_with_repo(rel):
-    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     target = next(t for t in pt.TARGETS if t.rel == rel)
     text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
     assert target.render(text, p) == text
@@ -221,7 +221,7 @@ def test_pure_theme_parity_with_repo(rel):
 
 @pytest.mark.parametrize("rel", sorted(SPECS))
 def test_pure_theme_swap_leaves_no_old_core_hex(rel, tmp_path):
-    cur = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     swapped = _swapped_palette(tmp_path)
     assert swapped["base"]["background"] == "#2e3440"
     target = next(t for t in pt.TARGETS if t.rel == rel)
@@ -232,7 +232,7 @@ def test_pure_theme_swap_leaves_no_old_core_hex(rel, tmp_path):
 
 
 def test_generated_palette_lua_and_power_menu_theme():
-    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     lua = next(t for t in pt.TARGETS if t.rel.endswith("lua/palette.lua")).render("", p)
     assert f'base = "{p["base"]["background"]}"' in lua
     assert f'rose = "{p["accent"]["rose"]}"' in lua
@@ -246,13 +246,13 @@ def test_generated_palette_lua_and_power_menu_theme():
 
 
 def test_recolor_count_mismatch_fails_loudly():
-    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     with pytest.raises(pl.PaletteError):
         pt.recolor("#aabbcc #ddeeff", "hex6", "base.text", p)
 
 
 def test_recolor_preserves_alpha_and_case():
-    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palettes/rose-pine-nebula.yaml")
+    p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes/rose-pine-nebula.yaml")
     assert pt.recolor("#E01A1720 #bea3c7", "argb", "base.surface accent.rose", p) == "#E01A1720 #bea3c7"
     swapped = dict(p, base=dict(p["base"], surface="#3b4252"))
     assert pt.recolor("#E01A1720", "argb", "base.surface", swapped) == "#E03B4252"
@@ -294,21 +294,21 @@ def _strip_jsonc(text: str) -> str:
 
 
 JSON_TARGETS = [
-    "AppData/Roaming/Code/User/settings.json",
-    "AppData/Roaming/Antigravity IDE/User/settings.json",
-    "AppData/Roaming/Cursor/User/settings.json",
-    "windows-terminal/settings.json",
-    "powertoys/CmdPal/settings.json",
-    "dot_config/zen/vimium-options.json",
-    "dot_glzr/focus-trail/config.json",
-    "dot_agy-powerline/statusline.config.json",
-    "dot_config/fastfetch/config.jsonc",
+    "home/AppData/Roaming/Code/User/settings.json.tmpl",
+    "home/AppData/Roaming/Antigravity IDE/User/settings.json.tmpl",
+    "home/AppData/Roaming/Cursor/User/settings.json.tmpl",
+    "extras/windows-terminal/settings.json",
+    "extras/powertoys/CmdPal/settings.json",
+    "home/dot_config/zen/vimium-options.json",
+    "home/dot_glzr/focus-trail/config.json",
+    "home/dot_agy-powerline/statusline.config.json",
+    "home/dot_config/fastfetch/config.jsonc",
 ]
 
 
 @pytest.mark.parametrize("rel", JSON_TARGETS)
 def test_json_targets_registered_and_valid_after_render(rel):
-    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     target = next(t for t in pt.TARGETS if t.rel == rel)
     text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
     out = target.render(text, p)
@@ -318,16 +318,16 @@ def test_json_targets_registered_and_valid_after_render(rel):
 
 
 @pytest.mark.parametrize("rel", [
-    "AppData/Roaming/Code/User/settings.json",
-    "AppData/Roaming/Antigravity IDE/User/settings.json",
-    "AppData/Roaming/Cursor/User/settings.json",
-    "windows-terminal/settings.json",
-    "powertoys/CmdPal/settings.json",
-    "dot_agy-powerline/statusline.config.json",
-    "dot_config/fastfetch/config.jsonc",
+    "home/AppData/Roaming/Code/User/settings.json.tmpl",
+    "home/AppData/Roaming/Antigravity IDE/User/settings.json.tmpl",
+    "home/AppData/Roaming/Cursor/User/settings.json.tmpl",
+    "extras/windows-terminal/settings.json",
+    "extras/powertoys/CmdPal/settings.json",
+    "home/dot_agy-powerline/statusline.config.json",
+    "home/dot_config/fastfetch/config.jsonc",
 ])
 def test_json_targets_exact_parity(rel):
-    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     target = next(t for t in pt.TARGETS if t.rel == rel)
     text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
     assert target.render(text, p) == text
@@ -337,7 +337,7 @@ def test_ide_trio_share_identical_color_customizations(tmp_path):
     swapped = _swapped_palette(tmp_path)
     blocks = []
     for ide in ("Code", "Antigravity IDE", "Cursor"):
-        rel = f"AppData/Roaming/{ide}/User/settings.json"
+        rel = f"home/AppData/Roaming/{ide}/User/settings.json.tmpl"
         target = next(t for t in pt.TARGETS if t.rel == rel)
         text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
         out = target.render(text, swapped)
@@ -349,7 +349,7 @@ def test_ide_trio_share_identical_color_customizations(tmp_path):
 
 def test_windows_terminal_preserves_campbell_and_swaps_nebula(tmp_path):
     swapped = _swapped_palette(tmp_path)
-    rel = "windows-terminal/settings.json"
+    rel = "extras/windows-terminal/settings.json"
     target = next(t for t in pt.TARGETS if t.rel == rel)
     text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
     out = target.render(text, swapped)
@@ -362,14 +362,14 @@ def test_windows_terminal_preserves_campbell_and_swaps_nebula(tmp_path):
 
 
 def test_focus_trail_and_vimium_approved_unifications():
-    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
-    ft = next(t for t in pt.TARGETS if t.rel == "dot_glzr/focus-trail/config.json")
+    p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
+    ft = next(t for t in pt.TARGETS if t.rel == "home/dot_glzr/focus-trail/config.json")
     ft_out = json.loads(ft.render((REPO_ROOT / ft.rel).read_text(encoding="utf-8"), p))
     assert ft_out["color"] == p["extra"]["cursor"]
     assert ft_out["coreColor"] == p["extra"]["cursor"]
     assert ft_out["glintColor"] == p["extra"]["cursor"]
 
-    vm = next(t for t in pt.TARGETS if t.rel == "dot_config/zen/vimium-options.json")
+    vm = next(t for t in pt.TARGETS if t.rel == "home/dot_config/zen/vimium-options.json")
     vm_out = json.loads(vm.render((REPO_ROOT / vm.rel).read_text(encoding="utf-8"), p))
     assert "rgba(18, 17, 22" not in vm_out["userDefinedLinkHintCss"]
     assert f"rgba({pl.fmt_rgb_triplet(p['derived']['glass'])}, 0.94)" in vm_out["userDefinedLinkHintCss"]
@@ -377,7 +377,7 @@ def test_focus_trail_and_vimium_approved_unifications():
 
 def test_cmdpal_custom_theme_color_updates_from_surface(tmp_path):
     swapped = _swapped_palette(tmp_path)
-    rel = "powertoys/CmdPal/settings.json"
+    rel = "extras/powertoys/CmdPal/settings.json"
     target = next(t for t in pt.TARGETS if t.rel == rel)
     text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
     out = json.loads(target.render(text, swapped))
@@ -388,20 +388,20 @@ def test_cmdpal_custom_theme_color_updates_from_surface(tmp_path):
 # --- Task 6: CSS / HTML targets ---------------------------------------------
 
 CSS_TARGETS = [
-    "dot_config/vscode/custom.css",
-    "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
-    "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css",
-    "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
-    "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css",
-    "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css",
-    "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css",
-    "dot_config/zen/startpage/index.html",
+    "home/dot_config/vscode/custom.css",
+    "home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
+    "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css",
+    "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
+    "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css",
+    "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css",
+    "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css",
+    "home/dot_config/zen/startpage/index.html",
 ]
 
 
 @pytest.mark.parametrize("rel", CSS_TARGETS)
 def test_css_targets_registered_and_swap_cleanly(rel, tmp_path):
-    cur = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     swapped = _swapped_palette(tmp_path)
     target = next(t for t in pt.TARGETS if t.rel == rel)
     text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
@@ -411,7 +411,7 @@ def test_css_targets_registered_and_swap_cleanly(rel, tmp_path):
 
 
 def test_css_approved_unifications_applied():
-    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     vc = next(t for t in pt.TARGETS if t.rel.endswith("rose-pine-nebula.theme.css"))
     vc_out = vc.render((REPO_ROOT / vc.rel).read_text(encoding="utf-8"), p)
     assert "22, 19, 28" not in vc_out
@@ -428,9 +428,9 @@ def test_css_approved_unifications_applied():
 
 def test_generate_assets_reads_dawn_chrome_and_text_strong_from_palette_lib():
     import generate_assets as ga
-    p = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     assert hasattr(ga, "load_full_palette")
-    full = ga.load_full_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    full = ga.load_full_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     assert full["dawn"] == p["dawn"]
     assert full["chrome"] == p["chrome"]
     assert full["derived"]["text_strong"] == p["derived"]["text_strong"]
@@ -443,7 +443,7 @@ import subprocess  # noqa: E402
 
 
 def test_extra_themes_script_parses():
-    tmpl = REPO_ROOT / "run_onchange_after_sync-extra-themes.ps1.tmpl"
+    tmpl = REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl"
     assert tmpl.is_file()
     if not _shutil.which("chezmoi") or not _shutil.which("pwsh"):
         pytest.skip("chezmoi or pwsh not available")
@@ -486,12 +486,12 @@ def test_repo_is_in_sync_with_palette_yaml():
 
 
 def test_theme_swap_in_tmp_repo(tmp_path):
-    cur = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     old_core = pl.flat_hexes(cur, ("base", "accent"))
 
     # Copy palette.yaml (swapped to Nord, derived_mode: auto) and all registered targets
-    (tmp_path / "dot_config" / "colors").mkdir(parents=True)
-    src = (REPO_ROOT / "dot_config/colors/palette.yaml").read_text(encoding="utf-8")
+    (tmp_path / "home" / "dot_config" / "colors").mkdir(parents=True)
+    src = (REPO_ROOT / "home/dot_config/colors/palette.yaml").read_text(encoding="utf-8")
     lines = src.replace("derived_mode: explicit", "derived_mode: auto").split("\n")
     section = token = None
     for i, line in enumerate(lines):
@@ -501,7 +501,7 @@ def test_theme_swap_in_tmp_repo(tmp_path):
             token = line.strip().rstrip(":")
         elif line.strip().startswith("hex:") and token and token in SWAP.get(section, {}):
             lines[i] = re.sub(r'"#[0-9a-fA-F]{6}"', f'"{SWAP[section][token]}"', line)
-    (tmp_path / "dot_config/colors/palette.yaml").write_text("\n".join(lines), encoding="utf-8")
+    (tmp_path / "home/dot_config/colors/palette.yaml").write_text("\n".join(lines), encoding="utf-8")
 
     for t in pt.TARGETS:
         src_file = REPO_ROOT / t.rel
@@ -509,8 +509,8 @@ def test_theme_swap_in_tmp_repo(tmp_path):
         dst_file.parent.mkdir(parents=True, exist_ok=True)
         if src_file.exists():
             shutil.copy2(src_file, dst_file)
-    ghost_png = REPO_ROOT / "dot_config/fastfetch/images/ghost.png"
-    dst_png = tmp_path / "dot_config/fastfetch/images/ghost.png"
+    ghost_png = REPO_ROOT / "home/dot_config/fastfetch/images/ghost.png"
+    dst_png = tmp_path / "home/dot_config/fastfetch/images/ghost.png"
     dst_png.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ghost_png, dst_png)
 
@@ -528,14 +528,14 @@ def test_theme_swap_in_tmp_repo(tmp_path):
         # No old Rosé Pine core hexes remain in any dark target
         # (windows-terminal has other built-in schemes; light SVGs use Dawn whose dawn.subtle == #6e6a86)
         check_text = text
-        if t.rel == "windows-terminal/settings.json":
+        if t.rel == "extras/windows-terminal/settings.json":
             check_text = pt.extract_windows_terminal_scheme(text)
         forbidden = old_core - dawn_hexes if t.rel.endswith("-light.svg") else old_core
         leftovers = {h for h in re.findall(r"#[0-9a-fA-F]{6}", check_text.lower()) if h in forbidden}
         assert not leftovers, f"Old core hexes left in {t.rel}: {leftovers}"
 
         # Format validity checks
-        if t.rel.endswith((".json", ".jsonc")):
+        if t.rel.endswith((".json", ".jsonc", ".json.tmpl")):
             assert isinstance(json.loads(_strip_jsonc(text)), dict)
         elif t.rel.endswith(".toml"):
             assert isinstance(tomllib.loads(text), dict)
@@ -547,9 +547,9 @@ def test_theme_swap_in_tmp_repo(tmp_path):
 
 
 def test_derived_mode_toggle_restores_current(tmp_path):
-    (tmp_path / "dot_config" / "colors").mkdir(parents=True)
-    orig_yaml = (REPO_ROOT / "dot_config/colors/palette.yaml").read_text(encoding="utf-8")
-    (tmp_path / "dot_config/colors/palette.yaml").write_text(orig_yaml, encoding="utf-8")
+    (tmp_path / "home" / "dot_config" / "colors").mkdir(parents=True)
+    orig_yaml = (REPO_ROOT / "home/dot_config/colors/palette.yaml").read_text(encoding="utf-8")
+    (tmp_path / "home/dot_config/colors/palette.yaml").write_text(orig_yaml, encoding="utf-8")
 
     for t in pt.TARGETS:
         src_file = REPO_ROOT / t.rel
@@ -557,18 +557,18 @@ def test_derived_mode_toggle_restores_current(tmp_path):
         dst_file.parent.mkdir(parents=True, exist_ok=True)
         if src_file.exists():
             shutil.copy2(src_file, dst_file)
-    ghost_png = REPO_ROOT / "dot_config/fastfetch/images/ghost.png"
+    ghost_png = REPO_ROOT / "home/dot_config/fastfetch/images/ghost.png"
     if ghost_png.exists():
-        dst_png = tmp_path / "dot_config/fastfetch/images/ghost.png"
+        dst_png = tmp_path / "home/dot_config/fastfetch/images/ghost.png"
         dst_png.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ghost_png, dst_png)
 
     # Toggle to auto, sync, then toggle back to explicit and sync
-    (tmp_path / "dot_config/colors/palette.yaml").write_text(
+    (tmp_path / "home/dot_config/colors/palette.yaml").write_text(
         orig_yaml.replace("derived_mode: explicit", "derived_mode: auto"), encoding="utf-8"
     )
     assert sp.main(["--root", str(tmp_path)]) == 0
-    (tmp_path / "dot_config/colors/palette.yaml").write_text(orig_yaml, encoding="utf-8")
+    (tmp_path / "home/dot_config/colors/palette.yaml").write_text(orig_yaml, encoding="utf-8")
     assert sp.main(["--root", str(tmp_path)]) == 0
 
     for t in pt.TARGETS:
@@ -582,8 +582,8 @@ def test_all_expected_targets_registered():
     rels = [t.rel for t in pt.TARGETS]
     assert len(rels) == len(set(rels)), "Duplicate target registrations found"
     # Root-level targets must never be silently dropped
-    assert "dot_wezterm.lua" in rels
-    assert "dot_gitconfig" in rels
+    assert "home/dot_wezterm.lua" in rels
+    assert "home/dot_gitconfig.tmpl" in rels
     assert "README.md" in rels
     # Virtual spec keys must never be registered as file paths
     for virtual in ("ide.colorCustomizations", "ide.webviewStylesheet", "windows-terminal.scheme", "vimium.css"):
@@ -606,20 +606,20 @@ def test_all_expected_targets_registered():
     ]
     for svg in expected_svgs:
         assert svg in rels, f"Missing SVG target: {svg}"
-    assert "dot_config/fastfetch/ghost-halfblock.txt" in rels
-    assert "dot_config/copyq/rose-pine-nebula.ini" in rels
-    assert "dot_config/copyq/nebula-items.css" in rels
-    assert "dot_codex/themes/palette-sync.tmTheme" in rels
-    assert "AppData/Roaming/flameshot/flameshot.ini" in rels
-    assert "mpv/mpv.conf" in rels
-    assert "sioyek/prefs_user.config" in rels
-    # 30 spec files + 2 generated (palette.lua, theme.json) + 8 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 13 SVGs + 1 ghost-halfblock = 57
-    assert len(rels) == 57
+    assert "home/dot_config/fastfetch/ghost-halfblock.txt" in rels
+    assert "home/dot_config/copyq/rose-pine-nebula.ini" in rels
+    assert "home/dot_config/copyq/nebula-items.css" in rels
+    assert "home/dot_codex/themes/palette-sync.tmTheme" in rels
+    assert "home/AppData/Roaming/flameshot/flameshot.ini.tmpl" in rels
+    assert "extras/mpv/mpv.conf" in rels
+    assert "extras/sioyek/prefs_user.config" in rels
+    # 29 spec files + 2 generated (palette.lua, theme.json) + 8 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 13 SVGs + 1 ghost-halfblock = 56
+    assert len(rels) == 56
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):
     swapped = _swapped_palette(tmp_path)
-    target = next(t for t in pt.TARGETS if t.rel == "dot_config/fastfetch/ghost-halfblock.txt")
+    target = next(t for t in pt.TARGETS if t.rel == "home/dot_config/fastfetch/ghost-halfblock.txt")
     cur_text = (REPO_ROOT / target.rel).read_text(encoding="utf-8")
     out = target.render(cur_text, swapped)
     # Nord background (#2e3440 -> 46;52;64) and text (#eceff4 -> 236;239;244) must appear
@@ -632,7 +632,7 @@ def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):
 
 def test_windows_terminal_handles_braces_in_comments_and_strings(tmp_path):
     swapped = _swapped_palette(tmp_path)
-    rel = "windows-terminal/settings.json"
+    rel = "extras/windows-terminal/settings.json"
     text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
     # Inject a comment containing '}' inside the Rose Pine Nebula scheme
     injected = text.replace('"name": "Rose Pine Nebula",', '"name": "Rose Pine Nebula", // decoy } brace', 1)
@@ -648,17 +648,22 @@ def test_respec_supports_root_and_virtual_targets_and_rejects_unknown(tmp_path, 
     specs_copy = tmp_path / "palette_specs.json"
     shutil.copy2(pt.SPECS_PATH, specs_copy)
     monkeypatch.setattr(pt, "SPECS_PATH", specs_copy)
-    (tmp_path / "dot_config" / "colors").mkdir(parents=True)
-    shutil.copy2(REPO_ROOT / "dot_config/colors/palette.yaml", tmp_path / "dot_config/colors/palette.yaml")
-    for rel in ("dot_gitconfig", "windows-terminal/settings.json", "dot_config/zen/vimium-options.json", "AppData/Roaming/Code/User/settings.json"):
+    (tmp_path / "home" / "dot_config" / "colors").mkdir(parents=True)
+    shutil.copy2(REPO_ROOT / "home/dot_config/colors/palette.yaml", tmp_path / "home/dot_config/colors/palette.yaml")
+    for rel in (
+        "home/dot_gitconfig.tmpl",
+        "extras/windows-terminal/settings.json",
+        "home/dot_config/zen/vimium-options.json",
+        "home/AppData/Roaming/Code/User/settings.json.tmpl",
+    ):
         dst = tmp_path / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(REPO_ROOT / rel, dst)
 
-    assert sp.main(["--root", str(tmp_path), "--respec", "dot_gitconfig"]) == 0
-    assert sp.main(["--root", str(tmp_path), "--respec", "windows-terminal/settings.json"]) == 0
-    assert sp.main(["--root", str(tmp_path), "--respec", "dot_config/zen/vimium-options.json"]) == 0
-    assert sp.main(["--root", str(tmp_path), "--respec", "AppData/Roaming/Code/User/settings.json"]) == 0
+    assert sp.main(["--root", str(tmp_path), "--respec", "home/dot_gitconfig.tmpl"]) == 0
+    assert sp.main(["--root", str(tmp_path), "--respec", "extras/windows-terminal/settings.json"]) == 0
+    assert sp.main(["--root", str(tmp_path), "--respec", "home/dot_config/zen/vimium-options.json"]) == 0
+    assert sp.main(["--root", str(tmp_path), "--respec", "home/AppData/Roaming/Code/User/settings.json.tmpl"]) == 0
     # Ensure specs file stays LF-only
     assert b"\r\n" not in specs_copy.read_bytes()
     # Unknown target exits cleanly with 1 (no unhandled KeyError)
@@ -667,7 +672,7 @@ def test_respec_supports_root_and_virtual_targets_and_rejects_unknown(tmp_path, 
 
 
 def test_extra_themes_script_safe_native_commands_and_focus_trail_restart():
-    tmpl = REPO_ROOT / "run_onchange_after_sync-extra-themes.ps1.tmpl"
+    tmpl = REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl"
     raw = tmpl.read_text(encoding="utf-8")
     # Must not blindly pipe native commands with 2>&1 | Out-Null under $ErrorActionPreference = "Stop"
     assert "2>&1 | Out-Null" not in raw
@@ -681,13 +686,13 @@ def test_extra_themes_script_safe_native_commands_and_focus_trail_restart():
 
 def test_theme_swap_checks_non_hex_color_formats(tmp_path):
     """Ensure rgb()/rgba(), ANSI 38;2/48;2, JS [r, g, b], and README badges leave zero old core colors."""
-    cur = pl.load_palette(REPO_ROOT / "dot_config/colors/palette.yaml")
+    cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     old_core = pl.flat_hexes(cur, ("base", "accent"))
     old_rgbs = {pl.parse_hex(h) for h in old_core}
     old_badges = {h[1:].lower() for h in old_core}
 
-    (tmp_path / "dot_config" / "colors").mkdir(parents=True)
-    src = (REPO_ROOT / "dot_config/colors/palette.yaml").read_text(encoding="utf-8")
+    (tmp_path / "home" / "dot_config" / "colors").mkdir(parents=True)
+    src = (REPO_ROOT / "home/dot_config/colors/palette.yaml").read_text(encoding="utf-8")
     lines = src.replace("derived_mode: explicit", "derived_mode: auto").split("\n")
     section = token = None
     for i, line in enumerate(lines):
@@ -697,7 +702,7 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
             token = line.strip().rstrip(":")
         elif line.strip().startswith("hex:") and token and token in SWAP.get(section, {}):
             lines[i] = re.sub(r'"#[0-9a-fA-F]{6}"', f'"{SWAP[section][token]}"', line)
-    (tmp_path / "dot_config/colors/palette.yaml").write_text("\n".join(lines), encoding="utf-8")
+    (tmp_path / "home/dot_config/colors/palette.yaml").write_text("\n".join(lines), encoding="utf-8")
 
     for t in pt.TARGETS:
         src_file = REPO_ROOT / t.rel
@@ -705,8 +710,8 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
         dst_file.parent.mkdir(parents=True, exist_ok=True)
         if src_file.exists():
             shutil.copy2(src_file, dst_file)
-    ghost_png = REPO_ROOT / "dot_config/fastfetch/images/ghost.png"
-    dst_png = tmp_path / "dot_config/fastfetch/images/ghost.png"
+    ghost_png = REPO_ROOT / "home/dot_config/fastfetch/images/ghost.png"
+    dst_png = tmp_path / "home/dot_config/fastfetch/images/ghost.png"
     dst_png.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ghost_png, dst_png)
 
@@ -714,25 +719,25 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
 
     # Check non-hex formats on all targets that use them
     for rel in (
-        "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
-        "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
-        "dot_config/copyq/rose-pine-nebula.ini",
-        "dot_config/copyq/nebula-items.css",
-        "dot_config/vscode/custom.css",
-        "dot_config/zen/startpage/index.html",
-        "dot_config/zen/vimium-options.json",
+        "home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
+        "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
+        "home/dot_config/copyq/rose-pine-nebula.ini",
+        "home/dot_config/copyq/nebula-items.css",
+        "home/dot_config/vscode/custom.css",
+        "home/dot_config/zen/startpage/index.html",
+        "home/dot_config/zen/vimium-options.json",
     ):
         text = (tmp_path / rel).read_text(encoding="utf-8")
         for m in pt.COLOR_PATTERNS["css_rgba"].finditer(text):
             rgb = pl.parse_hex(pt.literal_rgb(m.group(0), "css_rgba"))
             assert rgb not in old_rgbs, f"Old core rgb() {m.group(0)} left in {rel}"
 
-    ps1 = (tmp_path / "readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1").read_text(encoding="utf-8-sig")
+    ps1 = (tmp_path / "home/readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1").read_text(encoding="utf-8-sig")
     for m in pt.COLOR_PATTERNS["ansi"].finditer(ps1):
         rgb = pl.parse_hex(pt.literal_rgb(m.group(0), "ansi"))
         assert rgb not in old_rgbs, f"Old core ANSI {m.group(0)} left in PS1 profile"
 
-    mjs = (tmp_path / "dot_gemini/antigravity-cli/statusline.mjs").read_text(encoding="utf-8")
+    mjs = (tmp_path / "home/dot_gemini/antigravity-cli/statusline.mjs").read_text(encoding="utf-8")
     for m in pt.COLOR_PATTERNS["triplet"].finditer(mjs):
         rgb = pl.parse_hex(pt.literal_rgb(m.group(0), "triplet"))
         assert rgb not in old_rgbs, f"Old core triplet {m.group(0)} left in statusline.mjs"

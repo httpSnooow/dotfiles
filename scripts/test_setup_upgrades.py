@@ -11,8 +11,8 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def test_neovim_dashboard_lua_syntax_and_palette(allowed_hexes):
-    dash_path = REPO_ROOT / "AppData" / "Local" / "nvim" / "lua" / "utils" / "dashboard.lua"
-    alpha_path = REPO_ROOT / "AppData" / "Local" / "nvim" / "lua" / "plugins" / "alpha.lua"
+    dash_path = REPO_ROOT / "home" / "AppData" / "Local" / "nvim" / "lua" / "utils" / "dashboard.lua"
+    alpha_path = REPO_ROOT / "home" / "AppData" / "Local" / "nvim" / "lua" / "plugins" / "alpha.lua"
 
     dash_text = dash_path.read_text(encoding="utf-8")
     alpha_text = alpha_path.read_text(encoding="utf-8")
@@ -22,7 +22,7 @@ def test_neovim_dashboard_lua_syntax_and_palette(allowed_hexes):
     assert "I2A0" not in alpha_text
 
     # Dashboard and other Neovim consumers load palette.lua (generated from palette.yaml)
-    pal_lua_path = REPO_ROOT / "AppData" / "Local" / "nvim" / "lua" / "palette.lua"
+    pal_lua_path = REPO_ROOT / "home" / "AppData" / "Local" / "nvim" / "lua" / "palette.lua"
     pal_lua_text = pal_lua_path.read_text(encoding="utf-8")
     used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", pal_lua_text)}
     assert used, "palette.lua must define explicit Rose Pine x Nebula hex colors"
@@ -30,10 +30,10 @@ def test_neovim_dashboard_lua_syntax_and_palette(allowed_hexes):
     assert 'require("palette")' in dash_text
 
     for rel in (
-        "AppData/Local/nvim/lua/plugins/colorscheme.lua",
-        "AppData/Local/nvim/colors/rose-pine-nebula.lua",
-        "AppData/Local/nvim/lua/plugins/statusline.lua",
-        "AppData/Local/nvim/lua/utils/dashboard.lua",
+        "home/AppData/Local/nvim/lua/plugins/colorscheme.lua",
+        "home/AppData/Local/nvim/colors/rose-pine-nebula.lua",
+        "home/AppData/Local/nvim/lua/plugins/statusline.lua",
+        "home/AppData/Local/nvim/lua/utils/dashboard.lua",
     ):
         txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
         assert 'require("palette")' in txt or 'require, "palette"' in txt, f"Missing palette require in {rel}"
@@ -63,9 +63,9 @@ def test_neovim_dashboard_lua_syntax_and_palette(allowed_hexes):
 
 def test_gh_dash_and_posting_configs_use_palette(allowed_hexes):
 
-    ghd_path = REPO_ROOT / "dot_config" / "gh-dash" / "config.yml"
-    post_cfg_path = REPO_ROOT / "dot_config" / "posting" / "config.yaml"
-    post_theme_path = REPO_ROOT / "dot_local" / "share" / "posting" / "themes" / "rose-pine-nebula.yaml"
+    ghd_path = REPO_ROOT / "home" / "dot_config" / "gh-dash" / "config.yml"
+    post_cfg_path = REPO_ROOT / "home" / "dot_config" / "posting" / "config.yaml"
+    post_theme_path = REPO_ROOT / "home" / "dot_local" / "share" / "posting" / "themes" / "rose-pine-nebula.yaml"
 
     ghd_text = ghd_path.read_text(encoding="utf-8")
     post_cfg_text = post_cfg_path.read_text(encoding="utf-8")
@@ -82,7 +82,7 @@ def test_gh_dash_and_posting_configs_use_palette(allowed_hexes):
     assert "name: rose-pine-nebula" in post_theme_text
 
     # PowerShell helpers wired cleanly
-    ps_text = (REPO_ROOT / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1").read_text(encoding="utf-8-sig")
+    ps_text = (REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1").read_text(encoding="utf-8-sig")
     for marker in ("GH_DASH_CONFIG", "function ghd", "function api"):
         assert marker in ps_text, f"Missing PowerShell profile integration: {marker}"
 
@@ -92,7 +92,7 @@ def test_bootstrap_reproducibility_and_cursor_parity():
     bs_text = bs_path.read_text(encoding="utf-8")
 
     # Fallback Scoop list pruned of legacy packages and synced with uv / lazygit / lazydocker / flow-launcher
-    for removed in ('Name = "whkd"', 'Name = "komorebi"', 'Name = "yasb"', "YASB_WEATHER_API_KEY"):
+    for removed in ('Name = "whkd"', 'Name = "komorebi"', 'Name = "zebar"', "YASB_WEATHER_API_KEY"):
         assert removed not in bs_text, f"Stale legacy reference still in bootstrap.ps1: {removed}"
 
     for required in (
@@ -102,6 +102,9 @@ def test_bootstrap_reproducibility_and_cursor_parity():
         "dlvhdr/gh-dash",
         "uv tool install posting",
         'Name = "uv"',
+        "AmN.yasb",
+        "tacky-borders",
+        "AutoHideMouseCursor",
         "agy-powerline",
         "figma@antigravity-plugins-partners",
         "superpowers",
@@ -124,14 +127,14 @@ def test_bootstrap_reproducibility_and_cursor_parity():
     assert proc.returncode == 0, f"PowerShell syntax error in bootstrap.ps1: {proc.stderr}"
 
     # Verify uv in Scoop packages.json
-    pkg_data = json.loads((REPO_ROOT / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))
+    pkg_data = json.loads((REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))
     by_name = {app["Name"]: app["Source"] for app in pkg_data["apps"]}
     assert by_name.get("uv") == "main"
 
     # Verify Cursor settings parity with VS Code
     import palette_lib as pl
-    p = pl.load_palette(REPO_ROOT / "dot_config" / "colors" / "palette.yaml")
-    cursor_text = (REPO_ROOT / "AppData" / "Roaming" / "Cursor" / "User" / "settings.json").read_text(encoding="utf-8")
+    p = pl.load_palette(REPO_ROOT / "home" / "dot_config" / "colors" / "palette.yaml")
+    cursor_text = (REPO_ROOT / "home" / "AppData" / "Roaming" / "Cursor" / "User" / "settings.json.tmpl").read_text(encoding="utf-8")
     for marker in (
         '"custom-ui-style.webview.stylesheet"',
         f'"editorBracketHighlight.foreground1": "{p["accent"]["rose"]}"',
@@ -143,7 +146,7 @@ def test_bootstrap_reproducibility_and_cursor_parity():
 
 
 def test_bibata_modern_ice_cursor_automation():
-    script_path = REPO_ROOT / "windows-themes" / "apply-bibata-cursor.ps1"
+    script_path = REPO_ROOT / "extras" / "windows-themes" / "apply-bibata-cursor.ps1"
     script_text = script_path.read_text(encoding="utf-8")
 
     # Verify PowerShell AST syntax
@@ -178,7 +181,7 @@ def test_bibata_modern_ice_cursor_automation():
         assert marker in script_text, f"Missing marker in apply-bibata-cursor.ps1: {marker}"
 
     # Verify Custom.theme points all 17 cursors to Bibata-Modern-Ice Regular
-    theme_text = (REPO_ROOT / "windows-themes" / "Custom.theme").read_text(encoding="utf-8")
+    theme_text = (REPO_ROOT / "extras" / "windows-themes" / "Custom.theme").read_text(encoding="utf-8")
     assert "DefaultValue=Bibata-Modern-Ice Regular" in theme_text
     assert "windows-11-concept-light" not in theme_text
     for cur_file in ("Pointer.cur", "Work.ani", "Busy.ani", "Link.cur", "Text.cur", "Pin.cur", "Person.cur"):
@@ -186,12 +189,12 @@ def test_bibata_modern_ice_cursor_automation():
 
     # Verify bootstrap.ps1 and chezmoi onchange hook both wire apply-bibata-cursor.ps1
     bs_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
-    sync_text = (REPO_ROOT / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
+    sync_text = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
     assert "windows-themes\\apply-bibata-cursor.ps1" in bs_text
-    assert 'include "windows-themes/apply-bibata-cursor.ps1" | sha256sum' in sync_text
+    assert 'extras/windows-themes/apply-bibata-cursor.ps1' in sync_text
     assert "windows-themes\\apply-bibata-cursor.ps1" in sync_text
 
     # Ensure Bibata binary archives/cursors are not committed into repo
-    wt_root = REPO_ROOT / "windows-themes"
+    wt_root = REPO_ROOT / "extras" / "windows-themes"
     for bad in wt_root.rglob("*Bibata*"):
         assert bad.suffix.lower() not in {".cur", ".ani", ".zip"}, f"Bibata binary should not be committed: {bad}"

@@ -8,10 +8,10 @@ import pathlib
 import re
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-ZEN_PROFILE = REPO_ROOT / "AppData" / "Roaming" / "zen" / "Profiles" / "6lejpm5c.Default (release)"
+ZEN_PROFILE = REPO_ROOT / "home" / "AppData" / "Roaming" / "zen" / "Profiles" / "6lejpm5c.Default (release)"
 ZEN_CHROME = ZEN_PROFILE / "chrome"
-ZEN_CONFIG = REPO_ROOT / "dot_config" / "zen"
-SPACES_SCRIPT_PATH = REPO_ROOT / "zen" / "apply-zen-spaces.py"
+ZEN_CONFIG = REPO_ROOT / "home" / "dot_config" / "zen"
+SPACES_SCRIPT_PATH = REPO_ROOT / "extras" / "zen" / "apply-zen-spaces.py"
 
 
 def _strip_css_comments(css: str) -> str:
@@ -99,7 +99,7 @@ def test_zen_user_content_devtools_and_web_modules(palette):
 
 
 def test_zen_user_js_fixes_bugs_and_sets_floating_urlbar():
-    text = (ZEN_PROFILE / "user.js").read_text(encoding="utf-8")
+    text = (ZEN_PROFILE / "user.js.tmpl").read_text(encoding="utf-8")
 
     # Regression: serif must NOT be forced to monospace
     assert 'font.name.serif.x-western", "JetBrainsMono NF"' not in text
@@ -111,9 +111,9 @@ def test_zen_user_js_fixes_bugs_and_sets_floating_urlbar():
         'user_pref("nebula-urlbar-animation", 0);',
         'user_pref("widget.non-native-theme.scrollbar.style", 5);',
         'user_pref("devtools.theme", "dark");',
-        'user_pref("browser.startup.homepage", "file:///C:/Users/forro/.config/zen/startpage/index.html");',
+        'user_pref("browser.startup.homepage", "file:///{{ .chezmoi.homeDir }}/.config/zen/startpage/index.html");',
     ):
-        assert expected in text, f"Missing expected pref in user.js: {expected}"
+        assert expected in text, f"Missing expected pref in user.js.tmpl: {expected}"
 
 
 def test_zen_custom_keys_and_vimium_stack_engines():

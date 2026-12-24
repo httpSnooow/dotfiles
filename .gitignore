@@ -1,0 +1,35 @@
+# Python & test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local agent / tool state
+.superpowers/
+
+# Logs, backups, temp files
+*.log
+*.bak
+*.tmp
+
+# Build artifacts (C#/C GlazeWM helpers & CopyQ native helper)
+*.exe
+*.pdb
+*.obj
+home/dot_glzr/*/scratchpad-state.json
+home/dot_glzr/*/wezterm-*.json
+
+# Node & webview caches
+**/node_modules/
+
+# Neovim runtime artifacts
+home/AppData/Local/nvim/Session.vim
+home/AppData/Local/nvim/spell/*.spl
+home/AppData/Local/nvim/spell/*.add.spl
+
+# Windows OS / registry hives
+*.dat
+*.dat.log*
+ntuser.*
+NTUSER.*
+Thumbs.db
+desktop.ini

@@ -36,7 +36,7 @@
 
   <!-- Description -->
   <text x="18" y="63" class="sans" font-size="12" font-weight="400" fill="#8fb5c2">Chrome-free VS Code with Nebula glass CSS,</text>
-  <text x="18" y="80" class="sans" font-size="12" font-weight="400" fill="#8fb5c2">standalone Neovim (rose-pine + init_vscode.lua)</text>
+  <text x="18" y="80" class="sans" font-size="12" font-weight="400" fill="#8fb5c2">Neovim (rose-pine + init_vscode.lua), Codex</text>
   <text x="18" y="97" class="sans" font-size="12" font-weight="500" fill="#d5e5f6">and Antigravity CLI, powerline, hooks &amp; MCP.</text>
 
   <!-- Stack pills -->
@@ -46,6 +46,6 @@
   <text x="117.0" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#a6e6ee">Neovim</text>
   <rect x="152.5" y="113" width="63.5" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
   <text x="184.2" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#38c4e5">agy CLI</text>
-  <rect x="223.0" y="113" width="63.5" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
-  <text x="254.8" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#f2cc7e">Copilot</text>
+  <rect x="223.0" y="113" width="50.5" height="21" rx="5" ry="5" fill="#112028" stroke="#38c4e5" stroke-opacity="0.20" stroke-width="1"/>
+  <text x="248.2" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#f2cc7e">Codex</text>
 </svg>

@@ -29,8 +29,8 @@ $targets = @(
         Desc = "Bytecode Python em scripts/"
     },
     @{
-        Path = Join-Path $chezmoiSrc "zen\__pycache__"
-        Desc = "Bytecode Python em zen/"
+        Path = Join-Path $chezmoiSrc "extras\zen\__pycache__"
+        Desc = "Bytecode Python em extras/zen/"
     },
     @{
         Path = Join-Path $chezmoiSrc ".pytest_cache"

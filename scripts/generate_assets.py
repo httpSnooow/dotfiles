@@ -47,14 +47,14 @@ LAYERS: list[dict] = [
         "accent_key": "iris",
         "lines": [
             "Chrome-free VS Code with Nebula glass CSS,",
-            "standalone Neovim (rose-pine + init_vscode.lua)",
+            "Neovim (rose-pine + init_vscode.lua), Codex",
             "and Antigravity CLI, powerline, hooks & MCP.",
         ],
         "pills": [
             ("VS Code", "iris"),
             ("Neovim", "foam"),
             ("agy CLI", "rose"),
-            ("Copilot", "gold"),
+            ("Codex", "gold"),
         ],
     },
     {
@@ -63,13 +63,13 @@ LAYERS: list[dict] = [
         "accent_key": "rose",
         "lines": [
             "Keyboard-first tiling via GlazeWM (Alt+HJKL)",
-            "with Zebar, Flow Launcher (Ctrl+P Nebula),",
-            "33 Windhawk mods, Niivu AYU & PowerToys.",
+            "with YASB, Flow Launcher, tacky-borders,",
+            "mousemaster, 44 Windhawk mods & PowerToys.",
         ],
         "pills": [
             ("GlazeWM", "rose"),
-            ("Zebar", "foam"),
-            ("Flow Launcher", "iris"),
+            ("YASB", "foam"),
+            ("Flow", "iris"),
             ("Windhawk", "gold"),
         ],
     },
@@ -78,14 +78,14 @@ LAYERS: list[dict] = [
         "badge": "Apps ↗",
         "accent_key": "gold",
         "lines": [
-            "Zen Browser styled with Nebula CSS & 7 mods,",
-            "Discord patched with Vencord Rose Pine theme",
-            "and Git diffs syntax-highlighted via Delta.",
+            "Zen Browser styled with Nebula CSS & 2 mods,",
+            "Discord patched with Vencord theme, plus",
+            "Git Delta, mpv, Sioyek, CopyQ & Flameshot.",
         ],
         "pills": [
             ("Zen Nebula", "gold"),
-            ("Discord", "iris"),
             ("Vencord", "rose"),
+            ("mpv/Sioyek", "iris"),
             ("Delta", "foam"),
         ],
     },
@@ -127,8 +127,19 @@ def load_nebula_palette(palette_path: Path) -> dict[str, dict[str, str]]:
     return {"base": full["base"], "accent": full["accent"]}
 
 
+def _palette_identity(nebula: dict[str, dict[str, str]]) -> tuple[str, str, str]:
+    """Return (display_name, dark_mode_label, light_mode_label) for the active palette."""
+    bg = nebula["base"]["background"].lower()
+    if bg == "#091318":
+        return ("Coastal Meadow", "coastal · meadow", "coastal · dawn")
+    if bg == "#0c0b0f":
+        return ("Rosé Pine × Nebula", "rose-pine · nebula", "rose-pine · dawn")
+    return ("Custom Palette", "palette · dark", "palette · light")
+
+
 def _theme_for(mode: str, nebula: dict[str, dict[str, str]]) -> dict[str, str]:
     dawn = nebula.get("dawn", DAWN)
+    _, dark_label, light_label = _palette_identity(nebula)
     if mode == "dark":
         b, a = nebula["base"], nebula["accent"]
         text_strong = nebula.get("derived", {}).get("text_strong", "#e0def4")
@@ -154,7 +165,7 @@ def _theme_for(mode: str, nebula: dict[str, dict[str, str]]) -> dict[str, str]:
             "divider_opacity": "0.14",
             "titlebar_opacity": "0.45",
             "pill_border_opacity": "0.20",
-            "mode_label": "rose-pine · nebula",
+            "mode_label": dark_label,
             "prompt_bracket": a["foam"],
             "prompt_host": a["rose"],
             "prompt_lambda": a["iris"],
@@ -185,7 +196,7 @@ def _theme_for(mode: str, nebula: dict[str, dict[str, str]]) -> dict[str, str]:
             "divider_opacity": "0.20",
             "titlebar_opacity": "0.72",
             "pill_border_opacity": "0.24",
-            "mode_label": "rose-pine · dawn",
+            "mode_label": light_label,
             "prompt_bracket": dawn["pine"],
             "prompt_host": dawn["iris_text"],
             "prompt_lambda": dawn["iris_border"],
@@ -254,11 +265,12 @@ def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
     )
     subtitle_color = t["rose"] if mode == "dark" else t["iris_text"]
     editors_color = t["iris_text"]
+    palette_name, _, _ = _palette_identity(nebula)
 
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="860" height="270" viewBox="0 0 860 270"'
         f' role="img" aria-labelledby="hero-title hero-desc">\n'
-        f'  <title id="hero-title">dotfiles — Windows 11 · Rosé Pine × Nebula · Keyboard-First</title>\n'
+        f'  <title id="hero-title">dotfiles — Windows 11 · {_esc(palette_name)} · Keyboard-First</title>\n'
         f'  <desc id="hero-desc">Terminal dossier summarizing Guilherme Eduardo\'s Windows 11 dotfiles managed with chezmoi and Scoop.</desc>\n\n'
         f'  <defs>\n'
         f'    <clipPath id="window-clip">\n'
@@ -317,7 +329,7 @@ def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
         f'  <line x1="426" y1="118" x2="426" y2="246" stroke="{t["iris_border"]}" stroke-opacity="0.16" stroke-width="1"/>\n\n'
         f'  <!-- Left column: Identity -->\n'
         f'  <text x="30" y="142" class="mono" font-size="24" font-weight="700" letter-spacing="-0.4" fill="{t["text"]}">dotfiles</text>\n'
-        f'  <text x="30" y="166" class="mono" font-size="12.5" font-weight="600" fill="{subtitle_color}">Windows 11 · Rosé Pine × Nebula</text>\n'
+        f'  <text x="30" y="166" class="mono" font-size="12.5" font-weight="600" fill="{subtitle_color}">Windows 11 · {_esc(palette_name)}</text>\n'
         f'  <text x="30" y="193" class="mono" font-size="11.5" fill="{t["subtle"]}">Keyboard-First · Chrome-Free · Minimal Glass</text>\n'
         f'  <text x="30" y="212" class="mono" font-size="11.5" fill="{t["subtle"]}">Single palette.yaml · One-command bootstrap</text>\n\n'
         f'{dot_markup}\n\n'
@@ -325,15 +337,15 @@ def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
         f'  <text x="452" y="138" class="mono" font-size="12" font-weight="600" fill="{t["key_color"]}">os</text>\n'
         f'  <text x="530" y="138" class="mono" font-size="12" fill="{t["text"]}">Windows 11 · Windhawk + AYU</text>\n\n'
         f'  <text x="452" y="162" class="mono" font-size="12" font-weight="600" fill="{t["key_color"]}">wm</text>\n'
-        f'  <text x="530" y="162" class="mono" font-size="12" fill="{t["text"]}">GlazeWM · Zebar · Flow Launcher</text>\n\n'
+        f'  <text x="530" y="162" class="mono" font-size="12" fill="{t["text"]}">GlazeWM · YASB · Flow Launcher</text>\n\n'
         f'  <text x="452" y="186" class="mono" font-size="12" font-weight="600" fill="{t["key_color"]}">shell</text>\n'
         f'  <text x="530" y="186" class="mono" font-size="12" fill="{t["text"]}">WezTerm · pwsh 7 · Starship</text>\n\n'
         f'  <text x="452" y="210" class="mono" font-size="12" font-weight="600" fill="{t["key_color"]}">editors</text>\n'
-        f'  <text x="530" y="210" class="mono" font-size="12" fill="{editors_color}">VS Code · Neovim · agy CLI</text>\n\n'
+        f'  <text x="530" y="210" class="mono" font-size="12" fill="{editors_color}">VS Code · Neovim · agy · Codex</text>\n\n'
         f'  <text x="452" y="238" class="mono" font-size="12" font-weight="600" fill="{t["key_color"]}">restore</text>\n'
         f'  <rect x="530" y="222" width="268" height="23" rx="6" ry="6" fill="{t["surface_alt"]}" stroke="{t["iris_border"]}" stroke-opacity="0.32" stroke-width="1"/>\n'
         f'  <circle cx="544" cy="233.5" r="3.5" fill="{t["status_dot"]}"/>\n'
-        f'  <text x="555" y="237.5" class="mono" font-size="11.5" font-weight="600" fill="{t["status_text"]}">chezmoi + Scoop · 30 packages</text>\n'
+        f'  <text x="555" y="237.5" class="mono" font-size="11.5" font-weight="600" fill="{t["status_text"]}">chezmoi + Scoop · 35 packages</text>\n'
         f'</svg>\n'
     )
 
@@ -465,6 +477,7 @@ def render_palette_card(mode: str, nebula: dict[str, dict[str, str]]) -> str:
 def render_social_preview(nebula: dict[str, dict[str, str]]) -> str:
     b, a = nebula["base"], nebula["accent"]
     chrome = nebula.get("chrome", pl.DEFAULT_CHROME)
+    palette_name, dark_label, _ = _palette_identity(nebula)
     accents = [a["love"], a["gold"], a["rose"], a["pine"], a["foam"], a["iris"]]
     swatches = "\n".join(
         f'  <rect x="{448 + i * 68}" y="510" width="52" height="16" rx="5" fill="{c}"/>'
@@ -473,7 +486,7 @@ def render_social_preview(nebula: dict[str, dict[str, str]]) -> str:
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640"'
         f' role="img" aria-labelledby="social-title">\n'
-        f'  <title id="social-title">httpSnooow/dotfiles — Windows 11 · Rosé Pine × Nebula</title>\n'
+        f'  <title id="social-title">httpSnooow/dotfiles — Windows 11 · {_esc(palette_name)}</title>\n'
         f'  <defs>\n'
         f'    <clipPath id="sp-clip">\n'
         f'      <rect x="40" y="36" width="1200" height="568" rx="18" ry="18"/>\n'
@@ -510,10 +523,10 @@ def render_social_preview(nebula: dict[str, dict[str, str]]) -> str:
         f'  <circle cx="104" cy="63" r="8" fill="{chrome["minimize"]}"/>\n'
         f'  <circle cx="132" cy="63" r="8" fill="{chrome["maximize"]}"/>\n'
         f'  <text x="640" y="68" text-anchor="middle" class="mono" font-size="16" fill="{b["subtle"]}">~/dotfiles — wezterm</text>\n'
-        f'  <text x="1208" y="68" text-anchor="end" class="mono" font-size="14" fill="{b["muted"]}">rose-pine · nebula</text>\n\n'
+        f'  <text x="1208" y="68" text-anchor="end" class="mono" font-size="14" fill="{b["muted"]}">{_esc(dark_label)}</text>\n\n'
         f'  <!-- Centerpiece -->\n'
         f'  <text x="640" y="290" text-anchor="middle" class="mono" font-size="96" font-weight="700" letter-spacing="-2" fill="{b["text"]}">dotfiles</text>\n'
-        f'  <text x="640" y="352" text-anchor="middle" class="mono" font-size="26" font-weight="500" fill="{a["rose"]}">Windows 11 · Rosé Pine × Nebula · Keyboard-First</text>\n'
+        f'  <text x="640" y="352" text-anchor="middle" class="mono" font-size="26" font-weight="500" fill="{a["rose"]}">Windows 11 · {_esc(palette_name)} · Keyboard-First</text>\n'
         f'  <text x="640" y="424" text-anchor="middle" class="mono" font-size="20">\n'
         f'    <tspan fill="{a["foam"]}">└[</tspan><tspan fill="{b["subtle"]}">httpSnooow/dotfiles</tspan><tspan fill="{a["foam"]}">]</tspan><tspan fill="{a["iris"]}" font-weight="700"> λ </tspan><tspan fill="{b["text"]}">chezmoi init --apply</tspan>\n'
         f'  </text>\n\n'
@@ -531,7 +544,7 @@ def _write_validated(path: Path, content: str) -> Path:
 
 
 def generate_all(repo_root: Path) -> list[Path]:
-    nebula = load_full_palette(repo_root / "dot_config/colors/palette.yaml")
+    nebula = load_full_palette(repo_root / "home/dot_config/colors/palette.yaml")
     written: list[Path] = []
 
     for mode in ("dark", "light"):

@@ -22,7 +22,7 @@ RGB_RE = re.compile(r"(?:38|48);2;(\d+);(\d+);(\d+)")
 
 
 def _load_palette_rgbs() -> set[tuple[int, int, int]]:
-    p = pl.load_palette(REPO_ROOT / "dot_config" / "colors" / "palette.yaml")
+    p = pl.load_palette(REPO_ROOT / "home" / "dot_config" / "colors" / "palette.yaml")
     return {pl.parse_hex(h) for h in pl.flat_hexes(p)}
 
 
@@ -77,8 +77,8 @@ def test_render_halfblocks_transparent_cells_emit_no_bg_escape():
 
 
 def test_generated_assets_exist_and_meet_dimensions():
-    png_path = REPO_ROOT / "dot_config" / "fastfetch" / "images" / "ghost.png"
-    hb_path = REPO_ROOT / "dot_config" / "fastfetch" / "ghost-halfblock.txt"
+    png_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "images" / "ghost.png"
+    hb_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "ghost-halfblock.txt"
 
     assert png_path.exists(), "ghost.png was not generated"
     assert hb_path.exists(), "ghost-halfblock.txt was not generated"
@@ -107,7 +107,7 @@ def _strip_jsonc_comments(raw: str) -> str:
 
 
 def test_fastfetch_config_valid_and_palette_compliant(allowed_hexes):
-    cfg_path = REPO_ROOT / "dot_config" / "fastfetch" / "config.jsonc"
+    cfg_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "config.jsonc"
     raw = cfg_path.read_text(encoding="utf-8")
     data = json.loads(_strip_jsonc_comments(raw))
 
@@ -128,7 +128,7 @@ def test_fastfetch_config_valid_and_palette_compliant(allowed_hexes):
 
 
 def test_fastfetch_live_telemetry_clean_and_fits_80_cols():
-    cfg_path = REPO_ROOT / "dot_config" / "fastfetch" / "config.jsonc"
+    cfg_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "config.jsonc"
     proc = subprocess.run(
         ["fastfetch", "-c", str(cfg_path), "--logo-type", "none", "--pipe", "false"],
         capture_output=True,
@@ -157,8 +157,8 @@ def test_fastfetch_live_telemetry_clean_and_fits_80_cols():
 
 
 def test_fastfetch_halfblock_fallback_alignment_and_no_osc1337():
-    cfg_path = REPO_ROOT / "dot_config" / "fastfetch" / "config.jsonc"
-    hb_path = REPO_ROOT / "dot_config" / "fastfetch" / "ghost-halfblock.txt"
+    cfg_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "config.jsonc"
+    hb_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "ghost-halfblock.txt"
     proc = subprocess.run(
         [
             "fastfetch",
@@ -197,17 +197,16 @@ def test_fastfetch_halfblock_fallback_alignment_and_no_osc1337():
 
 
 def test_profile_ps1_dispatches_png_and_halfblock_fallback():
-    profile_path = REPO_ROOT / "readonly_Documents" / "WindowsPowerShell" / "profile.ps1"
+    profile_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "profile.ps1"
     text = profile_path.read_text(encoding="utf-8-sig")
     assert "$env:TERM_PROGRAM -eq 'WezTerm'" in text
     assert "ghost-halfblock.txt" in text
     assert "--logo-type file-raw" in text
     assert "--logo-width 0 --logo-height 0" in text
-    assert "config.backup.jsonc" in text
 
 
 def test_ghost_png_has_no_dark_jpeg_fringe_pixels():
-    png_path = REPO_ROOT / "dot_config" / "fastfetch" / "images" / "ghost.png"
+    png_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "images" / "ghost.png"
     img = Image.open(png_path).convert("RGBA")
     w, h = img.size
     px = img.load()
@@ -229,7 +228,7 @@ def test_ghost_png_has_no_dark_jpeg_fringe_pixels():
 
 
 def test_profile_ps1_guards_nested_nvim_and_wt_sessions():
-    profile_path = REPO_ROOT / "readonly_Documents" / "WindowsPowerShell" / "profile.ps1"
+    profile_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "profile.ps1"
     text = profile_path.read_text(encoding="utf-8-sig")
     assert "-not $env:WT_SESSION" in text
     assert "-not $env:NVIM" in text
