@@ -8,13 +8,17 @@ local config = wezterm.config_builder()
 -- config.webgpu_preferred_adapter = gpus[1]
 -- config.front_end = "WebGpu"
 
--- config.front_end = "OpenGL"
-config.front_end = "WebGpu"
+-- anterior: config.front_end = "WebGpu" (vazava ~220MB RAM e ~700 handles/janela via cli spawn no Windows + half-render no tile)
+config.front_end = "OpenGL"
 config.max_fps = 144
 config.default_cursor_style = "BlinkingBlock"
--- anterior: config.animation_fps = 1
-config.animation_fps = 60
+-- anterior: config.animation_fps = 60 (mantinha ~5% CPU em idle só fazendo fade do cursor)
+config.animation_fps = 1
 config.cursor_blink_rate = 500
+config.cursor_blink_ease_in = "Constant"
+config.cursor_blink_ease_out = "Constant"
+config.scrollback_lines = 15000
+config.warn_about_missing_glyphs = false
 config.term = "xterm-256color" -- Set the terminal type
 
 -- anterior: config.font_dirs = { wezterm.home_dir .. "/.wezterm_fonts" }
@@ -35,7 +39,8 @@ config.cell_width = 1.0
 -- config.font = wezterm.font("M+ 1m")
 -- config.font = wezterm.font("Hack Regular")
 -- config.cell_width = 0.9
-config.window_background_opacity = 0.7
+-- anterior: config.window_background_opacity = 0.7 (textos muted perdiam contraste sobre áreas claras do wallpaper)
+config.window_background_opacity = 0.84
 config.win32_system_backdrop = "Disable"
 config.prefer_egl = false
 -- config.font_size = 13.0
@@ -66,9 +71,31 @@ config.show_new_tab_button_in_tab_bar = false
 wezterm.on("format-tab-title", function(tab, _tabs, _panes, cfg, hover, max_width)
   local title = tab.tab_title
   if not title or #title == 0 then
-    title = tab.active_pane.title
+    local pane = tab.active_pane
+    local raw_title = (pane and pane.title) or ""
+    -- Se o título for um caminho completo de executável (ex: C:\Users\...\pwsh.exe), prefere a pasta atual (CWD)
+    local is_shell_path = raw_title:match("[/\\]pwsh%.exe$") or raw_title:match("[/\\]powershell%.exe$") or raw_title:match("^pwsh%.exe$")
+    if is_shell_path and pane and pane.current_working_dir then
+      local cwd_uri = pane.current_working_dir
+      local cwd_path = type(cwd_uri) == "userdata" and cwd_uri.file_path or tostring(cwd_uri)
+      if cwd_path and #cwd_path > 0 then
+        cwd_path = cwd_path:gsub("^/(%a:)", "%1"):gsub("\\", "/"):gsub("/+$", "")
+        local home = wezterm.home_dir:gsub("\\", "/"):gsub("/+$", "")
+        if cwd_path:lower() == home:lower() then
+          title = "~"
+        else
+          title = cwd_path:match("([^/]+)$") or cwd_path
+        end
+      end
+    end
+    if not title or #title == 0 then
+      title = raw_title:gsub("%.exe$", "")
+      -- Evita exibir paths gigantes de executáveis truncados na aba
+      if title:match("^%a:[/\\]") then
+        title = title:match("([^/\\]+)$") or title
+      end
+    end
   end
-  title = title:gsub("%.exe$", "")
   title = wezterm.truncate_right(title, math.max(8, max_width - 6))
   local index = tab.tab_index + 1
 
@@ -348,15 +375,16 @@ config.keys = {
     action = activate_pane_with_trail("Right"),
   },
   { key = "9", mods = "CTRL", action = act.PaneSelect },
-  { key = "L", mods = "CTRL", action = act.ShowDebugOverlay },
+  { key = "Z", mods = "CTRL|SHIFT", action = act.TogglePaneZoomState },
+  { key = "L", mods = "CTRL|SHIFT", action = act.ShowDebugOverlay },
   {
-    key = "O",
+    key = "o",
     mods = "CTRL|ALT",
-    -- toggling opacity
+    -- toggling opacity: 1.0 (opaco focado) <-> padrão da config (0.84)
     action = wezterm.action_callback(function(window, _)
       local overrides = window:get_config_overrides() or {}
       if overrides.window_background_opacity == 1.0 then
-        overrides.window_background_opacity = 0.9
+        overrides.window_background_opacity = nil
       else
         overrides.window_background_opacity = 1.0
       end
@@ -469,6 +497,10 @@ wezterm.on("open-uri", function(window, pane, uri)
   local ok, url = pcall(wezterm.url.parse, uri)
   if ok and url and url.scheme == "file" and url.file_path and url.file_path ~= "" then
     local path = url.file_path:gsub("^/(%a:)", "%1")
+    -- Decodifica %20 e caracteres acentuados percent-encoded
+    path = path:gsub("%%(%x%x)", function(hex)
+      return string.char(tonumber(hex, 16))
+    end)
     local args = { "nvim", "-R" }
 
     if url.fragment then
