@@ -13,8 +13,7 @@ namespace GlazeWezTermLauncher
     public enum GuardAction
     {
         None,
-        CaptureOnly,
-        CloakThenHideRegion,
+        HideRegion,
         SkipWindow,
         RevealAfterPaint,
         RevealNow
@@ -277,7 +276,7 @@ namespace GlazeWezTermLauncher
             _initialRect = rect;
             _createdAtMs = nowMs;
             IsCaptured = true;
-            return GuardAction.CaptureOnly;
+            return GuardAction.HideRegion;
         }
 
         public void MarkRegionHidden()
@@ -337,7 +336,7 @@ namespace GlazeWezTermLauncher
                     IsRevealed = true;
                     return GuardAction.None;
                 }
-                return GuardAction.CloakThenHideRegion;
+                return GuardAction.HideRegion;
             }
 
             if (moved)

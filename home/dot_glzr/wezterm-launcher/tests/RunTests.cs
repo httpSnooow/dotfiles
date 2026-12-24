@@ -120,27 +120,26 @@ namespace GlazeWezTermLauncher.Tests
             AssertEqual("-n cli spawn --new-window --cwd \"C:\\\\\"", plan.Arguments, "escaped root backslash");
         }
 
-        private static void Test_FlashGuard_CapturesOnCreate_CloaksAndHidesRegionOnFirstVisible_RevealsOnTileMove()
+        private static void Test_FlashGuard_HidesRegionOnCreate_WithoutCloaking_RevealsOnTileMove()
         {
             FlashGuardStateMachine sm = new FlashGuardStateMachine(maxHideAfterShowMs: 260, maxHideWithoutShowMs: 1400);
             WindowRect center96 = new WindowRect(550, 328, 820, 544);
             WindowRect center125 = new WindowRect(550, 328, 980, 664);
             WindowRect tiled = new WindowRect(12, 631, 1064, 557);
 
-            // Stage 1: CREATE (non-blocking) -> capture hwnd + initial center rect without blocking on WebGpu init
-            AssertEqual(GuardAction.CaptureOnly, sm.OnWindowCreated(center96, nowMs: 211, alreadyHidden: false), "capture on create");
+            // Stage 1: CREATE -> capture hwnd + apply empty 0x0 region before ShowWindow (never DWM cloak)
+            AssertEqual(GuardAction.HideRegion, sm.OnWindowCreated(center96, nowMs: 211, alreadyHidden: false), "hide region on create");
             AssertTrue(sm.IsCaptured, "captured after create");
-            AssertTrue(!sm.IsHidden, "not yet hidden before first visible");
-
-            // Stage 2: First visible event (LOCCHANGE vis=True or SHOW) at center -> Cloak immediately + apply empty region + uncloak
-            AssertEqual(GuardAction.CloakThenHideRegion, sm.OnWindowMoved(center96, isVisible: true, nowMs: 459), "cloak+region on first visible");
             sm.MarkRegionHidden();
             AssertTrue(sm.IsHidden, "hidden via empty region");
 
-            // Subsequent SHOW at center does NOT re-trigger
-            AssertEqual(GuardAction.None, sm.OnWindowShown(center96, nowMs: 462), "no duplicate hide on show");
+            // Invisible DPI resize before show -> stay hidden
+            AssertEqual(GuardAction.None, sm.OnWindowMoved(center125, isVisible: false, nowMs: 420), "stay hidden on invisible resize");
 
-            // WezTerm DPI resize at same top-left (550,328) -> stay hidden
+            // Stage 2: SHOW at center does NOT re-trigger or reveal
+            AssertEqual(GuardAction.None, sm.OnWindowShown(center125, nowMs: 459), "no duplicate hide on show");
+
+            // Visible DPI resize at same top-left (550,328) -> stay hidden
             AssertEqual(GuardAction.None, sm.OnWindowMoved(center125, isVisible: true, nowMs: 474), "stay hidden on DPI resize");
 
             // Stage 3: GlazeWM moves window into tile -> reveal after 1 frame paint
@@ -161,15 +160,31 @@ namespace GlazeWezTermLauncher.Tests
             AssertTrue(!sm.IsCaptured, "not captured when skipped");
         }
 
-        private static void Test_FlashGuard_DoesNotHideIfAlreadyTiledAtFirstShow()
+        private static void Test_FlashGuard_RevealsIfAlreadyTiledAtFirstShow()
         {
             FlashGuardStateMachine sm = new FlashGuardStateMachine(260, 1400);
             WindowRect center = new WindowRect(550, 328, 820, 544);
             WindowRect tiled = new WindowRect(12, 62, 1896, 1126);
 
-            AssertEqual(GuardAction.CaptureOnly, sm.OnWindowCreated(center, nowMs: 100, alreadyHidden: false), "capture on create");
-            AssertEqual(GuardAction.None, sm.OnWindowShown(tiled, nowMs: 150), "already tiled -> no hide needed");
-            AssertTrue(sm.IsRevealed, "marked complete when already tiled");
+            AssertEqual(GuardAction.HideRegion, sm.OnWindowCreated(center, nowMs: 100, alreadyHidden: false), "hide region on create");
+            sm.MarkRegionHidden();
+            AssertEqual(GuardAction.RevealAfterPaint, sm.OnWindowShown(tiled, nowMs: 150), "already tiled -> reveal after paint");
+            sm.MarkRevealed();
+            AssertTrue(sm.IsRevealed, "marked complete after reveal");
+        }
+
+        private static void Test_FlashGuard_RetriesHideOnShowIfInitialRegionFailed()
+        {
+            FlashGuardStateMachine sm = new FlashGuardStateMachine(260, 1400);
+            WindowRect center = new WindowRect(550, 328, 820, 544);
+            WindowRect tiled = new WindowRect(12, 62, 1896, 1126);
+
+            AssertEqual(GuardAction.HideRegion, sm.OnWindowCreated(center, nowMs: 100, alreadyHidden: false), "attempt hide on create");
+            // Simulate SetWindowRgn failure on create (MarkRegionHidden not called)
+            AssertTrue(!sm.IsHidden, "not hidden when initial region call fails");
+            AssertEqual(GuardAction.HideRegion, sm.OnWindowShown(center, nowMs: 150), "retry region hide on show");
+            sm.MarkRegionHidden();
+            AssertEqual(GuardAction.RevealAfterPaint, sm.OnWindowMoved(tiled, isVisible: true, nowMs: 190), "reveal when tiled");
         }
 
         private static void Test_FlashGuard_SafetyTimeoutRevealsWhenGlazeWmPaused()
@@ -177,9 +192,9 @@ namespace GlazeWezTermLauncher.Tests
             FlashGuardStateMachine sm = new FlashGuardStateMachine(maxHideAfterShowMs: 260, maxHideWithoutShowMs: 1400);
             WindowRect center = new WindowRect(550, 328, 820, 544);
 
-            sm.OnWindowCreated(center, nowMs: 200, alreadyHidden: false);
-            AssertEqual(GuardAction.CloakThenHideRegion, sm.OnWindowShown(center, nowMs: 500), "hide on show");
+            AssertEqual(GuardAction.HideRegion, sm.OnWindowCreated(center, nowMs: 200, alreadyHidden: false), "hide on create");
             sm.MarkRegionHidden();
+            AssertEqual(GuardAction.None, sm.OnWindowShown(center, nowMs: 500), "stay hidden on show at center");
 
             AssertEqual(GuardAction.None, sm.OnTick(nowMs: 759), "still waiting before 260ms timeout");
             AssertEqual(GuardAction.RevealNow, sm.OnTick(nowMs: 760), "safety timeout forces reveal");
@@ -191,9 +206,10 @@ namespace GlazeWezTermLauncher.Tests
             WindowRect center = new WindowRect(550, 328, 820, 544);
             WindowRect movedOff = new WindowRect(100, 100, 820, 544);
 
-            sm.OnWindowCreated(center, nowMs: 100, alreadyHidden: false);
+            AssertEqual(GuardAction.HideRegion, sm.OnWindowCreated(center, nowMs: 100, alreadyHidden: false), "hide on create");
+            sm.MarkRegionHidden();
             AssertEqual(GuardAction.None, sm.OnWindowMoved(movedOff, isVisible: false, nowMs: 120), "ignore invisible moves");
-            AssertEqual(GuardAction.CloakThenHideRegion, sm.OnWindowShown(center, nowMs: 150), "hide when shown at center");
+            AssertEqual(GuardAction.None, sm.OnWindowShown(center, nowMs: 150), "stay hidden when shown at center");
         }
 
         private static void Test_FlashGuard_DetectsOffscreenColdWindow()
@@ -256,9 +272,10 @@ namespace GlazeWezTermLauncher.Tests
             Run("Test_LaunchPlanBuilder_UsesWarmCliSpawnWhenLiveSocketAvailable", Test_LaunchPlanBuilder_UsesWarmCliSpawnWhenLiveSocketAvailable);
             Run("Test_LaunchPlanBuilder_FallsBackToColdGuiOffscreenWhenNoLiveSocket", Test_LaunchPlanBuilder_FallsBackToColdGuiOffscreenWhenNoLiveSocket);
             Run("Test_LaunchPlanBuilder_EscapesTrailingBackslashInCwd", Test_LaunchPlanBuilder_EscapesTrailingBackslashInCwd);
-            Run("Test_FlashGuard_CapturesOnCreate_CloaksAndHidesRegionOnFirstVisible_RevealsOnTileMove", Test_FlashGuard_CapturesOnCreate_CloaksAndHidesRegionOnFirstVisible_RevealsOnTileMove);
+            Run("Test_FlashGuard_HidesRegionOnCreate_WithoutCloaking_RevealsOnTileMove", Test_FlashGuard_HidesRegionOnCreate_WithoutCloaking_RevealsOnTileMove);
             Run("Test_FlashGuard_SkipsWindowAlreadyHiddenBySiblingLauncher", Test_FlashGuard_SkipsWindowAlreadyHiddenBySiblingLauncher);
-            Run("Test_FlashGuard_DoesNotHideIfAlreadyTiledAtFirstShow", Test_FlashGuard_DoesNotHideIfAlreadyTiledAtFirstShow);
+            Run("Test_FlashGuard_RevealsIfAlreadyTiledAtFirstShow", Test_FlashGuard_RevealsIfAlreadyTiledAtFirstShow);
+            Run("Test_FlashGuard_RetriesHideOnShowIfInitialRegionFailed", Test_FlashGuard_RetriesHideOnShowIfInitialRegionFailed);
             Run("Test_FlashGuard_SafetyTimeoutRevealsWhenGlazeWmPaused", Test_FlashGuard_SafetyTimeoutRevealsWhenGlazeWmPaused);
             Run("Test_FlashGuard_IgnoresInvisibleMovesBeforeShow", Test_FlashGuard_IgnoresInvisibleMovesBeforeShow);
             Run("Test_FlashGuard_DetectsOffscreenColdWindow", Test_FlashGuard_DetectsOffscreenColdWindow);
