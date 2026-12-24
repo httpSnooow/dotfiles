@@ -683,10 +683,10 @@ namespace FocusTrail
             if (win32Caret.HasValue)
                 return win32Caret.Value;
 
-            // Tier 3: Windows UI Automation (foreground-gated, bounded concurrency, strict 55ms total budget)
+            // Tier 3: Windows UI Automation (foreground-gated, bounded concurrency, strict 35ms total budget)
             if (string.Equals(container.Type, "window", StringComparison.OrdinalIgnoreCase))
             {
-                PointF2? uiaPt = await TryResolveViaUiaWithBudgetAsync(container, 55, ct).ConfigureAwait(false);
+                PointF2? uiaPt = await TryResolveViaUiaWithBudgetAsync(container, 35, ct).ConfigureAwait(false);
                 if (uiaPt.HasValue)
                     return uiaPt.Value;
             }
@@ -780,7 +780,7 @@ namespace FocusTrail
             // Wait briefly for Windows foreground HWND to settle on target window (prevents reading outgoing window's UIA element)
             if (container.Handle != IntPtr.Zero)
             {
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < 2; i++)
                 {
                     if (ct.IsCancellationRequested)
                         return null;
@@ -788,12 +788,12 @@ namespace FocusTrail
                         break;
 
                     int remaining = (int)(deadlineUtc - DateTime.UtcNow).TotalMilliseconds;
-                    if (remaining <= 12)
+                    if (remaining <= 10)
                         return null;
 
                     try
                     {
-                        await Task.Delay(6, ct).ConfigureAwait(false);
+                        await Task.Delay(4, ct).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
                     {

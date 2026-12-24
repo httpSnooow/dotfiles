@@ -3,20 +3,34 @@ return {
   {
     "nvim-telescope/telescope.nvim",
     version = "*",
-    -- branch = "0.1.x",
+    cmd = "Telescope",
+    keys = {
+      {
+        "<leader>jk",
+        "<cmd>lua require'telescope.builtin'.find_files({ find_command = {'rg', '--files', '--hidden', '-g', '!.git' }})<cr>",
+        desc = "Find files (hidden)",
+      },
+      { "<leader>fb", "<cmd>Telescope file_browser<cr>", desc = "File browser" },
+      { "<leader>fg", function() require("telescope.builtin").live_grep() end, desc = "Live grep" },
+      { "<leader>fd", function() require("telescope.builtin").diagnostics() end, desc = "Diagnostics" },
+      { "<leader>ds", function() require("telescope.builtin").lsp_document_symbols() end, desc = "Document symbols" },
+      { "<leader>ws", function() require("telescope.builtin").lsp_workspace_symbols() end, desc = "Workspace symbols" },
+      { "<leader>fz", "<cmd>Telescope zoxide list<CR>", desc = "Zoxide list" },
+      { "<leader>fv", function() require("telescope.builtin").help_tags() end, desc = "Help tags" },
+      { "<leader>fp", function() require("telescope.builtin").builtin() end, desc = "Telescope builtins" },
+    },
     dependencies = {
       "nvim-lua/plenary.nvim",
       {
         "nvim-telescope/telescope-fzf-native.nvim",
         build = "make",
-        config = function()
-          -- require("telescope").load_extension("fzf_native")
-        end,
-        -- build = "cmake -S. -Bbuild -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release",
       },
+      "jvgrootveld/telescope-zoxide",
+      "nvim-telescope/telescope-ui-select.nvim",
     },
     config = function()
-      require("telescope").setup({
+      local telescope = require("telescope")
+      telescope.setup({
         defaults = {
           preview = {
             treesitter = false,
@@ -34,10 +48,13 @@ return {
         },
         extensions = {
           fzf = {
-            fuzzy = true,                   -- false will only do exact matching
-            override_generic_sorter = true, -- override the generic sorter
-            override_file_sorter = true,    -- override the file sorter
+            fuzzy = true,
+            override_generic_sorter = true,
+            override_file_sorter = true,
             case_mode = "smart_case",
+          },
+          ["ui-select"] = {
+            require("telescope.themes").get_dropdown({}),
           },
         },
         pickers = {
@@ -58,46 +75,9 @@ return {
         },
       })
 
-      require("telescope").load_extension("fzf")
-      require("telescope").load_extension("zoxide")
-      -- telescope setup
-      local builtin = require("telescope.builtin")
-      -- <leader>jk: find files with rg (hidden files, excluding .git)
-      vim.keymap.set(
-        "n",
-        "<leader>jk",
-        "<cmd>lua require'telescope.builtin'.find_files({ find_command = {'rg', '--files', '--hidden', '-g', '!.git' }})<cr>",
-        {}
-      )
-      vim.keymap.set("n", "<leader>fb", ":Telescope file_browser<cr>", {})
-      vim.keymap.set("n", "<leader>fg", builtin.live_grep, {})
-      vim.keymap.set("n", "<leader>fd", builtin.diagnostics, {})
-      vim.keymap.set("n", "<leader>ds", builtin.lsp_document_symbols, {})
-      vim.keymap.set("n", "<leader>ws", builtin.lsp_workspace_symbols, {})
-      vim.keymap.set("n", "<leader>fz", ":Telescope zoxide list<CR>", {})
-      vim.keymap.set("n", "<leader>fv", builtin.help_tags, {})
-      vim.keymap.set("n", "<leader>fp", builtin.builtin, {})
-    end,
-  },
-  {
-    "jvgrootveld/telescope-zoxide",
-    config = function() end,
-  },
-  {
-    "nvim-telescope/telescope-ui-select.nvim",
-    config = function()
-      require("telescope").setup({
-        extensions = {
-          ["ui-select"] = {
-            require("telescope.themes").get_dropdown({
-              -- even more opts
-            }),
-          },
-        },
-      })
-      -- To get ui-select loaded and working with telescope, you need to call
-      -- load_extension, somewhere after setup function:
-      require("telescope").load_extension("ui-select")
+      pcall(telescope.load_extension, "fzf")
+      pcall(telescope.load_extension, "zoxide")
+      pcall(telescope.load_extension, "ui-select")
     end,
   },
 }

@@ -17,8 +17,10 @@ namespace GlazeAutoTiling
         private readonly string _uri;
         private readonly AutoTilerEngine _engine;
         private readonly Action<string> _onLog;
+        private readonly SemaphoreSlim _sendLock = new SemaphoreSlim(1, 1);
         private CancellationTokenSource _cts;
         private Task _loopTask;
+        private int _queryDebounceScheduled;
 
         public GlazeAutoTilingIpcClient(
             string uri,
@@ -132,7 +134,7 @@ namespace GlazeAutoTiling
 
                             if (parsed.Kind == IpcMessageKind.QueryFocused)
                             {
-                                await SendTextAsync(ws, QueryFocusedCommand, ct).ConfigureAwait(false);
+                                ScheduleDebouncedQueryFocused(ws, ct);
                                 continue;
                             }
 
@@ -183,10 +185,44 @@ namespace GlazeAutoTiling
             }
         }
 
-        private static Task SendTextAsync(ClientWebSocket ws, string text, CancellationToken ct)
+        private void ScheduleDebouncedQueryFocused(ClientWebSocket ws, CancellationToken ct)
+        {
+            if (Interlocked.CompareExchange(ref _queryDebounceScheduled, 1, 0) != 0)
+                return;
+
+            Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(35, ct).ConfigureAwait(false);
+                    Interlocked.Exchange(ref _queryDebounceScheduled, 0);
+                    if (ws != null && ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
+                    {
+                        await SendTextAsync(ws, QueryFocusedCommand, ct).ConfigureAwait(false);
+                    }
+                }
+                catch
+                {
+                    Interlocked.Exchange(ref _queryDebounceScheduled, 0);
+                }
+            });
+        }
+
+        private async Task SendTextAsync(ClientWebSocket ws, string text, CancellationToken ct)
         {
             byte[] bytes = Encoding.UTF8.GetBytes(text);
-            return ws.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, ct);
+            await _sendLock.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                if (ws != null && ws.State == WebSocketState.Open)
+                {
+                    await ws.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, ct).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                _sendLock.Release();
+            }
         }
 
         private void Log(string msg)

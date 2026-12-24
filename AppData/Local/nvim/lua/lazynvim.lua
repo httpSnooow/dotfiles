@@ -24,7 +24,7 @@ vim.opt.rtp:prepend(lazypath)
 
 require("lazy").setup("plugins", {
   defaults = {
-    lazy = false,
+    lazy = true,
   },
   rocks = {
     enabled = vim.fn.has("win32") == 0,

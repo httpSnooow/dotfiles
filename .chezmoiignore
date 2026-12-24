@@ -29,6 +29,8 @@ AppData/Roaming/Vencord/settings/settings.json
 *.log
 *.bak
 *.tmp
+**/__pycache__/**
+.pytest_cache/**
 
 # Cache do zebar (pesado demais para versionar)
 AppData/Roaming/zebar/webview-cache/**

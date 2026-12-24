@@ -17,7 +17,7 @@ config.animation_fps = 1
 config.cursor_blink_rate = 500
 config.cursor_blink_ease_in = "Constant"
 config.cursor_blink_ease_out = "Constant"
-config.scrollback_lines = 15000
+config.scrollback_lines = 8000
 config.warn_about_missing_glyphs = false
 config.term = "xterm-256color" -- Set the terminal type
 

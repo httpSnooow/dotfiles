@@ -13,7 +13,8 @@ if (-not (Test-Path $Csc)) {
 $Refs = @(
     "/r:System.dll",
     "/r:System.Core.dll",
-    "/r:System.Web.Extensions.dll"
+    "/r:System.Web.Extensions.dll",
+    "/r:System.Windows.Forms.dll"
 )
 
 if ($Test) {
@@ -51,4 +52,18 @@ if ($Test) {
         exit $LASTEXITCODE
     }
     Write-Output "Built: $OutExe"
+
+    $SendSrc = Join-Path $SrcDir "send.c"
+    if (Test-Path $SendSrc) {
+        $GccCmd = Get-Command gcc -ErrorAction SilentlyContinue
+        if (-not $GccCmd) {
+            throw "gcc.exe not found in PATH to build glazewm-scratchpad-send.exe"
+        }
+        $SendExe = Join-Path $Root "glazewm-scratchpad-send.exe"
+        & $GccCmd.Source -O2 -s -mwindows -municode $SendSrc -o $SendExe -luser32 -lkernel32
+        if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+        }
+        Write-Output "Built: $SendExe"
+    }
 }

@@ -1,13 +1,12 @@
 return {
 	"folke/zen-mode.nvim",
-	opts = {},
-	config = function()
-		require("zen-mode").setup({
-			window = {
-				width = 1.0,
-				-- width = 1.00,
-			},
-		})
-		vim.keymap.set("n", "<leader>zz", ":ZenMode<CR>")
-	end,
+	cmd = "ZenMode",
+	keys = {
+		{ "<leader>zz", "<cmd>ZenMode<CR>", desc = "Toggle ZenMode" },
+	},
+	opts = {
+		window = {
+			width = 1.0,
+		},
+	},
 }

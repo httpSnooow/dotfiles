@@ -1,10 +1,12 @@
 return {
   {
     "saghen/blink.cmp",
+    event = { "InsertEnter", "CmdlineEnter" },
     dependencies = {
       {
         "L3MON4D3/LuaSnip",
         version = "v2.*",
+        event = "InsertEnter",
         config = function()
           local luasnip = require("luasnip")
 
