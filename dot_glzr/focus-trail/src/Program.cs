@@ -294,6 +294,8 @@ namespace FocusTrail
             private TrailConfig _config;
             private FocusContainer _pendingContainer;
             private FocusContainer _lastSeenContainer;
+            private string _caretPollContainerId;
+            private int _caretPollMisses;
             private int _settleAttemptsRemaining;
             private long _focusGeneration;
             private CancellationTokenSource _resolveCts;
@@ -514,12 +516,31 @@ namespace FocusTrail
                 if (IsActionMode())
                 {
                     FocusContainer current = _actionState.LastContainer;
-                    if (current != null)
+                    if (current == null || string.Equals(current.ProcessName, "wezterm-gui", StringComparison.OrdinalIgnoreCase))
                     {
-                        PointF2? win32Caret = _actionResolver.TryGetWin32CaretForContainer(current);
-                        if (win32Caret.HasValue)
+                        _cursorTimer.Stop();
+                        return;
+                    }
+
+                    if (!string.Equals(_caretPollContainerId, current.Id, StringComparison.Ordinal))
+                    {
+                        _caretPollContainerId = current.Id;
+                        _caretPollMisses = 0;
+                    }
+
+                    PointF2? win32Caret = _actionResolver.TryGetWin32CaretForContainer(current);
+                    if (win32Caret.HasValue)
+                    {
+                        _caretPollMisses = 0;
+                        _actionState.UpdateLastActionPointIfSame(current.Id, win32Caret.Value);
+                    }
+                    else
+                    {
+                        _caretPollMisses++;
+                        // Stop polling idle windows that never expose a native Win32 caret (browsers/Electron/GPU apps)
+                        if (_caretPollMisses >= 3)
                         {
-                            _actionState.UpdateLastActionPointIfSame(current.Id, win32Caret.Value);
+                            _cursorTimer.Stop();
                         }
                     }
                     return;
@@ -527,6 +548,25 @@ namespace FocusTrail
 
                 PointF2 pt = GetCurrentCursor();
                 _detector.RecordCursor(_clock.ElapsedMilliseconds, pt.X, pt.Y);
+            }
+
+            private void ResumeCaretPollingFor(FocusContainer container)
+            {
+                if (!IsActionMode() || container == null)
+                    return;
+
+                _caretPollContainerId = container.Id;
+                _caretPollMisses = 0;
+                if (string.Equals(container.ProcessName, "wezterm-gui", StringComparison.OrdinalIgnoreCase))
+                {
+                    _cursorTimer.Stop();
+                    return;
+                }
+
+                if (!_cursorTimer.Enabled)
+                {
+                    _cursorTimer.Start();
+                }
             }
 
             private void OnIpcInitialFocused(FocusContainer container)
@@ -553,6 +593,7 @@ namespace FocusTrail
                                 if (!_disposed && IsActionMode() && _focusGeneration == 0 && _actionState.LastContainer == null)
                                 {
                                     _actionState.Seed(container, pt);
+                                    ResumeCaretPollingFor(container);
                                 }
                             });
                         }
@@ -619,6 +660,7 @@ namespace FocusTrail
                 _settleTimer.Stop();
                 _pendingContainer = null;
                 _settleAttemptsRemaining = 0;
+                ResumeCaretPollingFor(container);
 
                 long gen = ++_focusGeneration;
                 CancelActiveResolve();

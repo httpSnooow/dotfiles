@@ -1,7 +1,7 @@
 ﻿# =============================================================================
 # PowerShell Profile — Rose Pine x Nebula (source: ~/.config/colors/palette.yaml)
 # Compatível com Windows PowerShell 5.1 e PowerShell 7 (pwsh)
-# Otimizado para startup rápido: cache de init (starship/zoxide) + lazy-load (PSFzf/gh)
+# Otimizado para startup rápido: early-exit non-interactive + cache de init + lazy-load
 # =============================================================================
 
 # Variáveis de ambiente dos CLIs (Rose Pine x Nebula)
@@ -18,6 +18,16 @@ $env:FZF_DEFAULT_OPTS = @(
     "--prompt='λ ' --pointer='❯' --marker='✓'"
 ) -join " "
 $env:FZF_DEFAULT_COMMAND = "fd --type f --hidden --follow --exclude .git"
+
+# Early-exit em shells não-interativos (economiza ~80-100ms em subshells/scripts)
+$__isInteractive = if ($null -ne $__isInteractiveTty) {
+    $__isInteractiveTty
+} else {
+    ($Host.Name -eq 'ConsoleHost' -and $env:TERM -ne 'dumb' -and -not [Console]::IsOutputRedirected -and -not [Console]::IsInputRedirected)
+}
+if (-not $__isInteractive) {
+    return
+}
 
 function script:__Resolve-CachedInit {
     param(
@@ -260,21 +270,9 @@ function cxrev { codex review @args }
 
 function ff {
     param([switch]$Code)
-    if (-not (Get-Command fzf -ErrorAction SilentlyContinue)) {
-        Write-Warning "fzf não encontrado no PATH."
-        return
-    }
-    $preview = if (Get-Command bat -ErrorAction SilentlyContinue) {
-        "bat --style=numbers --color=always --line-range=:200 {}"
-    } else {
-        "type {}"
-    }
-    $files = if (Get-Command fd -ErrorAction SilentlyContinue) {
-        fd --type f --hidden --follow --exclude .git
-    } else {
-        Get-ChildItem -File -Recurse -Name
-    }
-    $selected = $files | fzf --preview $preview --preview-window="right:55%:border-left"
+    $preview = "bat --style=numbers --color=always --line-range=:200 {}"
+    # Usa streaming nativo do fzf via FZF_DEFAULT_COMMAND (fd) sem bloquear/bufferizar no PowerShell
+    $selected = fzf --preview $preview --preview-window="right:55%:border-left"
     if ($selected) {
         if ($Code) {
             code $selected

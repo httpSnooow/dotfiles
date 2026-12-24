@@ -2,6 +2,7 @@
 return {
   -- dir = "~/dotfiles/.config/nvim/lua/plugins/mdmath.nvim",
   "Thiago4532/mdmath.nvim",
+  ft = { "markdown" },
   dependencies = {
     "nvim-treesitter/nvim-treesitter",
   },

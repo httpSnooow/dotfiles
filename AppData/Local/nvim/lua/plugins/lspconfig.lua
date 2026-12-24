@@ -1,6 +1,15 @@
 return {
 	{
 		"mason-org/mason.nvim",
+		cmd = { "Mason", "MasonInstall", "MasonUpdate", "MasonLog", "MasonUninstall", "MasonUninstallAll" },
+		init = function()
+			-- Adiciona mason/bin ao PATH sem carregar o registry GitHub do Mason no startup
+			local sep = vim.fn.has("win32") == 1 and ";" or ":"
+			local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
+			if vim.fn.isdirectory(mason_bin) == 1 and not (vim.env.PATH or ""):find(mason_bin, 1, true) then
+				vim.env.PATH = mason_bin .. sep .. (vim.env.PATH or "")
+			end
+		end,
 		config = function()
 			require("mason").setup({
 				PATH = "prepend",
@@ -9,6 +18,7 @@ return {
 	},
 	{
 		"mason-org/mason-lspconfig.nvim",
+		cmd = { "LspInstall", "LspUninstall", "Mason" },
 		dependencies = { "mason-org/mason.nvim" },
 		config = function()
 			local ensure_installed = {
@@ -50,6 +60,7 @@ return {
 	},
 	{
 		"neovim/nvim-lspconfig",
+		event = { "BufReadPre", "BufNewFile" },
 		dependencies = { "saghen/blink.cmp" },
 		config = function()
 			local capabilities = require("blink.cmp").get_lsp_capabilities()

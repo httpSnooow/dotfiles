@@ -3,6 +3,7 @@
 -- =============================================================================
 return {
   "goolord/alpha-nvim",
+  event = "VimEnter",
   dependencies = {
     "echasnovski/mini.icons",
   },

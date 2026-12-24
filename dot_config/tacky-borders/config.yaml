@@ -1,7 +1,7 @@
 # tacky-borders v1.6.0 config
 # Paleta: Rose Pine / Nebula (~/.config/colors/palette.yaml)
 
-watch_config_changes: True
+watch_config_changes: False
 enable_logging: False
 enable_ipc_server: True
 rendering_backend: V2
@@ -40,7 +40,7 @@ global:
       - type: Fade
         duration: 150
         easing: EaseInOutQuad
-    fps: 60
+    fps: 30
     enabled: True
 
   effects:
@@ -96,6 +96,14 @@ window_rules:
 
   - match: Process
     name: "glazewm-focus-trail"
+    enabled: False
+
+  - match: Process
+    name: "glazewm-scratchpad"
+    enabled: False
+
+  - match: Process
+    name: "glazewm-scratchpad-send"
     enabled: False
 
   - match: Process

@@ -1,6 +1,6 @@
 return {
 	"lervag/vimtex",
-	lazy = false, -- we don't want to lazy load VimTeX
+	ft = { "tex", "plaintex", "bib" },
 	-- tag = "v2.15", -- uncomment to pin to a specific release
 	init = function()
 		local os = require("utils").get_os()

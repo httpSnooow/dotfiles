@@ -1,5 +1,7 @@
 return {
   "stevearc/conform.nvim",
+  event = "BufWritePre",
+  cmd = "ConformInfo",
   config = function()
     vim.g.disable_autoformat = false
     require("conform").setup({
@@ -35,16 +37,6 @@ return {
           timeout_ms = 500,
           lsp_format = "fallback",
         }
-      end,
-    })
-
-    vim.api.nvim_create_autocmd("BufWritePre", {
-      pattern = "*",
-      callback = function(args)
-        if vim.g.disable_autoformat then
-          return
-        end
-        require("conform").format({ bufnr = args.buf })
       end,
     })
   end,

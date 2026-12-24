@@ -14,6 +14,7 @@ namespace GlazeScratchpad
     public sealed class ScratchpadOptions
     {
         public ScratchpadAction Action { get; set; }
+        public bool DaemonMode { get; set; }
         public string ScratchWorkspace { get; set; }
         public string Width { get; set; }
         public string Height { get; set; }
@@ -27,6 +28,7 @@ namespace GlazeScratchpad
             return new ScratchpadOptions
             {
                 Action = ScratchpadAction.Toggle,
+                DaemonMode = false,
                 ScratchWorkspace = "S",
                 Width = "72%",
                 Height = "75%",
@@ -49,7 +51,11 @@ namespace GlazeScratchpad
                 if (string.IsNullOrWhiteSpace(arg))
                     continue;
 
-                if (string.Equals(arg, "toggle", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(arg, "--daemon", StringComparison.OrdinalIgnoreCase))
+                {
+                    opts.DaemonMode = true;
+                }
+                else if (string.Equals(arg, "toggle", StringComparison.OrdinalIgnoreCase))
                 {
                     opts.Action = ScratchpadAction.Toggle;
                 }

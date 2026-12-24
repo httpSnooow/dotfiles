@@ -69,8 +69,9 @@ def test_glazewm_hyprland_parity_config():
     assert "glazewm-power-menu.exe" in glaze_text
     assert 'bindings: ["alt+x"]' in glaze_text
     assert 'window_process: {equals: "glazewm-power-menu"}' in glaze_text
-    assert "glazewm-scratchpad.exe toggle" in glaze_text
-    assert "glazewm-scratchpad.exe stash" in glaze_text
+    assert "glazewm-scratchpad.exe --daemon" in glaze_text
+    assert "glazewm-scratchpad-send.exe toggle" in glaze_text
+    assert "glazewm-scratchpad-send.exe stash" in glaze_text
     assert 'bindings: ["alt+oem_tilde"]' in glaze_text
     assert 'bindings: ["alt+shift+oem_tilde"]' in glaze_text
     assert 'bindings: ["alt+ctrl+1"]' in glaze_text
@@ -90,6 +91,7 @@ def test_scratchpad_plugin_sources_tracked_without_runtime_artifacts():
         "src/IpcRunner.cs",
         "src/ScratchpadEngine.cs",
         "src/ScratchpadModels.cs",
+        "src/send.c",
         "tests/RunTests.cs",
     ):
         assert (sp_root / rel).is_file(), f"Missing tracked scratchpad file: {rel}"

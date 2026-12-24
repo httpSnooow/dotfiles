@@ -20,26 +20,29 @@ $__isInteractiveTty = (
 )
 
 if ($__isInteractiveTty) {
-    try { chcp 65001 > $null } catch {}
+    # Evita spawn externo de chcp.com (~60ms): [Console]::InputEncoding/OutputEncoding já estão em UTF-8
     Clear-Host
 
-    # Fastfetch: PNG nativo no WezTerm; fallback em half-blocks Rosé Pine nos demais terminais (ex: VS Code)
-    # === VERSAO ANTERIOR (backup do config em ~/.config/fastfetch/config.backup.jsonc) ===
-    # if (Get-Command fastfetch -ErrorAction SilentlyContinue) {
-    #     fastfetch -c "$env:USERPROFILE/.config/fastfetch/config.jsonc"
-    # }
-    if (Get-Command fastfetch -ErrorAction SilentlyContinue) {
-        $ffDir = Join-Path $env:USERPROFILE ".config\fastfetch"
-        $ffConfig = Join-Path $ffDir "config.jsonc"
-        $ffPng = Join-Path $ffDir "images\ghost.png"
-        $ffHalfblock = Join-Path $ffDir "ghost-halfblock.txt"
+    # Fastfetch: PNG nativo no WezTerm; fallback em half-blocks nos demais terminais (backup em ~/.config/fastfetch/config.backup.jsonc)
+    if (-not $env:NVIM -and $env:FASTFETCH_SKIP -ne '1') {
+        $ffExe = [System.IO.Path]::Combine($env:LOCALAPPDATA, "Microsoft\WinGet\Packages\Fastfetch-cli.Fastfetch_Microsoft.Winget.Source_8wekyb3d8bbwe\fastfetch.exe")
+        if (-not [System.IO.File]::Exists($ffExe)) {
+            $ffCmd = Get-Command fastfetch -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            $ffExe = if ($ffCmd) { $ffCmd.Source } else { $null }
+        }
+        if ($ffExe) {
+            $ffDir = [System.IO.Path]::Combine($env:USERPROFILE, ".config\fastfetch")
+            $ffConfig = [System.IO.Path]::Combine($ffDir, "config.jsonc")
+            $ffPng = [System.IO.Path]::Combine($ffDir, "images\ghost.png")
+            $ffHalfblock = [System.IO.Path]::Combine($ffDir, "ghost-halfblock.txt")
 
-        if ($env:TERM_PROGRAM -eq 'WezTerm' -and -not $env:WT_SESSION -and -not $env:NVIM -and (Test-Path $ffPng)) {
-            fastfetch -c $ffConfig
-        } elseif (Test-Path $ffHalfblock) {
-            fastfetch -c $ffConfig --logo-type file-raw --logo $ffHalfblock --logo-width 0 --logo-height 0 --logo-padding-top 1 --logo-padding-left 2 --logo-padding-right 3
-        } else {
-            fastfetch -c $ffConfig --logo-type none
+            if ($env:TERM_PROGRAM -eq 'WezTerm' -and -not $env:WT_SESSION -and [System.IO.File]::Exists($ffPng)) {
+                & $ffExe -c $ffConfig
+            } elseif ([System.IO.File]::Exists($ffHalfblock)) {
+                & $ffExe -c $ffConfig --logo-type file-raw --logo $ffHalfblock --logo-width 0 --logo-height 0 --logo-padding-top 1 --logo-padding-left 2 --logo-padding-right 3
+            } else {
+                & $ffExe -c $ffConfig --logo-type none
+            }
         }
     }
 }

@@ -1,10 +1,11 @@
 return {
   {
-
-    "nvim-neotest/nvim-nio",
-  },
-  {
     "mfussenegger/nvim-dap",
+    cmd = { "DapContinue", "DapToggleBreakpoint", "DapStepOver", "DapStepInto", "DapStepOut", "DapTerminate" },
+    dependencies = {
+      "nvim-neotest/nvim-nio",
+      "rcarriga/nvim-dap-ui",
+    },
     config = function()
       local dap = require("dap")
       local dapui = require("dapui")
@@ -56,5 +57,4 @@ return {
       end
     end
   },
-  { "rcarriga/nvim-dap-ui" }
 }

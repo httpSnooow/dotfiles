@@ -11,7 +11,8 @@ return {
 			},
 		},
 	},
-	lazy = false,
+	event = { "BufReadPost", "BufNewFile" },
+	cmd = { "TSUpdate", "TSInstall" },
 	branch = "main",
 	build = ":TSUpdate",
 	config = function()

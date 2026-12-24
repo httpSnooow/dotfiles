@@ -6,6 +6,7 @@ general:
     - "shell-exec C:/Users/forro/.glzr/focus-trail/glazewm-focus-trail.exe"
     - "shell-exec C:/Users/forro/.glzr/auto-tiling/glazewm-auto-tiling.exe"
     - "shell-exec C:/Users/forro/.glzr/smart-focus/glazewm-smart-focus.exe"
+    - "shell-exec C:/Users/forro/.glzr/scratchpad/glazewm-scratchpad.exe --daemon"
     - "shell-exec C:/Users/forro/.glzr/window-animations/glazewm-window-animations.exe"
     - "shell-exec C:/Users/forro/.glzr/tacky-borders/tacky-borders.exe"
     - "shell-exec C:/Users/forro/scoop/apps/flameshot/current/bin/flameshot.exe"
@@ -20,6 +21,7 @@ general:
     - "shell-exec --hide-window taskkill /IM glazewm-focus-trail.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-auto-tiling.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-smart-focus.exe /F"
+    - "shell-exec --hide-window taskkill /IM glazewm-scratchpad.exe /F"
     - "shell-exec --hide-window C:/Users/forro/.glzr/window-animations/glazewm-window-animations.exe --stop"
     - "shell-exec --hide-window taskkill /IM tacky-borders.exe /F"
     - "shell-exec --hide-window taskkill /IM flameshot.exe /F"
@@ -152,6 +154,8 @@ window_rules:
       - window_process: {equals: "glazewm-focus-trail"}
       - window_process: {equals: "glazewm-smart-focus"}
       - window_process: {equals: "glazewm-smart-focus-send"}
+      - window_process: {equals: "glazewm-scratchpad"}
+      - window_process: {equals: "glazewm-scratchpad-send"}
       - window_process: {equals: "glazewm-window-animations"}
       - window_process: {equals: "glazewm-window-animations-send"}
       - window_process: {equals: "glazewm-power-menu"}
@@ -240,10 +244,10 @@ keybindings:
   - commands: ["wm-toggle-pause"]
     bindings: ["alt+shift+p"]
 
-  # Scratchpad (Hyprland specialworkspace equivalent: toggle / stash focused window).
-  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/scratchpad/glazewm-scratchpad.exe toggle"]
+  # Scratchpad (Hyprland specialworkspace equivalent: resident daemon + <5ms C trigger).
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/scratchpad/glazewm-scratchpad-send.exe toggle"]
     bindings: ["alt+oem_tilde"]
-  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/scratchpad/glazewm-scratchpad.exe stash"]
+  - commands: ["shell-exec --hide-window C:/Users/forro/.glzr/scratchpad/glazewm-scratchpad-send.exe stash"]
     bindings: ["alt+shift+oem_tilde"]
 
   # Window state & layout controls.

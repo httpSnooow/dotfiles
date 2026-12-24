@@ -1,5 +1,6 @@
 return {
   "sphamba/smear-cursor.nvim",
+  event = "VeryLazy",
   opts = function()
     local ok, p = pcall(require, "palette")
     return {
