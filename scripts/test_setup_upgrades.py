@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import shutil
 import subprocess
+
+import pytest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -46,6 +49,8 @@ def test_neovim_dashboard_lua_syntax_and_palette(allowed_hexes):
         assert marker in alpha_text, f"Missing marker in alpha.lua: {marker}"
 
     # Compile-check both Lua files via Neovim headless
+    if not shutil.which("nvim"):
+        pytest.skip("nvim not available")
     for lua_file in (dash_path, alpha_path):
         lua_check = (
             "local f, err = loadfile([[" + str(lua_file) + "]]); "
