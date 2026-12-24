@@ -57,16 +57,22 @@ global:
     enabled: True
 
 window_rules:
-  # WezTerm e mpv usam janelas sem borda nativa, entao precisam forcar a borda
+  # Ignorar janelas Static (ex.: ghost canvas do Windhawk macos-minimize-animation)
+  - match: Class
+    name: "Static"
+    enabled: False
+
+  # WezTerm e mpv usam janelas sem borda nativa; enabled: Auto preserva o filtro de
+  # WS_EX_TOOLWINDOW/WS_EX_NOACTIVATE (evita borda em overlays/popups do mesmo processo)
   - match: Process
     name: "wezterm-gui"
-    enabled: True
+    enabled: Auto
     follow_native_border: False
     border_radius: Round
 
   - match: Process
     name: "mpv"
-    enabled: True
+    enabled: Auto
     follow_native_border: False
     border_radius: Round
 
@@ -89,6 +95,14 @@ window_rules:
 
   - match: Process
     name: "glazewm-focus-trail"
+    enabled: False
+
+  - match: Process
+    name: "glazewm-window-animations"
+    enabled: False
+
+  - match: Process
+    name: "glazewm-window-animations-send"
     enabled: False
 
   - match: Process
