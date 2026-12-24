@@ -95,6 +95,10 @@ window_rules:
     enabled: False
 
   - match: Process
+    name: "yasb"
+    enabled: False
+
+  - match: Process
     name: "glazewm-focus-trail"
     enabled: False
 

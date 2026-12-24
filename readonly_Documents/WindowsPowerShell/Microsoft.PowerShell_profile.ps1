@@ -78,10 +78,10 @@ if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'd
     $__pwshCacheDir = [System.IO.Path]::Combine($env:LOCALAPPDATA, "pwsh-cache")
     $__starshipCfg = if ($env:STARSHIP_CONFIG) { $env:STARSHIP_CONFIG } else { [System.IO.Path]::Combine($env:USERPROFILE, ".config", "starship.toml") }
 
-    # Starship prompt (cacheado com --print-full-init + continuation inline para 0 subprocessos no boot)
+    # Starship prompt (cacheado sem New-Module: ~56ms vs ~137ms no startup; zero subprocessos no boot)
+    # anterior: (& $exe init powershell --print-full-init | Out-String) dentro de New-Module starship
     $__starshipCache = __Resolve-CachedInit -Name "starship" -CacheDir $__pwshCacheDir -WatchFile $__starshipCfg -Generate {
         param($exe)
-        $init = (& $exe init powershell --print-full-init | Out-String)
         $oldTerm = $env:TERM
         try {
             if ([string]::IsNullOrEmpty($env:TERM) -or $env:TERM -eq 'dumb') {
@@ -91,11 +91,52 @@ if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'd
         } finally {
             $env:TERM = $oldTerm
         }
-        if (-not [string]::IsNullOrEmpty($cont)) {
-            $escapedCont = $cont.Replace('`', '``').Replace('"', '`"').Replace('$', '`$').Replace([string][char]27, '$([char]27)')
-            $init = $init -replace '(?s)Set-PSReadLineOption -ContinuationPrompt \(\s*Invoke-Native\s+-Executable\s+''[^'']+''\s+-Arguments\s+@\(\s*"prompt",\s*"--continuation"\s*\)\s*\)', "Set-PSReadLineOption -ContinuationPrompt `"$escapedCont`""
+        $escapedCont = if (-not [string]::IsNullOrEmpty($cont)) {
+            $cont.Replace('`', '``').Replace('"', '`"').Replace('$', '`$').Replace([string][char]27, '$([char]27)')
+        } else { '' }
+        $safeExe = $exe.Replace("'", "''")
+        $shellName = if ($PSVersionTable.PSVersion.Major -gt 5) { 'pwsh' } else { 'powershell' }
+        @"
+`$env:VIRTUAL_ENV_DISABLE_PROMPT = 1
+`$env:STARSHIP_SHELL = '$shellName'
+`$env:STARSHIP_SESSION_KEY = [Guid]::NewGuid().ToString('N').Substring(0, 16)
+$(if ($escapedCont) { "Set-PSReadLineOption -ContinuationPrompt `"$escapedCont`"" })
+function global:prompt {
+    `$origQ = `$global:?
+    `$origExit = `$global:LASTEXITCODE
+    try {
+        if (Test-Path function:Invoke-Starship-PreCommand) { Invoke-Starship-PreCommand }
+    } catch {}
+    `$cwd = `$ExecutionContext.SessionState.Path.CurrentLocation
+    `$path = `$cwd.ProviderPath
+    `$providerPrefix = "`$(`$cwd.Provider.ModuleName)\`$(`$cwd.Provider.Name)::"
+    `$logicalPath = if (`$cwd.Path.StartsWith(`$providerPrefix)) { `$cwd.Path.Substring(`$providerPrefix.Length) } else { `$cwd.Path }
+    `$lastExit = 0
+    `$argsList = [System.Collections.Generic.List[string]]::new(8)
+    `$argsList.Add('prompt')
+    `$argsList.Add("--path=`$path")
+    `$argsList.Add("--logical-path=`$logicalPath")
+    `$argsList.Add("--terminal-width=`$(`$Host.UI.RawUI.WindowSize.Width)")
+    if (`$lastCmd = Get-History -Count 1) {
+        if (-not `$origQ) {
+            `$lastErrLine = try { (`$global:error[0] | Where-Object { `$null -ne `$_ } | Select-Object -ExpandProperty InvocationInfo).Line } catch { `$null }
+            `$lastExit = if (`$null -ne `$lastErrLine -and `$lastCmd.CommandLine -eq `$lastErrLine) { 1 } else { `$origExit }
         }
-        $init
+        `$dur = [math]::Round((`$lastCmd.EndExecutionTime - `$lastCmd.StartExecutionTime).TotalMilliseconds)
+        `$argsList.Add("--cmd-duration=`$dur")
+    }
+    `$argsList.Add("--status=`$lastExit")
+    `$promptText = (& '$safeExe' @argsList | Out-String)
+    if (`$promptText.EndsWith("`r`n")) { `$promptText = `$promptText.Substring(0, `$promptText.Length - 2) }
+    elseif (`$promptText.EndsWith("`n")) { `$promptText = `$promptText.Substring(0, `$promptText.Length - 1) }
+    Set-PSReadLineOption -ExtraPromptLineCount (`$promptText.Split("`n").Length - 1)
+    `$global:LASTEXITCODE = `$origExit
+    if (`$global:? -ne `$origQ) {
+        if (`$origQ) { `$null = 1 + 1 } else { Write-Error '' -ErrorAction 'Ignore' }
+    }
+    `$promptText
+}
+"@
     }
     if ($__starshipCache) { . $__starshipCache }
 
@@ -238,12 +279,16 @@ if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'd
     }
 }
 
-# Aliases modernos com eza (sem Get-Command em todo boot)
+# Aliases modernos com eza direto (sem shim do Scoop: ~16ms vs ~38ms)
+$script:__ezaExe = "$env:USERPROFILE\scoop\apps\eza\current\eza.exe"
+if (-not [System.IO.File]::Exists($script:__ezaExe)) { $script:__ezaExe = "eza" }
+$script:__batExe = "$env:USERPROFILE\scoop\apps\bat\current\bat.exe"
+if (-not [System.IO.File]::Exists($script:__batExe)) { $script:__batExe = "bat" }
 if (Test-Path Alias:ls) { Remove-Item Alias:ls -Force -ErrorAction SilentlyContinue }
-function ls { eza --icons --group-directories-first @args }
-function ll { eza -la --icons --git --group-directories-first @args }
-function la { eza -a --icons --group-directories-first @args }
-function lt { eza --tree --level=2 --icons --group-directories-first @args }
+function ls { & $script:__ezaExe --icons --group-directories-first @args }
+function ll { & $script:__ezaExe -la --icons --git --group-directories-first @args }
+function la { & $script:__ezaExe -a --icons --group-directories-first @args }
+function lt { & $script:__ezaExe --tree --level=2 --icons --group-directories-first @args }
 
 # Yazi wrapper (mantém o diretório ao sair)
 function y {
@@ -270,7 +315,7 @@ function cxrev { codex review @args }
 
 function ff {
     param([switch]$Code)
-    $preview = "bat --style=numbers --color=always --line-range=:200 {}"
+    $preview = "`"$script:__batExe`" --style=numbers --color=always --line-range=:200 {}"
     # Usa streaming nativo do fzf via FZF_DEFAULT_COMMAND (fd) sem bloquear/bufferizar no PowerShell
     $selected = fzf --preview $preview --preview-window="right:55%:border-left"
     if ($selected) {

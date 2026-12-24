@@ -22,11 +22,18 @@
 [core]
 	excludesfile = ~/.gitignore_global
 	editor = nvim
-	pager = delta
+	# anterior: pager = delta (passava pelo shim do Scoop: ~47ms vs ~26ms direto)
+	pager = C:/Users/forro/scoop/apps/delta/current/delta.exe
 	autocrlf = input
+	fsmonitor = true
+	untrackedCache = true
+	preloadIndex = true
+
+[feature]
+	manyFiles = true
 
 [interactive]
-	diffFilter = delta --color-only
+	diffFilter = C:/Users/forro/scoop/apps/delta/current/delta.exe --color-only
 
 [delta]
 	navigate = true

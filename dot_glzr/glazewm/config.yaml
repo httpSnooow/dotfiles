@@ -2,7 +2,8 @@ general:
   # Commands to run when the WM has started (e.g. to run a script or launch
   # another application).
   startup_commands:
-    - "shell-exec zebar"
+    # anterior: - "shell-exec zebar" (~824 MB WS em 14 processos WebView2 -> migrado para YASB ~110 MB em 1 processo)
+    - "shell-exec C:/Program Files/YASB/yasb.exe"
     - "shell-exec C:/Users/forro/.glzr/focus-trail/glazewm-focus-trail.exe"
     - "shell-exec C:/Users/forro/.glzr/auto-tiling/glazewm-auto-tiling.exe"
     - "shell-exec C:/Users/forro/.glzr/smart-focus/glazewm-smart-focus.exe"
@@ -17,7 +18,8 @@ general:
     - "shell-exec C:/Users/forro/.local/bin/AutoHideMouseCursor/AutoHideMouseCursor.exe -bg"
     - "shell-exec --hide-window C:/Users/forro/.local/bin/mousemaster/mousemaster.exe --configuration-file=C:/Users/forro/.config/mousemaster/mousemaster.properties --pause-on-error=false"
   shutdown_commands:
-    - "shell-exec --hide-window taskkill /IM zebar.exe /F"
+    # anterior: - "shell-exec --hide-window taskkill /IM zebar.exe /F"
+    - "shell-exec --hide-window taskkill /IM yasb.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-focus-trail.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-auto-tiling.exe /F"
     - "shell-exec --hide-window taskkill /IM glazewm-smart-focus.exe /F"
@@ -151,6 +153,7 @@ window_rules:
   - commands: ["ignore"]
     match:
       - window_process: {equals: "zebar"}
+      - window_process: {equals: "yasb"}
       - window_process: {equals: "glazewm-focus-trail"}
       - window_process: {equals: "glazewm-smart-focus"}
       - window_process: {equals: "glazewm-smart-focus-send"}

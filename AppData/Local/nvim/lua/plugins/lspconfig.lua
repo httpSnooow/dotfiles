@@ -260,7 +260,6 @@ return {
 				"rescriptls",
 				"julials",
 				"c3_lsp",
-				"csharp_ls",
 			}
 
 			vim.lsp.enable(servers)

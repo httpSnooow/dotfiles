@@ -1,0 +1,162 @@
+/* =============================================================================
+ * YASB Reborn — Paridade visual 1:1 com syszebar (Rose Pine x Nebula)
+ * Paleta: ~/.config/colors/palette.yaml
+ *   surface: #112028 (rgba 17, 32, 40, 0.68) | text: #e8f6f7 | muted: #8fb5c2
+ *   clock: #e8f6f7 | memory: #93a8f4 | cpu: #a6e6ee | battery: #f2cc7e | weather: #38c4e5
+ * ============================================================================= */
+
+* {
+  font-family: "JetBrainsMono NFP", "JetBrainsMono NF", "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 500;
+  color: #e8f6f7;
+  margin: 0;
+  padding: 0;
+}
+
+.yasb-bar {
+  background-color: transparent;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.widget {
+  background-color: transparent;
+  padding: 0;
+  margin: 0;
+}
+
+.widget .widget-container {
+  background-color: rgba(17, 32, 40, 0.68);
+  border: none;
+  border-radius: 10px;
+  padding: 0 8px;
+  margin: 0;
+}
+
+.widget .label {
+  color: #e8f6f7;
+  padding: 0;
+  margin: 0;
+}
+
+.widget .icon {
+  font-size: 15px;
+  padding-right: 5px;
+}
+
+/* Espaçamento modular de 8px entre pílulas da direita (igual gap-2 do syszebar) */
+.cpu-widget .widget-container,
+.battery-widget .widget-container,
+.open-meteo-widget .widget-container,
+.weather-widget .widget-container {
+  margin-left: 8px;
+}
+
+/* Workspaces GlazeWM — pílulas individuais iguais ao syszebar modular */
+.glazewm-workspaces .widget-container {
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.glazewm-workspaces .ws-btn {
+  background-color: rgba(17, 32, 40, 0.68);
+  color: #8fb5c2;
+  border: none;
+  border-radius: 10px;
+  min-width: 28px;
+  max-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.glazewm-workspaces .ws-btn:hover {
+  color: #e8f6f7;
+  background-color: rgba(27, 49, 60, 0.78);
+}
+
+.glazewm-workspaces .ws-btn.active_populated,
+.glazewm-workspaces .ws-btn.active_empty,
+.glazewm-workspaces .ws-btn.focused_populated,
+.glazewm-workspaces .ws-btn.focused_empty,
+.glazewm-workspaces .ws-btn.active {
+  color: #e8f6f7;
+  background-color: rgba(17, 32, 40, 0.68);
+}
+
+/* Cores exatas dos ícones (syszebar-preset.json) */
+.clock-widget .icon {
+  color: #e8f6f7;
+  font-size: 14px;
+  padding-right: 6px;
+}
+
+.memory-widget .icon {
+  color: #93a8f4;
+  font-size: 15px;
+}
+
+.cpu-widget .icon {
+  color: #a6e6ee;
+  font-size: 15px;
+}
+
+.battery-widget .icon {
+  color: #f2cc7e;
+  font-size: 15px;
+}
+
+.open-meteo-widget .icon,
+.weather-widget .icon {
+  color: #38c4e5;
+  font-size: 15px;
+}
+
+/* Tooltip & Popups (Calendário / Clima) */
+.tooltip {
+  background-color: rgba(17, 32, 40, 0.94);
+  border: 1px solid rgba(56, 196, 229, 0.22);
+  border-radius: 8px;
+  color: #e8f6f7;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.calendar,
+.weather-card {
+  background-color: rgba(17, 32, 40, 0.92);
+  border: 1px solid rgba(56, 196, 229, 0.20);
+  border-radius: 10px;
+}
+
+.calendar .calendar-table,
+.calendar .calendar-table::item {
+  background-color: transparent;
+  color: #8fb5c2;
+  border: none;
+  outline: none;
+}
+
+.calendar .calendar-table::item:selected {
+  color: #091318;
+  background-color: #38c4e5;
+  border-radius: 8px;
+}
+
+.calendar .day-label,
+.calendar .month-label,
+.calendar .date-label {
+  color: #e8f6f7;
+}
+
+.weather-card-today .label,
+.weather-card-day .label {
+  color: #e8f6f7;
+}

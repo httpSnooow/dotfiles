@@ -319,8 +319,8 @@
     "terminal.integrated.cursorStyle": "block",
     "terminal.integrated.cursorBlinking": false,
     "terminal.integrated.smoothScrolling": true,
-    // DOM renderer expoe .xterm-cursor para o smear-cursor.js acompanhar Editor <-> Terminal
-    "terminal.integrated.gpuAcceleration": "off",
+    // anterior: "off" (DOM renderer lento em saída intensa; auto ativa GPU/WebGL)
+    "terminal.integrated.gpuAcceleration": "auto",
     "terminal.integrated.commandsToSkipShell": [
         "workbench.action.terminal.focusNextPane",
         "workbench.action.terminal.focusPreviousPane"
