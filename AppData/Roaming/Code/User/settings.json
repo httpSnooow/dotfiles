@@ -269,7 +269,7 @@
         "editor.defaultFormatter": null,
         "editor.tabSize": 4
     },
-    "files.autoSave": "off",
+    "files.autoSave": "onWindowChange",
     "files.trimTrailingWhitespace": true,
     "files.insertFinalNewline": true,
     "files.exclude": {
