@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import shutil
 import subprocess
+
+import pytest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -53,6 +56,8 @@ def test_wezterm_config_syntax_and_nebula_frosted_upgrades():
     assert "Zenburn" not in text.split('wezterm.on("toggle-colorscheme"', 1)[1]
 
     # Parse dot_wezterm.lua using Neovim's embedded Lua parser (compile-only, no execution)
+    if not shutil.which("nvim"):
+        pytest.skip("nvim not available")
     lua_check = (
         "local f, err = loadfile([[" + str(wt_path) + "]]); "
         "if not f then io.stderr:write(err); os.exit(1) end"

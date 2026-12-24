@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
+import pytest
 from PIL import Image
 
 SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent
@@ -128,6 +130,8 @@ def test_fastfetch_config_valid_and_palette_compliant(allowed_hexes):
 
 
 def test_fastfetch_live_telemetry_clean_and_fits_80_cols():
+    if not shutil.which("fastfetch"):
+        pytest.skip("fastfetch not available")
     cfg_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "config.jsonc"
     proc = subprocess.run(
         ["fastfetch", "-c", str(cfg_path), "--logo-type", "none", "--pipe", "false"],
@@ -157,6 +161,8 @@ def test_fastfetch_live_telemetry_clean_and_fits_80_cols():
 
 
 def test_fastfetch_halfblock_fallback_alignment_and_no_osc1337():
+    if not shutil.which("fastfetch"):
+        pytest.skip("fastfetch not available")
     cfg_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "config.jsonc"
     hb_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "ghost-halfblock.txt"
     proc = subprocess.run(
