@@ -8,6 +8,11 @@
   ;; Mantém desativado para o Kanata interceptar APENAS as teclas mapeadas
   ;; e não conflitar com hooks globais do GlazeWM / PowerToys / Flow Launcher
   process-unmapped-keys no
+  ;; Desativa a sincronização de keystates via GetAsyncKeyState (bug no winIOv2 v1.12.0):
+  ;; ao segurar RShift (@meh), o auto-repeat dispara falso-positivo em LAlt ("Unexpected keycode
+  ;; is pressed in kanata but not in Windows. Clearing kanata states: LAlt"), limpa o estado
+  ;; interno do Kanata e impede a soltura de RCtrl+LAlt+LShift ao soltar RShift.
+  windows-sync-keystates no
 )
 
 (defsrc
