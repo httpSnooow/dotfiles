@@ -1,0 +1,102 @@
+# Window Manager, Daemons, Input, Launcher & System Tweaks
+
+Arquitetura estilo Hyprland rodando sobre Windows 11, focada em navegação 100% teclado e baixa latência.
+
+## 1. GlazeWM 3.10.1
+
+- **Fonte:** `home/dot_glzr/glazewm/config.yaml.tmpl` → `~/.glzr/glazewm/config.yaml`
+- **Monitores e workspaces:**
+  - Monitor `0` (`DISPLAY1`, 1920x1200): workspaces `1–5` (`1` com `keep_alive: true`)
+  - Monitor `1` (`DISPLAY2`, 1920x1080): workspaces `6–9` (`6` com `keep_alive: true`)
+  - Scratchpad: workspace `S` (`display_name: "✦"`, `keep_alive: false`)
+- **Decisões de design críticas (não reverter sem motivo forte):**
+  - `hide_method: "cloak"` (DWM cloak — sem flash de minimize/unminimize).
+  - `focus_follows_cursor: false` e `cursor_jump.enabled: false` — evita que cursor parado/oculto (`AutoHideMouseCursor` + `mousemaster`) roube foco ou acorde o cursor ao trocar de monitor.
+  - `window_effects.*.border.enabled: false` — bordas nativas do GlazeWM ficam **desligadas** porque o `tacky-borders` renderiza o gradiente ativo.
+  - `window_effects.other_windows.transparency.enabled: false` — GlazeWM não tem evento `unfocus` em `window_rules`, então opacidade global escureceria vídeo no monitor 2 e empilharia sobre a opacidade do WezTerm.
+  - `wezterm-gui` tem regra `set-tiling` (força tiling mesmo sem bordas nativas `NONE`).
+- **Ordem de `startup_commands`:** sobe YASB, os 5 daemons contínuos do GlazeWM, `tacky-borders`, `flameshot`, `Flow.Launcher`, `copyq`, `QuickLook`, `AutoHideMouseCursor -bg`, **`mousemaster` ANTES do `Kanata`** (ver seção 5).
+
+## 2. Os 7 Daemons / Helpers C#/C do GlazeWM
+
+Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `run_onchange_after_sync-extra-themes.ps1.tmpl` usando `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe` (+ compilador C para os triggers `send.c` de `<5ms`), reiniciando o daemon se estiver rodando.
+
+| Helper | Executáveis (`~/.glzr/<dir>/`) | Função e notas técnicas |
+| :--- | :--- | :--- |
+| `focus-trail` | `glazewm-focus-trail.exe` | Rastro visual do foco em modo `"action"` (não depende de `cursor_jump`). Lê `config.json` (palette-synced) e recebe coordenadas do cursor do WezTerm. |
+| `auto-tiling` | `glazewm-auto-tiling.exe` | Alterna direção de split automaticamente (espiral/proporção). |
+| `smart-focus` | `glazewm-smart-focus.exe` + `glazewm-smart-focus-send.exe` | Foco direcional `Alt+HJKL` inteligente. Inclui guard de workspace vazio para não quebrar foco ao abrir apps via Flow Launcher (`920337a`). |
+| `scratchpad` | `glazewm-scratchpad.exe --daemon` + `glazewm-scratchpad-send.exe` | Toggle/stash rápido (`Alt+~` / `Alt+Shift+~`) para workspace `S` via daemon residente + cliente C `<5ms`. |
+| `window-animations` | `glazewm-window-animations.exe` + `glazewm-window-animations-send.exe` | Sprites suaves de troca/movimento de janelas (`Alt+Shift+HJKL`). Encerrado com `--stop` no shutdown do GlazeWM. |
+| `power-menu` | `glazewm-power-menu.exe` | Menu visual `Alt+X` (Lock/Sleep/Reboot/Shutdown/Exit WM). Lê `theme.json` gerado pelo `sync_palette.py`. |
+| `wezterm-launcher` | `glazewm-wezterm-launcher.exe` | Atalho `Alt+Enter`. **Bug já resolvido (`5c5d144`):** DWM cloaking foi removido propositalmente porque causava focus bounce no GlazeWM. |
+
+> **Atenção ao editar daemons:** se criar/renomear qualquer `.cs`, `.c` ou `build.ps1`, atualize a lista de hashes em `home/run_onchange_after_sync-extra-themes.ps1.tmpl`.
+
+## 3. Barra de Status — YASB Reborn
+
+- **Fonte:** `home/dot_config/yasb/config.yaml` e `home/dot_config/yasb/styles.css` (palette-synced)
+- **Executável:** `C:\Program Files\YASB\yasb.exe` (instalado via WinGet)
+- **Histórico:** substituiu o **Zebar** (~824 MB em 14 processos WebView2 → ~110 MB em 1 processo).
+- **Teste automatizado:** `scripts/test_yasb_setup.py`.
+
+## 4. Bordas — tacky-borders v1.6.0
+
+- **Fonte:** `home/dot_config/tacky-borders/config.yaml` (palette-synced)
+- **Executável:** `~/.glzr/tacky-borders/tacky-borders.exe`
+- **Configurações e fixes importantes:**
+  - `rendering_backend: V2`, `border_width: 3`, `border_offset: -1`, `active_color`: gradiente `derived.rose_dark` → `derived.iris_dark`.
+  - `effects.enabled: False` — Glow contínuo consumia ~1120s de CPU em 3 dias; manter desligado.
+  - **Fix de borda fantasma (`bb9d672`):** regra `match: Class`, `name: "Static"`, `enabled: False` — evita borda persistente sobre o canvas temporário do mod Windhawk `macos-minimize-animation`.
+  - `wezterm-gui` e `mpv` usam `enabled: Auto` + `follow_native_border: False` + `border_radius: Round` (preserva filtro de `WS_EX_TOOLWINDOW`/`WS_EX_NOACTIVATE`).
+
+## 5. Pipeline de Input — Kanata + mousemaster + AutoHideMouseCursor
+
+### Ordem obrigatória de inicialização (NUNCA inverter)
+`mousemaster` **DEVE** iniciar **antes** do `Kanata` no `glazewm/config.yaml.tmpl`. Hooks `WH_KEYBOARD_LL` no Windows rodam em ordem **LIFO**: subindo por último, o Kanata intercepta primeiro o `RShift` físico e evita que o `mousemaster` enxergue um `+rightshift` fantasma (`ddafbb8`).
+
+### Kanata
+- **Fonte:** `home/AppData/Roaming/kanata/kanata.kbd` → `%APPDATA%\kanata\kanata.kbd`
+- **Binário:** `%LOCALAPPDATA%\Microsoft\WinGet\Links\kanata_windows_gui_winIOv2_x64.exe` (WinGet `jtroo.kanata_gui`)
+- **Mapeamentos:**
+  - `Caps Lock`: tap (`<200ms`) → `Esc` · hold (`>=200ms`) → `Caps Lock`
+  - `Right Shift`: `@meh` = `(multi rctl lalt lsft)`
+  - **Atalho de emergência para fechar Kanata:** `LCtrl + Espaço + Esc`
+- **Invariantes críticos (bugs resolvidos em `kanata.kbd`):**
+  - `process-unmapped-keys no` — evita conflito com hooks do GlazeWM / PowerToys / Flow Launcher.
+  - `windows-sync-keystates no` — contorna bug do `winIOv2 v1.12.0` onde auto-repeat do `RShift` disparava falso-positivo em `LAlt` e deixava modificadores do `Meh` presos (`ddafbb8`).
+  - Usa **`rctl`** em vez de `lctl` no `meh` — permite ao `mousemaster v96` distinguir `Meh` de `LCtrl+LShift`.
+
+### mousemaster
+- **Fonte:** `home/dot_config/mousemaster/mousemaster.properties` (palette-synced)
+- **Binário:** `~/.local/bin/mousemaster/mousemaster.exe`
+- **Modos via `Meh` (`RShift`):** `Meh+F` (Hint Grid), `Meh+Space` (UI Hints), `Meh+M` (Normal Mode HJKL, segurar `F1` mostra cheatsheet), `Meh+G` (Bisection Grid), `Meh+S` (trocar monitor), `Meh+;` (histórico).
+
+### AutoHideMouseCursor
+- **Binário:** `~/.local/bin/AutoHideMouseCursor/AutoHideMouseCursor.exe -bg`
+
+## 6. Launcher, Clipboard & Captura
+
+- **Flow Launcher (`Alt+Space`, `Ctrl+J/K`):**
+  - **Instalação:** Scoop (`~/scoop/apps/flow-launcher/current/Flow.Launcher.exe`).
+  - **Runtime:** `~/scoop/persist/flow-launcher/UserData/` (`Themes/`, `Settings/`, `Plugins/`).
+  - **Fonte:** `extras/flow-launcher/` — tema `Themes/Rose Pine Nebula.xaml` (palette-synced), `Settings/Settings.json`, plugin custom Python `Plugins/KeybindCheatsheet/` (prefixo `kb`).
+  - **Sync:** automático via `run_onchange_after` (chave `flow`). Teste: `scripts/test_flow_launcher_theme.py`.
+- **CopyQ (`Alt+Shift+V`):**
+  - **Instalação:** Scoop (`~/scoop/apps/copyq/current/copyq.exe`).
+  - **Fonte:** `home/dot_config/copyq/` (`rose-pine-nebula.ini`, `nebula-items.css`, `copyq-geom.c` que ancora perto do cursor, `apply.ps1`).
+  - **Atenção:** `apply.ps1` precisa de sessão **não-elevada**; se `chezmoi apply` rodou como Admin, execute `& "$HOME\.config\copyq\apply.ps1"` manualmente. Teste: `scripts/test_copyq_theme.py`.
+- **Flameshot (`PrintScreen` / `Ctrl+PrintScreen`):** Scoop, config `home/AppData/Roaming/flameshot/flameshot.ini.tmpl` (palette-synced).
+- **QuickLook:** Scoop, ignorado no GlazeWM e tacky-borders.
+
+## 7. PowerToys, Windhawk & Windows Themes
+
+- **PowerToys:** fonte em `extras/powertoys/` (`settings.json`, `ColorPicker`, `TextExtractor`, `CmdPal`, `Keyboard Manager`, `FancyZones`, etc.). `settings.json`, `ColorPicker`, `TextExtractor` e `CmdPal` (MSIX `Microsoft.CommandPalette*`) são sincronizados automaticamente pelo `run_onchange_after`.
+- **Windhawk (44 mods — 29 ativos, 15 desativados):**
+  - **Backup:** `extras/windhawk/` (`userprofile.json`, `mods-settings.reg`, `apply-performance-exclusions.ps1`, `README.md`).
+  - **Runtime:** `C:\ProgramData\Windhawk\userprofile.json` + Registro `HKLM\SOFTWARE\Windhawk\Engine\Mods`.
+  - **Restore:** manual como Admin (fechar Windhawk inclusive tray antes de copiar/importar).
+  - **Performance:** `apply-performance-exclusions.ps1` exclui binários CLI/dev de injeção de DLL para evitar lentidão.
+- **Windows Themes & Cursores (`extras/windows-themes/`):**
+  - **Bibata-Modern-Ice** cursor: automatizado por `apply-bibata-cursor.ps1` (rodado no `run_onchange_after` e `bootstrap.ps1`).
+  - **Visual Style Niivu AYU — Dark (Night) mac NA:** restore manual (depende do mod Windhawk `uxtheme-hook`).
