@@ -76,7 +76,16 @@ def test_powershell_profile_parses_cleanly_and_exposes_helpers():
     ps_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
     text = ps_path.read_text(encoding="utf-8-sig")
 
-    for token in ("function lg", "function ld", "function ff", "completion -s powershell"):
+    for token in (
+        "function lg",
+        "function ld",
+        "function ff",
+        "function pad",
+        "MICRO_CONFIG_HOME",
+        "MICRO_TRUECOLOR",
+        "scratchpad.md",
+        "completion -s powershell",
+    ):
         assert token in text
 
     ps_cmd = (
