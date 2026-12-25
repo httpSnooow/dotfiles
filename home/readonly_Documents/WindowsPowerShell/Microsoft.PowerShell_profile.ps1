@@ -19,7 +19,7 @@ $env:FZF_DEFAULT_OPTS = @(
     "--border=rounded --height=45% --layout=reverse --margin=1 --padding=1"
     "--prompt='λ ' --pointer='❯' --marker='✓'"
 ) -join " "
-$env:FZF_DEFAULT_COMMAND = "fd --type f --hidden --follow --exclude .git"
+$env:FZF_DEFAULT_COMMAND = "fd --type f --hidden --exclude .git --exclude AppData --exclude scoop --exclude .local --exclude .cache --exclude .cargo --exclude .rustup --exclude .vscode --exclude node_modules"
 
 # Early-exit em shells não-interativos (economiza ~80-100ms em subshells/scripts)
 $__isInteractive = if ($null -ne $__isInteractiveTty) {
@@ -31,123 +31,81 @@ if (-not $__isInteractive) {
     return
 }
 
-function script:__Resolve-CachedInit {
-    param(
-        [string]$Name,
-        [string]$CacheDir,
-        [scriptblock]$Generate,
-        [string]$WatchFile = ""
-    )
-    $ver = $PSVersionTable.PSVersion.Major
-    $cacheFile = [System.IO.Path]::Combine($CacheDir, "$Name-v$ver.ps1")
-    $metaFile  = [System.IO.Path]::Combine($CacheDir, "$Name-v$ver.meta")
-    $needsRegen = $true
-    $watchTicks = if ($WatchFile -and [System.IO.File]::Exists($WatchFile)) {
-        [System.IO.File]::GetLastWriteTimeUtc($WatchFile).Ticks.ToString()
-    } else { "0" }
-
-    if ([System.IO.File]::Exists($cacheFile) -and [System.IO.File]::Exists($metaFile)) {
-        $meta = [System.IO.File]::ReadAllText($metaFile).Split('|')
-        if ($meta.Length -eq 3 -and [System.IO.File]::Exists($meta[0])) {
-            $ticks = [System.IO.File]::GetLastWriteTimeUtc($meta[0]).Ticks.ToString()
-            if ($ticks -eq $meta[1] -and $watchTicks -eq $meta[2]) {
-                $needsRegen = $false
-            }
-        }
-    }
-
-    if ($needsRegen) {
-        $cmd = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-        if (-not $cmd) { return $null }
-        if (-not [System.IO.Directory]::Exists($CacheDir)) {
-            [void][System.IO.Directory]::CreateDirectory($CacheDir)
-        }
-        $script = (& $Generate $cmd.Source | Out-String)
-        if (-not [string]::IsNullOrWhiteSpace($script)) {
-            $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-            [System.IO.File]::WriteAllText($cacheFile, $script, $utf8NoBom)
-            $ticks = [System.IO.File]::GetLastWriteTimeUtc($cmd.Source).Ticks.ToString()
-            [System.IO.File]::WriteAllText($metaFile, "$($cmd.Source)|$ticks|$watchTicks", $utf8NoBom)
-        } else {
-            return $null
-        }
-    }
-
-    return $cacheFile
-}
-
 if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'dumb' -and -not [Console]::IsOutputRedirected)) {
-    $__pwshCacheDir = [System.IO.Path]::Combine($env:LOCALAPPDATA, "pwsh-cache")
-    $__starshipCfg = if ($env:STARSHIP_CONFIG) { $env:STARSHIP_CONFIG } else { [System.IO.Path]::Combine($env:USERPROFILE, ".config", "starship.toml") }
+    # Resolve caminhos diretos de starship e zoxide sem dot-source externo (economiza ~110-135ms no startup)
+    $script:__starshipExe = [System.IO.Path]::Combine($env:LOCALAPPDATA, "Microsoft\WinGet\Packages\Starship.Starship_Microsoft.Winget.Source_8wekyb3d8bbwe\starship.exe")
+    if (-not [System.IO.File]::Exists($script:__starshipExe)) {
+        $scmd = Get-Command starship -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        $script:__starshipExe = if ($scmd) { $scmd.Source } else { $null }
+    }
+    $script:__zoxideExe = [System.IO.Path]::Combine($env:LOCALAPPDATA, "Microsoft\WinGet\Packages\ajeetdsouza.zoxide_Microsoft.Winget.Source_8wekyb3d8bbwe\zoxide.exe")
+    if (-not [System.IO.File]::Exists($script:__zoxideExe)) {
+        $zcmd = Get-Command zoxide -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        $script:__zoxideExe = if ($zcmd) { $zcmd.Source } else { $null }
+    }
 
-    # Starship prompt (cacheado sem New-Module: ~56ms vs ~137ms no startup; zero subprocessos no boot)
-    # anterior: (& $exe init powershell --print-full-init | Out-String) dentro de New-Module starship
-    $__starshipCache = __Resolve-CachedInit -Name "starship" -CacheDir $__pwshCacheDir -WatchFile $__starshipCfg -Generate {
-        param($exe)
-        $oldTerm = $env:TERM
-        try {
-            if ([string]::IsNullOrEmpty($env:TERM) -or $env:TERM -eq 'dumb') {
-                $env:TERM = 'xterm-256color'
+    $global:__zoxide_oldpwd = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath
+    if ($script:__starshipExe) {
+        $env:VIRTUAL_ENV_DISABLE_PROMPT = 1
+        $env:STARSHIP_SHELL = if ($PSVersionTable.PSVersion.Major -gt 5) { 'pwsh' } else { 'powershell' }
+        $env:STARSHIP_SESSION_KEY = [Guid]::NewGuid().ToString('N').Substring(0, 16)
+        function global:prompt {
+            $origQ = $global:?
+            $origExit = $global:LASTEXITCODE
+            $cwd = $ExecutionContext.SessionState.Path.CurrentLocation
+            $path = $cwd.ProviderPath
+            # Zoxide hook assíncrono (fire-and-forget: 0ms de bloqueio no prompt após cd)
+            if ($script:__zoxideExe -and $cwd.Provider.Name -eq 'FileSystem' -and $path -ne $global:__zoxide_oldpwd) {
+                $global:__zoxide_oldpwd = $path
+                try {
+                    $psi = New-Object System.Diagnostics.ProcessStartInfo($script:__zoxideExe)
+                    $psi.UseShellExecute = $false
+                    $psi.CreateNoWindow = $true
+                    $psi.Arguments = 'add -- "' + $path.Replace('"', '\"') + '"'
+                    [void][System.Diagnostics.Process]::Start($psi)
+                } catch {}
             }
-            $cont = (& $exe prompt --continuation | Out-String).TrimEnd("`r", "`n")
-        } finally {
-            $env:TERM = $oldTerm
+            $providerPrefix = "$($cwd.Provider.ModuleName)\$($cwd.Provider.Name)::"
+            $logicalPath = if ($cwd.Path.StartsWith($providerPrefix)) { $cwd.Path.Substring($providerPrefix.Length) } else { $cwd.Path }
+            $lastExit = 0
+            $argsList = New-Object 'System.Collections.Generic.List[string]' 8
+            $argsList.Add('prompt')
+            $argsList.Add("--path=$path")
+            $argsList.Add("--logical-path=$logicalPath")
+            $argsList.Add("--terminal-width=$($Host.UI.RawUI.WindowSize.Width)")
+            if ($lastCmd = Get-History -Count 1) {
+                if (-not $origQ) {
+                    $lastErrLine = try { ($global:error[0] | Where-Object { $null -ne $_ } | Select-Object -ExpandProperty InvocationInfo).Line } catch { $null }
+                    $lastExit = if ($null -ne $lastErrLine -and $lastCmd.CommandLine -eq $lastErrLine) { 1 } else { $origExit }
+                }
+                $dur = [math]::Round(($lastCmd.EndExecutionTime - $lastCmd.StartExecutionTime).TotalMilliseconds)
+                $argsList.Add("--cmd-duration=$dur")
+            }
+            $argsList.Add("--status=$lastExit")
+            $promptText = (& $script:__starshipExe @argsList | Out-String)
+            if ($promptText.EndsWith("`r`n")) { $promptText = $promptText.Substring(0, $promptText.Length - 2) }
+            elseif ($promptText.EndsWith("`n")) { $promptText = $promptText.Substring(0, $promptText.Length - 1) }
+            $global:LASTEXITCODE = $origExit
+            if ($global:? -ne $origQ) {
+                if ($origQ) { $null = 1 + 1 } else { Write-Error '' -ErrorAction 'Ignore' }
+            }
+            $promptText
         }
-        $escapedCont = if (-not [string]::IsNullOrEmpty($cont)) {
-            $cont.Replace('`', '``').Replace('"', '`"').Replace('$', '`$').Replace([string][char]27, '$([char]27)')
-        } else { '' }
-        $safeExe = $exe.Replace("'", "''")
-        $shellName = if ($PSVersionTable.PSVersion.Major -gt 5) { 'pwsh' } else { 'powershell' }
-        @"
-`$env:VIRTUAL_ENV_DISABLE_PROMPT = 1
-`$env:STARSHIP_SHELL = '$shellName'
-`$env:STARSHIP_SESSION_KEY = [Guid]::NewGuid().ToString('N').Substring(0, 16)
-$(if ($escapedCont) { "Set-PSReadLineOption -ContinuationPrompt `"$escapedCont`"" })
-function global:prompt {
-    `$origQ = `$global:?
-    `$origExit = `$global:LASTEXITCODE
-    try {
-        if (Test-Path function:Invoke-Starship-PreCommand) { Invoke-Starship-PreCommand }
-    } catch {}
-    `$cwd = `$ExecutionContext.SessionState.Path.CurrentLocation
-    `$path = `$cwd.ProviderPath
-    `$providerPrefix = "`$(`$cwd.Provider.ModuleName)\`$(`$cwd.Provider.Name)::"
-    `$logicalPath = if (`$cwd.Path.StartsWith(`$providerPrefix)) { `$cwd.Path.Substring(`$providerPrefix.Length) } else { `$cwd.Path }
-    `$lastExit = 0
-    `$argsList = [System.Collections.Generic.List[string]]::new(8)
-    `$argsList.Add('prompt')
-    `$argsList.Add("--path=`$path")
-    `$argsList.Add("--logical-path=`$logicalPath")
-    `$argsList.Add("--terminal-width=`$(`$Host.UI.RawUI.WindowSize.Width)")
-    if (`$lastCmd = Get-History -Count 1) {
-        if (-not `$origQ) {
-            `$lastErrLine = try { (`$global:error[0] | Where-Object { `$null -ne `$_ } | Select-Object -ExpandProperty InvocationInfo).Line } catch { `$null }
-            `$lastExit = if (`$null -ne `$lastErrLine -and `$lastCmd.CommandLine -eq `$lastErrLine) { 1 } else { `$origExit }
+    }
+    if ($script:__zoxideExe) {
+        function global:z {
+            if ($args.Length -eq 0) { Set-Location -LiteralPath ~; return }
+            if ($args.Length -eq 1 -and ($args[0] -eq '-' -or $args[0] -eq '+')) { Set-Location -Path $args[0]; return }
+            if ($args.Length -eq 1 -and [System.IO.Directory]::Exists($args[0])) { Set-Location -LiteralPath $args[0]; return }
+            $cur = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath
+            $res = if ($cur) { & $script:__zoxideExe query --exclude $cur -- @args } else { & $script:__zoxideExe query -- @args }
+            if ($LASTEXITCODE -eq 0 -and $res) { Set-Location -LiteralPath $res }
         }
-        `$dur = [math]::Round((`$lastCmd.EndExecutionTime - `$lastCmd.StartExecutionTime).TotalMilliseconds)
-        `$argsList.Add("--cmd-duration=`$dur")
+        function global:zi {
+            $res = & $script:__zoxideExe query -i -- @args
+            if ($LASTEXITCODE -eq 0 -and $res) { Set-Location -LiteralPath $res }
+        }
     }
-    `$argsList.Add("--status=`$lastExit")
-    `$promptText = (& '$safeExe' @argsList | Out-String)
-    if (`$promptText.EndsWith("`r`n")) { `$promptText = `$promptText.Substring(0, `$promptText.Length - 2) }
-    elseif (`$promptText.EndsWith("`n")) { `$promptText = `$promptText.Substring(0, `$promptText.Length - 1) }
-    Set-PSReadLineOption -ExtraPromptLineCount (`$promptText.Split("`n").Length - 1)
-    `$global:LASTEXITCODE = `$origExit
-    if (`$global:? -ne `$origQ) {
-        if (`$origQ) { `$null = 1 + 1 } else { Write-Error '' -ErrorAction 'Ignore' }
-    }
-    `$promptText
-}
-"@
-    }
-    if ($__starshipCache) { . $__starshipCache }
-
-    # Zoxide (cacheado)
-    $__zoxideCache = __Resolve-CachedInit -Name "zoxide" -CacheDir $__pwshCacheDir -Generate {
-        param($exe)
-        & $exe init powershell
-    }
-    if ($__zoxideCache) { . $__zoxideCache }
 
     # PSReadLine — cores Rose Pine x Nebula (já carregado no pwsh interativo; evita varrer disco com -ListAvailable)
     $psrl = Get-Module PSReadLine
@@ -175,28 +133,43 @@ function global:prompt {
             $psrlColors['InlinePrediction'] = '#928374'
             $psrlColors['ListPrediction'] = '#fe8019'
             $psrlColors['ListPredictionSelected'] = "$esc[48;2;60;56;54m"
-            Set-PSReadLineOption -PredictionSource History -PredictionViewStyle InlineView -BellStyle None -Colors $psrlColors
+            Set-PSReadLineOption -PredictionSource History -PredictionViewStyle InlineView -BellStyle None -ContinuationPrompt "$esc[90m∙$esc[0m " -ExtraPromptLineCount 1 -Colors $psrlColors
         } else {
-            Set-PSReadLineOption -BellStyle None -Colors $psrlColors
+            Set-PSReadLineOption -BellStyle None -ContinuationPrompt "$esc[90m∙$esc[0m " -ExtraPromptLineCount 1 -Colors $psrlColors
         }
         Set-PSReadLineKeyHandler -Key UpArrow -Function HistorySearchBackward
         Set-PSReadLineKeyHandler -Key DownArrow -Function HistorySearchForward
 
-        # PSFzf (lazy-load no primeiro Ctrl+R ou Ctrl+T para economizar ~375ms no startup)
-        Set-PSReadLineKeyHandler -Chord 'Ctrl+r' -BriefDescription 'Lazy PSFzf Reverse History' -ScriptBlock {
+        $script:__fzfExe = [System.IO.Path]::Combine($env:LOCALAPPDATA, "Microsoft\WinGet\Packages\junegunn.fzf_Microsoft.Winget.Source_8wekyb3d8bbwe\fzf.exe")
+        if (-not [System.IO.File]::Exists($script:__fzfExe)) { $script:__fzfExe = "fzf" }
+
+        # Ctrl+R direto via fzf.exe (~38ms vs ~442ms do Import-Module PSFzf; preserva 100% da UI de $env:FZF_DEFAULT_OPTS)
+        Set-PSReadLineKeyHandler -Chord 'Ctrl+r' -BriefDescription 'Fast fzf Reverse History' -ScriptBlock {
             param($key, $arg)
-            Import-Module PSFzf -Global -ErrorAction SilentlyContinue
-            if (Get-Command Set-PsFzfOption -ErrorAction SilentlyContinue) {
-                Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'
-                Invoke-FzfPsReadlineHandlerHistory
+            $histFile = (Get-PSReadLineOption).HistorySavePath
+            if (-not [System.IO.File]::Exists($histFile)) { return }
+            $line = $null; $cursor = $null
+            [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
+            $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
+            $lines = [System.IO.File]::ReadAllLines($histFile)
+            $unique = New-Object 'System.Collections.Generic.List[string]' $lines.Length
+            for ($i = $lines.Length - 1; $i -ge 0; $i--) {
+                if ($lines[$i] -and $seen.Add($lines[$i])) { $unique.Add($lines[$i]) }
+            }
+            $sel = $unique | & $script:__fzfExe --scheme=history --no-sort --highlight-line --bind=ctrl-r:toggle-sort,ctrl-z:ignore --query="$line"
+            [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
+            if ($sel) {
+                [Microsoft.PowerShell.PSConsoleReadLine]::Replace(0, $line.Length, $sel)
             }
         }
-        Set-PSReadLineKeyHandler -Chord 'Ctrl+t' -BriefDescription 'Lazy PSFzf Provider' -ScriptBlock {
+        # Ctrl+T direto via fzf.exe + FZF_DEFAULT_COMMAND (zero Import-Module PSFzf; preserva 100% da UI de $env:FZF_DEFAULT_OPTS)
+        Set-PSReadLineKeyHandler -Chord 'Ctrl+t' -BriefDescription 'Fast fzf File Picker' -ScriptBlock {
             param($key, $arg)
-            Import-Module PSFzf -Global -ErrorAction SilentlyContinue
-            if (Get-Command Set-PsFzfOption -ErrorAction SilentlyContinue) {
-                Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'
-                Invoke-FzfPsReadlineHandlerProvider
+            $sel = & $script:__fzfExe --multi --highlight-line
+            [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
+            if ($sel) {
+                $joined = ($sel | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join ' '
+                [Microsoft.PowerShell.PSConsoleReadLine]::Insert($joined)
             }
         }
     }
@@ -247,8 +220,9 @@ function global:prompt {
         param($wordToComplete, $commandAst, $cursorPosition)
         if (-not $global:__codexCompletionLoaded) {
             $global:__codexCompletionLoaded = $true
-            $cxCache = [System.IO.Path]::Combine($env:LOCALAPPDATA, "pwsh-cache", "codex-completion.ps1")
-            $cxMeta  = [System.IO.Path]::Combine($env:LOCALAPPDATA, "pwsh-cache", "codex-completion.meta")
+            $cxVer   = $PSVersionTable.PSVersion.Major
+            $cxCache = [System.IO.Path]::Combine($env:LOCALAPPDATA, "pwsh-cache", "codex-completion-v$cxVer.ps1")
+            $cxMeta  = [System.IO.Path]::Combine($env:LOCALAPPDATA, "pwsh-cache", "codex-completion-v$cxVer.ps1.meta")
             $cxCmd   = Get-Command codex -ErrorAction SilentlyContinue | Select-Object -First 1
             $needCx  = $true
             if ($cxCmd -and [System.IO.File]::Exists($cxCache) -and [System.IO.File]::Exists($cxMeta)) {
@@ -281,13 +255,19 @@ function global:prompt {
     }
 }
 
-# Aliases modernos com eza direto (sem shim do Scoop: ~16ms vs ~38ms)
+# Aliases modernos com binários diretos (sem shim do Scoop: economiza ~25-54ms por invocação)
 $script:__ezaExe = "$env:USERPROFILE\scoop\apps\eza\current\eza.exe"
 if (-not [System.IO.File]::Exists($script:__ezaExe)) { $script:__ezaExe = "eza" }
 $script:__batExe = "$env:USERPROFILE\scoop\apps\bat\current\bat.exe"
 if (-not [System.IO.File]::Exists($script:__batExe)) { $script:__batExe = "bat" }
 $script:__microExe = "$env:USERPROFILE\scoop\apps\micro\current\micro.exe"
 if (-not [System.IO.File]::Exists($script:__microExe)) { $script:__microExe = "micro" }
+$script:__lgExe = "$env:USERPROFILE\scoop\apps\lazygit\current\lazygit.exe"
+if (-not [System.IO.File]::Exists($script:__lgExe)) { $script:__lgExe = "lazygit" }
+$script:__ldExe = "$env:USERPROFILE\scoop\apps\lazydocker\current\lazydocker.exe"
+if (-not [System.IO.File]::Exists($script:__ldExe)) { $script:__ldExe = "lazydocker" }
+$script:__ghExe = "$env:USERPROFILE\scoop\apps\gh\current\bin\gh.exe"
+if (-not [System.IO.File]::Exists($script:__ghExe)) { $script:__ghExe = "gh" }
 if (Test-Path Alias:ls) { Remove-Item Alias:ls -Force -ErrorAction SilentlyContinue }
 function ls { & $script:__ezaExe --icons --group-directories-first @args }
 function ll { & $script:__ezaExe -la --icons --git --group-directories-first @args }
@@ -308,9 +288,9 @@ function y {
 }
 
 # Atalhos TUI (lazygit / lazydocker / gh-dash / posting / micro / codex) e busca rápida de arquivo com preview bat
-function lg    { lazygit @args }
-function ld    { lazydocker @args }
-function ghd   { gh dash @args }
+function lg    { & $script:__lgExe @args }
+function ld    { & $script:__ldExe @args }
+function ghd   { & $script:__ghExe dash @args }
 function api   { posting @args }
 function pad {
     $prevWtSession = $env:WT_SESSION

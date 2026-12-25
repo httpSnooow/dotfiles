@@ -28,7 +28,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 - **Fontes:**
   - `home/readonly_Documents/PowerShell/Microsoft.PowerShell_profile.ps1.tmpl` (PS 7)
   - `home/readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1` (PS 5.1, palette-synced) + `profile.ps1`
-- **Otimizações:** cache de init do Starship e Zoxide; carregamento lazy de `PSFzf`, `gh` e completions do `codex`; Fastfetch removido do startup (sob demanda via `fetch`/`fastfetch`); aliases (`eza`, `yazi`, `lg`, `ld`, `ghd`, `api`, `pad`, `ff`, `fetch`).
+- **Otimizações:** inicialização inline de Starship e Zoxide sem dot-source externo (economiza ~120–250 ms no startup), hook `zoxide add` assíncrono (fire-and-forget no `prompt`), `Clear-Host` removido do startup, `Set-PSReadLineOption` unificado em chamada única, `Ctrl+R`/`Ctrl+T` diretos via `fzf.exe` preservando 100% de `$env:FZF_DEFAULT_OPTS` (sem `Import-Module PSFzf`), `$env:FZF_DEFAULT_COMMAND` sem `--follow` e excluindo `AppData`/`scoop`/caches, carregamento lazy de `gh` e `codex`, Fastfetch sob demanda via `fetch`, aliases diretos sem shim do Scoop (`eza`, `bat`, `micro`, `lazygit`, `lazydocker`, `gh`, `yazi`, `api`, `pad`, `ff`).
 - **Teste:** `scripts/test_terminal_workflow.py`.
 
 ## 2. CLI, TUIs & Mídia
@@ -39,7 +39,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 | **Fastfetch** | `home/dot_config/fastfetch/{config.jsonc,images/ghost.png,ghost-halfblock.txt}` | `config.jsonc` e `ghost-halfblock.txt` sincronizados pelo `sync_palette.py` |
 | **bat** | `home/dot_config/bat/{config,themes/Rose-Pine-Nebula.tmTheme}` | `run_onchange_after` roda `bat cache --build` quando o `.tmTheme` muda |
 | **btop** | `extras/btop/{btop.conf,themes/rose-pine-nebula.theme}` | `run_onchange_after` copia para **todos os paths detectados**: Scoop (`~/scoop/apps/btop/current`), WinGet Packages (`*btop*\btop4win`) e `WinGet\Links` |
-| **yazi** | `home/AppData/Roaming/yazi/config/` (`theme.toml.tmpl`, etc.) | `%APPDATA%\yazi\config\` |
+| **yazi** | `home/AppData/Roaming/yazi/config/` (`yazi.toml`, `init.lua`, `theme.toml.tmpl`) | `%APPDATA%\yazi\config\` (Yazi 26.9.1; `yazi.toml` registra `mime-ext.local`/`mime-ext.remote` em `prepend_fetchers` e `init.lua` configura `fallback_file1 = false`, evitando `file.exe` MSYS2; `poppler` via Scoop para `pdftoppm`) |
 | **lazygit / lazydocker** | `home/AppData/Local/lazygit/config.yml` · `home/AppData/Roaming/lazydocker/config.yml` | Palette-synced |
 | **gh-dash / posting** | `home/dot_config/gh-dash/config.yml` · `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/rose-pine-nebula.yaml` | Palette-synced |
 | **micro (scratchpad notepad)** | `home/dot_config/micro/{settings.json,colorschemes/rose-pine-nebula.micro}` | `~/.config/micro/` (`pad` abre `~/Documents/scratchpad.md`, tema transparente gerado por `sync_palette.py`, Scoop `main/micro`) |

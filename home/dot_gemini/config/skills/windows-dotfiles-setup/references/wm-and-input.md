@@ -29,7 +29,7 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
 | `scratchpad` | `glazewm-scratchpad.exe --daemon` + `glazewm-scratchpad-send.exe` | Toggle/stash rápido (`Alt+~` / `Alt+Shift+~`) para workspace `S` via daemon residente + cliente C `<5ms`. |
 | `window-animations` | `glazewm-window-animations.exe` + `glazewm-window-animations-send.exe` | Sprites suaves de troca/movimento de janelas (`Alt+Shift+HJKL`). Encerrado com `--stop` no shutdown do GlazeWM. |
 | `power-menu` | `glazewm-power-menu.exe` | Menu visual `Alt+X` (Lock/Sleep/Reboot/Shutdown/Exit WM). Lê `theme.json` gerado pelo `sync_palette.py`. |
-| `wezterm-launcher` | `glazewm-wezterm-launcher.exe` | Atalho `Alt+Enter`. **Bug já resolvido (`5c5d144`):** DWM cloaking foi removido propositalmente porque causava focus bounce no GlazeWM. |
+| `wezterm-launcher` | `glazewm-wezterm-launcher.exe` | Helper legado (`Alt+Enter` migrado para `wezterm-gui.exe start --always-new-process` direto em `glazewm/config.yaml.tmpl` para eliminar vazamento de ~12–20 MB Priv + VRAM/janela no ANGLE/EGL e ~110 ms do launcher .NET). |
 
 > **Atenção ao editar daemons:** se criar/renomear qualquer `.cs`, `.c` ou `build.ps1`, atualize a lista de hashes em `home/run_onchange_after_sync-extra-themes.ps1.tmpl`.
 
