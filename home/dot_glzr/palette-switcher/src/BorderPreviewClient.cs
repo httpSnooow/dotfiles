@@ -8,16 +8,30 @@ namespace GlazePaletteSwitcher
     public interface IBorderCommandRunner
     {
         void RunAsync(string exePath, string arguments);
+        void RunSync(string exePath, string arguments, int timeoutMs);
     }
 
     internal sealed class ProcessBorderCommandRunner : IBorderCommandRunner
     {
+        private readonly object _execGate = new object();
+
         public void RunAsync(string exePath, string arguments)
         {
             if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
                 return;
 
             ThreadPool.QueueUserWorkItem(delegate
+            {
+                RunSync(exePath, arguments, 1500);
+            });
+        }
+
+        public void RunSync(string exePath, string arguments, int timeoutMs)
+        {
+            if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
+                return;
+
+            lock (_execGate)
             {
                 try
                 {
@@ -31,13 +45,13 @@ namespace GlazePaletteSwitcher
                     using (Process proc = Process.Start(psi))
                     {
                         if (proc != null)
-                            proc.WaitForExit(1500);
+                            proc.WaitForExit(timeoutMs > 0 ? timeoutMs : 1500);
                     }
                 }
                 catch
                 {
                 }
-            });
+            }
         }
     }
 
@@ -47,9 +61,11 @@ namespace GlazePaletteSwitcher
         private readonly IBorderCommandRunner _runner;
         private readonly int _debounceMs;
         private readonly object _gate = new object();
+        private readonly object _dispatchGate = new object();
         private readonly Timer _timer;
         private PalettePreset _pending;
         private string _lastSentKey;
+        private int _generation;
         private bool _isDirty;
         private bool _confirmed;
         private bool _disposed;
@@ -86,9 +102,26 @@ namespace GlazePaletteSwitcher
             }
         }
 
+        public void CancelPending()
+        {
+            lock (_gate)
+            {
+                _generation++;
+                _pending = null;
+                if (!_disposed)
+                    _timer.Change(Timeout.Infinite, Timeout.Infinite);
+            }
+
+            // Wait for any in-flight preview dispatch to complete before apply begins
+            lock (_dispatchGate)
+            {
+            }
+        }
+
         public void FlushPending()
         {
             string args = null;
+            int myGen;
             lock (_gate)
             {
                 if (_disposed || _confirmed || _pending == null)
@@ -104,17 +137,29 @@ namespace GlazePaletteSwitcher
 
                 _lastSentKey = key;
                 _isDirty = true;
+                myGen = _generation;
                 args = BuildSetColorArgs(p);
             }
 
             if (args != null)
-                _runner.RunAsync(_exePath, args);
+            {
+                lock (_dispatchGate)
+                {
+                    lock (_gate)
+                    {
+                        if (_disposed || _confirmed || _generation != myGen)
+                            return;
+                    }
+                    _runner.RunAsync(_exePath, args);
+                }
+            }
         }
 
         public void MarkConfirmed()
         {
             lock (_gate)
             {
+                _generation++;
                 _confirmed = true;
                 _pending = null;
                 _isDirty = false;
@@ -128,6 +173,7 @@ namespace GlazePaletteSwitcher
             bool shouldReload = false;
             lock (_gate)
             {
+                _generation++;
                 _pending = null;
                 if (!_disposed)
                     _timer.Change(Timeout.Infinite, Timeout.Infinite);
@@ -140,7 +186,13 @@ namespace GlazePaletteSwitcher
             }
 
             if (shouldReload)
-                _runner.RunAsync(_exePath, "reload");
+            {
+                lock (_dispatchGate)
+                {
+                    // Synchronous reload ensures Main() exit never drops border restoration
+                    _runner.RunSync(_exePath, "reload", 2000);
+                }
+            }
         }
 
         public static string BuildSetColorArgs(PalettePreset preset)
@@ -164,6 +216,7 @@ namespace GlazePaletteSwitcher
                 if (_disposed)
                     return;
                 _disposed = true;
+                _generation++;
                 _pending = null;
                 _timer.Dispose();
             }

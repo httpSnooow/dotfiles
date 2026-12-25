@@ -5,10 +5,14 @@ Todas as cores do setup são geradas e sincronizadas a partir de uma única font
 ## 1. Arquivos Principais
 
 - **Paleta ativa:** `home/dot_config/colors/palette.yaml`
-- **Presets salvos:** `home/dot_config/colors/palettes/*.yaml`
+- **Presets salvos:** `home/dot_config/colors/palettes/*.yaml` (suportam blocos opcionais `meta: { name, description }` e `wallpaper: { profile, playlist, file, monitors, preview }`)
   - `gruvbox-dark.yaml` (Gruvbox Dark Hard — acento primário `#fe8019`)
   - `coastal-meadow.yaml`
   - `rose-pine-nebula.yaml`
+- **Override local de Wallpaper Engine (fora do Git):** `~/.config/colors/wallpapers.local.json` (mapeia `<preset-id>` → `profile` / `playlist` / `file` / `monitors` / `preview`)
+- **Switcher Visual (`Alt+Shift+T`) e Orquestrador:**
+  - `home/dot_glzr/palette-switcher/` (`glazewm-palette-switcher.exe` — modal C# WinForms estilo `rofi`/`walker` com busca fuzzy, swatches, preview de thumbnail do Wallpaper Engine / mini-desktop GDI+ e live preview de bordas via `tacky-borders set-color`)
+  - `scripts/switch_palette.ps1` — orquestrador safe-mode (mutex + pre-flight `chezmoi status` + `sync_palette.py --use` + `chezmoi apply --no-tty` + hot-reload cirúrgico de `tacky-borders`, `glazewm`, `window-animations`, `Flow.Launcher` + `wallpaper64.exe -control`)
 - **Motor Python (`scripts/`):**
   - `scripts/sync_palette.py` — CLI principal
   - `scripts/palette_lib.py` — parser, validação e derivação automática (`derived_mode: auto`)

@@ -17,7 +17,7 @@ Arquitetura estilo Hyprland rodando sobre Windows 11, focada em navegação 100%
   - `wezterm-gui` tem regra `set-tiling` (força tiling mesmo sem bordas nativas `NONE`).
 - **Ordem de `startup_commands`:** sobe YASB, os 5 daemons contínuos do GlazeWM, `tacky-borders`, `flameshot`, `Flow.Launcher`, `copyq`, `QuickLook`, `AutoHideMouseCursor -bg`, **`mousemaster` ANTES do `Kanata`** (ver seção 5).
 
-## 2. Os 7 Daemons / Helpers C#/C do GlazeWM
+## 2. Os 8 Daemons / Helpers C#/C do GlazeWM
 
 Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `run_onchange_after_sync-extra-themes.ps1.tmpl` usando `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe` (+ compilador C para os triggers `send.c` de `<5ms`), reiniciando o daemon se estiver rodando.
 
@@ -29,6 +29,7 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
 | `scratchpad` | `glazewm-scratchpad.exe --daemon` + `glazewm-scratchpad-send.exe` | Toggle/stash rápido (`Alt+~` / `Alt+Shift+~`) para workspace `S` via daemon residente + cliente C `<5ms`. |
 | `window-animations` | `glazewm-window-animations.exe` + `glazewm-window-animations-send.exe` | Sprites suaves de troca/movimento de janelas (`Alt+Shift+HJKL`). Encerrado com `--stop` no shutdown do GlazeWM. |
 | `power-menu` | `glazewm-power-menu.exe` | Menu visual `Alt+X` (Lock/Sleep/Reboot/Shutdown/Exit WM). Lê `theme.json` gerado pelo `sync_palette.py`. |
+| `palette-switcher` | `glazewm-palette-switcher.exe` | Modal compacto `Alt+Shift+T` estilo `rofi`/`walker` (busca fuzzy, swatches, preview de wallpaper/mini-desktop, live preview `tacky-borders set-color` e troca via `scripts/switch_palette.ps1`). |
 | `wezterm-launcher` | `glazewm-wezterm-launcher.exe` | Helper legado (`Alt+Enter` migrado para `wezterm-gui.exe start --always-new-process` direto em `glazewm/config.yaml.tmpl` para eliminar vazamento de ~12–20 MB Priv + VRAM/janela no ANGLE/EGL e ~110 ms do launcher .NET). |
 
 > **Atenção ao editar daemons:** se criar/renomear qualquer `.cs`, `.c` ou `build.ps1`, atualize a lista de hashes em `home/run_onchange_after_sync-extra-themes.ps1.tmpl`.

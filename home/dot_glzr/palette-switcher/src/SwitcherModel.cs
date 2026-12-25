@@ -249,7 +249,42 @@ namespace GlazePaletteSwitcher
         {
             _mode = SwitcherMode.Error;
             _statusMessage = string.Empty;
-            _errorMessage = string.IsNullOrWhiteSpace(error) ? "Falha ao aplicar paleta." : error.Trim();
+            _errorMessage = FormatInlineError(error);
+        }
+
+        public static string FormatInlineError(string rawOutput)
+        {
+            if (string.IsNullOrWhiteSpace(rawOutput))
+                return "Falha ao aplicar paleta.";
+
+            string[] lines = rawOutput.Replace("\r\n", "\n").Split('\n');
+            string first = null;
+            string second = null;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string t = lines[i].Trim();
+                if (string.IsNullOrEmpty(t))
+                    continue;
+                if (first == null)
+                {
+                    first = t;
+                }
+                else
+                {
+                    second = t;
+                    break;
+                }
+            }
+
+            if (first == null)
+                return "Falha ao aplicar paleta.";
+            if (second == null)
+                return first;
+
+            string header = first.EndsWith(":", StringComparison.Ordinal)
+                ? first.Substring(0, first.Length - 1).TrimEnd()
+                : first;
+            return header + " \u2014 " + second;
         }
 
         private SwitcherOutcome MoveSelection(int delta)

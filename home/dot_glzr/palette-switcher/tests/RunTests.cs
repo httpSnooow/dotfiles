@@ -181,11 +181,20 @@ namespace GlazePaletteSwitcher.Tests
         private sealed class FakeBorderRunner : IBorderCommandRunner
         {
             public readonly List<string> Calls = new List<string>();
+            public readonly List<string> SyncCalls = new List<string>();
             public void RunAsync(string exePath, string arguments)
             {
                 lock (Calls)
                 {
                     Calls.Add(arguments);
+                }
+            }
+            public void RunSync(string exePath, string arguments, int timeoutMs)
+            {
+                lock (Calls)
+                {
+                    Calls.Add(arguments);
+                    SyncCalls.Add(arguments);
                 }
             }
         }
@@ -324,6 +333,44 @@ namespace GlazePaletteSwitcher.Tests
             }
         }
 
+        private static void Test_BorderPreviewClient_CancelPendingAndSyncRestore()
+        {
+            FakeBorderRunner runner = new FakeBorderRunner();
+            List<PalettePreset> presets = MakeSamplePresets();
+            using (BorderPreviewClient client = new BorderPreviewClient("tacky-borders.exe", runner, 5000))
+            {
+                // Make dirty first
+                client.RequestPreview(presets[0]);
+                client.FlushPending();
+                AssertTrue(client.IsDirty, "Dirty after first preview");
+
+                // Queue another preview, then cancel before Enter apply starts
+                client.RequestPreview(presets[2]);
+                client.CancelPending();
+                client.FlushPending();
+                AssertEqual(1, runner.Calls.Count, "Cancelled pending preview must not fire");
+                AssertTrue(client.IsDirty, "CancelPending preserves IsDirty in case apply fails");
+
+                // RestoreIfDirty must run synchronously via RunSync so Main() exit cannot drop reload
+                client.RestoreIfDirty();
+                AssertEqual(1, runner.SyncCalls.Count, "RestoreIfDirty invokes RunSync");
+                AssertEqual("reload", runner.SyncCalls[0], "Sync call is reload");
+            }
+        }
+
+        private static void Test_SwitcherController_FormatInlineErrorIncludesDetailLine()
+        {
+            string multi = "sync_palette.py failed:\nERROR: invalid hex in gruvbox\nextra line";
+            AssertEqual(
+                "sync_palette.py failed \u2014 ERROR: invalid hex in gruvbox",
+                SwitcherController.FormatInlineError(multi),
+                "Combines header and first detail line");
+            AssertEqual(
+                "Conflito local no $HOME: settings.json",
+                SwitcherController.FormatInlineError("Conflito local no $HOME: settings.json\n"),
+                "Single-line error kept as-is");
+        }
+
         public static int Main(string[] args)
         {
             Run("Test_ShiftLightness_MatchesPythonPaletteLib", Test_ShiftLightness_MatchesPythonPaletteLib);
@@ -334,6 +381,8 @@ namespace GlazePaletteSwitcher.Tests
             Run("Test_SwitcherController_NavigationWrapAroundAndEscTwoStep", Test_SwitcherController_NavigationWrapAroundAndEscTwoStep);
             Run("Test_SwitcherController_ApplyingLocksInputAndErrorAllowsRetryOrClose", Test_SwitcherController_ApplyingLocksInputAndErrorAllowsRetryOrClose);
             Run("Test_BorderPreviewClient_DebounceCoalescesAndRestoreIsIdempotent", Test_BorderPreviewClient_DebounceCoalescesAndRestoreIsIdempotent);
+            Run("Test_BorderPreviewClient_CancelPendingAndSyncRestore", Test_BorderPreviewClient_CancelPendingAndSyncRestore);
+            Run("Test_SwitcherController_FormatInlineErrorIncludesDetailLine", Test_SwitcherController_FormatInlineErrorIncludesDetailLine);
 
             Console.WriteLine(string.Format("TOTAL: {0} passed, {1} failed", _passed, _failed));
             return _failed == 0 ? 0 : 1;
