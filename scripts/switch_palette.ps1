@@ -30,7 +30,7 @@ if (-not $LocalWallpapersPath) {
     $LocalWallpapersPath = Join-Path $env:USERPROFILE ".config\colors\wallpapers.local.json"
 }
 
-$presetStem = if ($Preset.EndsWith(".yaml")) { $Preset.Substring(0, $Preset.Length - 5) } else { $Preset }
+$presetStem = if ($Preset.EndsWith(".yaml", [System.StringComparison]::OrdinalIgnoreCase)) { $Preset.Substring(0, $Preset.Length - 5) } else { $Preset }
 if ($presetStem -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') {
     [Console]::Error.WriteLine("Invalid preset name: $Preset")
     exit 1
@@ -146,7 +146,7 @@ function Resolve-WorkshopDir([string]$explicitDir) {
 }
 
 function Resolve-WallpaperTarget([string]$rawTarget, [string]$workshopRoot) {
-    $t = $rawTarget.Trim()
+    $t = $rawTarget.Trim() -replace '/', '\'
     if ($t -match '^\d+$') {
         return (Join-Path (Join-Path $workshopRoot $t) "project.json")
     }
@@ -198,25 +198,27 @@ try {
             Write-Output "DRY-RUN PREFLIGHT: chezmoi status --exclude scripts"
         }
         $chezmoiCmd = Get-Command chezmoi -ErrorAction SilentlyContinue
-        if ($chezmoiCmd) {
-            $statusRes = Invoke-NativeSeparate -Exe $chezmoiCmd.Source -Arguments @("status", "--exclude", "scripts")
-            if ($statusRes.ExitCode -ne 0) {
-                $errDetail = if ($statusRes.Stderr.Trim()) { $statusRes.Stderr.Trim() } else { $statusRes.Stdout.Trim() }
-                [Console]::Error.WriteLine("chezmoi status failed: $errDetail")
-                exit 1
+        if (-not $chezmoiCmd) {
+            [Console]::Error.WriteLine("chezmoi not found on PATH.")
+            exit 1
+        }
+        $statusRes = Invoke-NativeSeparate -Exe $chezmoiCmd.Source -Arguments @("status", "--exclude", "scripts")
+        if ($statusRes.ExitCode -ne 0) {
+            $errDetail = if ($statusRes.Stderr.Trim()) { $statusRes.Stderr.Trim() } else { $statusRes.Stdout.Trim() }
+            [Console]::Error.WriteLine("chezmoi status failed: $errDetail")
+            exit 1
+        }
+        $drifted = New-Object System.Collections.Generic.List[string]
+        foreach ($line in $statusRes.StdoutLines) {
+            if ($line.Length -ge 3 -and $line[0] -ne ' ') {
+                $drifted.Add($line.Substring(2).Trim())
             }
-            $drifted = New-Object System.Collections.Generic.List[string]
-            foreach ($line in $statusRes.StdoutLines) {
-                if ($line.Length -ge 3 -and $line[0] -ne ' ') {
-                    $drifted.Add($line.Substring(2).Trim())
-                }
-            }
-            if ($drifted.Count -gt 0) {
-                $sample = ($drifted | Select-Object -First 5) -join ", "
-                $extra = if ($drifted.Count -gt 5) { " (+$($drifted.Count - 5) more)" } else { "" }
-                [Console]::Error.WriteLine("Conflito local no `$HOME (rode 'chezmoi diff' ou use -Force): $sample$extra")
-                exit 2
-            }
+        }
+        if ($drifted.Count -gt 0) {
+            $sample = ($drifted | Select-Object -First 5) -join ", "
+            $extra = if ($drifted.Count -gt 5) { " (+$($drifted.Count - 5) more)" } else { "" }
+            [Console]::Error.WriteLine("Conflito local no `$HOME (rode 'chezmoi diff' ou use -Force): $sample$extra")
+            exit 2
         }
     }
 
@@ -280,7 +282,10 @@ try {
                 Start-Sleep -Milliseconds 50
                 $waited += 50
             }
-            Stop-Process -Name "glazewm-window-animations" -Force -ErrorAction SilentlyContinue
+            if (Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue) {
+                Stop-Process -Name "glazewm-window-animations" -Force -ErrorAction SilentlyContinue
+                Start-Sleep -Milliseconds 120
+            }
             Start-Process -FilePath $winAnimExe -WindowStyle Hidden
         } catch {
             Write-Output "WARN: window-animations restart failed: $($_.Exception.Message)"
