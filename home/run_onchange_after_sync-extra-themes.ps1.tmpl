@@ -20,7 +20,7 @@
 #   scratchpad: {{ include "dot_glzr/scratchpad/build.ps1" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/IpcRunner.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/ScratchpadEngine.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/ScratchpadModels.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/send.c" | sha256sum }}
 #   wezlaunch:  {{ include "dot_glzr/wezterm-launcher/build.ps1" | sha256sum }}-{{ include "dot_glzr/wezterm-launcher/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/wezterm-launcher/src/LauncherLogic.cs" | sha256sum }}
 #   winanim:    {{ include "dot_glzr/window-animations/build.ps1" | sha256sum }}-{{ include "dot_glzr/window-animations/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationEngine.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationMath.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationPlanner.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/Config.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/EventAbortWatcher.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/GlazeModels.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/IpcClient.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/ScreenCapture.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/SpritePool.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/WindowHider.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/send.c" | sha256sum }}
-#   zen:        {{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/Nebula/content/Better-pdf.css" | sha256sum }}
+#   zen:        {{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/Nebula/content/Better-pdf.css" | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/zen/apply-zen-spaces.py") | sha256sum }}
 #   copyq:      {{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}
 #   codex:      {{ include "dot_config/colors/palette.yaml" | sha256sum }}
 #   cursor:     {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}
@@ -66,7 +66,7 @@ $hashes = @{
     scratchpad = "{{ include "dot_glzr/scratchpad/build.ps1" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/IpcRunner.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/ScratchpadEngine.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/ScratchpadModels.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/send.c" | sha256sum }}"
     wezlaunch  = "{{ include "dot_glzr/wezterm-launcher/build.ps1" | sha256sum }}-{{ include "dot_glzr/wezterm-launcher/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/wezterm-launcher/src/LauncherLogic.cs" | sha256sum }}"
     winanim    = "{{ include "dot_glzr/window-animations/build.ps1" | sha256sum }}-{{ include "dot_glzr/window-animations/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationEngine.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationMath.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationPlanner.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/Config.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/EventAbortWatcher.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/GlazeModels.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/IpcClient.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/ScreenCapture.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/SpritePool.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/WindowHider.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/send.c" | sha256sum }}"
-    zen        = "{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/Nebula/content/Better-pdf.css" | sha256sum }}"
+    zen        = "{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/Nebula/content/Better-pdf.css" | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/zen/apply-zen-spaces.py") | sha256sum }}"
     copyq      = "{{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}"
     codex      = {{ include "dot_config/colors/palette.yaml" | sha256sum | quote }}
     cursor     = {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum | quote }}
@@ -275,10 +275,11 @@ if (Test-Path $csc) {
     Build-GlazeHelperViaScript -Key "paletteswitcher" -DirName "palette-switcher" -Outputs @("glazewm-palette-switcher.exe")
 }
 
-# 9. Zen Browser secondary profile mirror (if any other *.Default* profile exists)
-if (Test-ComponentChanged "zen") {
-    $zenProfilesRoot = Join-Path $env:APPDATA "zen\Profiles"
-    $zenDefaultSrc = Join-Path $zenProfilesRoot "6lejpm5c.Default (release)"
+# 9. Zen Browser secondary profile mirror & external-link Space Routing sync
+$zenProfilesRoot = Join-Path $env:APPDATA "zen\Profiles"
+$zenDefaultSrc = Join-Path $zenProfilesRoot "6lejpm5c.Default (release)"
+$zenMustExist = @(if (Test-Path $zenDefaultSrc) { Join-Path $zenDefaultSrc "zen-space-routing.jsonlz4" })
+if (Test-ComponentChanged "zen" $zenMustExist) {
     if ((Test-Path $zenProfilesRoot) -and (Test-Path $zenDefaultSrc)) {
         $otherProfiles = Get-ChildItem -Directory $zenProfilesRoot | Where-Object { $_.Name -ne "6lejpm5c.Default (release)" -and $_.Name -like "*.Default*" }
         foreach ($prof in $otherProfiles) {
@@ -289,7 +290,22 @@ if (Test-ComponentChanged "zen") {
                 }
             }
         }
-        $state["zen"] = $hashes["zen"]
+        $zenRoutingScript = Join-Path $extrasRoot "zen\apply-zen-spaces.py"
+        $pyCmd = Get-Command python -ErrorAction SilentlyContinue
+        $routingOk = $true
+        if ((Test-Path $zenRoutingScript) -and $pyCmd) {
+            $allZenProfiles = @($zenDefaultSrc) + @($otherProfiles | ForEach-Object { $_.FullName })
+            foreach ($profPath in $allZenProfiles) {
+                $res = Invoke-NativeCommand -Exe $pyCmd.Source -Arguments @($zenRoutingScript, "--routing-only", "--profile", $profPath)
+                if ($res.ExitCode -ne 0) {
+                    Write-Warning "Zen Space Routing sync failed for $profPath (exit $($res.ExitCode)): $($res.Output)"
+                    $routingOk = $false
+                }
+            }
+        }
+        if ($routingOk) {
+            $state["zen"] = $hashes["zen"]
+        }
     }
 }
 

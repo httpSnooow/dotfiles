@@ -72,6 +72,8 @@ TARGET_SPACES: list[dict[str, Any]] = [
     },
 ]
 
+DEFAULT_EXTERNAL_ROUTE = "most-recent-space"
+
 # Native Zen URL bar search shortcuts (loaded as UserSearchEngine via search.json.mozlz4)
 # Triggered directly in Ctrl+T / floating URL bar: e.g. "yt lofi", "tw gaules", "gh nestjs", "lc two sum"
 CUSTOM_SEARCH_ENGINES: list[tuple[str, str, str]] = [
@@ -267,41 +269,82 @@ def merge_search_engines(search_data: dict[str, Any]) -> tuple[dict[str, Any], l
     return updated, changes
 
 
+def merge_space_routing(
+    routing_data: dict[str, Any] | None,
+    default_external: str = DEFAULT_EXTERNAL_ROUTE,
+) -> tuple[dict[str, Any], list[str]]:
+    """Idempotently configure Zen Space Routing so external links open in an existing window."""
+    base = routing_data if isinstance(routing_data, dict) else {}
+    updated = json.loads(json.dumps(base))
+    changes: list[str] = []
+
+    if not isinstance(updated.get("routes"), list):
+        updated["routes"] = []
+        if routing_data is not None:
+            changes.append("Initialized Space Routing routes list")
+
+    current_default = updated.get("defaultRouteExternal")
+    if current_default != default_external:
+        updated["defaultRouteExternal"] = default_external
+        prev_label = current_default if isinstance(current_default, str) else "little-window (default)"
+        changes.append(f"Set defaultRouteExternal: {prev_label} -> {default_external}")
+
+    return updated, changes
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Seed Zen Browser Spaces (default logins) and native URL bar search shortcuts"
+        description="Seed Zen Browser Spaces (default logins), native URL bar shortcuts, and external link routing"
     )
     parser.add_argument("--profile", type=pathlib.Path, default=DEFAULT_PROFILE)
     parser.add_argument("--dry-run", action="store_true", help="Preview changes without modifying files")
+    parser.add_argument(
+        "--routing-only",
+        action="store_true",
+        help="Only update zen-space-routing.jsonlz4 (safe even while Zen is running; takes effect on next restart)",
+    )
     args = parser.parse_args(argv)
 
     session_file = args.profile / "zen-sessions.jsonlz4"
     search_file = args.profile / "search.json.mozlz4"
-    if not session_file.exists():
-        print(f"[ERROR] Session file not found: {session_file}", file=sys.stderr)
-        return 1
+    routing_file = args.profile / "zen-space-routing.jsonlz4"
 
-    if not args.dry_run and is_zen_running():
-        print("[BLOCKED] Zen Browser is running. Close Zen completely before running this script.", file=sys.stderr)
-        return 2
+    if not args.routing_only:
+        if not session_file.exists():
+            print(f"[ERROR] Session file not found: {session_file}", file=sys.stderr)
+            return 1
+
+        if not args.dry_run and is_zen_running():
+            print("[BLOCKED] Zen Browser is running. Close Zen completely before running this script.", file=sys.stderr)
+            return 2
+    elif not args.profile.exists():
+        print(f"[ERROR] Profile directory not found: {args.profile}", file=sys.stderr)
+        return 1
 
     ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     backup_dir = args.profile / "zen-sessions-backup"
 
     # 1. Spaces
-    session = read_mozlz4(session_file)
-    merged_spaces, space_changes = merge_spaces(session)
+    space_changes: list[str] = []
+    merged_spaces: dict[str, Any] | None = None
+    if not args.routing_only:
+        session = read_mozlz4(session_file)
+        merged_spaces, space_changes = merge_spaces(session)
 
     # 2. Native URL Bar Search Shortcuts
     search_changes: list[str] = []
     merged_search: dict[str, Any] | None = None
-    if search_file.exists():
+    if not args.routing_only and search_file.exists():
         search_data = read_mozlz4(search_file)
         merged_search, search_changes = merge_search_engines(search_data)
 
-    all_changes = space_changes + search_changes
+    # 3. Space Routing (open external links in most recent space instead of Little Zen)
+    existing_routing = read_mozlz4(routing_file) if routing_file.exists() else None
+    merged_routing, routing_changes = merge_space_routing(existing_routing)
+
+    all_changes = space_changes + search_changes + routing_changes
     if not all_changes:
-        print("[OK] Zen Spaces and URL bar search shortcuts are already up to date.")
+        print("[OK] Zen Spaces, URL bar search shortcuts, and Space Routing are already up to date.")
         return 0
 
     for line in all_changes:
@@ -313,7 +356,7 @@ def main(argv: list[str] | None = None) -> int:
 
     backup_dir.mkdir(parents=True, exist_ok=True)
 
-    if space_changes:
+    if space_changes and merged_spaces is not None:
         space_backup = backup_dir / f"zen-sessions.pre-spaces.{ts}.jsonlz4"
         shutil.copy2(session_file, space_backup)
         write_mozlz4(session_file, merged_spaces)
@@ -327,6 +370,14 @@ def main(argv: list[str] | None = None) -> int:
         write_mozlz4(search_file, merged_search)
         verified_search = read_mozlz4(search_file)
         print(f"[OK] Saved {len(verified_search.get('engines', []))} search engines. Backup: {search_backup}")
+
+    if routing_changes:
+        if routing_file.exists():
+            routing_backup = backup_dir / f"zen-space-routing.pre-routing.{ts}.jsonlz4"
+            shutil.copy2(routing_file, routing_backup)
+        write_mozlz4(routing_file, merged_routing)
+        verified_routing = read_mozlz4(routing_file)
+        print(f"[OK] Saved Space Routing (defaultRouteExternal={verified_routing.get('defaultRouteExternal')}).")
 
     return 0
 

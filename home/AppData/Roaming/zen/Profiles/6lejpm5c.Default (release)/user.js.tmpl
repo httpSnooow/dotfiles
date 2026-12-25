@@ -38,6 +38,12 @@ user_pref("zen.theme.accent-color", "#83c092");
 user_pref("zen.theme.acrylic-sidebar", true);
 user_pref("browser.ctrlTab.sortByRecentlyUsed", true);
 
+// External links (Ctrl+Click from WezTerm, etc.) open in a new tab of the existing Zen window
+// instead of spawning a new window (including when Zen is cloaked on another GlazeWM workspace)
+user_pref("browser.link.open_newwindow", 3);
+user_pref("browser.link.open_newwindow.override.external", 3);
+user_pref("widget.prefer_windows_on_current_virtual_desktop", false);
+
 // Local Terminal Dossier startpage for Home / Alt+Home / clean window
 user_pref("browser.startup.homepage", "file:///{{ .chezmoi.homeDir }}/.config/zen/startpage/index.html");
 
