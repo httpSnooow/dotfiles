@@ -38,7 +38,7 @@
  "home/dot_config/starship.toml": [
   [
    "hex6",
-   "base.background base.surface base.overlay base.muted base.subtle base.text accent.love accent.gold accent.rose accent.pine accent.foam accent.iris"
+   "base.background base.surface base.overlay base.muted base.subtle base.text accent.love accent.gold accent.rose accent.pine accent.foam accent.iris dawn.gold"
   ]
  ],
  "home/dot_gitconfig.tmpl": [
