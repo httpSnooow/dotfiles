@@ -64,6 +64,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 - **Estrutura chave:**
   - Plugins com lazy-loading (`1cce28b`).
   - `lua/palette.lua` — **gerado automaticamente** por `sync_palette.py` (nunca editar à mão).
+  - `lua/plugins/cursor.lua` — `smear-cursor.nvim` ajustado para WezTerm transparente 60Hz (`legacy_computing_symbols_support = true`, `stiffness = 0.8`, `trailing_stiffness = 0.4`, `damping = 0.85`, `anticipation = 0`, `distance_stop_animating = 0.4`, `gamma = 1`, `volume_reduction_exponent = 0.15`, `minimum_volume_factor = 0.85`), cores de `lua/palette.lua`.
   - `init_vscode.lua` — camada Neovim dentro do VS Code (`<leader> = Space`, `Ctrl+HJKL` splits, `<leader>ff/fg/fs/rn/ca/fm/b/tt`).
 - **Ignorados no chezmoi:** `Session.vim`, `spell/*.spl`, `assets/*.png`.
 
