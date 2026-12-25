@@ -103,11 +103,11 @@ wezterm.on("format-tab-title", function(tab, _tabs, _panes, cfg, hover, max_widt
   local index = tab.tab_index + 1
 
   local is_frosted = cfg.win32_system_backdrop == "Acrylic"
-  local active_bg = is_frosted and "#434c5e" or "#3b4252"
-  local active_idx = "#88c0d0"
-  local active_fg = "#eceff4"
-  local inactive_bg = "#2e3440"
-  local inactive_fg = hover and "#d8dee9" or "#616e88"
+  local active_bg = is_frosted and "#374145" or "#2e383c"
+  local active_idx = "#83c092"
+  local active_fg = "#d3c6aa"
+  local inactive_bg = "#272e33"
+  local inactive_fg = hover and "#9da9a0" or "#859289"
 
   if tab.is_active then
     return {
@@ -149,7 +149,7 @@ wezterm.on("toggle-colorscheme", function(window, _pane)
     for k, v in pairs(config.colors) do
       frosted_colors[k] = v
     end
-    frosted_colors.background = "#3b4252" -- base.surface
+    frosted_colors.background = "#2e383c" -- base.surface
     overrides.win32_system_backdrop = "Acrylic"
     overrides.window_background_opacity = 0.78
     overrides.text_background_opacity = 1.0
@@ -417,49 +417,49 @@ config.colors = {
   -- background = '#3b224c',
   -- background = "#181616", -- vague.nvim bg
   -- background = "#080808", -- almost black
-  background = "#2e3440", -- base.background (dark purple)
-  foreground = "#eceff4", -- base.text
-  cursor_border = "#88c0d0", -- accent.rose
-  cursor_bg = "#88c0d0", -- accent.rose
-  cursor_fg = "#2e3440", -- base.background
-  selection_bg = "#434c5e", -- base.overlay
-  selection_fg = "#eceff4", -- base.text
+  background = "#272e33", -- base.background (dark purple)
+  foreground = "#d3c6aa", -- base.text
+  cursor_border = "#83c092", -- accent.rose
+  cursor_bg = "#83c092", -- accent.rose
+  cursor_fg = "#272e33", -- base.background
+  selection_bg = "#374145", -- base.overlay
+  selection_fg = "#d3c6aa", -- base.text
 
   ansi = {
-    "#434c5e", -- black   (ansi.black)
-    "#bf616a", -- red     (ansi.red)
-    "#a3be8c", -- green   (ansi.green)
-    "#ebcb8b", -- yellow  (ansi.yellow)
-    "#81a1c1", -- blue    (ansi.blue)
-    "#b48ead", -- magenta (ansi.magenta)
-    "#88c0d0", -- cyan    (ansi.cyan)
-    "#e5e9f0", -- white   (ansi.white)
+    "#374145", -- black   (ansi.black)
+    "#e67e80", -- red     (ansi.red)
+    "#a7c080", -- green   (ansi.green)
+    "#dbbc7f", -- yellow  (ansi.yellow)
+    "#7fbbb3", -- blue    (ansi.blue)
+    "#d699b6", -- magenta (ansi.magenta)
+    "#83c092", -- cyan    (ansi.cyan)
+    "#9da9a0", -- white   (ansi.white)
   },
   brights = {
-    "#616e88", -- bright black   (ansi.bright_black)
-    "#cf7880", -- bright red     (ansi.bright_red)
-    "#b5cca2", -- bright green   (ansi.bright_green)
-    "#f2daa9", -- bright yellow  (ansi.bright_yellow)
-    "#95b3d1", -- bright blue    (ansi.bright_blue)
-    "#c6a5c0", -- bright magenta (ansi.bright_magenta)
-    "#8fbcbb", -- bright cyan    (ansi.bright_cyan)
-    "#eceff4", -- bright white   (ansi.bright_white)
+    "#859289", -- bright black   (ansi.bright_black)
+    "#f09496", -- bright red     (ansi.bright_red)
+    "#b8cf96", -- bright green   (ansi.bright_green)
+    "#e6cc99", -- bright yellow  (ansi.bright_yellow)
+    "#97cac3", -- bright blue    (ansi.bright_blue)
+    "#e2b1c8", -- bright magenta (ansi.bright_magenta)
+    "#9bcea8", -- bright cyan    (ansi.bright_cyan)
+    "#d3c6aa", -- bright white   (ansi.bright_white)
   },
 
   tab_bar = {
-    background = "#2e3440",
+    background = "#272e33",
     -- background = "rgba(0, 0, 0, 0%)",
     active_tab = {
-      bg_color = "#2e3440",
-      fg_color = "#88c0d0",
+      bg_color = "#272e33",
+      fg_color = "#83c092",
       intensity = "Normal",
       underline = "None",
       italic = false,
       strikethrough = false,
     },
     inactive_tab = {
-      bg_color = "#2e3440",
-      fg_color = "#eceff4",
+      bg_color = "#272e33",
+      fg_color = "#d3c6aa",
       intensity = "Normal",
       underline = "None",
       italic = false,
@@ -468,7 +468,7 @@ config.colors = {
 
     new_tab = {
       -- bg_color = "rgba(59, 34, 76, 50%)",
-      bg_color = "#2e3440",
+      bg_color = "#272e33",
       fg_color = "white",
     },
   },
@@ -476,7 +476,7 @@ config.colors = {
 
 config.window_frame = {
   font = wezterm.font({ family = "JetBrainsMono Nerd Font", weight = "Regular" }),
-  active_titlebar_bg = "#2e3440",
+  active_titlebar_bg = "#272e33",
   -- active_titlebar_bg = "#181616",
 }
 

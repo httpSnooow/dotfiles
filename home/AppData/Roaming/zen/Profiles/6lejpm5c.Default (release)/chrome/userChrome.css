@@ -6,7 +6,7 @@
 
 /* =============================================================================
  * MACOS TRAFFIC-LIGHT WINDOW CONTROLS (Right-aligned, VS Code / Discord parity)
- * Flat matte dots, scale hover, inactive window dim to #434c5e
+ * Flat matte dots, scale hover, inactive window dim to #374145
  * ============================================================================= */
 .titlebar-buttonbox {
   display: flex !important;
@@ -60,9 +60,9 @@
   background-color: #787d84 !important;
 }
 
-/* Dim to overlay (#434c5e) when window loses focus, reveal gray on hover (VS Code parity) */
+/* Dim to overlay (#374145) when window loses focus, reveal gray on hover (VS Code parity) */
 :root:-moz-window-inactive .titlebar-button {
-  background-color: #434c5e !important;
+  background-color: #374145 !important;
 }
 
 :root:-moz-window-inactive .titlebar-buttonbox:hover .titlebar-button {

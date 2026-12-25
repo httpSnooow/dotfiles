@@ -19,16 +19,16 @@ global:
 
   # Gradiente (accent.rose -> accent.iris) na janela ativa; extra.border_inactive sutil nas inativas
   active_color:
-    colors: ["#88c0d0", "#88c0d0"]
+    colors: ["#83c092", "#83c092"]
     direction:
       start: [0.0, 1.0]
       end: [1.0, 0.0]
-  inactive_color: "#4c566a88"
+  inactive_color: "#49515688"
 
   komorebi_colors:
-    stack_color: "#bf616a"
-    monocle_color: "#81a1c1"
-    floating_color: "#ebcb8b"
+    stack_color: "#e67e80"
+    monocle_color: "#7fbbb3"
+    floating_color: "#dbbc7f"
     enabled: False
 
   animations:

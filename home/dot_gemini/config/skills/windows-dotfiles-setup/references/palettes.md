@@ -14,6 +14,9 @@ Todas as cores do setup são geradas e sincronizadas a partir de uma única font
   - `nord.yaml` (Nord Polar Night — acento frost `#88c0d0`, dawn Snow Storm)
   - `rose-pine-nebula.yaml` (Rosé Pine Nebula — acento rose `#bea3c7`, dawn Rosé Pine Dawn)
   - `tokyo-night.yaml` (Tokyo Night — acento azul `#7aa2f7`, dawn Tokyo Night Day)
+- **Wallpapers & Profiles do Wallpaper Engine (versionados no repo):**
+  - Imagens em `home/Pictures/wallpapers/` → deployadas em `~/Pictures/wallpapers/` pelo chezmoi
+  - Manifesto e sync em `extras/wallpaper-engine/{profiles.json,sync_profiles.py,sync-profiles.ps1}` → sincronizados automaticamente no `config.json` do Wallpaper Engine via passo 17 de `run_onchange_after_sync-extra-themes.ps1.tmpl` e `bootstrap.ps1`
 - **Override local de Wallpaper Engine (fora do Git):** `~/.config/colors/wallpapers.local.json` (mapeia `<preset-id>` → `profile` / `playlist` / `file` / `monitors` / `preview`)
 - **Switcher Visual (`Alt+Shift+T`) e Orquestrador:**
   - `home/dot_glzr/palette-switcher/` (`glazewm-palette-switcher.exe` — modal C# WinForms estilo `rofi`/`walker` com busca fuzzy, swatches, preview de thumbnail do Wallpaper Engine / mini-desktop GDI+ e live preview de bordas via `tacky-borders set-color`)

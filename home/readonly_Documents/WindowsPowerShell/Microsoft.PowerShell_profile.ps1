@@ -11,11 +11,11 @@ $env:GH_DASH_CONFIG = "$env:USERPROFILE\.config\gh-dash\config.yml"
 $env:MICRO_CONFIG_HOME = "$env:USERPROFILE\.config\micro"
 $env:MICRO_TRUECOLOR = "1"
 $env:FZF_DEFAULT_OPTS = @(
-    "--color=fg:#d8dee9,bg:#2e3440,hl:#88c0d0"
-    "--color=fg+:#eceff4,bg:#3b4252,hl+:#b48ead"
-    "--color=border:#434c5e,header:#a3be8c,gutter:#2e3440"
-    "--color=spinner:#ebcb8b,info:#81a1c1"
-    "--color=pointer:#b48ead,marker:#bf616a,prompt:#88c0d0"
+    "--color=fg:#9da9a0,bg:#272e33,hl:#83c092"
+    "--color=fg+:#d3c6aa,bg:#2e383c,hl+:#d699b6"
+    "--color=border:#374145,header:#a7c080,gutter:#272e33"
+    "--color=spinner:#dbbc7f,info:#7fbbb3"
+    "--color=pointer:#d699b6,marker:#e67e80,prompt:#83c092"
     "--border=rounded --height=45% --layout=reverse --margin=1 --padding=1"
     "--prompt='λ ' --pointer='❯' --marker='✓'"
 ) -join " "
@@ -116,23 +116,23 @@ if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'd
     if ($psrl) {
         $esc = [char]27
         $psrlColors = @{
-            Command                = '#81a1c1'
-            Parameter              = '#88c0d0'
-            Operator               = '#d8dee9'
-            Variable               = '#b48ead'
-            String                 = '#ebcb8b'
-            Number                 = '#ebcb8b'
-            Type                   = '#81a1c1'
-            Comment                = '#616e88'
-            Keyword                = '#a3be8c'
-            Error                  = '#bf616a'
-            Selection              = "$esc[48;2;67;76;94m"
-            Default                = '#eceff4'
+            Command                = '#7fbbb3'
+            Parameter              = '#83c092'
+            Operator               = '#9da9a0'
+            Variable               = '#d699b6'
+            String                 = '#dbbc7f'
+            Number                 = '#dbbc7f'
+            Type                   = '#7fbbb3'
+            Comment                = '#859289'
+            Keyword                = '#a7c080'
+            Error                  = '#e67e80'
+            Selection              = "$esc[48;2;55;65;69m"
+            Default                = '#d3c6aa'
         }
         if ($psrl.Version -ge [version]'2.2.0') {
-            $psrlColors['InlinePrediction'] = '#616e88'
-            $psrlColors['ListPrediction'] = '#88c0d0'
-            $psrlColors['ListPredictionSelected'] = "$esc[48;2;67;76;94m"
+            $psrlColors['InlinePrediction'] = '#859289'
+            $psrlColors['ListPrediction'] = '#83c092'
+            $psrlColors['ListPredictionSelected'] = "$esc[48;2;55;65;69m"
             Set-PSReadLineOption -PredictionSource History -PredictionViewStyle InlineView -BellStyle None -ContinuationPrompt "$esc[90m∙$esc[0m " -ExtraPromptLineCount 1 -Colors $psrlColors
         } else {
             Set-PSReadLineOption -BellStyle None -ContinuationPrompt "$esc[90m∙$esc[0m " -ExtraPromptLineCount 1 -Colors $psrlColors
