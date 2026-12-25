@@ -87,11 +87,12 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 - **Perfil fonte:** `home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/`
   - `user.js.tmpl` (Betterfox + prefs), `containers.json`, `customKeys.json`
   - `chrome/`: `userChrome.css`, `userContent.css`, `rose-pine-nebula.css`, `rose-pine-devtools.css`, `rose-pine-web.css` + 15 módulos CSS do tema **Nebula**
-  - **Espelhamento automático:** passo 9 de `run_onchange_after` copia `chrome/` e `user.js` para qualquer outro perfil `*.Default*` existente.
+  - **Espelhamento automático:** passo 9 de `run_onchange_after` copia `chrome/` e `user.js` para qualquer outro perfil `*.Default*` existente e sincroniza `zen-space-routing.jsonlz4` (`defaultRouteExternal = "most-recent-space"`, desativando Mini Zen para links externos) via `apply-zen-spaces.py --routing-only`.
+  - **Links externos + GlazeWM cloak:** `user.js.tmpl` define `browser.link.open_newwindow = 3`, `browser.link.open_newwindow.override.external = 3` e `widget.prefer_windows_on_current_virtual_desktop = false` para reusar a janela existente mesmo quando ocultada por DWM cloak em outro workspace.
 - **Extras do Zen:**
   - `home/dot_config/zen/vimium-options.json` (CSS de hints palette-synced)
   - `home/dot_config/zen/startpage/index.html` (startpage offline palette-synced)
-  - `extras/zen/apply-zen-spaces.py` (sincronia de workspaces)
+  - `extras/zen/apply-zen-spaces.py` (sincronia de workspaces, search shortcuts e Space Routing)
 - **Teste:** `scripts/test_zen_setup.py`.
 
 ### Discord (Vencord)

@@ -121,6 +121,9 @@ def test_zen_user_js_fixes_bugs_and_sets_floating_urlbar():
         'user_pref("network.trr.mode", 2);',
         'user_pref("widget.non-native-theme.scrollbar.style", 5);',
         'user_pref("devtools.theme", "dark");',
+        'user_pref("browser.link.open_newwindow", 3);',
+        'user_pref("browser.link.open_newwindow.override.external", 3);',
+        'user_pref("widget.prefer_windows_on_current_virtual_desktop", false);',
         'user_pref("browser.startup.homepage", "file:///{{ .chezmoi.homeDir }}/.config/zen/startpage/index.html");',
     ):
         assert expected in text, f"Missing expected pref in user.js.tmpl: {expected}"
@@ -242,3 +245,38 @@ def test_zen_search_engines_merge_schema_and_idempotency(tmp_path: pathlib.Path)
     merged_again, changes_again = mod.merge_search_engines(merged)
     assert changes_again == []
     assert merged_again == merged
+
+
+def test_zen_space_routing_external_links_idempotency(tmp_path: pathlib.Path):
+    spec = importlib.util.spec_from_file_location("apply_zen_spaces", SPACES_SCRIPT_PATH)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    # Fresh profile (no zen-space-routing.jsonlz4 yet)
+    merged, changes = mod.merge_space_routing(None)
+    assert merged == {"routes": [], "defaultRouteExternal": "most-recent-space"}
+    assert len(changes) == 1
+
+    # Existing custom routes are preserved when overriding little-window default
+    existing = {
+        "routes": [{"id": "r1", "reference": "github.com", "openIn": "{8b103cb8}", "matchType": "contains"}],
+        "defaultRouteExternal": "little-window",
+    }
+    updated, update_changes = mod.merge_space_routing(existing)
+    assert updated["routes"] == existing["routes"]
+    assert updated["defaultRouteExternal"] == "most-recent-space"
+    assert len(update_changes) == 1
+
+    # Second pass must be idempotent
+    again, again_changes = mod.merge_space_routing(updated)
+    assert again == updated
+    assert again_changes == []
+
+    # End-to-end --routing-only CLI roundtrip (creates mozLz40 file without needing zen-sessions.jsonlz4)
+    rc = mod.main(["--routing-only", "--profile", str(tmp_path)])
+    assert rc == 0
+    routing_file = tmp_path / "zen-space-routing.jsonlz4"
+    assert routing_file.exists()
+    assert mod.read_mozlz4(routing_file) == {"routes": [], "defaultRouteExternal": "most-recent-space"}
+    assert mod.main(["--routing-only", "--profile", str(tmp_path)]) == 0
