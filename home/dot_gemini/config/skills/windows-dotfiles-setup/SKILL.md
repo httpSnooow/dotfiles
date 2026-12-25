@@ -1,0 +1,103 @@
+---
+name: windows-dotfiles-setup
+description: >-
+  Complete context, architecture, paths, invariants, and runbooks for the user's
+  Windows 11 keyboard-first setup managed by chezmoi/dotfiles. Use this skill
+  BEFORE exploring files whenever the user asks about, debugs, customizes, or
+  adds anything related to: chezmoi, dotfiles, color palettes/themes
+  (palette.yaml, Gruvbox Dark, Coastal Meadow, Rosé Pine Nebula, sync_palette.py),
+  GlazeWM, GlazeWM daemons (focus-trail, auto-tiling, smart-focus, scratchpad,
+  window-animations, power-menu, wezterm-launcher), YASB, tacky-borders, WezTerm,
+  PowerShell, Starship, Fastfetch, btop, bat, yazi, lazygit, lazydocker, gh-dash,
+  posting, Flow Launcher, Kanata, Meh, mousemaster, AutoHideMouseCursor, CopyQ,
+  Flameshot, QuickLook, Windhawk, PowerToys, Windows Terminal, Windows Themes or
+  Bibata cursor, VS Code / Antigravity IDE / Cursor configs (custom.css,
+  smear-cursor.js), Neovim, Zen Browser (Nebula/Vimium), Discord/Vencord, mpv,
+  yt-dlp, Sioyek, OBS, Scoop, Codex CLI, or Antigravity CLI customization.
+---
+
+# Windows 11 Dotfiles & Setup (`chezmoi`)
+
+Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário. Carregue esta skill no turno 1 para ir direto aos arquivos fonte corretos sem varrer `$HOME` ou redescobrir a arquitetura.
+
+## 1. Estrutura do Repositório
+
+- **Repo raiz (Git):** `C:\Users\forro\.local\share\chezmoi`
+- **Chezmoi source root (`.chezmoiroot` → `home/`):** `C:\Users\forro\.local\share\chezmoi\home` (`chezmoi source-path`)
+- **Layout:**
+  - `home/` — arquivos gerenciados diretamente no `$HOME` (`C:\Users\forro`) + hook [run_onchange_after_sync-extra-themes.ps1.tmpl](file:///C:/Users/forro/.local/share/chezmoi/home/run_onchange_after_sync-extra-themes.ps1.tmpl)
+  - `extras/` — configs que moram fora de `$HOME` (Scoop persist, WinGet, LocalAppData, ProgramData, Registry)
+  - `scripts/` — motor de paletas (`sync_palette.py`, `palette_targets.py`, `palette_specs.json`, `palette_lib.py`, `palette_specgen.py`), geradores de assets (`generate_assets.py`, `generate_fastfetch_ghost.py`) e suíte `pytest` (`test_*.py`)
+  - `bootstrap.ps1` — provisionamento completo em máquina limpa (Scoop, winget, utilitários standalone, daemons, Vencord merge)
+  - `README.md` — inventário público, keybindings e instruções de restore manual
+
+## 2. Invariantes Críticos (Regras de Ouro)
+
+1. **Nunca edite apenas o arquivo deployado em `$HOME` ou `scoop\persist`.** Sempre edite a fonte em `C:\Users\forro\.local\share\chezmoi\home\` (ou `extras/`) e aplique via `chezmoi apply -v` (exceto quando o usuário pedir explicitamente um teste rápido temporário).
+2. **Hook `run_onchange_after_sync-extra-themes.ps1.tmpl` usa hashes SHA-256 explícitos.**
+   - Estado salvo em `%LOCALAPPDATA%\chezmoi-theme-sync\state.json`.
+   - Ao adicionar um novo arquivo em `extras/` ou novo `.cs`/`.c` em um daemon de `home/dot_glzr/`, **registre o `include ... | sha256sum`** no cabeçalho e no hashtable `$hashes` do script, senão o `chezmoi apply` não detectará a mudança.
+3. **Arquivos em `home/.chezmoiignore` são intencionalmente ignorados no apply:**
+   - `AppData/Roaming/{Code,Antigravity IDE}/User/extensions.json`
+   - `.claude/settings.json`, `.config/scoop/config.json`, `AppData/Roaming/Vencord/settings/settings.json`
+4. **Nomes de slot de tema (`rose-pine-nebula.*` / `Rose Pine Nebula.*`) são fixos por design.**
+   - Mesmo com a paleta ativa em `gruvbox-dark` ou `coastal-meadow`, vários targets mantêm o nome de arquivo/esquema `rose-pine-nebula` como slot estável cujo *conteúdo* é sobrescrito por `sync_palette.py`. Não renomeie esses arquivos sem atualizar `palette_specs.json`, `palette_targets.py`, `run_onchange_after` e os testes.
+5. **Cores vêm do SSOT (`palette.yaml`).**
+   - Nunca altere hex manualmente em arquivos gerenciados por `palette_specs.json` sem rodar `python scripts/sync_palette.py --check` (ou `--respec <rel>` se adicionou/removeu literais de cor).
+6. **Legados removidos:** `komorebi` e `zebar` foram descontinuados e removidos (substituídos por **GlazeWM + YASB Reborn**). Não proponha ou procure configs deles.
+7. **CopyQ em sessão elevada:** se `chezmoi apply` rodar como Admin, o tema do CopyQ é pulado; aplicar em PowerShell normal com `& "$HOME\.config\copyq\apply.ps1"`.
+
+## 3. Mapa Rápido: Domínio → Fonte ↔ Runtime
+
+| Domínio / App | Fonte no chezmoi | Runtime / Destino | Sync | Referência |
+| :--- | :--- | :--- | :--- | :--- |
+| **Paletas (SSOT)** | `home/dot_config/colors/palette.yaml` + `palettes/` + `scripts/sync_palette.py` | `~/.config/colors/` + ~50 targets + 13 SVGs | `sync_palette.py` → `chezmoi apply` | [palettes.md](./references/palettes.md) |
+| **GlazeWM** | `home/dot_glzr/glazewm/config.yaml.tmpl` | `~/.glzr/glazewm/config.yaml` | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
+| **7 Daemons GlazeWM** | `home/dot_glzr/{focus-trail,auto-tiling,smart-focus,scratchpad,window-animations,power-menu,wezterm-launcher}/` | `~/.glzr/<daemon>/*.exe` | `chezmoi` + `run_onchange` (`csc.exe` / C) | [wm-and-input.md](./references/wm-and-input.md) |
+| **YASB Reborn** | `home/dot_config/yasb/{config.yaml,styles.css}` | `~/.config/yasb/` (exe: `C:\Program Files\YASB\yasb.exe`) | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
+| **tacky-borders** | `home/dot_config/tacky-borders/config.yaml` | `~/.config/tacky-borders/` (exe: `~/.glzr/tacky-borders/`) | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
+| **Kanata** | `home/AppData/Roaming/kanata/kanata.kbd` | `%APPDATA%\kanata\kanata.kbd` (WinGet `kanata_windows_gui_winIOv2_x64.exe`) | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
+| **mousemaster** | `home/dot_config/mousemaster/mousemaster.properties` | `~/.config/mousemaster/` (exe: `~/.local/bin/mousemaster/`) | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
+| **Flow Launcher** | `extras/flow-launcher/{Themes,Settings,Plugins}` | `~/scoop/persist/flow-launcher/UserData/` | `run_onchange` | [wm-and-input.md](./references/wm-and-input.md) |
+| **CopyQ / Flameshot** | `home/dot_config/copyq/` · `home/AppData/Roaming/flameshot/flameshot.ini.tmpl` | `~/.config/copyq/` (Scoop) · `%APPDATA%\flameshot\` | `chezmoi` + `apply.ps1` | [wm-and-input.md](./references/wm-and-input.md) |
+| **PowerToys / CmdPal** | `extras/powertoys/` | `%LOCALAPPDATA%\Microsoft\PowerToys` · MSIX `Microsoft.CommandPalette*` | `run_onchange` | [wm-and-input.md](./references/wm-and-input.md) |
+| **Windhawk** | `extras/windhawk/{userprofile.json,mods-settings.reg,apply-performance-exclusions.ps1}` | `C:\ProgramData\Windhawk\` + `HKLM\SOFTWARE\Windhawk\Engine\Mods` | **Manual (Admin)** | [wm-and-input.md](./references/wm-and-input.md) |
+| **Themes & Cursor** | `extras/windows-themes/` (`apply-bibata-cursor.ps1`, Niivu AYU) | `~/.local/share/cursors/Bibata-Modern-Ice` · Windows Themes | Cursor auto / Theme manual | [wm-and-input.md](./references/wm-and-input.md) |
+| **WezTerm & WT** | `home/dot_wezterm.lua` · `extras/windows-terminal/settings.json` | `~/.wezterm.lua` · MSIX `Microsoft.WindowsTerminal*` | `chezmoi` / `run_onchange` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
+| **PowerShell 5.1 / 7** | `home/readonly_Documents/{PowerShell,WindowsPowerShell}/` | `~/Documents/{PowerShell,WindowsPowerShell}/` | `chezmoi` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
+| **CLI & TUIs** | `home/dot_config/{starship.toml,bat,fastfetch,gh-dash,posting}`, `AppData/{Local/lazygit,Roaming/{yazi,lazydocker}}`, `extras/{btop,mpv,yt-dlp,sioyek}` | `$HOME`, Scoop persist, WinGet (`btop` multi-path) | `chezmoi` / `run_onchange` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
+| **VS Code / Agy IDE / Cursor** | `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/` + `home/dot_config/vscode/` | `%APPDATA%\{Code,Antigravity IDE,Cursor}\User\` + `~/.config/vscode/` | `chezmoi` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
+| **Neovim** | `home/AppData/Local/nvim/` (incl. `init_vscode.lua`, gerado `lua/palette.lua`) | `%LOCALAPPDATA%\nvim\` | `chezmoi` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
+| **AI CLIs (Agy/Codex/Claude)** | `home/dot_gemini/`, `home/dot_agy-powerline/`, `extras/agy-plugins/`, `home/dot_codex/`, `home/dot_claude/` | `~/.gemini/`, `~/.agy-powerline/`, `~/.codex/` (`config.toml` patched by hook) | `chezmoi` + `run_onchange` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
+| **Zen Browser** | `home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/` + `home/dot_config/zen/` + `extras/zen/` | `%APPDATA%\zen\Profiles\*` (espelhado para outros `*.Default*`) | `chezmoi` + `run_onchange` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
+| **Discord (Vencord)** | `home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css` | `%APPDATA%\Vencord\themes\` (settings via `bootstrap.ps1`) | `chezmoi` / `bootstrap` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
+
+## 4. Documentação Detalhada Sob Demanda (`references/`)
+
+Leia apenas a referência relevante para a tarefa atual:
+- **Paletas, cores, novos temas, SVGs, `sync_palette.py`:** [references/palettes.md](./references/palettes.md)
+- **GlazeWM, daemons C#/C, YASB, tacky-borders, Kanata/Meh, mousemaster, Flow Launcher, CopyQ, Windhawk:** [references/wm-and-input.md](./references/wm-and-input.md)
+- **WezTerm, PowerShell, TUIs (`btop`, `yazi`, `bat`, etc.), VS Code/Cursor/Agy/Neovim, AI CLIs, Zen Browser, Vencord, mpv/Sioyek:** [references/terminal-editors-apps.md](./references/terminal-editors-apps.md)
+
+## 5. Comandos de Validação Padrão
+
+Execute a partir de `C:\Users\forro\.local\share\chezmoi`:
+
+```powershell
+# Validar sincronia de paletas sem escrever
+python scripts/sync_palette.py --check
+
+# Rodar suíte de testes do setup (13 arquivos test_*.py)
+pytest scripts/
+
+# Conferir diff e aplicar no $HOME + disparar run_onchange_after
+chezmoi diff
+chezmoi apply -v
+
+# Status Git do repositório de dotfiles
+git -C C:\Users\forro\.local\share\chezmoi status
+```
+
+## 6. Auto-Manutenção desta Skill
+
+Ao concluir qualquer alteração estrutural no setup (novo app rastreado, novo daemon, novo target de paleta, mudança de runtime Scoop/WinGet, ou novo bug/invariante resolvido), atualize a seção correspondente em `SKILL.md` ou `references/*.md` no mesmo fluxo para evitar drift.

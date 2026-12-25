@@ -1,0 +1,93 @@
+# Sistema de Paletas (Single Source of Truth)
+
+Todas as cores do setup são geradas e sincronizadas a partir de uma única fonte de verdade no repositório `chezmoi`.
+
+## 1. Arquivos Principais
+
+- **Paleta ativa:** `home/dot_config/colors/palette.yaml`
+- **Presets salvos:** `home/dot_config/colors/palettes/*.yaml`
+  - `gruvbox-dark.yaml` (Gruvbox Dark Hard — acento primário `#fe8019`)
+  - `coastal-meadow.yaml`
+  - `rose-pine-nebula.yaml`
+- **Motor Python (`scripts/`):**
+  - `scripts/sync_palette.py` — CLI principal
+  - `scripts/palette_lib.py` — parser, validação e derivação automática (`derived_mode: auto`)
+  - `scripts/palette_targets.py` — registro `TARGETS` (3 tipos de alvos)
+  - `scripts/palette_specs.json` — mapa posicional de literais de cor (36 chaves)
+  - `scripts/palette_specgen.py` — regeneração de specs (`--respec`)
+  - `scripts/generate_assets.py` — gera os 13 SVGs do README e `.github/assets/social-preview.svg`
+  - `scripts/generate_fastfetch_ghost.py` — gera `home/dot_config/fastfetch/ghost-halfblock.txt` a partir de `ghost.png` (requer Pillow)
+- **Spec de design original:** `docs/superpowers/specs/2026-12-16-palette-single-source-of-truth-design.md`
+
+## 2. Schema de `palette.yaml`
+
+- `derived_mode: auto` — calcula automaticamente `derived.*` (`glass`, `pine_bright`, `pine_dark`, `rose_bright`, `rose_dark`, `iris_dark`, `text_strong`) e `diff.*` (`add`, `add_emph`, `delete`, `delete_emph`) a partir de `base` + `accent`.
+- Seções explícitas obrigatórias:
+  - `base`: `background`, `surface`, `overlay`, `muted`, `text`, `subtle`
+  - `accent`: `love` (red/error), `gold` (yellow/warn), `rose` (acento primário/cursor/borda), `pine` (green/ok), `foam` (blue/cyan/info), `iris` (purple/accent2)
+  - `extra`: `border_inactive`, `cursor`
+  - `chrome`: `close`, `minimize`, `maximize` (botões estilo macOS — nunca derivados)
+  - `dawn`: variante clara usada nos SVGs light do README e `light-dark()` do Zen Browser
+
+## 3. Comandos do CLI (`scripts/sync_palette.py`)
+
+Rodar sempre a partir de `C:\Users\forro\.local\share\chezmoi`:
+
+```powershell
+python scripts/sync_palette.py --list-presets           # lista presets (* = ativo)
+python scripts/sync_palette.py --use gruvbox-dark       # ativa preset + sincroniza todos os targets
+python scripts/sync_palette.py                          # sincroniza a partir do palette.yaml atual
+python scripts/sync_palette.py --check                  # CI/validação: exit 1 se houver drift
+python scripts/sync_palette.py --diff                   # preview unificado sem escrever
+python scripts/sync_palette.py --diff --auto-derived    # preview forçando derived_mode=auto
+python scripts/sync_palette.py --respec <rel_path>      # regenera spec após add/remove de cor num arquivo
+```
+
+Depois de sincronizar, sempre aplicar e testar:
+
+```powershell
+pytest scripts/test_palette_lib.py scripts/test_sync_palette.py scripts/test_generate_assets.py
+chezmoi apply -v
+```
+
+## 4. Os 3 Tipos de Targets em `palette_targets.py`
+
+### A. Ordered-Spec Targets (`scripts/palette_specs.json` — 36 chaves)
+Substituição posicional por regex preservando alpha e caixa (`hex6`, `argb` WPF `#AARRGGBB`, `rgba` `#RRGGBBAA`, `ansi`, `triplet` `[r,g,b]`, `css_rgba`, `badge` shields.io). Token `=` mantém o literal intacto.
+
+- **32 arquivos diretos**, incluindo: `README.md`, `extras/btop/themes/rose-pine-nebula.theme`, `extras/flow-launcher/Themes/Rose Pine Nebula.xaml`, `dot_wezterm.lua`, `dot_glzr/glazewm/config.yaml.tmpl`, `dot_config/yasb/styles.css`, `dot_config/tacky-borders/config.yaml`, `dot_config/starship.toml`, `dot_config/bat/themes/Rose-Pine-Nebula.tmTheme`, `dot_config/copyq/{rose-pine-nebula.ini,nebula-items.css}`, `dot_config/fastfetch/config.jsonc`, `dot_config/gh-dash/config.yml`, `dot_config/mousemaster/mousemaster.properties`, `dot_config/vscode/{custom.css,executable_smear-cursor.js}`, `dot_config/zen/startpage/index.html`, `dot_codex/themes/palette-sync.tmTheme`, `dot_gemini/antigravity-cli/statusline.mjs`, `dot_gitconfig.tmpl`, `dot_local/share/posting/themes/rose-pine-nebula.yaml`, `WindowsPowerShell/Microsoft.PowerShell_profile.ps1`, `lazygit`, `lazydocker`, `yazi`, `Vencord`, e 6 arquivos do Zen Browser (`user.js.tmpl`, `userChrome.css`, `userContent.css`, `rose-pine-{nebula,devtools,web}.css`).
+- **4 chaves virtuais** (usadas dentro de renderers JSON/JSONC): `ide.colorCustomizations`, `ide.webviewStylesheet`, `windows-terminal.scheme`, `vimium.css`.
+
+> **Armadilha comum (`color literal count X != spec length Y`):** acontece sempre que você adiciona ou remove manualmente um literal de cor em um arquivo gerenciado por spec. Resolva com `python scripts/sync_palette.py --respec <caminho-relativo>` e revise o diff em `palette_specs.json`.
+
+### B. Renderers Programáticos Dedicados
+- `home/AppData/Local/nvim/lua/palette.lua` (gerado do zero — **nunca editar manualmente**)
+- `home/dot_glzr/power-menu/theme.json` (gerado do zero)
+- `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/settings.json.tmpl` (patch JSONC preservando comentários)
+- `extras/windows-terminal/settings.json` (`profiles.defaults.cursorColor` + esquema `"Rose Pine Nebula"`)
+- `extras/powertoys/CmdPal/settings.json` (`CustomThemeColor` ARGB)
+- `home/dot_glzr/focus-trail/config.json`
+- `home/dot_agy-powerline/statusline.config.json` (`gradient`)
+- `home/dot_config/zen/vimium-options.json` (`userDefinedLinkHintCss`)
+- `home/AppData/Roaming/flameshot/flameshot.ini.tmpl`
+- `extras/mpv/mpv.conf` (bloco cercado por `@palette:start` / `@palette:end`)
+- `extras/sioyek/prefs_user.config` (bloco cercado por `@palette:start` / `@palette:end`, RGB normalizado `0..1`)
+
+### C. Assets Visuais Gerados + Hook Machine-Local
+- **13 SVGs:** `assets/hero-{dark,light}.svg`, `assets/palette-{dark,light}.svg`, `assets/layers/{terminal-shell,editors-ai,wm-desktop,browser-chat}-{dark,light}.svg`, `.github/assets/social-preview.svg`.
+- **Fastfetch fallback:** `home/dot_config/fastfetch/ghost-halfblock.txt`.
+- **Codex Desktop (`~/.codex/config.toml`):** não fica em `home/` (é machine-local); atualizado diretamente pelo passo 15 de `home/run_onchange_after_sync-extra-themes.ps1.tmpl` sempre que o hash de `palette.yaml` muda.
+
+## 5. Runbooks
+
+### Adicionar uma nova paleta (preset)
+1. Copie um preset existente em `home/dot_config/colors/palettes/<novo-nome>.yaml`.
+2. Preencha `base`, `accent`, `extra`, `chrome` e `dawn` mantendo `derived_mode: auto`.
+3. Teste sem escrever: `python scripts/sync_palette.py --use <novo-nome> --diff`.
+4. Ative e aplique: `python scripts/sync_palette.py --use <novo-nome>`, rode `pytest scripts/` e `chezmoi apply -v`.
+
+### Integrar um novo app ao sync de paletas
+1. Se for arquivo de tema dedicado (muitos literais de cor): adicione em `palette_specs.json` (ou via `palette_specgen.py`), garantindo que ele esteja em `home/` ou `extras/`.
+2. Se for config mista (JSON/INI/conf com poucas cores): crie um renderer em `scripts/palette_targets.py` (usando `replace_fenced` com `@palette:start/@palette:end` ou `replace_jsonc_value`) e registre em `TARGETS`.
+3. Se o arquivo ficar em `extras/`: adicione cópia + hash SHA-256 em `home/run_onchange_after_sync-extra-themes.ps1.tmpl` e em `bootstrap.ps1`.
+4. Adicione cobertura em `scripts/test_sync_palette.py` (ou teste dedicado) e valide com `python scripts/sync_palette.py --check` + `pytest scripts/`.

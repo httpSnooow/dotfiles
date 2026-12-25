@@ -1,0 +1,102 @@
+# Terminal, Shell, TUIs, Editores, AI CLIs & Apps
+
+Referência de caminhos, decisões de performance e integrações da camada de terminal, desenvolvimento, navegador e mídia.
+
+## 1. Terminais & Shell
+
+### WezTerm (terminal principal)
+- **Fonte:** `home/dot_wezterm.lua` → `~/.wezterm.lua` (palette-synced via `palette_specs.json`)
+- **Shell padrão:** `pwsh.exe` (PowerShell 7) · **Fonte:** `JetBrainsMono Nerd Font` (`12.0`, carregada do DirectWrite em `C:\Windows\Fonts`, sem `font_dirs`)
+- **Otimizações críticas já validadas (não regredir):**
+  - `local config = {}` em vez de `wezterm.config_builder()` (economiza ~326ms no cold start).
+  - `config.front_end = "OpenGL"` + `config.prefer_egl = true` — `WebGpu` vazava ~220MB RAM e ~700 handles/janela + half-render em tile; `prefer_egl = false` forçava WGL `atio6axx.dll` com ~475MB RAM.
+  - `max_fps = 60`, `animation_fps = 1` (evita ~5% CPU em idle no fade do cursor), `cursor_blink_ease_{in,out} = "Constant"`.
+  - `use_fancy_tab_bar = false`, `hide_tab_bar_if_only_one_tab = true`.
+- **Toggle de fundo (`Ctrl+Shift+Alt+E`, evento `toggle-colorscheme`):**
+  - Padrão: transparente limpo (`window_background_opacity = 0.75`, `win32_system_backdrop = "Disable"`, fundo `base.background`).
+  - Secundário (vidro fosco): `Acrylic` + `0.78` usando `base.surface` (evita o double-darkening do DWM que deixava quase preto com `base.background` a `0.88`).
+- **Integrações especiais:**
+  - Calcula posição relativa do cursor em pixels para disparar o `glazewm-focus-trail` na troca de painéis/janelas.
+  - Links `file://` abrem em split com `nvim -R`.
+  - Quick Select (`Ctrl+Shift+Space`) configurado para hashes Git, UUIDs, paths Windows e URLs.
+
+### Windows Terminal
+- **Fonte:** `extras/windows-terminal/settings.json` (palette-synced: `cursorColor` + scheme `"Rose Pine Nebula"`).
+- **Sync:** `run_onchange_after` copia para `%LOCALAPPDATA%\Packages\Microsoft.WindowsTerminal*\LocalState\settings.json`.
+
+### PowerShell 5.1 & PowerShell 7 (`pwsh`)
+- **Fontes:**
+  - `home/readonly_Documents/PowerShell/Microsoft.PowerShell_profile.ps1.tmpl` (PS 7)
+  - `home/readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1` (PS 5.1, palette-synced) + `profile.ps1`
+- **Otimizações:** cache de init do Starship e Zoxide; carregamento lazy de `PSFzf`, `gh` e completions do `codex`; aliases (`eza`, `yazi`, `lg`, `ld`, `ghd`, `api`, `ff`).
+- **Teste:** `scripts/test_terminal_workflow.py`.
+
+## 2. CLI, TUIs & Mídia
+
+| Ferramenta | Fonte no chezmoi | Destino / Notas |
+| :--- | :--- | :--- |
+| **Starship** | `home/dot_config/starship.toml` | `~/.config/starship.toml` (palette-synced) |
+| **Fastfetch** | `home/dot_config/fastfetch/{config.jsonc,images/ghost.png,ghost-halfblock.txt}` | `config.jsonc` e `ghost-halfblock.txt` sincronizados pelo `sync_palette.py` |
+| **bat** | `home/dot_config/bat/{config,themes/Rose-Pine-Nebula.tmTheme}` | `run_onchange_after` roda `bat cache --build` quando o `.tmTheme` muda |
+| **btop** | `extras/btop/{btop.conf,themes/rose-pine-nebula.theme}` | `run_onchange_after` copia para **todos os paths detectados**: Scoop (`~/scoop/apps/btop/current`), WinGet Packages (`*btop*\btop4win`) e `WinGet\Links` |
+| **yazi** | `home/AppData/Roaming/yazi/config/` (`theme.toml.tmpl`, etc.) | `%APPDATA%\yazi\config\` |
+| **lazygit / lazydocker** | `home/AppData/Local/lazygit/config.yml` · `home/AppData/Roaming/lazydocker/config.yml` | Palette-synced |
+| **gh-dash / posting** | `home/dot_config/gh-dash/config.yml` · `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/rose-pine-nebula.yaml` | Palette-synced |
+| **Git & Delta** | `home/dot_gitconfig.tmpl`, `home/dot_gitignore_global`, `home/AppData/Roaming/GitHub CLI/config.yml` | Usa `delta.exe` direto, `histogram`, `zdiff3`, `rerere`, `fsmonitor` |
+| **mpv** | `extras/mpv/{mpv.conf,input.conf,script-opts/{osc,console}.conf}` | `~/scoop/persist/mpv/portable_config/` (`mpv.conf` usa bloco `@palette:start/@palette:end`) |
+| **yt-dlp** | `extras/yt-dlp/yt-dlp.conf` | `~/scoop/persist/yt-dlp/yt-dlp.conf` |
+| **Sioyek** | `extras/sioyek/{prefs_user.config,keys_user.config}` | `~/scoop/persist/sioyek/` (`prefs_user.config` usa bloco `@palette:start/@palette:end`) |
+| **Scoop Manifest** | `home/dot_config/scoop/packages.json` | Inventário de 35 pacotes Scoop (usado no `bootstrap.ps1`) |
+
+## 3. Editores & IDEs
+
+### VS Code, Antigravity IDE e Cursor
+- **Fontes:** `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/`:
+  - `settings.json.tmpl` — sincronizado via `render_ide_settings` (`workbench.colorCustomizations` + `custom-ui-style.webview.stylesheet`), preserva comentários JSONC. Auto-save ativado em `onWindowChange` (`5ab5de9`).
+  - `keybindings.json` — inclui atalhos CRUD keyboard-driven no Explorer (`2bd90ec`).
+  - `extensions.json` — referência para `bootstrap.ps1` (ignorado no `chezmoi apply` via `.chezmoiignore`).
+- **UI customizada compartilhada (`home/dot_config/vscode/`):**
+  - `custom.css` (palette-synced)
+  - `executable_smear-cursor.js` (cursor trail estilo Neovide, palette-synced)
+
+### Neovim
+- **Fonte:** `home/AppData/Local/nvim/` → `%LOCALAPPDATA%\nvim\`
+- **Estrutura chave:**
+  - Plugins com lazy-loading (`1cce28b`).
+  - `lua/palette.lua` — **gerado automaticamente** por `sync_palette.py` (nunca editar à mão).
+  - `init_vscode.lua` — camada Neovim dentro do VS Code (`<leader> = Space`, `Ctrl+HJKL` splits, `<leader>ff/fg/fs/rn/ca/fm/b/tt`).
+- **Ignorados no chezmoi:** `Session.vim`, `spell/*.spl`, `assets/*.png`.
+
+## 4. Ecossistema de AI CLIs
+
+- **Antigravity CLI (`agy`):**
+  - Config CLI: `home/dot_gemini/antigravity-cli/{settings.json.tmpl,keybindings.json,statusline.mjs,title.mjs}` (`statusline.mjs` é palette-synced).
+  - Customizações globais: `home/dot_gemini/config/` (`rules/`, `skills/`, `hooks/`, `hooks.json`, `global_workflows/`).
+  - Powerline: `home/dot_agy-powerline/statusline.config.json` (gradiente `iris-foam` palette-synced).
+  - Notificações toast (`Stop` hook): `extras/agy-plugins/agy-notify/`.
+- **Codex CLI & Desktop:**
+  - `home/dot_codex/statusline/codex_statusline.py` e `home/dot_codex/themes/palette-sync.tmTheme` (palette-synced).
+  - `~/.codex/config.toml` é machine-local (fora de `home/`); suas cores dark chrome são atualizadas automaticamente pelo passo 15 de `run_onchange_after_sync-extra-themes.ps1.tmpl`.
+- **Claude & Copilot:** `home/dot_claude/settings.json` (ignorado no apply via `.chezmoiignore` por conter estado local), `home/dot_github/copilot/`.
+
+## 5. Browser, Chat & Outros Apps
+
+### Zen Browser
+- **Perfil fonte:** `home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/`
+  - `user.js.tmpl` (Betterfox + prefs), `containers.json`, `customKeys.json`
+  - `chrome/`: `userChrome.css`, `userContent.css`, `rose-pine-nebula.css`, `rose-pine-devtools.css`, `rose-pine-web.css` + 15 módulos CSS do tema **Nebula**
+  - **Espelhamento automático:** passo 9 de `run_onchange_after` copia `chrome/` e `user.js` para qualquer outro perfil `*.Default*` existente.
+- **Extras do Zen:**
+  - `home/dot_config/zen/vimium-options.json` (CSS de hints palette-synced)
+  - `home/dot_config/zen/startpage/index.html` (startpage offline palette-synced)
+  - `extras/zen/apply-zen-spaces.py` (sincronia de workspaces)
+- **Teste:** `scripts/test_zen_setup.py`.
+
+### Discord (Vencord)
+- **Tema (sync automático):** `home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css` (palette-synced).
+- **Settings:** `AppData/Roaming/Vencord/settings/settings.json` está no `.chezmoiignore`; merge idempotente é feito via `bootstrap.ps1`.
+- **Teste:** `scripts/test_discord_theme.py`.
+
+### Docker & OBS Studio
+- **Docker:** `home/dot_docker/daemon.json`
+- **OBS Studio:** `extras/obs/` (restore manual para `%APPDATA%\obs-studio\`).
