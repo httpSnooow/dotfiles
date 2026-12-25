@@ -119,6 +119,7 @@ function Install-Apps {
             @{ Source = "main";       Name = "gh"                    },
             @{ Source = "main";       Name = "git"                   },
             @{ Source = "main";       Name = "lazydocker"            },
+            @{ Source = "main";       Name = "micro"                 },
             @{ Source = "main";       Name = "mingw"                 },
             @{ Source = "main";       Name = "neovim"                },
             @{ Source = "main";       Name = "pwsh"                  },
