@@ -17,11 +17,11 @@
         <ResourceDictionary Source="pack://application:,,,/Themes/Base.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <!--  Windows 11 Acrylic Glass (palette.yaml surface #2e383c @ 88%)  -->
+    <!--  Windows 11 Acrylic Glass (palette.yaml surface #282828 @ 88%)  -->
     <system:Boolean x:Key="ThemeBlurEnabled">True</system:Boolean>
     <system:String x:Key="SystemBG">Dark</system:String>
-    <Color x:Key="LightBG">#E02e383c</Color>
-    <Color x:Key="DarkBG">#E02e383c</Color>
+    <Color x:Key="LightBG">#E0282828</Color>
+    <Color x:Key="DarkBG">#E0282828</Color>
 
     <!--  Compact VS Code Quick Input Metrics  -->
     <CornerRadius x:Key="ItemRadius">6</CornerRadius>
@@ -39,8 +39,8 @@
         BasedOn="{StaticResource BaseWindowBorderStyle}"
         TargetType="{x:Type Border}">
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="#2983C092" />
-        <Setter Property="Background" Value="#E02e383c" />
+        <Setter Property="BorderBrush" Value="#29FE8019" />
+        <Setter Property="Background" Value="#E0282828" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="UseLayoutRounding" Value="True" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
@@ -59,8 +59,8 @@
         x:Key="QueryBoxBgStyle"
         BasedOn="{StaticResource BaseQueryBoxBgStyle}"
         TargetType="{x:Type Border}">
-        <Setter Property="Background" Value="#B3272e33" />
-        <Setter Property="BorderBrush" Value="#2983C092" />
+        <Setter Property="Background" Value="#B31d2021" />
+        <Setter Property="BorderBrush" Value="#29FE8019" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Margin" Value="8 8 8 6" />
@@ -70,9 +70,9 @@
         x:Key="QueryBoxStyle"
         BasedOn="{StaticResource BaseQueryBoxStyle}"
         TargetType="{x:Type TextBox}">
-        <Setter Property="Foreground" Value="#D3C6AA" />
-        <Setter Property="CaretBrush" Value="#83C092" />
-        <Setter Property="SelectionBrush" Value="#5983C092" />
+        <Setter Property="Foreground" Value="#EBDBB2" />
+        <Setter Property="CaretBrush" Value="#FE8019" />
+        <Setter Property="SelectionBrush" Value="#59FE8019" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="Height" Value="36" />
@@ -84,7 +84,7 @@
         x:Key="QuerySuggestionBoxStyle"
         BasedOn="{StaticResource BaseQuerySuggestionBoxStyle}"
         TargetType="{x:Type TextBox}">
-        <Setter Property="Foreground" Value="#859289" />
+        <Setter Property="Foreground" Value="#928374" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="Height" Value="36" />
@@ -97,7 +97,7 @@
         x:Key="SearchIconStyle"
         BasedOn="{StaticResource BaseSearchIconStyle}"
         TargetType="{x:Type Path}">
-        <Setter Property="Fill" Value="#859289" />
+        <Setter Property="Fill" Value="#928374" />
         <Setter Property="Width" Value="18" />
         <Setter Property="Height" Value="18" />
         <Setter Property="Opacity" Value="0.85" />
@@ -127,7 +127,7 @@
         x:Key="SeparatorStyle"
         BasedOn="{StaticResource BaseSeparatorStyle}"
         TargetType="{x:Type Rectangle}">
-        <Setter Property="Fill" Value="#1A83C092" />
+        <Setter Property="Fill" Value="#1AFE8019" />
         <Setter Property="Height" Value="1" />
         <Setter Property="Margin" Value="10 0 10 4" />
     </Style>
@@ -136,10 +136,10 @@
         x:Key="PendingLineStyle"
         BasedOn="{StaticResource BasePendingLineStyle}"
         TargetType="{x:Type Line}">
-        <Setter Property="Stroke" Value="#83C092" />
+        <Setter Property="Stroke" Value="#FE8019" />
     </Style>
 
-    <!--  Result Rows (matches VS Code quickInputList.focusBackground #374145 & highlight #83c092)  -->
+    <!--  Result Rows (matches VS Code quickInputList.focusBackground #3c3836 & highlight #fe8019)  -->
     <Style x:Key="ImageIconStyle" TargetType="{x:Type Image}">
         <Setter Property="Height" Value="24" />
         <Setter Property="Width" Value="24" />
@@ -166,13 +166,13 @@
         <Setter Property="Width" Value="2" />
         <Setter Property="Height" Value="22" />
         <Setter Property="CornerRadius" Value="1" />
-        <Setter Property="Background" Value="#83C092" />
+        <Setter Property="Background" Value="#FE8019" />
     </Style>
 
-    <SolidColorBrush x:Key="ItemSelectedBackgroundColor">#374145</SolidColorBrush>
+    <SolidColorBrush x:Key="ItemSelectedBackgroundColor">#3c3836</SolidColorBrush>
 
     <Style x:Key="HighlightStyle">
-        <Setter Property="Inline.Foreground" Value="#83C092" />
+        <Setter Property="Inline.Foreground" Value="#FE8019" />
         <Setter Property="Inline.FontWeight" Value="SemiBold" />
     </Style>
 
@@ -180,7 +180,7 @@
         x:Key="ItemTitleStyle"
         BasedOn="{StaticResource BaseItemTitleStyle}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="#D3C6AA" />
+        <Setter Property="Foreground" Value="#EBDBB2" />
         <Setter Property="FontSize" Value="14" />
     </Style>
 
@@ -188,7 +188,7 @@
         x:Key="ItemSubTitleStyle"
         BasedOn="{StaticResource BaseItemSubTitleStyle}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="#859289" />
+        <Setter Property="Foreground" Value="#928374" />
         <Setter Property="FontSize" Value="11.5" />
     </Style>
 
@@ -196,7 +196,7 @@
         x:Key="ItemTitleSelectedStyle"
         BasedOn="{StaticResource BaseItemTitleSelectedStyle}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="#D3C6AA" />
+        <Setter Property="Foreground" Value="#EBDBB2" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Cursor" Value="Arrow" />
     </Style>
@@ -205,7 +205,7 @@
         x:Key="ItemSubTitleSelectedStyle"
         BasedOn="{StaticResource BaseItemSubTitleSelectedStyle}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="#9DA9A0" />
+        <Setter Property="Foreground" Value="#BDAE93" />
         <Setter Property="FontSize" Value="11.5" />
         <Setter Property="Cursor" Value="Arrow" />
     </Style>
@@ -221,7 +221,7 @@
         x:Key="ItemGlyph"
         BasedOn="{StaticResource BaseGlyphStyle}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="#9DA9A0" />
+        <Setter Property="Foreground" Value="#BDAE93" />
         <Setter Property="Width" Value="20" />
         <Setter Property="Height" Value="20" />
         <Setter Property="FontSize" Value="18" />
@@ -231,7 +231,7 @@
         x:Key="ItemGlyphSelectedStyle"
         BasedOn="{StaticResource BaseGlyphSelectedStyle}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="#83C092" />
+        <Setter Property="Foreground" Value="#FE8019" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="Width" Value="20" />
@@ -243,7 +243,7 @@
         x:Key="ItemNumberStyle"
         BasedOn="{StaticResource BaseItemNumberStyle}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="#859289" />
+        <Setter Property="Foreground" Value="#928374" />
     </Style>
 
     <Style
@@ -251,7 +251,7 @@
         BasedOn="{StaticResource BaseItemHotkeyStyle}"
         TargetType="{x:Type TextBlock}">
         <Setter Property="FontSize" Value="11" />
-        <Setter Property="Foreground" Value="#859289" />
+        <Setter Property="Foreground" Value="#928374" />
     </Style>
 
     <Style
@@ -259,14 +259,14 @@
         BasedOn="{StaticResource BaseItemHotkeySelectedStyle}"
         TargetType="{x:Type TextBlock}">
         <Setter Property="FontSize" Value="11" />
-        <Setter Property="Foreground" Value="#83C092" />
+        <Setter Property="Foreground" Value="#FE8019" />
     </Style>
 
     <Style
         x:Key="ItemHotkeyBGStyle"
         BasedOn="{StaticResource BaseItemHotkeyBGStyle}"
         TargetType="{x:Type Border}">
-        <Setter Property="Background" Value="#80272e33" />
+        <Setter Property="Background" Value="#801d2021" />
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Padding" Value="6 3 6 3" />
     </Style>
@@ -275,7 +275,7 @@
         x:Key="ItemHotkeyBGSelectedStyle"
         BasedOn="{StaticResource BaseItemHotkeyBGSelectedStyle}"
         TargetType="{x:Type Border}">
-        <Setter Property="Background" Value="#B3272e33" />
+        <Setter Property="Background" Value="#B31d2021" />
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Padding" Value="6 3 6 3" />
     </Style>
@@ -287,8 +287,8 @@
         <Setter Property="Maximum" Value="100" />
         <Setter Property="Minimum" Value="0" />
         <Setter Property="Visibility" Value="Visible" />
-        <Setter Property="Foreground" Value="#7FBBB3" />
-        <Setter Property="Background" Value="#272e33" />
+        <Setter Property="Foreground" Value="#83A598" />
+        <Setter Property="Background" Value="#1d2021" />
     </Style>
 
     <!--  Minimal Scrollbar (whisper-thin)  -->
@@ -300,7 +300,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Thumb}">
                     <Border
-                        Background="#88374145"
+                        Background="#883c3836"
                         BorderBrush="Transparent"
                         BorderThickness="0"
                         CornerRadius="2"
@@ -330,21 +330,21 @@
         x:Key="ClockBox"
         BasedOn="{StaticResource BaseClockBox}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="#859289" />
+        <Setter Property="Foreground" Value="#928374" />
     </Style>
 
     <Style
         x:Key="DateBox"
         BasedOn="{StaticResource BaseDateBox}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="#859289" />
+        <Setter Property="Foreground" Value="#928374" />
     </Style>
 
     <!--  Preview Panel (F1)  -->
     <Style x:Key="PreviewWindowBorderStyle" TargetType="{x:Type Border}">
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="#2983C092" />
-        <Setter Property="Background" Value="#F22e383c" />
+        <Setter Property="BorderBrush" Value="#29FE8019" />
+        <Setter Property="Background" Value="#F2282828" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="CornerRadius" Value="10" />
         <Setter Property="UseLayoutRounding" Value="True" />
@@ -356,27 +356,27 @@
         BasedOn="{StaticResource BasePreviewBorderStyle}"
         TargetType="{x:Type Border}">
         <Setter Property="Margin" Value="0 0 10 8" />
-        <Setter Property="BorderBrush" Value="#1A83C092" />
+        <Setter Property="BorderBrush" Value="#1AFE8019" />
     </Style>
 
     <Style
         x:Key="PreviewItemTitleStyle"
         BasedOn="{StaticResource BasePreviewItemTitleStyle}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="#D3C6AA" />
+        <Setter Property="Foreground" Value="#EBDBB2" />
     </Style>
 
     <Style
         x:Key="PreviewItemSubTitleStyle"
         BasedOn="{StaticResource BasePreviewItemSubTitleStyle}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="#9DA9A0" />
+        <Setter Property="Foreground" Value="#BDAE93" />
     </Style>
 
     <Style
         x:Key="PreviewGlyph"
         BasedOn="{StaticResource BasePreviewGlyph}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="#83C092" />
+        <Setter Property="Foreground" Value="#FE8019" />
     </Style>
 </ResourceDictionary>
