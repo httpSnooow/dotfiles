@@ -19,6 +19,9 @@ meta:
   name: "Coastal Meadow"
   description: "Oceano profundo e acentos costeiros"
 
+wallpaper:
+  profile: "coastal-meadow"
+
 # ---------------------------------------------------------------------------
 # MODO DE DERIVAÇÃO
 #   auto — deriva glass, brights e diffs automaticamente de base + accent

@@ -20,6 +20,9 @@ meta:
   name: "Gruvbox Dark"
   description: "Gruvbox Dark Hard — acento laranja"
 
+wallpaper:
+  profile: "gruvbox-dark"
+
 # ---------------------------------------------------------------------------
 # MODO DE DERIVAÇÃO
 #   auto — deriva glass, brights e diffs automaticamente de base + accent
