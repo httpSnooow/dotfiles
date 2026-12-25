@@ -1,0 +1,1132 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace GlazePaletteSwitcher
+{
+    internal sealed class SwitcherForm : Form
+    {
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        private readonly SwitcherController _controller;
+        private readonly BorderPreviewClient _borderClient;
+        private readonly string _repoRoot;
+        private readonly SwitcherOptions _options;
+        private readonly EventWaitHandle _closeSignal;
+        private readonly Action<string> _log;
+        private readonly string _workshopDir;
+        private readonly string _weConfigPath;
+
+        private readonly System.Windows.Forms.Timer _fadeTimer;
+        private readonly System.Windows.Forms.Timer _signalTimer;
+        private readonly System.Windows.Forms.Timer _caretTimer;
+        private readonly System.Windows.Forms.Timer _autoCloseTimer;
+
+        private readonly Dictionary<string, Bitmap> _thumbnailCache = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _thumbnailRequested = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        private float _scale = 1.0f;
+        private int _scrollOffset;
+        private int _hoveredIndex = -1;
+        private bool _caretVisible = true;
+        private float _progressPhase;
+        private bool _closing;
+
+        // Cached layout rects (computed on resize / paint)
+        private Rectangle _searchRect;
+        private Rectangle _listRect;
+        private Rectangle _previewRect;
+        private Rectangle _footerRect;
+
+        public SwitcherForm(
+            SwitcherController controller,
+            BorderPreviewClient borderClient,
+            string repoRoot,
+            SwitcherOptions options,
+            EventWaitHandle closeSignal,
+            Action<string> log)
+        {
+            _controller = controller;
+            _borderClient = borderClient;
+            _repoRoot = repoRoot;
+            _options = options ?? new SwitcherOptions();
+            _closeSignal = closeSignal;
+            _log = log ?? delegate { };
+            _workshopDir = WallpaperPreviewResolver.DefaultWorkshopDir();
+            _weConfigPath = WallpaperPreviewResolver.DefaultWallpaperEngineConfigPath();
+
+            IntPtr fgHwnd = GetForegroundWindow();
+            Screen targetScreen = fgHwnd != IntPtr.Zero
+                ? Screen.FromHandle(fgHwnd)
+                : Screen.FromPoint(Cursor.Position);
+            Rectangle workArea = targetScreen.WorkingArea;
+
+            using (Graphics g = CreateGraphics())
+            {
+                _scale = Math.Max(1.0f, g.DpiX / 96.0f);
+            }
+
+            int width = Math.Min((int)(workArea.Width * 0.85), S(780));
+            int height = Math.Min((int)(workArea.Height * 0.85), S(464));
+            int x = workArea.X + (workArea.Width - width) / 2;
+            int y = workArea.Y + (workArea.Height - height) / 2;
+
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.Manual;
+            Bounds = new Rectangle(x, y, width, height);
+            TopMost = true;
+            ShowInTaskbar = false;
+            KeyPreview = true;
+            Opacity = 0.0;
+            DoubleBuffered = true;
+            Text = "GlazeWM Palette Switcher";
+
+            PalettePreset initial = _controller.VisualThemePreset;
+            BackColor = initial != null ? initial.Background : ColorTranslator.FromHtml("#1d2021");
+
+            SetStyle(
+                ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.UserPaint |
+                ControlStyles.OptimizedDoubleBuffer |
+                ControlStyles.ResizeRedraw,
+                true);
+
+            UpdateLayoutRects();
+            ApplyRoundedRegion();
+
+            _fadeTimer = new System.Windows.Forms.Timer { Interval = 16 };
+            _fadeTimer.Tick += OnFadeTick;
+
+            _signalTimer = new System.Windows.Forms.Timer { Interval = 40 };
+            _signalTimer.Tick += OnPollCloseSignal;
+
+            _caretTimer = new System.Windows.Forms.Timer { Interval = 500 };
+            _caretTimer.Tick += delegate
+            {
+                _caretVisible = !_caretVisible;
+                if (_controller.Mode == SwitcherMode.Applying)
+                    _progressPhase = (_progressPhase + 0.12f) % 1.0f;
+                Invalidate();
+            };
+
+            if (_options.AutoCloseMs > 0)
+            {
+                _autoCloseTimer = new System.Windows.Forms.Timer { Interval = _options.AutoCloseMs };
+                _autoCloseTimer.Tick += delegate
+                {
+                    _autoCloseTimer.Stop();
+                    CloseSafely();
+                };
+            }
+
+            EnsureSelectedThumbnailAsync(_controller.SelectedPreset);
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                // WS_EX_TOOLWINDOW hides from Alt+Tab while preserving keyboard focus
+                cp.ExStyle |= 0x00000080;
+                return cp;
+            }
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            Activate();
+            Focus();
+            try { SetForegroundWindow(Handle); } catch { }
+            _fadeTimer.Start();
+            _signalTimer.Start();
+            _caretTimer.Start();
+            if (_autoCloseTimer != null)
+                _autoCloseTimer.Start();
+        }
+
+        protected override void OnDeactivate(EventArgs e)
+        {
+            base.OnDeactivate(e);
+            if (!_closing && _controller.Mode != SwitcherMode.Applying)
+                CloseSafely();
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            UpdateLayoutRects();
+            ApplyRoundedRegion();
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            string keyName = MapKeyData(keyData);
+            if (keyName != null)
+            {
+                HandleOutcome(_controller.HandleKey(keyName));
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        protected override void OnKeyPress(KeyPressEventArgs e)
+        {
+            base.OnKeyPress(e);
+            if (!char.IsControl(e.KeyChar))
+            {
+                HandleOutcome(_controller.HandleChar(e.KeyChar));
+                e.Handled = true;
+            }
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            if (_controller.Mode == SwitcherMode.Applying)
+                return;
+            int step = e.Delta > 0 ? -S(48) : S(48);
+            int maxScroll = ComputeMaxScroll();
+            _scrollOffset = Math.Max(0, Math.Min(maxScroll, _scrollOffset + step));
+            Invalidate();
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (_controller.Mode == SwitcherMode.Applying)
+                return;
+            int idx = HitTestRow(e.X, e.Y);
+            if (idx != _hoveredIndex)
+            {
+                _hoveredIndex = idx;
+                Cursor = idx >= 0 ? Cursors.Hand : Cursors.Default;
+                if (idx >= 0)
+                    HandleOutcome(_controller.SelectIndex(idx));
+                else
+                    Invalidate();
+            }
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (_controller.Mode == SwitcherMode.Applying)
+                return;
+            if (e.Button == MouseButtons.Right)
+            {
+                CloseSafely();
+                return;
+            }
+            if (e.Button == MouseButtons.Left)
+            {
+                int idx = HitTestRow(e.X, e.Y);
+                if (idx >= 0)
+                    HandleOutcome(_controller.HandleClick(idx));
+            }
+        }
+
+        private void HandleOutcome(SwitcherOutcome outcome)
+        {
+            if (outcome == null)
+                return;
+
+            if (outcome.Kind == SwitcherOutcomeKind.Close)
+            {
+                CloseSafely();
+                return;
+            }
+
+            if (outcome.Kind == SwitcherOutcomeKind.SelectionChanged)
+            {
+                EnsureRowVisible(_controller.SelectedIndex);
+                PalettePreset sel = _controller.SelectedPreset;
+                if (sel != null)
+                {
+                    if (!sel.IsActive || _borderClient.IsDirty)
+                        _borderClient.RequestPreview(sel);
+                    EnsureSelectedThumbnailAsync(sel);
+                }
+                Invalidate();
+                return;
+            }
+
+            if (outcome.Kind == SwitcherOutcomeKind.ApplyRequested && outcome.Preset != null)
+            {
+                StartApplyAsync(outcome.Preset);
+            }
+        }
+
+        private void StartApplyAsync(PalettePreset preset)
+        {
+            _controller.BeginApply(preset);
+            _caretTimer.Interval = 60;
+            Invalidate();
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string errorText = null;
+                bool ok = false;
+                try
+                {
+                    string scriptPath = Path.Combine(_repoRoot, "scripts", "switch_palette.ps1");
+                    string shellExe = FindPowerShellExe();
+                    StringBuilder sb = new StringBuilder();
+                    sb.Append("-NoProfile -ExecutionPolicy Bypass -File \"");
+                    sb.Append(scriptPath);
+                    sb.Append("\" -Preset \"");
+                    sb.Append(preset.Id);
+                    sb.Append("\" -RepoRoot \"");
+                    sb.Append(_repoRoot);
+                    sb.Append("\"");
+                    if (_options.DryRun) sb.Append(" -DryRun");
+                    if (_options.SkipWallpaper) sb.Append(" -SkipWallpaper");
+                    if (_options.SkipFlowRestart) sb.Append(" -SkipFlowRestart");
+
+                    ProcessStartInfo psi = new ProcessStartInfo
+                    {
+                        FileName = shellExe,
+                        Arguments = sb.ToString(),
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        StandardOutputEncoding = Encoding.UTF8,
+                        StandardErrorEncoding = Encoding.UTF8,
+                        CreateNoWindow = true
+                    };
+
+                    using (Process proc = Process.Start(psi))
+                    {
+                        if (proc == null)
+                        {
+                            errorText = "Nao foi possivel iniciar PowerShell.";
+                        }
+                        else
+                        {
+                            string stdout = proc.StandardOutput.ReadToEnd();
+                            string stderr = proc.StandardError.ReadToEnd();
+                            proc.WaitForExit();
+                            if (proc.ExitCode == 0)
+                            {
+                                ok = true;
+                            }
+                            else
+                            {
+                                string msg = !string.IsNullOrWhiteSpace(stderr) ? stderr.Trim() : stdout.Trim();
+                                if (string.IsNullOrWhiteSpace(msg))
+                                    msg = "switch_palette.ps1 falhou (exit " + proc.ExitCode + ").";
+                                errorText = FirstLine(msg);
+                                _log("Apply failed (" + preset.Id + ", exit " + proc.ExitCode + "): " + msg);
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    errorText = ex.Message;
+                    _log("Apply exception (" + preset.Id + "): " + ex);
+                }
+
+                if (!IsDisposed && IsHandleCreated)
+                {
+                    try
+                    {
+                        BeginInvoke((Action)delegate
+                        {
+                            _caretTimer.Interval = 500;
+                            if (ok)
+                            {
+                                _borderClient.MarkConfirmed();
+                                _controller.CompleteApplySuccess();
+                                CloseSafely();
+                            }
+                            else
+                            {
+                                _controller.CompleteApplyFailure(errorText);
+                                Invalidate();
+                            }
+                        });
+                    }
+                    catch
+                    {
+                    }
+                }
+            });
+        }
+
+        private void EnsureSelectedThumbnailAsync(PalettePreset preset)
+        {
+            if (preset == null || preset.Wallpaper == null || !preset.Wallpaper.HasBinding)
+                return;
+
+            string id = preset.Id;
+            lock (_thumbnailRequested)
+            {
+                if (_thumbnailRequested.Contains(id))
+                    return;
+                _thumbnailRequested.Add(id);
+            }
+
+            WallpaperBinding binding = preset.Wallpaper;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    string path = WallpaperPreviewResolver.ResolvePreviewPath(binding, _workshopDir, _weConfigPath);
+                    if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                        return;
+
+                    // Load via MemoryStream + clone to Bitmap so source image file is never locked
+                    byte[] bytes = File.ReadAllBytes(path);
+                    Bitmap thumb = null;
+                    using (MemoryStream ms = new MemoryStream(bytes))
+                    using (Image img = Image.FromStream(ms))
+                    {
+                        int tw = S(420);
+                        int th = S(236);
+                        thumb = CreateAspectFillThumbnail(img, tw, th);
+                    }
+
+                    if (thumb != null && !IsDisposed && IsHandleCreated)
+                    {
+                        BeginInvoke((Action)delegate
+                        {
+                            if (_closing || IsDisposed)
+                            {
+                                thumb.Dispose();
+                                return;
+                            }
+                            Bitmap old;
+                            if (_thumbnailCache.TryGetValue(id, out old) && old != null)
+                                old.Dispose();
+                            _thumbnailCache[id] = thumb;
+                            Invalidate();
+                        });
+                    }
+                }
+                catch
+                {
+                }
+            });
+        }
+
+        private static Bitmap CreateAspectFillThumbnail(Image src, int targetW, int targetH)
+        {
+            Bitmap bmp = new Bitmap(targetW, targetH);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.HighQuality;
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+
+                float scaleX = (float)targetW / src.Width;
+                float scaleY = (float)targetH / src.Height;
+                float scale = Math.Max(scaleX, scaleY);
+                float drawW = src.Width * scale;
+                float drawH = src.Height * scale;
+                float drawX = (targetW - drawW) * 0.5f;
+                float drawY = (targetH - drawH) * 0.5f;
+
+                g.DrawImage(src, drawX, drawY, drawW, drawH);
+            }
+            return bmp;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+
+            PalettePreset theme = _controller.VisualThemePreset ?? new PalettePreset();
+            Rectangle bounds = new Rectangle(0, 0, ClientSize.Width, ClientSize.Height);
+
+            using (SolidBrush bgBrush = new SolidBrush(theme.Background))
+            {
+                g.FillRectangle(bgBrush, bounds);
+            }
+
+            DrawSearchBar(g, theme);
+            DrawPresetList(g, theme);
+            DrawPreviewPane(g, theme);
+            DrawFooter(g, theme);
+
+            // Outer gradient border (Rose -> Iris) matching tacky-borders aesthetic
+            Rectangle borderRect = new Rectangle(1, 1, ClientSize.Width - 3, ClientSize.Height - 3);
+            using (GraphicsPath borderPath = CreateRoundedRect(borderRect, S(16)))
+            using (LinearGradientBrush grad = new LinearGradientBrush(borderRect, theme.Rose, theme.Iris, 45f))
+            using (Pen borderPen = new Pen(grad, Math.Max(1.6f, 2f * _scale)))
+            {
+                g.DrawPath(borderPen, borderPath);
+            }
+        }
+
+        private void DrawSearchBar(Graphics g, PalettePreset t)
+        {
+            using (SolidBrush barBg = new SolidBrush(t.Surface))
+            {
+                g.FillRectangle(barBg, _searchRect);
+            }
+
+            // Divider line
+            using (Pen divPen = new Pen(Color.FromArgb(140, t.Overlay), 1f))
+            {
+                g.DrawLine(divPen, _searchRect.Left, _searchRect.Bottom - 1, _searchRect.Right, _searchRect.Bottom - 1);
+            }
+
+            // Magnifying glass vector icon
+            int iconX = _searchRect.Left + S(20);
+            int iconY = _searchRect.Top + (_searchRect.Height / 2);
+            int r = S(6);
+            using (Pen iconPen = new Pen(t.Rose, Math.Max(1.6f, 1.8f * _scale)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                g.DrawEllipse(iconPen, iconX - r, iconY - r, r * 2, r * 2);
+                g.DrawLine(iconPen, iconX + r - S(1), iconY + r - S(1), iconX + r + S(4), iconY + r + S(4));
+            }
+
+            // Query text or placeholder
+            bool hasQuery = !string.IsNullOrEmpty(_controller.Query);
+            string display = hasQuery ? _controller.Query : "Buscar paleta...";
+            Color textColor = hasQuery ? t.Text : t.Muted;
+
+            Rectangle textRect = new Rectangle(_searchRect.Left + S(44), _searchRect.Top, _searchRect.Width - S(156), _searchRect.Height);
+            using (Font searchFont = CreateFont(11f, hasQuery ? FontStyle.Regular : FontStyle.Italic))
+            using (SolidBrush tb = new SolidBrush(textColor))
+            using (StringFormat sf = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString(display, searchFont, tb, textRect, sf);
+
+                if (_caretVisible && _controller.Mode == SwitcherMode.Browsing)
+                {
+                    float caretX = textRect.Left;
+                    if (hasQuery)
+                    {
+                        SizeF measured = g.MeasureString(_controller.Query, searchFont, textRect.Width, StringFormat.GenericTypographic);
+                        caretX = Math.Min(textRect.Right - S(4), textRect.Left + measured.Width + S(2));
+                    }
+                    using (Pen caretPen = new Pen(t.Rose, Math.Max(1.5f, 2f * _scale)))
+                    {
+                        g.DrawLine(caretPen, caretX, _searchRect.Top + S(14), caretX, _searchRect.Bottom - S(14));
+                    }
+                }
+            }
+
+            // Count badge pill
+            int shown = _controller.FilteredPresets.Count;
+            int total = _controller.AllPresets.Count;
+            string badge = shown == total
+                ? string.Format("{0} {1}", total, total == 1 ? "tema" : "temas")
+                : string.Format("{0}/{1}", shown, total);
+
+            Rectangle badgeRect = new Rectangle(_searchRect.Right - S(96), _searchRect.Top + S(13), S(78), S(24));
+            using (GraphicsPath bp = CreateRoundedRect(badgeRect, S(8)))
+            using (SolidBrush bb = new SolidBrush(t.Overlay))
+            using (Font bf = CreateFont(8.5f, FontStyle.Bold))
+            using (SolidBrush bt = new SolidBrush(t.Subtle))
+            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            {
+                g.FillPath(bb, bp);
+                g.DrawString(badge, bf, bt, badgeRect, sf);
+            }
+        }
+
+        private void DrawPresetList(Graphics g, PalettePreset t)
+        {
+            // Right divider between list and preview pane
+            using (Pen divPen = new Pen(Color.FromArgb(120, t.Overlay), 1f))
+            {
+                g.DrawLine(divPen, _listRect.Right, _listRect.Top, _listRect.Right, _listRect.Bottom);
+            }
+
+            Region prevClip = g.Clip;
+            g.SetClip(_listRect);
+            try
+            {
+                IList<PalettePreset> items = _controller.FilteredPresets;
+                if (items.Count == 0)
+                {
+                    using (Font emptyFont = CreateFont(10f, FontStyle.Regular))
+                    using (SolidBrush eb = new SolidBrush(t.Muted))
+                    using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    {
+                        g.DrawString("Nenhuma paleta encontrada", emptyFont, eb, _listRect, sf);
+                    }
+                    return;
+                }
+
+                int rowH = S(58);
+                int rowGap = S(8);
+                int pad = S(12);
+
+                for (int i = 0; i < items.Count; i++)
+                {
+                    int y = _listRect.Top + pad + i * (rowH + rowGap) - _scrollOffset;
+                    if (y + rowH < _listRect.Top || y > _listRect.Bottom)
+                        continue;
+
+                    Rectangle row = new Rectangle(_listRect.Left + pad, y, _listRect.Width - pad * 2, rowH);
+                    DrawPresetRow(g, items[i], row, i == _controller.SelectedIndex, i == _hoveredIndex, t);
+                }
+            }
+            finally
+            {
+                g.Clip = prevClip;
+            }
+        }
+
+        private void DrawPresetRow(Graphics g, PalettePreset item, Rectangle row, bool selected, bool hovered, PalettePreset t)
+        {
+            Color fill = selected ? t.Overlay : (hovered ? Color.FromArgb(140, t.Overlay) : t.Surface);
+            using (GraphicsPath rp = CreateRoundedRect(row, S(10)))
+            using (SolidBrush fb = new SolidBrush(fill))
+            {
+                g.FillPath(fb, rp);
+                if (selected)
+                {
+                    using (Pen bp = new Pen(Color.FromArgb(180, item.Rose), 1.2f))
+                    {
+                        g.DrawPath(bp, rp);
+                    }
+                }
+            }
+
+            // Left accent bar on selected row
+            if (selected)
+            {
+                Rectangle bar = new Rectangle(row.Left + S(4), row.Top + S(10), S(3), row.Height - S(20));
+                using (GraphicsPath barP = CreateRoundedRect(bar, S(2)))
+                using (SolidBrush barB = new SolidBrush(item.Rose))
+                {
+                    g.FillPath(barB, barP);
+                }
+            }
+
+            // Preset display name
+            int textX = row.Left + S(16);
+            int nameMaxW = row.Width - S(86);
+            using (Font nameFont = CreateFont(10f, selected ? FontStyle.Bold : FontStyle.Regular))
+            using (SolidBrush nb = new SolidBrush(selected ? t.Text : t.Subtle))
+            using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString(item.Name, nameFont, nb, new RectangleF(textX, row.Top + S(8), nameMaxW, S(20)), sf);
+            }
+
+            // Active pill
+            if (item.IsActive)
+            {
+                Rectangle pill = new Rectangle(row.Right - S(62), row.Top + S(8), S(52), S(18));
+                using (GraphicsPath pp = CreateRoundedRect(pill, S(6)))
+                using (SolidBrush pb = new SolidBrush(Color.FromArgb(46, item.Pine)))
+                using (Font pf = CreateFont(7.5f, FontStyle.Bold))
+                using (SolidBrush pt = new SolidBrush(item.Pine))
+                using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                {
+                    g.FillPath(pb, pp);
+                    g.DrawString("\u25cf ativo", pf, pt, pill, sf);
+                }
+            }
+
+            // Swatch row: bg chip + 6 accent chips
+            int swSize = S(13);
+            int swGap = S(5);
+            int swY = row.Bottom - S(21);
+
+            Rectangle bgChip = new Rectangle(textX, swY, S(18), swSize);
+            using (GraphicsPath cp = CreateRoundedRect(bgChip, S(4)))
+            using (SolidBrush cb = new SolidBrush(item.Background))
+            using (Pen cpen = new Pen(Color.FromArgb(120, item.Text), 1f))
+            {
+                g.FillPath(cb, cp);
+                g.DrawPath(cpen, cp);
+            }
+
+            Color[] accents = item.AccentSwatches();
+            int curX = bgChip.Right + S(8);
+            for (int i = 0; i < accents.Length; i++)
+            {
+                Rectangle chip = new Rectangle(curX, swY, swSize, swSize);
+                using (GraphicsPath cp = CreateRoundedRect(chip, S(4)))
+                using (SolidBrush cb = new SolidBrush(accents[i]))
+                {
+                    g.FillPath(cb, cp);
+                }
+                curX += swSize + swGap;
+            }
+        }
+
+        private void DrawPreviewPane(Graphics g, PalettePreset t)
+        {
+            PalettePreset sel = _controller.SelectedPreset;
+            if (sel == null)
+            {
+                using (Font f = CreateFont(9.5f, FontStyle.Regular))
+                using (SolidBrush b = new SolidBrush(t.Muted))
+                using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                {
+                    g.DrawString("Selecione uma paleta para visualizar", f, b, _previewRect, sf);
+                }
+                return;
+            }
+
+            int pad = S(16);
+            int innerW = _previewRect.Width - pad * 2;
+            int thumbH = (int)(innerW * 9.0 / 16.0);
+            int maxThumbH = _previewRect.Height - S(148);
+            if (thumbH > maxThumbH)
+                thumbH = Math.Max(S(110), maxThumbH);
+
+            Rectangle frame = new Rectangle(_previewRect.Left + pad, _previewRect.Top + pad, innerW, thumbH);
+
+            Bitmap thumb;
+            bool hasThumb = _thumbnailCache.TryGetValue(sel.Id, out thumb) && thumb != null;
+
+            using (GraphicsPath framePath = CreateRoundedRect(frame, S(12)))
+            {
+                Region prevClip = g.Clip;
+                g.SetClip(framePath);
+                if (hasThumb)
+                {
+                    g.DrawImage(thumb, frame);
+                }
+                else
+                {
+                    DrawMiniDesktopMockup(g, frame, sel);
+                }
+                g.Clip = prevClip;
+
+                using (Pen borderPen = new Pen(Color.FromArgb(160, sel.Overlay), 1.2f))
+                {
+                    g.DrawPath(borderPen, framePath);
+                }
+            }
+
+            // Metadata block below preview frame
+            int metaY = frame.Bottom + S(14);
+            using (Font titleFont = CreateFont(12f, FontStyle.Bold))
+            using (SolidBrush tb = new SolidBrush(t.Text))
+            using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString(sel.Name, titleFont, tb, new RectangleF(frame.Left, metaY, frame.Width, S(24)), sf);
+            }
+
+            if (!string.IsNullOrEmpty(sel.Description))
+            {
+                using (Font descFont = CreateFont(8.5f, FontStyle.Regular))
+                using (SolidBrush db = new SolidBrush(t.Subtle))
+                using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                {
+                    g.DrawString(sel.Description, descFont, db, new RectangleF(frame.Left, metaY + S(24), frame.Width, S(18)), sf);
+                }
+            }
+
+            // Hex summary line
+            string hexSummary = string.Format("bg {0}  \u00b7  surface {1}  \u00b7  accent {2}", sel.BackgroundHex, sel.SurfaceHex, sel.RoseHex);
+            using (Font hexFont = CreateFont(8.5f, FontStyle.Regular))
+            using (SolidBrush hb = new SolidBrush(t.Muted))
+            using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString(hexSummary, hexFont, hb, new RectangleF(frame.Left, metaY + S(46), frame.Width, S(18)), sf);
+            }
+
+            // 8-color full swatch strip
+            Color[] strip = { sel.Background, sel.Surface, sel.Love, sel.Gold, sel.Rose, sel.Pine, sel.Foam, sel.Iris };
+            int stripY = metaY + S(70);
+            int stripH = S(18);
+            int gap = S(6);
+            int swW = (frame.Width - gap * (strip.Length - 1)) / strip.Length;
+            for (int i = 0; i < strip.Length; i++)
+            {
+                Rectangle r = new Rectangle(frame.Left + i * (swW + gap), stripY, swW, stripH);
+                using (GraphicsPath rp = CreateRoundedRect(r, S(5)))
+                using (SolidBrush rb = new SolidBrush(strip[i]))
+                {
+                    g.FillPath(rb, rp);
+                    if (i < 2)
+                    {
+                        using (Pen p = new Pen(Color.FromArgb(100, sel.Muted), 1f))
+                            g.DrawPath(p, rp);
+                    }
+                }
+            }
+
+            // Wallpaper binding summary pill
+            string wpLabel = sel.Wallpaper != null ? sel.Wallpaper.SummaryLabel() : "Sem wallpaper vinculado";
+            Color wpColor = (sel.Wallpaper != null && sel.Wallpaper.HasBinding) ? t.Foam : t.Muted;
+            using (Font wpFont = CreateFont(8.5f, FontStyle.Regular))
+            using (SolidBrush wb = new SolidBrush(wpColor))
+            using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString("\u25a3 " + wpLabel, wpFont, wb, new RectangleF(frame.Left, stripY + S(26), frame.Width, S(18)), sf);
+            }
+        }
+
+        private void DrawMiniDesktopMockup(Graphics g, Rectangle frame, PalettePreset p)
+        {
+            // Subtle wallpaper gradient background
+            using (LinearGradientBrush bgGrad = new LinearGradientBrush(frame, p.Background, p.Surface, 135f))
+            {
+                g.FillRectangle(bgGrad, frame);
+            }
+
+            int pad = S(10);
+            // Mini YASB top bar
+            Rectangle bar = new Rectangle(frame.Left + pad, frame.Top + pad, frame.Width - pad * 2, S(16));
+            using (GraphicsPath bp = CreateRoundedRect(bar, S(5)))
+            using (SolidBrush bb = new SolidBrush(p.Surface))
+            {
+                g.FillPath(bb, bp);
+            }
+            // Workspace pills on mini bar
+            for (int i = 0; i < 4; i++)
+            {
+                Rectangle ws = new Rectangle(bar.Left + S(6) + i * S(14), bar.Top + S(4), S(10), S(8));
+                using (GraphicsPath wp = CreateRoundedRect(ws, S(3)))
+                using (SolidBrush wb = new SolidBrush(i == 0 ? p.Rose : p.Overlay))
+                {
+                    g.FillPath(wb, wp);
+                }
+            }
+            // Clock dot in center of mini bar
+            Rectangle clk = new Rectangle(bar.Left + bar.Width / 2 - S(16), bar.Top + S(5), S(32), S(6));
+            using (GraphicsPath cp = CreateRoundedRect(clk, S(3)))
+            using (SolidBrush cb = new SolidBrush(p.Subtle))
+            {
+                g.FillPath(cb, cp);
+            }
+
+            // Two tiled windows below mini bar
+            int winTop = bar.Bottom + S(8);
+            int winH = frame.Bottom - pad - winTop;
+            int winW = (frame.Width - pad * 2 - S(8)) / 2;
+
+            Rectangle leftWin = new Rectangle(frame.Left + pad, winTop, winW, winH);
+            Rectangle rightWin = new Rectangle(leftWin.Right + S(8), winTop, winW, winH);
+
+            // Focused left window (active tacky-borders gradient)
+            using (GraphicsPath lw = CreateRoundedRect(leftWin, S(8)))
+            using (SolidBrush lbg = new SolidBrush(p.Background))
+            using (LinearGradientBrush lgrad = new LinearGradientBrush(leftWin, p.RoseDark, p.IrisDark, 45f))
+            using (Pen lpen = new Pen(lgrad, Math.Max(1.8f, 2f * _scale)))
+            {
+                g.FillPath(lbg, lw);
+                g.DrawPath(lpen, lw);
+            }
+
+            // Mock terminal syntax lines inside left window
+            Color[] lineColors = { p.Pine, p.Text, p.Foam, p.Gold, p.Iris, p.Rose };
+            float[] lineWidths = { 0.45f, 0.78f, 0.62f, 0.50f, 0.70f, 0.35f };
+            for (int i = 0; i < lineColors.Length; i++)
+            {
+                int ly = leftWin.Top + S(12) + i * S(13);
+                if (ly + S(5) > leftWin.Bottom - S(8)) break;
+                int lwPx = (int)((leftWin.Width - S(20)) * lineWidths[i]);
+                Rectangle ln = new Rectangle(leftWin.Left + S(10), ly, Math.Max(S(16), lwPx), S(5));
+                using (GraphicsPath lp = CreateRoundedRect(ln, S(2)))
+                using (SolidBrush lb = new SolidBrush(lineColors[i]))
+                {
+                    g.FillPath(lb, lp);
+                }
+            }
+
+            // Inactive right window
+            using (GraphicsPath rw = CreateRoundedRect(rightWin, S(8)))
+            using (SolidBrush rbg = new SolidBrush(p.Surface))
+            using (Pen rpen = new Pen(Color.FromArgb(140, p.Overlay), 1.2f))
+            {
+                g.FillPath(rbg, rw);
+                g.DrawPath(rpen, rw);
+            }
+            // Mock code blocks in right window
+            Color[] rColors = { p.Muted, p.Subtle, p.Love, p.Foam };
+            float[] rWidths = { 0.60f, 0.42f, 0.72f, 0.52f };
+            for (int i = 0; i < rColors.Length; i++)
+            {
+                int ly = rightWin.Top + S(14) + i * S(16);
+                if (ly + S(5) > rightWin.Bottom - S(8)) break;
+                int rwPx = (int)((rightWin.Width - S(20)) * rWidths[i]);
+                Rectangle ln = new Rectangle(rightWin.Left + S(10), ly, Math.Max(S(16), rwPx), S(5));
+                using (GraphicsPath lp = CreateRoundedRect(ln, S(2)))
+                using (SolidBrush lb = new SolidBrush(rColors[i]))
+                {
+                    g.FillPath(lb, lp);
+                }
+            }
+        }
+
+        private void DrawFooter(Graphics g, PalettePreset t)
+        {
+            using (SolidBrush fb = new SolidBrush(t.Surface))
+            {
+                g.FillRectangle(fb, _footerRect);
+            }
+            using (Pen divPen = new Pen(Color.FromArgb(140, t.Overlay), 1f))
+            {
+                g.DrawLine(divPen, _footerRect.Left, _footerRect.Top, _footerRect.Right, _footerRect.Top);
+            }
+
+            if (_controller.Mode == SwitcherMode.Applying)
+            {
+                // Animated progress bar along top edge of footer
+                int barW = Math.Max(S(80), _footerRect.Width / 3);
+                int travel = _footerRect.Width + barW;
+                int barX = _footerRect.Left - barW + (int)(travel * _progressPhase);
+                Rectangle prog = new Rectangle(barX, _footerRect.Top, barW, S(3));
+                using (SolidBrush pb = new SolidBrush(t.Rose))
+                {
+                    g.FillRectangle(pb, Rectangle.Intersect(prog, _footerRect));
+                }
+
+                using (Font f = CreateFont(9f, FontStyle.Bold))
+                using (SolidBrush tb = new SolidBrush(t.Rose))
+                using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                {
+                    g.DrawString(_controller.StatusMessage, f, tb, _footerRect, sf);
+                }
+                return;
+            }
+
+            if (_controller.Mode == SwitcherMode.Error)
+            {
+                string err = _controller.ErrorMessage + "  \u00b7  Enter tentar novamente  \u00b7  Esc fechar";
+                Rectangle padRect = new Rectangle(_footerRect.Left + S(14), _footerRect.Top, _footerRect.Width - S(28), _footerRect.Height);
+                using (Font f = CreateFont(8.5f, FontStyle.Bold))
+                using (SolidBrush eb = new SolidBrush(t.Love))
+                using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                {
+                    g.DrawString(err, f, eb, padRect, sf);
+                }
+                return;
+            }
+
+            string hint = "\u2191\u2193 / Ctrl+J/K navegar  \u00b7  digitar filtrar  \u00b7  Enter aplicar  \u00b7  Esc sair";
+            using (Font hf = CreateFont(8.5f, FontStyle.Regular))
+            using (SolidBrush hb = new SolidBrush(t.Subtle))
+            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            {
+                g.DrawString(hint, hf, hb, _footerRect, sf);
+            }
+        }
+
+        private void UpdateLayoutRects()
+        {
+            int w = ClientSize.Width;
+            int h = ClientSize.Height;
+            int searchH = S(50);
+            int footerH = S(36);
+            int bodyTop = searchH;
+            int bodyH = Math.Max(100, h - searchH - footerH);
+            int listW = (int)(w * 0.44);
+
+            _searchRect = new Rectangle(0, 0, w, searchH);
+            _listRect = new Rectangle(0, bodyTop, listW, bodyH);
+            _previewRect = new Rectangle(listW, bodyTop, w - listW, bodyH);
+            _footerRect = new Rectangle(0, h - footerH, w, footerH);
+        }
+
+        private void ApplyRoundedRegion()
+        {
+            if (ClientSize.Width <= 0 || ClientSize.Height <= 0)
+                return;
+            using (GraphicsPath path = CreateRoundedRect(new RectangleF(0, 0, ClientSize.Width, ClientSize.Height), S(16)))
+            {
+                Region old = Region;
+                Region = new Region(path);
+                if (old != null)
+                    old.Dispose();
+            }
+        }
+
+        private int HitTestRow(int x, int y)
+        {
+            if (!_listRect.Contains(x, y))
+                return -1;
+            int rowH = S(58);
+            int rowGap = S(8);
+            int pad = S(12);
+            int relY = y - _listRect.Top - pad + _scrollOffset;
+            if (relY < 0)
+                return -1;
+            int stride = rowH + rowGap;
+            int idx = relY / stride;
+            int inRow = relY % stride;
+            if (inRow > rowH || idx < 0 || idx >= _controller.FilteredPresets.Count)
+                return -1;
+            return idx;
+        }
+
+        private int ComputeMaxScroll()
+        {
+            int count = _controller.FilteredPresets.Count;
+            if (count == 0) return 0;
+            int pad = S(12);
+            int totalH = pad * 2 + count * S(58) + Math.Max(0, count - 1) * S(8);
+            return Math.Max(0, totalH - _listRect.Height);
+        }
+
+        private void EnsureRowVisible(int index)
+        {
+            if (index < 0)
+            {
+                _scrollOffset = 0;
+                return;
+            }
+            int pad = S(12);
+            int rowH = S(58);
+            int stride = rowH + S(8);
+            int rowTop = pad + index * stride;
+            int rowBottom = rowTop + rowH + pad;
+            if (rowTop - pad < _scrollOffset)
+                _scrollOffset = Math.Max(0, rowTop - pad);
+            else if (rowBottom > _scrollOffset + _listRect.Height)
+                _scrollOffset = Math.Min(ComputeMaxScroll(), rowBottom - _listRect.Height);
+        }
+
+        private static string MapKeyData(Keys keyData)
+        {
+            if (keyData == Keys.Escape) return "Escape";
+            if (keyData == Keys.Up) return "Up";
+            if (keyData == Keys.Down) return "Down";
+            if (keyData == Keys.Tab) return "Tab";
+            if (keyData == (Keys.Shift | Keys.Tab)) return "ShiftTab";
+            if (keyData == Keys.Enter || keyData == Keys.Return) return "Enter";
+            if (keyData == Keys.Back) return "Backspace";
+            if (keyData == (Keys.Control | Keys.Back)) return "CtrlBackspace";
+            if (keyData == (Keys.Control | Keys.J)) return "CtrlJ";
+            if (keyData == (Keys.Control | Keys.K)) return "CtrlK";
+            if (keyData == (Keys.Control | Keys.N)) return "Down";
+            if (keyData == (Keys.Control | Keys.P)) return "Up";
+            return null;
+        }
+
+        private static string FindPowerShellExe()
+        {
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string scoopPwsh = Path.Combine(home, "scoop", "apps", "pwsh", "current", "pwsh.exe");
+            if (File.Exists(scoopPwsh))
+                return scoopPwsh;
+            string progPwsh = @"C:\Program Files\PowerShell\7\pwsh.exe";
+            if (File.Exists(progPwsh))
+                return progPwsh;
+            return "powershell.exe";
+        }
+
+        private static string FirstLine(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return string.Empty;
+            string[] lines = text.Replace("\r\n", "\n").Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string trimmed = lines[i].Trim();
+                if (!string.IsNullOrEmpty(trimmed))
+                    return trimmed;
+            }
+            return text.Trim();
+        }
+
+        private static GraphicsPath CreateRoundedRect(RectangleF r, float radius)
+        {
+            float d = Math.Min(radius * 2f, Math.Min(r.Width, r.Height));
+            GraphicsPath path = new GraphicsPath();
+            path.AddArc(r.X, r.Y, d, d, 180, 90);
+            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        private Font CreateFont(float ptSize, FontStyle style)
+        {
+            string[] candidates = { "JetBrainsMono Nerd Font", "JetBrains Mono", "Cascadia Mono", "Segoe UI" };
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                try
+                {
+                    Font f = new Font(candidates[i], ptSize, style, GraphicsUnit.Point);
+                    if (string.Equals(f.Name, candidates[i], StringComparison.OrdinalIgnoreCase))
+                        return f;
+                    f.Dispose();
+                }
+                catch
+                {
+                }
+            }
+            return new Font(FontFamily.GenericSansSerif, ptSize, style, GraphicsUnit.Point);
+        }
+
+        private int S(int px)
+        {
+            return (int)Math.Round(px * _scale);
+        }
+
+        private void OnFadeTick(object sender, EventArgs e)
+        {
+            double next = Opacity + 0.18;
+            if (next >= 0.96)
+            {
+                Opacity = 0.96;
+                _fadeTimer.Stop();
+            }
+            else
+            {
+                Opacity = next;
+            }
+        }
+
+        private void OnPollCloseSignal(object sender, EventArgs e)
+        {
+            if (_closeSignal != null && _closeSignal.WaitOne(0))
+            {
+                if (_controller.Mode != SwitcherMode.Applying)
+                    CloseSafely();
+            }
+        }
+
+        private void CloseSafely()
+        {
+            if (_closing)
+                return;
+            _closing = true;
+            _fadeTimer.Stop();
+            _signalTimer.Stop();
+            _caretTimer.Stop();
+            if (_autoCloseTimer != null)
+                _autoCloseTimer.Stop();
+            Close();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _fadeTimer.Dispose();
+                _signalTimer.Dispose();
+                _caretTimer.Dispose();
+                if (_autoCloseTimer != null)
+                    _autoCloseTimer.Dispose();
+                foreach (KeyValuePair<string, Bitmap> kv in _thumbnailCache)
+                {
+                    if (kv.Value != null)
+                        kv.Value.Dispose();
+                }
+                _thumbnailCache.Clear();
+            }
+            base.Dispose(disposing);
+        }
+    }
+}
