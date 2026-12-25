@@ -205,7 +205,9 @@ def test_fastfetch_halfblock_fallback_alignment_and_no_osc1337():
 def test_profile_ps1_dispatches_png_and_halfblock_fallback():
     profile_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "profile.ps1"
     text = profile_path.read_text(encoding="utf-8-sig")
+    assert "function fetch" in text
     assert "$env:TERM_PROGRAM -eq 'WezTerm'" in text
+    assert "-not $env:WT_SESSION" in text
     assert "ghost-halfblock.txt" in text
     assert "--logo-type file-raw" in text
     assert "--logo-width 0 --logo-height 0" in text
@@ -233,10 +235,13 @@ def test_ghost_png_has_no_dark_jpeg_fringe_pixels():
     assert not fringe, f"Found {len(fringe)} dark JPEG fringe pixels on exterior contour, e.g. {fringe[:5]}"
 
 
-def test_profile_ps1_guards_nested_nvim_and_wt_sessions():
+def test_profile_ps1_does_not_autorun_fastfetch_on_startup():
     profile_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "profile.ps1"
     text = profile_path.read_text(encoding="utf-8-sig")
-    assert "-not $env:WT_SESSION" in text
-    assert "-not $env:NVIM" in text
+    before_fetch = text.split("function fetch", 1)[0]
+    code_lines = [line for line in before_fetch.splitlines() if not line.lstrip().startswith("#")]
+    assert "fastfetch" not in "\n".join(code_lines).lower(), (
+        "Fastfetch should only run on-demand via `fetch`, not on shell startup"
+    )
 
 
