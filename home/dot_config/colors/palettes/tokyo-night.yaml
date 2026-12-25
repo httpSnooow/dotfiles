@@ -1,0 +1,171 @@
+# =============================================================================
+# tokyo-night.yaml — Paleta Tokyo Night (Night + Day)
+#
+# Baseada na paleta canônica Tokyo Night (enkia / folke/tokyonight.nvim):
+#   - Fundo azul meia-noite (#1a1b26) + superfícies Storm (#24283b / #292e42).
+#   - Azul elétrico (#7aa2f7) como acento primário (cursor, borda ativa ->
+#     roxo #bb9af7), ciano (#7dcfff) para links/info e verde (#9ece6a).
+#   - Seção dawn baseada em Tokyo Night Day para SVGs light e light-dark().
+#
+# Ativar: python scripts/sync_palette.py --use tokyo-night
+# =============================================================================
+
+meta:
+  name: "Tokyo Night"
+  description: "Azul meia-noite de Tóquio — acento azul neon"
+
+wallpaper:
+  profile: "tokyo-night"
+
+derived_mode: auto
+
+# ---------------------------------------------------------------------------
+# BASE — Fundos e superfícies (Tokyo Night)
+# ---------------------------------------------------------------------------
+base:
+  background:
+    name: "base"
+    hex: "#1a1b26"
+    rgb: "rgb(26, 27, 38)"
+    hsl: "hsl(235, 19%, 13%)"
+
+  surface:
+    name: "surface"
+    hex: "#24283b"
+    rgb: "rgb(36, 40, 59)"
+    hsl: "hsl(230, 24%, 19%)"
+
+  overlay:
+    name: "overlay"
+    hex: "#292e42"
+    rgb: "rgb(41, 46, 66)"
+    hsl: "hsl(228, 23%, 21%)"
+
+  muted:
+    name: "muted"
+    hex: "#565f89"
+    rgb: "rgb(86, 95, 137)"
+    hsl: "hsl(229, 23%, 44%)"
+
+  text:
+    name: "text"
+    hex: "#c0caf5"
+    rgb: "rgb(192, 202, 245)"
+    hsl: "hsl(229, 73%, 86%)"
+
+  subtle:
+    name: "subtle"
+    hex: "#a9b1d6"
+    rgb: "rgb(169, 177, 214)"
+    hsl: "hsl(229, 35%, 75%)"
+
+# ---------------------------------------------------------------------------
+# ACENTOS — Cores de destaque (Tokyo Night)
+# ---------------------------------------------------------------------------
+accent:
+  # Red — erros, fechamento, git delete
+  love:
+    name: "love"
+    hex: "#f7768e"
+    rgb: "rgb(247, 118, 142)"
+    hsl: "hsl(349, 89%, 72%)"
+
+  # Yellow — warnings, git modified
+  gold:
+    name: "gold"
+    hex: "#e0af68"
+    rgb: "rgb(224, 175, 104)"
+    hsl: "hsl(36, 66%, 64%)"
+
+  # Blue — acento primário, cursor, borda ativa
+  rose:
+    name: "rose"
+    hex: "#7aa2f7"
+    rgb: "rgb(122, 162, 247)"
+    hsl: "hsl(221, 89%, 72%)"
+
+  # Green — sucesso, git add
+  pine:
+    name: "pine"
+    hex: "#9ece6a"
+    rgb: "rgb(158, 206, 106)"
+    hsl: "hsl(89, 51%, 61%)"
+
+  # Cyan — links, info, highlights
+  foam:
+    name: "foam"
+    hex: "#7dcfff"
+    rgb: "rgb(125, 207, 255)"
+    hsl: "hsl(202, 100%, 75%)"
+
+  # Purple/Magenta — keywords, gradiente final da borda ativa
+  iris:
+    name: "iris"
+    hex: "#bb9af7"
+    rgb: "rgb(187, 154, 247)"
+    hsl: "hsl(261, 85%, 79%)"
+
+# ---------------------------------------------------------------------------
+# EXTRAS — Cores utilitárias do setup
+# ---------------------------------------------------------------------------
+extra:
+  # Border inativo (terminal_black / bg_statusline)
+  border_inactive:
+    hex: "#414868"
+    rgb: "rgb(65, 72, 104)"
+    hsl: "hsl(229, 23%, 33%)"
+
+  cursor:
+    hex: "#7aa2f7"
+    rgb: "rgb(122, 162, 247)"
+    hsl: "hsl(221, 89%, 72%)"
+
+# ---------------------------------------------------------------------------
+# ANSI — Paleta oficial Tokyo Night 16 cores
+# ---------------------------------------------------------------------------
+ansi:
+  black:          { hex: "#292e42" }
+  red:            { hex: "#f7768e" }
+  green:          { hex: "#9ece6a" }
+  yellow:         { hex: "#e0af68" }
+  blue:           { hex: "#7aa2f7" }
+  magenta:        { hex: "#bb9af7" }
+  cyan:           { hex: "#7dcfff" }
+  white:          { hex: "#a9b1d6" }
+  bright_black:   { hex: "#565f89" }
+  bright_red:     { hex: "#ff899d" }
+  bright_green:   { hex: "#9fe044" }
+  bright_yellow:  { hex: "#faba4a" }
+  bright_blue:    { hex: "#8db0ff" }
+  bright_magenta: { hex: "#c7a9ff" }
+  bright_cyan:    { hex: "#a4daff" }
+  bright_white:   { hex: "#c0caf5" }
+
+# ---------------------------------------------------------------------------
+# CHROME — Botões de janela estilo macOS (nunca derivados)
+# ---------------------------------------------------------------------------
+chrome:
+  close:    { hex: "#ff5f56" }
+  minimize: { hex: "#ffbd2e" }
+  maximize: { hex: "#27c93f" }
+
+# ---------------------------------------------------------------------------
+# DAWN — Tokyo Night Day (SVGs light do README e light-dark() do Zen)
+# ---------------------------------------------------------------------------
+dawn:
+  background:  { hex: "#e1e2e7" }
+  surface:     { hex: "#d0d5e3" }
+  surface_alt: { hex: "#eceef4" }
+  overlay:     { hex: "#c4c8da" }
+  muted:       { hex: "#6172b0" }
+  subtle:      { hex: "#4c5c96" }
+  text:        { hex: "#3760bf" }
+  text_strong: { hex: "#213a78" }
+  love:        { hex: "#f52a65" }
+  gold:        { hex: "#8c6c3e" }
+  gold_pill:   { hex: "#735730" }
+  rose:        { hex: "#2e7de9" }
+  pine:        { hex: "#587539" }
+  foam:        { hex: "#007197" }
+  iris_text:   { hex: "#9854f1" }
+  iris_border: { hex: "#7847bd" }

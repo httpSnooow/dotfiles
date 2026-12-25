@@ -91,6 +91,10 @@ namespace GlazePaletteSwitcher
 
         public string RoseDarkHex { get; set; }
         public string IrisDarkHex { get; set; }
+        public string ChromeStyle { get; set; }
+        public string BorderActiveStartHex { get; set; }
+        public string BorderActiveEndHex { get; set; }
+        public string BorderInactiveHex { get; set; }
 
         public Color Background { get { return ParseColor(BackgroundHex, "#1d2021"); } }
         public Color Surface { get { return ParseColor(SurfaceHex, "#282828"); } }
@@ -107,6 +111,9 @@ namespace GlazePaletteSwitcher
         public Color Iris { get { return ParseColor(IrisHex, "#d3869b"); } }
         public Color RoseDark { get { return ParseColor(RoseDarkHex, "#733401"); } }
         public Color IrisDark { get { return ParseColor(IrisDarkHex, "#672638"); } }
+        public Color BorderActiveStart { get { return ParseColor(BorderActiveStartHex, RoseHex ?? "#fe8019"); } }
+        public Color BorderActiveEnd { get { return ParseColor(BorderActiveEndHex, (string.Equals(ChromeStyle, "mono", StringComparison.OrdinalIgnoreCase) ? RoseHex : IrisHex) ?? "#d3869b"); } }
+        public Color BorderInactive { get { return ParseColor(BorderInactiveHex, OverlayHex ?? "#665c54"); } }
 
         public WallpaperBinding Wallpaper { get; set; }
 
@@ -340,10 +347,16 @@ namespace GlazePaletteSwitcher
             }
 
             string mode = (GetString(root, "derived_mode") ?? "explicit").Trim().ToLowerInvariant();
+            string chromeStyle = (GetString(root, "chrome_style") ?? "gradient").Trim().ToLowerInvariant();
+            bool isMono = string.Equals(chromeStyle, "mono", StringComparison.OrdinalIgnoreCase);
             Dictionary<string, object> derivedSec = GetMap(root, "derived");
+            Dictionary<string, object> extraSec = GetMap(root, "extra");
 
             string roseDark = ResolveDerived(mode, derivedSec, "rose_dark", PaletteColorMath.ShiftLightness(rose, -0.32));
             string irisDark = ResolveDerived(mode, derivedSec, "iris_dark", PaletteColorMath.ShiftLightness(iris, -0.40));
+            string borderActiveStart = ExtractHex(extraSec, "border_active_start") ?? rose;
+            string borderActiveEnd = ExtractHex(extraSec, "border_active_end") ?? (isMono ? rose : iris);
+            string borderInactive = ExtractHex(extraSec, "border_inactive") ?? overlay;
 
             string stem = Path.GetFileNameWithoutExtension(path);
             Dictionary<string, object> metaSec = GetMap(root, "meta");
@@ -374,6 +387,10 @@ namespace GlazePaletteSwitcher
                 IrisHex = iris,
                 RoseDarkHex = roseDark,
                 IrisDarkHex = irisDark,
+                ChromeStyle = isMono ? "mono" : "gradient",
+                BorderActiveStartHex = borderActiveStart,
+                BorderActiveEndHex = borderActiveEnd,
+                BorderInactiveHex = borderInactive,
                 Wallpaper = wp
             };
         }

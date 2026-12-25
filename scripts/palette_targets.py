@@ -386,9 +386,122 @@ def _recolor_with_key(text: str, spec_key: str, p: dict[str, Any]) -> str:
     return text
 
 
+def _ide_token_color_customizations(p: dict[str, Any]) -> dict[str, Any]:
+    b, a = p["base"], p["accent"]
+    return {
+        "comments": b["muted"],
+        "strings": a["gold"],
+        "keywords": a["pine"],
+        "functions": a["rose"],
+        "types": a["foam"],
+        "numbers": a["iris"],
+        "variables": b["text"],
+        "textMateRules": [
+            {
+                "scope": ["comment", "punctuation.definition.comment"],
+                "settings": {"foreground": b["muted"], "fontStyle": "italic"},
+            },
+            {
+                "scope": ["keyword", "storage", "storage.type", "storage.modifier"],
+                "settings": {"foreground": a["pine"]},
+            },
+            {
+                "scope": ["keyword.operator", "punctuation"],
+                "settings": {"foreground": b["subtle"]},
+            },
+            {
+                "scope": ["entity.name.function", "meta.function-call", "support.function"],
+                "settings": {"foreground": a["rose"]},
+            },
+            {
+                "scope": ["entity.name.type", "entity.name.class", "support.type", "support.class", "entity.other.inherited-class"],
+                "settings": {"foreground": a["foam"]},
+            },
+            {
+                "scope": ["string", "string.quoted", "constant.other.symbol"],
+                "settings": {"foreground": a["gold"]},
+            },
+            {
+                "scope": ["constant.numeric", "constant.language", "constant.character", "constant.other"],
+                "settings": {"foreground": a["iris"]},
+            },
+            {
+                "scope": ["variable", "variable.other.readwrite"],
+                "settings": {"foreground": b["text"]},
+            },
+            {
+                "scope": ["variable.parameter", "variable.other.property", "meta.object-literal.key", "entity.other.attribute-name", "support.type.property-name"],
+                "settings": {"foreground": a["foam"]},
+            },
+            {
+                "scope": ["entity.name.tag", "meta.decorator", "invalid"],
+                "settings": {"foreground": a["love"]},
+            },
+            {
+                "scope": ["markup.heading", "entity.name.section"],
+                "settings": {"foreground": a["rose"], "fontStyle": "bold"},
+            },
+            {
+                "scope": ["markup.inserted"],
+                "settings": {"foreground": a["pine"]},
+            },
+            {
+                "scope": ["markup.deleted"],
+                "settings": {"foreground": a["love"]},
+            },
+            {
+                "scope": ["markup.changed"],
+                "settings": {"foreground": a["gold"]},
+            },
+        ],
+    }
+
+
+def _ide_semantic_token_customizations(p: dict[str, Any]) -> dict[str, Any]:
+    b, a = p["base"], p["accent"]
+    return {
+        "enabled": True,
+        "rules": {
+            "comment": b["muted"],
+            "keyword": a["pine"],
+            "function": a["rose"],
+            "method": a["rose"],
+            "type": a["foam"],
+            "class": a["foam"],
+            "interface": a["foam"],
+            "enum": a["foam"],
+            "property": a["foam"],
+            "variable": b["text"],
+            "parameter": a["iris"],
+            "string": a["gold"],
+            "number": a["iris"],
+            "operator": b["subtle"],
+            "decorator": a["love"],
+        },
+    }
+
+
+def _format_indented_json(obj: Any, base_indent: int = 4) -> str:
+    pad = " " * base_indent
+    return "\n".join(
+        line if i == 0 else pad + line
+        for i, line in enumerate(json.dumps(obj, indent=4).splitlines())
+    )
+
+
 def render_ide_settings(text: str, p: dict[str, Any]) -> str:
     cc = _recolor_with_key(extract_jsonc_value(text, ["workbench.colorCustomizations"]), "ide.colorCustomizations", p)
     text = replace_jsonc_value(text, ["workbench.colorCustomizations"], cc)
+    text = replace_jsonc_value(
+        text,
+        ["editor.tokenColorCustomizations"],
+        _format_indented_json(_ide_token_color_customizations(p)),
+    )
+    text = replace_jsonc_value(
+        text,
+        ["editor.semanticTokenColorCustomizations"],
+        _format_indented_json(_ide_semantic_token_customizations(p)),
+    )
     ws = _recolor_with_key(extract_jsonc_value(text, ["custom-ui-style.webview.stylesheet"]), "ide.webviewStylesheet", p)
     return replace_jsonc_value(text, ["custom-ui-style.webview.stylesheet"], ws)
 
@@ -457,10 +570,11 @@ def render_focus_trail(text: str, p: dict[str, Any]) -> str:
 def render_window_animations(text: str, p: dict[str, Any]) -> str:
     data = json.loads(text)
     border = data.setdefault("border", {})
-    border["activeColors"] = [p["derived"]["rose_dark"], p["derived"]["iris_dark"]]
+    border["activeColors"] = [p["extra"]["border_active_start"], p["extra"]["border_active_end"]]
     old_inactive = str(border.get("inactiveColor", ""))
     alpha = old_inactive[7:9] if len(old_inactive) == 9 and old_inactive.startswith("#") else "88"
-    border["inactiveColor"] = f"{p['base']['overlay']}{alpha}"
+    inactive = p["extra"].get("border_inactive", p["base"]["overlay"])
+    border["inactiveColor"] = f"{inactive}{alpha}"
     return json.dumps(data, indent=2) + "\n"
 
 

@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import palette_lib as pl  # noqa: E402
 import palette_targets as pt  # noqa: E402
 
-PRIORITY = ("base", "accent", "derived", "diff", "chrome", "extra", "dawn")
+PRIORITY = ("base", "accent", "ansi", "derived", "diff", "chrome", "extra", "dawn")
 
 
 def reverse_map(p: dict) -> dict[str, str]:

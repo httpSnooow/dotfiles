@@ -129,14 +129,20 @@ def load_nebula_palette(palette_path: Path) -> dict[str, dict[str, str]]:
 
 def _palette_identity(nebula: dict[str, dict[str, str]]) -> tuple[str, str, str]:
     """Return (display_name, dark_mode_label, light_mode_label) for the active palette."""
-    bg = nebula["base"]["background"].lower()
-    if bg == "#091318":
-        return ("Coastal Meadow", "coastal · meadow", "coastal · dawn")
-    if bg == "#0c0b0f":
-        return ("Rosé Pine × Nebula", "rose-pine · nebula", "rose-pine · dawn")
-    if bg == "#1d2021":
-        return ("Gruvbox Dark", "gruvbox · dark", "gruvbox · light")
-    return ("Custom Palette", "palette · dark", "palette · light")
+    identities = {
+        "#091318": ("Coastal Meadow", "coastal · meadow", "coastal · dawn"),
+        "#0c0b0f": ("Rosé Pine × Nebula", "rose-pine · nebula", "rose-pine · dawn"),
+        "#1d2021": ("Gruvbox Dark", "gruvbox · dark", "gruvbox · light"),
+        "#1e1e2e": ("Catppuccin Mocha", "catppuccin · mocha", "catppuccin · latte"),
+        "#1a1b26": ("Tokyo Night", "tokyo-night · dark", "tokyo-night · day"),
+        "#1f1f28": ("Kanagawa Wave", "kanagawa · wave", "kanagawa · lotus"),
+        "#272e33": ("Everforest Dark", "everforest · dark", "everforest · light"),
+        "#2e3440": ("Nord", "nord · polar", "nord · snow"),
+    }
+    return identities.get(
+        nebula["base"]["background"].lower(),
+        ("Custom Palette", "palette · dark", "palette · light"),
+    )
 
 
 def _theme_for(mode: str, nebula: dict[str, dict[str, str]]) -> dict[str, str]:

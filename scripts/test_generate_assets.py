@@ -100,9 +100,14 @@ class TestGenerateAssets(unittest.TestCase):
 
     def test_palette_identity_recognizes_all_presets(self):
         expected = {
+            "catppuccin-mocha.yaml": ("Catppuccin Mocha", "catppuccin · mocha", "catppuccin · latte"),
             "coastal-meadow.yaml": ("Coastal Meadow", "coastal · meadow", "coastal · dawn"),
+            "everforest-dark.yaml": ("Everforest Dark", "everforest · dark", "everforest · light"),
             "gruvbox-dark.yaml": ("Gruvbox Dark", "gruvbox · dark", "gruvbox · light"),
+            "kanagawa-wave.yaml": ("Kanagawa Wave", "kanagawa · wave", "kanagawa · lotus"),
+            "nord.yaml": ("Nord", "nord · polar", "nord · snow"),
             "rose-pine-nebula.yaml": ("Rosé Pine × Nebula", "rose-pine · nebula", "rose-pine · dawn"),
+            "tokyo-night.yaml": ("Tokyo Night", "tokyo-night · dark", "tokyo-night · day"),
         }
         presets_dir = REPO_ROOT / "home/dot_config/colors/palettes"
         for filename, want in expected.items():

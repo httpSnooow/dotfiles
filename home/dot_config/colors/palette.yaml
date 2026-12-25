@@ -1,163 +1,146 @@
 # =============================================================================
-# gruvbox-dark.yaml — Paleta Gruvbox Dark (Hard Contrast)
+# nord.yaml — Paleta Nord (Arctic, North-Bluish — Polar Night + Frost + Aurora)
 #
-# Baseada na paleta canônica Gruvbox Dark Hard (morhetz/gruvbox):
-#   - Fundo profundo (#1d2021) + superfícies quentes (#282828 / #3c3836) para
-#     máxima legibilidade nas janelas translúcidas (WezTerm / Zen / Vencord / CopyQ).
-#   - Laranja Gruvbox (#fe8019) como acento primário (cursor, bordas ativas,
-#     focus-trail), complementado por vermelho, amarelo, verde, azul e roxo
-#     da paleta bright oficial.
-#   - Seção dawn baseada em Gruvbox Light Hard para SVGs claros e light-dark().
+# Baseada na especificação oficial Nord (https://www.nordtheme.com):
+#   - Polar Night: nord0 (#2e3440), nord1 (#3b4252), nord2 (#434c5e), nord3 (#4c566a).
+#   - Frost nord8 (#88c0d0) como acento primário (cursor, borda ativa ->
+#     Aurora Purple #b48ead), nord9 (#81a1c1) para links/info e Aurora completa.
+#   - Seção dawn baseada em Snow Storm para SVGs light e light-dark().
 #
-# Ativar: python scripts/sync_palette.py --use gruvbox-dark
-# Voltar: python scripts/sync_palette.py --use coastal-meadow
+# Ativar: python scripts/sync_palette.py --use nord
 # =============================================================================
 
-# ---------------------------------------------------------------------------
-# METADADOS DO PRESET
-# ---------------------------------------------------------------------------
 meta:
-  name: "Gruvbox Dark"
-  description: "Gruvbox Dark Hard — acento laranja"
+  name: "Nord"
+  description: "Minimalismo ártico Polar Night — acento frost ciano"
 
 wallpaper:
-  profile: "gruvbox-dark"
+  profile: "nord"
 
-# ---------------------------------------------------------------------------
-# MODO DE DERIVAÇÃO
-#   auto — deriva glass, brights e diffs automaticamente de base + accent
-# ---------------------------------------------------------------------------
+chrome_style: mono
 derived_mode: auto
 
 # ---------------------------------------------------------------------------
-# BASE — Fundos e superfícies (Gruvbox Dark Hard)
+# BASE — Polar Night & Snow Storm (Nord)
 # ---------------------------------------------------------------------------
 base:
-  # Fundo principal (bg0_h) — carvão quente profundo para vidro translúcido legível
   background:
     name: "base"
-    hex: "#1d2021"
-    rgb: "rgb(29, 32, 33)"
-    hsl: "hsl(195, 6%, 12%)"
+    hex: "#2e3440"
+    rgb: "rgb(46, 52, 64)"
+    hsl: "hsl(220, 16%, 22%)"
 
-  # Superfície de painéis/cards (bg0)
   surface:
     name: "surface"
-    hex: "#282828"
-    rgb: "rgb(40, 40, 40)"
-    hsl: "hsl(0, 0%, 16%)"
+    hex: "#3b4252"
+    rgb: "rgb(59, 66, 82)"
+    hsl: "hsl(222, 16%, 28%)"
 
-  # Overlay (bg1) — modais, menus flutuantes e seleções
   overlay:
     name: "overlay"
-    hex: "#3c3836"
-    rgb: "rgb(60, 56, 54)"
-    hsl: "hsl(20, 5%, 22%)"
+    hex: "#434c5e"
+    rgb: "rgb(67, 76, 94)"
+    hsl: "hsl(220, 17%, 32%)"
 
-  # Muted (gray) — comentários, texto desabilitado, ícones inativos
   muted:
     name: "muted"
-    hex: "#928374"
-    rgb: "rgb(146, 131, 116)"
-    hsl: "hsl(30, 12%, 51%)"
+    hex: "#616e88"
+    rgb: "rgb(97, 110, 136)"
+    hsl: "hsl(220, 17%, 46%)"
 
-  # Texto principal (fg1) — creme quente Gruvbox
   text:
     name: "text"
-    hex: "#ebdbb2"
-    rgb: "rgb(235, 219, 178)"
-    hsl: "hsl(43, 59%, 81%)"
+    hex: "#eceff4"
+    rgb: "rgb(236, 239, 244)"
+    hsl: "hsl(218, 27%, 94%)"
 
-  # Texto sutil (fg3) — parênteses, delimitadores, metadados
   subtle:
     name: "subtle"
-    hex: "#bdae93"
-    rgb: "rgb(189, 174, 147)"
-    hsl: "hsl(39, 24%, 66%)"
+    hex: "#d8dee9"
+    rgb: "rgb(216, 222, 233)"
+    hsl: "hsl(219, 28%, 88%)"
 
 # ---------------------------------------------------------------------------
-# ACENTOS — Cores de destaque (Gruvbox Dark Bright)
+# ACENTOS — Frost & Aurora (Nord)
 # ---------------------------------------------------------------------------
 accent:
-  # Love / Red — erros, fechamento, git delete (bright red)
+  # nord11 — erros, fechamento, git delete
   love:
     name: "love"
-    hex: "#fb4934"
-    rgb: "rgb(251, 73, 52)"
-    hsl: "hsl(6, 96%, 59%)"
+    hex: "#bf616a"
+    rgb: "rgb(191, 97, 106)"
+    hsl: "hsl(354, 42%, 56%)"
 
-  # Gold / Yellow — warnings, git modified (bright yellow)
+  # nord13 — warnings, git modified
   gold:
     name: "gold"
-    hex: "#fabd2f"
-    rgb: "rgb(250, 189, 47)"
-    hsl: "hsl(42, 95%, 58%)"
+    hex: "#ebcb8b"
+    rgb: "rgb(235, 203, 139)"
+    hsl: "hsl(40, 71%, 73%)"
 
-  # Rose / Primary — laranja Gruvbox (acento primário, cursor, bordas de foco)
+  # nord8 — acento primário Frost, cursor, borda ativa
   rose:
     name: "rose"
-    hex: "#fe8019"
-    rgb: "rgb(254, 128, 25)"
-    hsl: "hsl(27, 99%, 55%)"
+    hex: "#88c0d0"
+    rgb: "rgb(136, 192, 208)"
+    hsl: "hsl(193, 43%, 67%)"
 
-  # Pine / Green — sucesso, git add, workspaces ativos (bright green)
+  # nord14 — sucesso, git add
   pine:
     name: "pine"
-    hex: "#b8bb26"
-    rgb: "rgb(184, 187, 38)"
-    hsl: "hsl(61, 66%, 44%)"
+    hex: "#a3be8c"
+    rgb: "rgb(163, 190, 140)"
+    hsl: "hsl(92, 28%, 65%)"
 
-  # Foam / Blue-Aqua — links, info, highlights (bright blue)
+  # nord9 — links, info, highlights
   foam:
     name: "foam"
-    hex: "#83a598"
-    rgb: "rgb(131, 165, 152)"
-    hsl: "hsl(157, 16%, 58%)"
+    hex: "#81a1c1"
+    rgb: "rgb(129, 161, 193)"
+    hsl: "hsl(210, 34%, 63%)"
 
-  # Iris / Purple — keywords, funções, gradiente (bright purple)
+  # nord15 — keywords, gradiente final da borda ativa
   iris:
     name: "iris"
-    hex: "#d3869b"
-    rgb: "rgb(211, 134, 155)"
-    hsl: "hsl(344, 47%, 68%)"
+    hex: "#b48ead"
+    rgb: "rgb(180, 142, 173)"
+    hsl: "hsl(311, 20%, 63%)"
 
 # ---------------------------------------------------------------------------
 # EXTRAS — Cores utilitárias do setup
 # ---------------------------------------------------------------------------
 extra:
-  # Border inativo (bg3 — GlazeWM other_windows / Tacky Borders)
+  # Border inativo (nord3)
   border_inactive:
-    hex: "#665c54"
-    rgb: "rgb(102, 92, 84)"
-    hsl: "hsl(27, 10%, 36%)"
+    hex: "#4c566a"
+    rgb: "rgb(76, 86, 106)"
+    hsl: "hsl(220, 16%, 36%)"
 
-  # Cursor border (WezTerm / Focus Trail)
   cursor:
-    hex: "#fe8019"
-    rgb: "rgb(254, 128, 25)"
-    hsl: "hsl(27, 99%, 55%)"
-    note: "Mesmo valor que accent.rose — laranja Gruvbox como acento primário"
+    hex: "#88c0d0"
+    rgb: "rgb(136, 192, 208)"
+    hsl: "hsl(193, 43%, 67%)"
 
 # ---------------------------------------------------------------------------
-# DERIVED — Referência dos valores derivados automaticamente (derived_mode: auto)
+# ANSI — Paleta oficial Nord 16 cores (arcticicestudio/nord)
 # ---------------------------------------------------------------------------
-derived:
-  glass:       { hex: "#232425" }  # auto: mix(base.background, base.surface, 0.55)
-  pine_bright: { hex: "#d3d738" }  # auto: shift_lightness(accent.pine, +0.09)
-  pine_dark:   { hex: "#9b9d20" }  # auto: shift_lightness(accent.pine, -0.07)
-  rose_bright: { hex: "#f7a353" }  # auto: mix(accent.rose, base.text, 0.38)
-  rose_dark:   { hex: "#733401" }  # auto: shift_lightness(accent.rose, -0.32)
-  iris_dark:   { hex: "#672638" }  # auto: shift_lightness(accent.iris, -0.40)
-  text_strong: { hex: "#e6c8ad" }  # auto: mix(base.text, accent.iris, 0.22)
-
-# ---------------------------------------------------------------------------
-# DIFF — Fundos de diff (git delta + Neovim)
-# ---------------------------------------------------------------------------
-diff:
-  add:         { hex: "#444722" }  # auto: mix(base.background, accent.pine, 0.25)
-  add_emph:    { hex: "#6b6e24" }  # auto: mix(base.background, accent.pine, 0.50)
-  delete:      { hex: "#3e2624" }  # auto: mix(base.background, accent.love, 0.15)
-  delete_emph: { hex: "#5b2b26" }  # auto: mix(base.background, accent.love, 0.28)
+ansi:
+  black:          { hex: "#434c5e" }  # nord2
+  red:            { hex: "#bf616a" }  # nord11
+  green:          { hex: "#a3be8c" }  # nord14
+  yellow:         { hex: "#ebcb8b" }  # nord13
+  blue:           { hex: "#81a1c1" }  # nord9
+  magenta:        { hex: "#b48ead" }  # nord15
+  cyan:           { hex: "#88c0d0" }  # nord8
+  white:          { hex: "#e5e9f0" }  # nord5
+  bright_black:   { hex: "#616e88" }  # nord3+
+  bright_red:     { hex: "#cf7880" }
+  bright_green:   { hex: "#b5cca2" }
+  bright_yellow:  { hex: "#f2daa9" }
+  bright_blue:    { hex: "#95b3d1" }
+  bright_magenta: { hex: "#c6a5c0" }
+  bright_cyan:    { hex: "#8fbcbb" }  # nord7
+  bright_white:   { hex: "#eceff4" }  # nord6
 
 # ---------------------------------------------------------------------------
 # CHROME — Botões de janela estilo macOS (nunca derivados)
@@ -168,22 +151,22 @@ chrome:
   maximize: { hex: "#27c93f" }
 
 # ---------------------------------------------------------------------------
-# DAWN — Paleta clara Gruvbox Light Hard (SVGs light do README e light-dark() do Zen)
+# DAWN — Nord Snow Storm (SVGs light do README e light-dark() do Zen)
 # ---------------------------------------------------------------------------
 dawn:
-  background:  { hex: "#f9f5d7" }
-  surface:     { hex: "#fbf1c7" }
-  surface_alt: { hex: "#f2e5bc" }
-  overlay:     { hex: "#e5d5ad" }
-  muted:       { hex: "#7c6f64" }
-  subtle:      { hex: "#665c54" }
-  text:        { hex: "#3a3532" }
-  text_strong: { hex: "#242220" }
-  love:        { hex: "#9d0006" }
-  gold:        { hex: "#b57614" }
-  gold_pill:   { hex: "#8f5c0d" }
-  rose:        { hex: "#af3a03" }
-  pine:        { hex: "#79740e" }
-  foam:        { hex: "#076678" }
-  iris_text:   { hex: "#8f3f71" }
-  iris_border: { hex: "#b16286" }
+  background:  { hex: "#eceff4" }
+  surface:     { hex: "#e5e9f0" }
+  surface_alt: { hex: "#f5f7fa" }
+  overlay:     { hex: "#d8dee9" }
+  muted:       { hex: "#616e88" }
+  subtle:      { hex: "#4c566a" }
+  text:        { hex: "#2e3440" }
+  text_strong: { hex: "#1e222a" }
+  love:        { hex: "#b04853" }
+  gold:        { hex: "#a67c2e" }
+  gold_pill:   { hex: "#856322" }
+  rose:        { hex: "#4c8fa6" }
+  pine:        { hex: "#5d7d47" }
+  foam:        { hex: "#4b6e94" }
+  iris_text:   { hex: "#8a5f82" }
+  iris_border: { hex: "#9d7596" }

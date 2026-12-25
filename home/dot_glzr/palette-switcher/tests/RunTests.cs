@@ -84,10 +84,16 @@ namespace GlazePaletteSwitcher.Tests
             AssertEqual("Gruvbox Dark", gruv.Name, "gruvbox display name");
             AssertEqual("#1d2021", gruv.BackgroundHex, "gruvbox bg");
             AssertEqual("#fe8019", gruv.RoseHex, "gruvbox rose");
+            AssertEqual("mono", gruv.ChromeStyle, "gruvbox mono chrome_style");
+            AssertEqual("#fe8019", gruv.BorderActiveStartHex, "gruvbox solid border start");
+            AssertEqual("#fe8019", gruv.BorderActiveEndHex, "gruvbox solid border end");
             AssertEqual("#733401", gruv.RoseDarkHex, "gruvbox auto rose_dark");
             AssertEqual("#672638", gruv.IrisDarkHex, "gruvbox auto iris_dark");
 
             AssertTrue(rose != null, "rose-pine-nebula found");
+            AssertEqual("gradient", rose.ChromeStyle, "rose-pine gradient chrome_style");
+            AssertEqual("#bea3c7", rose.BorderActiveStartHex, "rose-pine border start");
+            AssertEqual("#c4a7e7", rose.BorderActiveEndHex, "rose-pine border end");
             AssertEqual("#6f4b7c", rose.RoseDarkHex, "rose-pine explicit rose_dark");
             AssertEqual("#5c2a98", rose.IrisDarkHex, "rose-pine explicit iris_dark");
         }
@@ -203,9 +209,9 @@ namespace GlazePaletteSwitcher.Tests
         {
             return new List<PalettePreset>
             {
-                new PalettePreset { Id = "coastal-meadow", Name = "Coastal Meadow", Description = "Oceano profundo", RoseDarkHex = "#005577", IrisDarkHex = "#114422", IsActive = false },
-                new PalettePreset { Id = "gruvbox-dark", Name = "Gruvbox Dark", Description = "Acento laranja", RoseDarkHex = "#733401", IrisDarkHex = "#672638", IsActive = true },
-                new PalettePreset { Id = "rose-pine-nebula", Name = "Ros\u00e9 Pine Nebula", Description = "Vidro Nebula", RoseDarkHex = "#6f4b7c", IrisDarkHex = "#5c2a98", IsActive = false }
+                new PalettePreset { Id = "coastal-meadow", Name = "Coastal Meadow", Description = "Oceano profundo", RoseHex = "#38c4e5", IrisHex = "#93a8f4", RoseDarkHex = "#005577", IrisDarkHex = "#114422", BorderInactiveHex = "#4b6975", IsActive = false },
+                new PalettePreset { Id = "gruvbox-dark", Name = "Gruvbox Dark", Description = "Acento laranja", RoseHex = "#fe8019", IrisHex = "#d3869b", RoseDarkHex = "#733401", IrisDarkHex = "#672638", BorderInactiveHex = "#665c54", IsActive = true },
+                new PalettePreset { Id = "rose-pine-nebula", Name = "Ros\u00e9 Pine Nebula", Description = "Vidro Nebula", RoseHex = "#bea3c7", IrisHex = "#c4a7e7", RoseDarkHex = "#6f4b7c", IrisDarkHex = "#5c2a98", BorderInactiveHex = "#403d52", IsActive = false }
             };
         }
 
@@ -310,7 +316,7 @@ namespace GlazePaletteSwitcher.Tests
                 AssertEqual(1, runner.Calls.Count, "Coalesced to 1 set-color call");
                 AssertTrue(runner.Calls[0].Contains("--active"), "Contains --active");
                 AssertTrue(runner.Calls[0].Contains("--inactive"), "Contains --inactive");
-                AssertTrue(runner.Calls[0].Contains("#6f4b7c") && runner.Calls[0].Contains("#5c2a98"), "Uses latest preset gradient");
+                AssertTrue(runner.Calls[0].Contains("#bea3c7") && runner.Calls[0].Contains("#c4a7e7"), "Uses latest preset gradient");
                 AssertTrue(client.IsDirty, "Marked dirty");
 
                 // Restore is idempotent (fires reload exactly once)

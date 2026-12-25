@@ -138,6 +138,13 @@ extra:
     note: "Mesmo valor que accent.rose — azul-ciano do céu como acento primário"
 
 # ---------------------------------------------------------------------------
+# ANSI — 16 cores do terminal (azul oceânico e ciano de espuma distintos)
+# ---------------------------------------------------------------------------
+ansi:
+  blue: { hex: "#4da6e8" }
+  cyan: { hex: "#56cfe1" }
+
+# ---------------------------------------------------------------------------
 # DERIVED — Referência dos valores derivados automaticamente (derived_mode: auto)
 # ---------------------------------------------------------------------------
 derived:

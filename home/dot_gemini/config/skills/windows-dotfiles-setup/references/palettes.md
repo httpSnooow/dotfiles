@@ -5,10 +5,15 @@ Todas as cores do setup são geradas e sincronizadas a partir de uma única font
 ## 1. Arquivos Principais
 
 - **Paleta ativa:** `home/dot_config/colors/palette.yaml`
-- **Presets salvos:** `home/dot_config/colors/palettes/*.yaml` (suportam blocos opcionais `meta: { name, description }` e `wallpaper: { profile, playlist, file, monitors, preview }`)
-  - `gruvbox-dark.yaml` (Gruvbox Dark Hard — acento primário `#fe8019`)
-  - `coastal-meadow.yaml`
-  - `rose-pine-nebula.yaml`
+- **Presets salvos:** `home/dot_config/colors/palettes/*.yaml` (8 presets; suportam blocos opcionais `meta: { name, description }` e `wallpaper: { profile, playlist, file, monitors, preview }`)
+  - `catppuccin-mocha.yaml` (Catppuccin Mocha — acento lavanda `#b4befe`, dawn Latte)
+  - `coastal-meadow.yaml` (Ghibli Coast — acento ciano `#38c4e5`)
+  - `everforest-dark.yaml` (Everforest Dark Hard — acento aqua `#83c092`, dawn Light Hard)
+  - `gruvbox-dark.yaml` (Gruvbox Dark Hard — acento laranja `#fe8019`, dawn Light Hard)
+  - `kanagawa-wave.yaml` (Kanagawa Wave — acento azul cristal `#7e9cd8`, dawn Lotus)
+  - `nord.yaml` (Nord Polar Night — acento frost `#88c0d0`, dawn Snow Storm)
+  - `rose-pine-nebula.yaml` (Rosé Pine Nebula — acento rose `#bea3c7`, dawn Rosé Pine Dawn)
+  - `tokyo-night.yaml` (Tokyo Night — acento azul `#7aa2f7`, dawn Tokyo Night Day)
 - **Override local de Wallpaper Engine (fora do Git):** `~/.config/colors/wallpapers.local.json` (mapeia `<preset-id>` → `profile` / `playlist` / `file` / `monitors` / `preview`)
 - **Switcher Visual (`Alt+Shift+T`) e Orquestrador:**
   - `home/dot_glzr/palette-switcher/` (`glazewm-palette-switcher.exe` — modal C# WinForms estilo `rofi`/`walker` com busca fuzzy, swatches, preview de thumbnail do Wallpaper Engine / mini-desktop GDI+ e live preview de bordas via `tacky-borders set-color`)
@@ -26,10 +31,12 @@ Todas as cores do setup são geradas e sincronizadas a partir de uma única font
 ## 2. Schema de `palette.yaml`
 
 - `derived_mode: auto` — calcula automaticamente `derived.*` (`glass`, `pine_bright`, `pine_dark`, `rose_bright`, `rose_dark`, `iris_dark`, `text_strong`) e `diff.*` (`add`, `add_emph`, `delete`, `delete_emph`) a partir de `base` + `accent`.
+- `chrome_style: gradient | mono` *(padrão `gradient`)* — controla bordas ativas (`extra.border_active_start` / `extra.border_active_end`) e ícones da barra YASB (`bar.{clock,memory,cpu,battery,weather}`): `gradient` usa gradiente `rose → iris` + ícones semânticos coloridos; `mono` (usado em `gruvbox-dark`, `everforest-dark`, `nord`) usa borda sólida `rose → rose` + ícones monocromáticos em `accent.rose`.
 - Seções explícitas obrigatórias:
   - `base`: `background`, `surface`, `overlay`, `muted`, `text`, `subtle`
-  - `accent`: `love` (red/error), `gold` (yellow/warn), `rose` (acento primário/cursor/borda), `pine` (green/ok), `foam` (blue/cyan/info), `iris` (purple/accent2)
-  - `extra`: `border_inactive`, `cursor`
+  - `accent`: `love` (red/error), `gold` (yellow/warn), `rose` (acento primário/cursor/borda ativa), `pine` (green/ok/git add), `foam` (blue/cyan/info), `iris` (purple/accent2/borda ativa fim)
+  - `extra`: `border_inactive` (usado em `tacky-borders`, `glazewm` e `window-animations`), `cursor`
+  - `ansi` *(opcional, 16 slots)*: `black..white` e `bright_black..bright_white` — desacopla ANSI Cyan/Blue do acento primário de UI (`accent.rose`); qualquer slot omitido ou `"auto"` deriva de `base` + `accent`
   - `chrome`: `close`, `minimize`, `maximize` (botões estilo macOS — nunca derivados)
   - `dawn`: variante clara usada nos SVGs light do README e `light-dark()` do Zen Browser
 
@@ -68,7 +75,7 @@ Substituição posicional por regex preservando alpha e caixa (`hex6`, `argb` WP
 - `home/AppData/Local/nvim/lua/palette.lua` (gerado do zero — **nunca editar manualmente**)
 - `home/dot_glzr/power-menu/theme.json` (gerado do zero)
 - `home/dot_config/micro/colorschemes/rose-pine-nebula.micro` (gerado do zero — fundo transparente)
-- `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/settings.json.tmpl` (patch JSONC preservando comentários)
+- `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/settings.json.tmpl` (patch JSONC preservando comentários: `workbench.colorCustomizations`, `editor.tokenColorCustomizations`, `editor.semanticTokenColorCustomizations` e `custom-ui-style.webview.stylesheet`)
 - `extras/windows-terminal/settings.json` (`profiles.defaults.cursorColor` + esquema `"Rose Pine Nebula"`)
 - `extras/powertoys/CmdPal/settings.json` (`CustomThemeColor` ARGB)
 - `home/dot_glzr/focus-trail/config.json`

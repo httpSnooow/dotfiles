@@ -142,9 +142,12 @@ def test_bootstrap_reproducibility_and_cursor_parity():
     cursor_text = (REPO_ROOT / "home" / "AppData" / "Roaming" / "Cursor" / "User" / "settings.json.tmpl").read_text(encoding="utf-8")
     for marker in (
         '"custom-ui-style.webview.stylesheet"',
+        '"editor.tokenColorCustomizations"',
+        '"editor.semanticTokenColorCustomizations"',
+        f'"editor.foreground": "{p["base"]["text"]}"',
         f'"editorBracketHighlight.foreground1": "{p["accent"]["rose"]}"',
         '"diffEditor.insertedTextBackground"',
-        f'"gitDecoration.addedResourceForeground": "{p["accent"]["foam"]}"',
+        f'"gitDecoration.addedResourceForeground": "{p["accent"]["pine"]}"',
         f'"errorLens.errorForeground": "{p["accent"]["love"]}"',
     ):
         assert marker in cursor_text, f"Cursor settings missing VS Code parity key: {marker}"

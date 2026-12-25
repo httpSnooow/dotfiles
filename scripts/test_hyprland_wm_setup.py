@@ -17,11 +17,13 @@ def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam(palette, all
     # Logging disabled in production to avoid per-frame disk I/O from focus-trail overlay
     assert "enable_logging: False" in tb_text
 
-    # Active gradient colors strictly come from palette.yaml (darker derived border accents)
-    rose, iris, overlay = palette["derived"]["rose_dark"], palette["derived"]["iris_dark"], palette["base"]["overlay"]
-    assert f'colors: ["{rose}", "{iris}"]' in tb_text
-    assert f'inactive_color: "{overlay}88"' in tb_text
-    for base_hex in (rose, iris, overlay):
+    # Active border colors strictly come from palette.yaml (gradient or mono solid + border_inactive)
+    start_hex = palette["extra"]["border_active_start"]
+    end_hex = palette["extra"]["border_active_end"]
+    inactive = palette["extra"]["border_inactive"]
+    assert f'colors: ["{start_hex}", "{end_hex}"]' in tb_text
+    assert f'inactive_color: "{inactive}88"' in tb_text
+    for base_hex in (start_hex, end_hex, inactive):
         assert base_hex in allowed_hexes
 
     # Subtle glow enabled on active window

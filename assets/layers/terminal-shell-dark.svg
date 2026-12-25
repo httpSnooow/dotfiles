@@ -5,13 +5,13 @@
       <rect x="1" y="1" width="410" height="146" rx="10" ry="10"/>
     </clipPath>
     <radialGradient id="glow-terminal-shell-dark" cx="12%" cy="0%" r="72%">
-      <stop offset="0%" stop-color="#83a598" stop-opacity="0.08"/>
-      <stop offset="100%" stop-color="#1d2021" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#81a1c1" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#2e3440" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="sheen-terminal-shell-dark" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#83a598" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#83a598" stop-opacity="0.26"/>
-      <stop offset="100%" stop-color="#83a598" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#81a1c1" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#81a1c1" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#81a1c1" stop-opacity="0"/>
     </linearGradient>
   </defs>
 
@@ -21,31 +21,31 @@
   </style>
 
   <g clip-path="url(#clip-terminal-shell-dark)">
-    <rect x="1" y="1" width="410" height="146" fill="#1d2021"/>
+    <rect x="1" y="1" width="410" height="146" fill="#2e3440"/>
     <rect x="1" y="1" width="410" height="146" fill="url(#glow-terminal-shell-dark)"/>
     <line x1="1" y1="2" x2="411" y2="2" stroke="url(#sheen-terminal-shell-dark)" stroke-width="1"/>
   </g>
 
-  <rect x="1" y="1" width="410" height="146" rx="10" ry="10" fill="none" stroke="#fe8019" stroke-opacity="0.22" stroke-width="1"/>
+  <rect x="1" y="1" width="410" height="146" rx="10" ry="10" fill="none" stroke="#88c0d0" stroke-opacity="0.22" stroke-width="1"/>
 
   <!-- Header -->
-  <circle cx="22" cy="25.5" r="4" fill="#83a598"/>
-  <text x="34" y="29.5" class="mono" font-size="13" font-weight="700" fill="#ebdbb2">terminal-shell</text>
-  <text x="394" y="29" text-anchor="end" class="mono" font-size="10.5" fill="#83a598">Shell ↗</text>
-  <line x1="18" y1="43" x2="394" y2="43" stroke="#fe8019" stroke-opacity="0.14" stroke-width="1"/>
+  <circle cx="22" cy="25.5" r="4" fill="#81a1c1"/>
+  <text x="34" y="29.5" class="mono" font-size="13" font-weight="700" fill="#eceff4">terminal-shell</text>
+  <text x="394" y="29" text-anchor="end" class="mono" font-size="10.5" fill="#81a1c1">Shell ↗</text>
+  <line x1="18" y1="43" x2="394" y2="43" stroke="#88c0d0" stroke-opacity="0.14" stroke-width="1"/>
 
   <!-- Description -->
-  <text x="18" y="63" class="sans" font-size="12" font-weight="400" fill="#bdae93">GPU-accelerated WezTerm running PowerShell 7</text>
-  <text x="18" y="80" class="sans" font-size="12" font-weight="400" fill="#bdae93">with Starship prompt, Fastfetch, PSReadLine &amp;</text>
-  <text x="18" y="97" class="sans" font-size="12" font-weight="500" fill="#e6c8ad">FZF, Zoxide, Yazi, bat, delta, eza and btop.</text>
+  <text x="18" y="63" class="sans" font-size="12" font-weight="400" fill="#d8dee9">GPU-accelerated WezTerm running PowerShell 7</text>
+  <text x="18" y="80" class="sans" font-size="12" font-weight="400" fill="#d8dee9">with Starship prompt, Fastfetch, PSReadLine &amp;</text>
+  <text x="18" y="97" class="sans" font-size="12" font-weight="500" fill="#e0dae4">FZF, Zoxide, Yazi, bat, delta, eza and btop.</text>
 
   <!-- Stack pills -->
-  <rect x="18.0" y="113" width="63.5" height="21" rx="5" ry="5" fill="#282828" stroke="#fe8019" stroke-opacity="0.20" stroke-width="1"/>
-  <text x="49.8" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#83a598">WezTerm</text>
-  <rect x="88.5" y="113" width="57.0" height="21" rx="5" ry="5" fill="#282828" stroke="#fe8019" stroke-opacity="0.20" stroke-width="1"/>
-  <text x="117.0" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#d3869b">pwsh 7</text>
-  <rect x="152.5" y="113" width="70.0" height="21" rx="5" ry="5" fill="#282828" stroke="#fe8019" stroke-opacity="0.20" stroke-width="1"/>
-  <text x="187.5" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#fe8019">Starship</text>
-  <rect x="229.5" y="113" width="37.5" height="21" rx="5" ry="5" fill="#282828" stroke="#fe8019" stroke-opacity="0.20" stroke-width="1"/>
-  <text x="248.2" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#fabd2f">CLI</text>
+  <rect x="18.0" y="113" width="63.5" height="21" rx="5" ry="5" fill="#3b4252" stroke="#88c0d0" stroke-opacity="0.20" stroke-width="1"/>
+  <text x="49.8" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#81a1c1">WezTerm</text>
+  <rect x="88.5" y="113" width="57.0" height="21" rx="5" ry="5" fill="#3b4252" stroke="#88c0d0" stroke-opacity="0.20" stroke-width="1"/>
+  <text x="117.0" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#b48ead">pwsh 7</text>
+  <rect x="152.5" y="113" width="70.0" height="21" rx="5" ry="5" fill="#3b4252" stroke="#88c0d0" stroke-opacity="0.20" stroke-width="1"/>
+  <text x="187.5" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#88c0d0">Starship</text>
+  <rect x="229.5" y="113" width="37.5" height="21" rx="5" ry="5" fill="#3b4252" stroke="#88c0d0" stroke-opacity="0.20" stroke-width="1"/>
+  <text x="248.2" y="127" text-anchor="middle" class="mono" font-size="10.5" font-weight="500" fill="#ebcb8b">CLI</text>
 </svg>

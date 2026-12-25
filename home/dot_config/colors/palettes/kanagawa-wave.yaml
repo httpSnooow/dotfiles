@@ -1,0 +1,172 @@
+# =============================================================================
+# kanagawa-wave.yaml — Paleta Kanagawa Wave (Hokusai / kanagawa.nvim)
+#
+# Baseada na paleta canônica Kanagawa Wave (rebelot/kanagawa.nvim):
+#   - Fundos sumiInk3 (#1f1f28), sumiInk4 (#2a2a37), sumiInk5 (#363646) e
+#     texto fujiWhite (#dcd7ba) inspirados em A Grande Onda de Kanagawa.
+#   - crystalBlue (#7e9cd8) como acento primário (borda ativa -> oniViolet
+#     #957fb8), springGreen (#98bb6c) e waveAqua (#6a9589/#7aa89f) no ANSI.
+#   - Seção dawn baseada em Kanagawa Lotus para SVGs light e light-dark().
+#
+# Ativar: python scripts/sync_palette.py --use kanagawa-wave
+# =============================================================================
+
+meta:
+  name: "Kanagawa Wave"
+  description: "Tinta sumi e ondas de Hokusai — acento azul cristal"
+
+wallpaper:
+  profile: "kanagawa"
+
+derived_mode: auto
+
+# ---------------------------------------------------------------------------
+# BASE — Fundos e superfícies (Kanagawa Wave)
+# ---------------------------------------------------------------------------
+base:
+  background:
+    name: "base"
+    hex: "#1f1f28"
+    rgb: "rgb(31, 31, 40)"
+    hsl: "hsl(240, 13%, 14%)"
+
+  surface:
+    name: "surface"
+    hex: "#2a2a37"
+    rgb: "rgb(42, 42, 55)"
+    hsl: "hsl(240, 13%, 19%)"
+
+  overlay:
+    name: "overlay"
+    hex: "#363646"
+    rgb: "rgb(54, 54, 70)"
+    hsl: "hsl(240, 13%, 24%)"
+
+  muted:
+    name: "muted"
+    hex: "#727169"
+    rgb: "rgb(114, 113, 105)"
+    hsl: "hsl(53, 4%, 43%)"
+
+  text:
+    name: "text"
+    hex: "#dcd7ba"
+    rgb: "rgb(220, 215, 186)"
+    hsl: "hsl(51, 33%, 80%)"
+
+  subtle:
+    name: "subtle"
+    hex: "#c8c093"
+    rgb: "rgb(200, 192, 147)"
+    hsl: "hsl(51, 33%, 68%)"
+
+# ---------------------------------------------------------------------------
+# ACENTOS — Cores de destaque (Kanagawa Wave)
+# ---------------------------------------------------------------------------
+accent:
+  # waveRed — erros, fechamento, git delete
+  love:
+    name: "love"
+    hex: "#e46876"
+    rgb: "rgb(228, 104, 118)"
+    hsl: "hsl(353, 70%, 65%)"
+
+  # carpYellow — warnings, git modified
+  gold:
+    name: "gold"
+    hex: "#e6c384"
+    rgb: "rgb(230, 195, 132)"
+    hsl: "hsl(39, 66%, 71%)"
+
+  # crystalBlue — acento primário, cursor, borda ativa
+  rose:
+    name: "rose"
+    hex: "#7e9cd8"
+    rgb: "rgb(126, 156, 216)"
+    hsl: "hsl(220, 54%, 67%)"
+
+  # springGreen — sucesso, git add
+  pine:
+    name: "pine"
+    hex: "#98bb6c"
+    rgb: "rgb(152, 187, 108)"
+    hsl: "hsl(87, 37%, 58%)"
+
+  # springBlue — links, info, highlights
+  foam:
+    name: "foam"
+    hex: "#7fb4ca"
+    rgb: "rgb(127, 180, 202)"
+    hsl: "hsl(198, 42%, 65%)"
+
+  # oniViolet — keywords, gradiente final da borda ativa
+  iris:
+    name: "iris"
+    hex: "#957fb8"
+    rgb: "rgb(149, 127, 184)"
+    hsl: "hsl(263, 29%, 61%)"
+
+# ---------------------------------------------------------------------------
+# EXTRAS — Cores utilitárias do setup
+# ---------------------------------------------------------------------------
+extra:
+  # Border inativo (sumiInk6)
+  border_inactive:
+    hex: "#54546d"
+    rgb: "rgb(84, 84, 109)"
+    hsl: "hsl(240, 13%, 38%)"
+
+  cursor:
+    hex: "#7e9cd8"
+    rgb: "rgb(126, 156, 216)"
+    hsl: "hsl(220, 54%, 67%)"
+
+# ---------------------------------------------------------------------------
+# ANSI — Paleta oficial Kanagawa Wave 16 cores (rebelot/kanagawa.nvim)
+# ---------------------------------------------------------------------------
+ansi:
+  black:          { hex: "#363646" }  # sumiInk5
+  red:            { hex: "#c34043" }  # autumnRed
+  green:          { hex: "#76946a" }  # autumnGreen
+  yellow:         { hex: "#c0a36e" }  # boatYellow2
+  blue:           { hex: "#7e9cd8" }  # crystalBlue
+  magenta:        { hex: "#957fb8" }  # oniViolet
+  cyan:           { hex: "#6a9589" }  # waveAqua1
+  white:          { hex: "#c8c093" }  # oldWhite
+  bright_black:   { hex: "#727169" }  # fujiGray
+  bright_red:     { hex: "#e82424" }  # samuraiRed
+  bright_green:   { hex: "#98bb6c" }  # springGreen
+  bright_yellow:  { hex: "#e6c384" }  # carpYellow
+  bright_blue:    { hex: "#7fb4ca" }  # springBlue
+  bright_magenta: { hex: "#938aa9" }  # springViolet1
+  bright_cyan:    { hex: "#7aa89f" }  # waveAqua2
+  bright_white:   { hex: "#dcd7ba" }  # fujiWhite
+
+# ---------------------------------------------------------------------------
+# CHROME — Botões de janela estilo macOS (nunca derivados)
+# ---------------------------------------------------------------------------
+chrome:
+  close:    { hex: "#ff5f56" }
+  minimize: { hex: "#ffbd2e" }
+  maximize: { hex: "#27c93f" }
+
+# ---------------------------------------------------------------------------
+# DAWN — Kanagawa Lotus (SVGs light do README e light-dark() do Zen)
+# ---------------------------------------------------------------------------
+dawn:
+  background:  { hex: "#f2ecbc" }
+  surface:     { hex: "#e7dba0" }
+  surface_alt: { hex: "#f6f1cc" }
+  overlay:     { hex: "#d5cea3" }
+  muted:       { hex: "#8a8980" }
+  subtle:      { hex: "#545464" }
+  text:        { hex: "#43436c" }
+  text_strong: { hex: "#2b2b4a" }
+  love:        { hex: "#c84053" }
+  gold:        { hex: "#77713f" }
+  gold_pill:   { hex: "#665c2e" }
+  rose:        { hex: "#4d699b" }
+  pine:        { hex: "#6f894e" }
+  foam:        { hex: "#597b75" }
+  iris_text:   { hex: "#624c83" }
+  iris_border: { hex: "#766b90" }

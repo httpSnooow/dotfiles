@@ -13,58 +13,58 @@
 
 /* --- PDF.js Viewer (Rosé Pine × Nebula over Better-pdf.css) --- */
 html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) {
-  --pdf-js-pseudobg-bg: #282828 !important;
-  --natsumi-pages-accent-color: #fe8019 !important;
-  --natsumi-primary-color: #fe8019 !important;
-  --natsumi-colors-primary: #282828 !important;
-  --natsumi-colors-secondary: #3c3836 !important;
-  --natsumi-colors-tertiary: #1d2021 !important;
-  --natsumi-glass-background: rgba(40, 40, 40, 0.86) !important;
+  --pdf-js-pseudobg-bg: #3b4252 !important;
+  --natsumi-pages-accent-color: #88c0d0 !important;
+  --natsumi-primary-color: #88c0d0 !important;
+  --natsumi-colors-primary: #3b4252 !important;
+  --natsumi-colors-secondary: #434c5e !important;
+  --natsumi-colors-tertiary: #2e3440 !important;
+  --natsumi-glass-background: rgba(59, 66, 82, 0.86) !important;
 }
 
 html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #toolbarContainer,
 html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #sidebarContainer,
 html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #documentPropertiesDialog {
-  border-color: rgba(254, 128, 25, 0.20) !important;
-  color: #ebdbb2 !important;
+  border-color: rgba(136, 192, 208, 0.20) !important;
+  color: #eceff4 !important;
 }
 
 html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #pageNumber,
 html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #scaleSelectContainer select {
-  background-color: #3c3836 !important;
-  color: #ebdbb2 !important;
-  border-color: rgba(254, 128, 25, 0.22) !important;
+  background-color: #434c5e !important;
+  color: #eceff4 !important;
+  border-color: rgba(136, 192, 208, 0.22) !important;
   font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
 }
 
 html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://pdf.js"]) #loadingBar .progress {
-  background-color: #fe8019 !important;
+  background-color: #88c0d0 !important;
 }
 
 /* --- Internal about:* Pages --- */
 @-moz-document url-prefix("about:") {
   :root {
-    --in-content-page-background: rgba(29, 32, 33, 0.82) !important;
-    --in-content-page-color: #ebdbb2 !important;
-    --in-content-text-color: #ebdbb2 !important;
-    --in-content-deemphasized-text: #bdae93 !important;
-    --in-content-box-background: rgba(40, 40, 40, 0.84) !important;
-    --in-content-box-background-odd: rgba(60, 56, 54, 0.55) !important;
-    --in-content-box-border-color: rgba(235, 219, 178, 0.10) !important;
-    --in-content-primary-button-background: #fe8019 !important;
-    --in-content-primary-button-background-hover: #d3869b !important;
-    --in-content-primary-button-background-active: #83a598 !important;
-    --in-content-primary-button-text-color: #1d2021 !important;
-    --in-content-button-background: rgba(60, 56, 54, 0.78) !important;
-    --in-content-button-background-hover: rgba(235, 219, 178, 0.10) !important;
-    --in-content-link-color: #83a598 !important;
-    --in-content-link-color-hover: #d3869b !important;
-    --in-content-focus-outline-color: #fe8019 !important;
-    --in-content-accent-color: #fe8019 !important;
-    --brand-color-accent: #fe8019 !important;
-    --link-color: #83a598 !important;
-    --link-color-hover: #d3869b !important;
-    scrollbar-color: #3c3836 transparent !important;
+    --in-content-page-background: rgba(46, 52, 64, 0.82) !important;
+    --in-content-page-color: #eceff4 !important;
+    --in-content-text-color: #eceff4 !important;
+    --in-content-deemphasized-text: #d8dee9 !important;
+    --in-content-box-background: rgba(59, 66, 82, 0.84) !important;
+    --in-content-box-background-odd: rgba(67, 76, 94, 0.55) !important;
+    --in-content-box-border-color: rgba(236, 239, 244, 0.10) !important;
+    --in-content-primary-button-background: #88c0d0 !important;
+    --in-content-primary-button-background-hover: #b48ead !important;
+    --in-content-primary-button-background-active: #81a1c1 !important;
+    --in-content-primary-button-text-color: #2e3440 !important;
+    --in-content-button-background: rgba(67, 76, 94, 0.78) !important;
+    --in-content-button-background-hover: rgba(236, 239, 244, 0.10) !important;
+    --in-content-link-color: #81a1c1 !important;
+    --in-content-link-color-hover: #b48ead !important;
+    --in-content-focus-outline-color: #88c0d0 !important;
+    --in-content-accent-color: #88c0d0 !important;
+    --brand-color-accent: #88c0d0 !important;
+    --link-color: #81a1c1 !important;
+    --link-color-hover: #b48ead !important;
+    scrollbar-color: #434c5e transparent !important;
     scrollbar-width: thin !important;
   }
 
@@ -73,14 +73,14 @@ html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://p
   }
 
   groupbox:not(#sineInstallationGroup:popover-open) {
-    background: rgba(40, 40, 40, 0.68) !important;
-    border: 1px solid rgba(235, 219, 178, 0.08) !important;
+    background: rgba(59, 66, 82, 0.68) !important;
+    border: 1px solid rgba(236, 239, 244, 0.08) !important;
     border-radius: 12px !important;
   }
 
   ::selection {
-    background-color: #3c3836 !important;
-    color: #d3869b !important;
+    background-color: #434c5e !important;
+    color: #b48ead !important;
   }
 }
 
@@ -92,11 +92,11 @@ html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://p
   }
 
   tr.has-user-value th {
-    color: #fe8019 !important;
+    color: #88c0d0 !important;
   }
 
   tr {
-    outline: 1px solid rgba(146, 131, 116, 0.16) !important;
+    outline: 1px solid rgba(97, 110, 136, 0.16) !important;
   }
 }
 
@@ -104,34 +104,34 @@ html[mozdisallowselectionprint]:has(head link:nth-of-type(1)[href^="resource://p
 @-moz-document url("about:home"), url("about:newtab"), url("about:privatebrowsing") {
   body,
   .App {
-    background-color: rgba(29, 32, 33, 0.78) !important;
-    color: #ebdbb2 !important;
+    background-color: rgba(46, 52, 64, 0.78) !important;
+    color: #eceff4 !important;
   }
 
   .search-wrapper .search-handoff-button,
   .search-wrapper input {
-    background-color: rgba(40, 40, 40, 0.88) !important;
-    border: 1px solid rgba(235, 219, 178, 0.12) !important;
+    background-color: rgba(59, 66, 82, 0.88) !important;
+    border: 1px solid rgba(236, 239, 244, 0.12) !important;
     border-radius: 12px !important;
-    color: #ebdbb2 !important;
+    color: #eceff4 !important;
     font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
   }
 
   .search-wrapper .search-handoff-button:hover,
   .search-wrapper input:focus {
-    border-color: rgba(254, 128, 25, 0.42) !important;
+    border-color: rgba(136, 192, 208, 0.42) !important;
   }
 
   .top-site-outer .tile {
-    background-color: rgba(40, 40, 40, 0.82) !important;
-    border: 1px solid rgba(235, 219, 178, 0.08) !important;
+    background-color: rgba(59, 66, 82, 0.82) !important;
+    border: 1px solid rgba(236, 239, 244, 0.08) !important;
     border-radius: 12px !important;
     box-shadow: none !important;
   }
 
   .top-site-outer:hover .tile {
-    background-color: rgba(60, 56, 54, 0.85) !important;
-    border-color: rgba(254, 128, 25, 0.28) !important;
+    background-color: rgba(67, 76, 94, 0.85) !important;
+    border-color: rgba(136, 192, 208, 0.28) !important;
   }
 }
