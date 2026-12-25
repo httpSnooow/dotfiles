@@ -98,3 +98,22 @@ def test_chezmoiignore_excludes_volatile_runtime_configs():
     ign = (REPO_ROOT / "home" / ".chezmoiignore").read_text(encoding="utf-8")
     assert ".config/scoop/config.json" in ign
     assert "AppData/Roaming/Vencord/settings/settings.json" in ign
+
+
+def test_micro_notepad_settings_and_scoop_package():
+    pkg_path = REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json"
+    apps = {app["Name"]: app["Source"] for app in json.loads(pkg_path.read_text(encoding="utf-8"))["apps"]}
+    assert apps.get("micro") == "main"
+
+    cfg_path = REPO_ROOT / "home" / "dot_config" / "micro" / "settings.json"
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    assert cfg["colorscheme"] == "rose-pine-nebula"
+    assert cfg["autosave"] == 2
+    assert cfg["ruler"] is False
+    assert cfg["scrollbar"] is False
+    assert cfg["softwrap"] is True
+    assert cfg["wordwrap"] is True
+    assert cfg["saveundo"] is True
+    assert cfg["savecursor"] is True
+    assert cfg["mkparents"] is True
+    assert cfg["statusline"] is True

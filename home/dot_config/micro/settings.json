@@ -1,0 +1,21 @@
+{
+  "autoindent": true,
+  "autosave": 2,
+  "clipboard": "external",
+  "colorscheme": "rose-pine-nebula",
+  "cursorline": false,
+  "eofnewline": true,
+  "infobar": true,
+  "mkparents": true,
+  "ruler": false,
+  "savecursor": true,
+  "saveundo": true,
+  "scrollbar": false,
+  "softwrap": true,
+  "statusformatl": " $(filename)$(modified)",
+  "statusformatr": "$(line)/$(lines) ",
+  "statusline": true,
+  "tabsize": 2,
+  "tabstospaces": true,
+  "wordwrap": true
+}
