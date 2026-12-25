@@ -76,9 +76,9 @@
     maxCursors: 16,
     // Cores por modo Neovim + Terminal (Rose Pine x Nebula, brilho suave)
     colors: {
-      block: { rgb: [131, 192, 146], glow: "rgba(131, 192, 146, 0.24)" },      // --rp-rose
-      line: { rgb: [127, 187, 179], glow: "rgba(127, 187, 179, 0.26)" },     // --rp-foam
-      underline: { rgb: [230, 126, 128], glow: "rgba(230, 126, 128, 0.24)" } // --rp-love
+      block: { rgb: [254, 128, 25], glow: "rgba(254, 128, 25, 0.24)" },      // --rp-rose
+      line: { rgb: [131, 165, 152], glow: "rgba(131, 165, 152, 0.26)" },     // --rp-foam
+      underline: { rgb: [251, 73, 52], glow: "rgba(251, 73, 52, 0.24)" } // --rp-love
     },
     glowBlur: 4,
     // Pausa visual quando Quick Open / Command Palette esta aberto
@@ -320,7 +320,7 @@
     if (!cursors.length) return null;
 
     const paletteColor = CONFIG.colors[mode] || CONFIG.colors.block;
-    const rgb = paletteColor.rgb || computedFallbackRgb || [131, 192, 146];
+    const rgb = paletteColor.rgb || computedFallbackRgb || [254, 128, 25];
     const glow = paletteColor.glow || `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.24)`;
 
     // Offset de scroll em buffer-space (equivalente a scroll_buffer_space = true)

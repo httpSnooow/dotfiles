@@ -16,10 +16,10 @@ Minimal, keyboard-first **Windows 11** environment built around a single multi-p
 Every surface — tiling WM, status bar, terminal, shell, editors, browser, chat, media, and AI CLI — speaks the same visual language with zero chrome clutter.
 
 <p align="left">
-  <img src="https://img.shields.io/badge/OS-Windows_11-2e383c?style=flat-square&logo=windows11&logoColor=272e33&labelColor=7fbbb3" alt="Windows 11" />
-  <img src="https://img.shields.io/badge/Managed_with-chezmoi-2e383c?style=flat-square&logo=git&logoColor=272e33&labelColor=83c092" alt="chezmoi" />
-  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_YASB-2e383c?style=flat-square&labelColor=d699b6" alt="GlazeWM + YASB" />
-  <img src="https://img.shields.io/badge/Palette-Gruvbox_Dark-2e383c?style=flat-square&labelColor=dbbc7f" alt="Gruvbox Dark" />
+  <img src="https://img.shields.io/badge/OS-Windows_11-282828?style=flat-square&logo=windows11&logoColor=1d2021&labelColor=83a598" alt="Windows 11" />
+  <img src="https://img.shields.io/badge/Managed_with-chezmoi-282828?style=flat-square&logo=git&logoColor=1d2021&labelColor=fe8019" alt="chezmoi" />
+  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_YASB-282828?style=flat-square&labelColor=d3869b" alt="GlazeWM + YASB" />
+  <img src="https://img.shields.io/badge/Palette-Gruvbox_Dark-282828?style=flat-square&labelColor=fabd2f" alt="Gruvbox Dark" />
 </p>
 
 ---
@@ -244,12 +244,12 @@ Get-ChildItem ".\extras\obs" -Exclude "README.md" | Copy-Item -Destination "$env
 
 <p align="center">
   <a href="https://github.com/httpSnooow">
-    <img src="https://img.shields.io/badge/GitHub-%40httpSnooow-2e383c?style=flat-square&logo=github&logoColor=272e33&labelColor=83c092" alt="GitHub @httpSnooow" />
+    <img src="https://img.shields.io/badge/GitHub-%40httpSnooow-282828?style=flat-square&logo=github&logoColor=1d2021&labelColor=fe8019" alt="GitHub @httpSnooow" />
   </a>
   <a href="https://linkedin.com/in/gedo">
-    <img src="https://img.shields.io/badge/LinkedIn-in%2Fgedo-2e383c?style=flat-square&labelColor=7fbbb3" alt="LinkedIn" />
+    <img src="https://img.shields.io/badge/LinkedIn-in%2Fgedo-282828?style=flat-square&labelColor=83a598" alt="LinkedIn" />
   </a>
   <a href="mailto:gededeus@gmail.com">
-    <img src="https://img.shields.io/badge/Email-gededeus@gmail.com-2e383c?style=flat-square&logo=gmail&logoColor=272e33&labelColor=d699b6" alt="Email" />
+    <img src="https://img.shields.io/badge/Email-gededeus@gmail.com-282828?style=flat-square&logo=gmail&logoColor=1d2021&labelColor=d3869b" alt="Email" />
   </a>
 </p>
