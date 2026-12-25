@@ -398,6 +398,15 @@ def test_tracked_wallpapers_manifest_and_sync_profiles(tmp_path):
     assert profs["everforest"]["layout"] == 0
     assert "Monitor1" in profs["everforest"]["selectedwallpapers"]
 
+    # Managed wallpapers must be registered in general.localfiles and wproperties migrated
+    localfiles = merged["testuser"]["general"]["localfiles"]
+    assert any(fp.endswith("/gruvbox-dark.jpg") for fp in localfiles)
+    assert any(fp.endswith("/nord.jpg") for fp in localfiles)
+    wprops = merged["testuser"]["wproperties"]
+    gruv_key = next(k for k in wprops if k.endswith("/gruvbox-dark.jpg"))
+    assert wprops[gruv_key]["Monitor0"]["alignment"] == 4
+    assert wprops[gruv_key]["Monitor0"]["alignmentz"] == 82
+
     # Second run must be a no-op (idempotent)
     r2 = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", check=False)
     assert r2.returncode == 0, f"Second sync failed: {r2.stdout}\n{r2.stderr}"
@@ -419,6 +428,7 @@ def test_tracked_wallpapers_manifest_and_sync_profiles(tmp_path):
     # Anti-hang & anti-crash-popup regression guards
     sync_ps1_text = sync_ps1.read_text(encoding="utf-8")
     assert "Stop-Process -Name \"wallpaper64\"" not in sync_ps1_text
+    assert "taskkill /IM $procName /F" not in sync_ps1_text
     assert "-WorkingDirectory $weDir" in sync_ps1_text
 
     switch_text = SWITCH_SCRIPT.read_text(encoding="utf-8")
