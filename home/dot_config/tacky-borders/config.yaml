@@ -123,6 +123,10 @@ window_rules:
     enabled: False
 
   - match: Process
+    name: "glazewm-palette-switcher"
+    enabled: False
+
+  - match: Process
     name: "AutoHideMouseCursor"
     enabled: False
 

@@ -224,3 +224,30 @@ def test_switch_palette_invalid_preset_exits_nonzero():
     res = _run_switch(["-Preset", "nonexistent-preset-xyz", "-RepoRoot", str(REPO_ROOT), "-DryRun"])
     assert res.returncode == 1
     assert "not found" in (res.stderr + res.stdout).lower()
+
+
+def test_palette_switcher_wired_in_wm_borders_chezmoi_and_cheatsheet():
+    glaze_text = (REPO_ROOT / "home" / "dot_glzr" / "glazewm" / "config.yaml.tmpl").read_text(encoding="utf-8")
+    assert 'window_process: {equals: "glazewm-palette-switcher"}' in glaze_text
+    assert "glazewm-palette-switcher.exe" in glaze_text
+    assert 'bindings: ["alt+shift+t"]' in glaze_text
+
+    tb_text = (REPO_ROOT / "home" / "dot_config" / "tacky-borders" / "config.yaml").read_text(encoding="utf-8")
+    assert 'name: "glazewm-palette-switcher"' in tb_text
+
+    hook_text = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
+    for rel in (
+        "dot_glzr/palette-switcher/build.ps1",
+        "dot_glzr/palette-switcher/src/Program.cs",
+        "dot_glzr/palette-switcher/src/PalettePreset.cs",
+        "dot_glzr/palette-switcher/src/WallpaperPreviewResolver.cs",
+        "dot_glzr/palette-switcher/src/SwitcherModel.cs",
+        "dot_glzr/palette-switcher/src/BorderPreviewClient.cs",
+        "dot_glzr/palette-switcher/src/SwitcherForm.cs",
+    ):
+        assert hook_text.count(rel) >= 2, f"Expected hash in header and $hashes for {rel}"
+    assert 'Build-GlazeHelperViaScript -Key "paletteswitcher"' in hook_text
+
+    kb_text = (REPO_ROOT / "extras" / "flow-launcher" / "Plugins" / "KeybindCheatsheet" / "main.py").read_text(encoding="utf-8")
+    assert "glazewm-palette-switcher.exe" in kb_text
+
