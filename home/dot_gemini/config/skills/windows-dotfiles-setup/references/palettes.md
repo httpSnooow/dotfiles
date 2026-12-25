@@ -63,6 +63,7 @@ Substituição posicional por regex preservando alpha e caixa (`hex6`, `argb` WP
 ### B. Renderers Programáticos Dedicados
 - `home/AppData/Local/nvim/lua/palette.lua` (gerado do zero — **nunca editar manualmente**)
 - `home/dot_glzr/power-menu/theme.json` (gerado do zero)
+- `home/dot_config/micro/colorschemes/rose-pine-nebula.micro` (gerado do zero — fundo transparente)
 - `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/settings.json.tmpl` (patch JSONC preservando comentários)
 - `extras/windows-terminal/settings.json` (`profiles.defaults.cursorColor` + esquema `"Rose Pine Nebula"`)
 - `extras/powertoys/CmdPal/settings.json` (`CustomThemeColor` ARGB)
