@@ -9,11 +9,11 @@ $env:BAT_CONFIG_DIR = "$env:USERPROFILE\.config\bat"
 $env:BAT_THEME = "Rose-Pine-Nebula"
 $env:GH_DASH_CONFIG = "$env:USERPROFILE\.config\gh-dash\config.yml"
 $env:FZF_DEFAULT_OPTS = @(
-    "--color=fg:#8fb5c2,bg:#091318,hl:#38c4e5"
-    "--color=fg+:#e8f6f7,bg:#112028,hl+:#93a8f4"
-    "--color=border:#1b313c,header:#459e50,gutter:#091318"
-    "--color=spinner:#f2cc7e,info:#a6e6ee"
-    "--color=pointer:#93a8f4,marker:#ef7a68,prompt:#38c4e5"
+    "--color=fg:#bdae93,bg:#1d2021,hl:#fe8019"
+    "--color=fg+:#ebdbb2,bg:#282828,hl+:#d3869b"
+    "--color=border:#3c3836,header:#b8bb26,gutter:#1d2021"
+    "--color=spinner:#fabd2f,info:#83a598"
+    "--color=pointer:#d3869b,marker:#fb4934,prompt:#fe8019"
     "--border=rounded --height=45% --layout=reverse --margin=1 --padding=1"
     "--prompt='λ ' --pointer='❯' --marker='✓'"
 ) -join " "
@@ -156,23 +156,23 @@ function global:prompt {
     if ($psrl) {
         $esc = [char]27
         $psrlColors = @{
-            Command                = '#a6e6ee'
-            Parameter              = '#38c4e5'
-            Operator               = '#8fb5c2'
-            Variable               = '#93a8f4'
-            String                 = '#f2cc7e'
-            Number                 = '#f2cc7e'
-            Type                   = '#a6e6ee'
-            Comment                = '#6a8f9c'
-            Keyword                = '#459e50'
-            Error                  = '#ef7a68'
-            Selection              = "$esc[48;2;27;49;60m"
-            Default                = '#e8f6f7'
+            Command                = '#83a598'
+            Parameter              = '#fe8019'
+            Operator               = '#bdae93'
+            Variable               = '#d3869b'
+            String                 = '#fabd2f'
+            Number                 = '#fabd2f'
+            Type                   = '#83a598'
+            Comment                = '#928374'
+            Keyword                = '#b8bb26'
+            Error                  = '#fb4934'
+            Selection              = "$esc[48;2;60;56;54m"
+            Default                = '#ebdbb2'
         }
         if ($psrl.Version -ge [version]'2.2.0') {
-            $psrlColors['InlinePrediction'] = '#6a8f9c'
-            $psrlColors['ListPrediction'] = '#38c4e5'
-            $psrlColors['ListPredictionSelected'] = "$esc[48;2;27;49;60m"
+            $psrlColors['InlinePrediction'] = '#928374'
+            $psrlColors['ListPrediction'] = '#fe8019'
+            $psrlColors['ListPredictionSelected'] = "$esc[48;2;60;56;54m"
             Set-PSReadLineOption -PredictionSource History -PredictionViewStyle InlineView -BellStyle None -Colors $psrlColors
         } else {
             Set-PSReadLineOption -BellStyle None -Colors $psrlColors

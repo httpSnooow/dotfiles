@@ -32,7 +32,7 @@ def test_load_palette_current_core_tokens():
 
 def test_all_presets_load_and_have_consistent_metadata():
     presets = sorted(PRESETS_DIR.glob("*.yaml"))
-    assert len(presets) >= 2
+    assert len(presets) >= 3
     for preset in presets:
         p = pl.load_palette(preset)
         for k in CORE_BASE:
@@ -201,3 +201,27 @@ def test_rose_pine_preset_matches_baseline():
         "foam": "#9ccfd8",
         "iris": "#c4a7e7",
     }
+
+
+def test_gruvbox_dark_preset_matches_baseline():
+    """Pin the Gruvbox Dark Hard preset so any accidental drift is caught."""
+    p = pl.load_palette(PRESETS_DIR / "gruvbox-dark.yaml")
+    assert p["derived_mode"] == "auto"
+    assert p["base"] == {
+        "background": "#1d2021",
+        "surface": "#282828",
+        "overlay": "#3c3836",
+        "muted": "#928374",
+        "subtle": "#bdae93",
+        "text": "#ebdbb2",
+    }
+    assert p["accent"] == {
+        "love": "#fb4934",
+        "gold": "#fabd2f",
+        "rose": "#fe8019",
+        "pine": "#b8bb26",
+        "foam": "#83a598",
+        "iris": "#d3869b",
+    }
+    assert p["extra"]["border_inactive"] == "#665c54"
+    assert p["extra"]["cursor"] == "#fe8019"

@@ -7,46 +7,46 @@ author: httpSnooow
 description: Minimalist dark purple theme aligned with palette.yaml
 dark: true
 
-background: "#091318"
-surface: "#112028"
-panel: "#1b313c"
+background: "#1d2021"
+surface: "#282828"
+panel: "#3c3836"
 
-primary: "#38c4e5"
-secondary: "#a6e6ee"
-accent: "#93a8f4"
-warning: "#f2cc7e"
-error: "#ef7a68"
-success: "#a6e6ee"
+primary: "#fe8019"
+secondary: "#83a598"
+accent: "#d3869b"
+warning: "#fabd2f"
+error: "#fb4934"
+success: "#83a598"
 
 text_area:
-  gutter: "#6a8f9c"
-  cursor: "reverse #38c4e5"
-  cursor_line: "on #112028"
-  cursor_line_gutter: "#38c4e5"
-  matched_bracket: "bold #93a8f4 on #1b313c"
-  selection: "on #1b313c"
+  gutter: "#928374"
+  cursor: "reverse #fe8019"
+  cursor_line: "on #282828"
+  cursor_line_gutter: "#fe8019"
+  matched_bracket: "bold #d3869b on #3c3836"
+  selection: "on #3c3836"
 
 syntax:
-  json_key: "#a6e6ee"
-  json_string: "#f2cc7e"
-  json_number: "#93a8f4"
-  json_boolean: "#ef7a68"
-  json_null: "#6a8f9c"
+  json_key: "#83a598"
+  json_string: "#fabd2f"
+  json_number: "#d3869b"
+  json_boolean: "#fb4934"
+  json_null: "#928374"
 
 url:
-  base: "#e8f6f7"
-  protocol: "#93a8f4"
-  separator: "#6a8f9c"
+  base: "#ebdbb2"
+  protocol: "#d3869b"
+  separator: "#928374"
 
 variable:
-  resolved: "#a6e6ee"
-  unresolved: "#ef7a68"
+  resolved: "#83a598"
+  unresolved: "#fb4934"
 
 method:
-  get: "#a6e6ee"
-  post: "#459e50"
-  put: "#f2cc7e"
-  delete: "#ef7a68"
-  patch: "#93a8f4"
-  options: "#38c4e5"
-  head: "#8fb5c2"
+  get: "#83a598"
+  post: "#b8bb26"
+  put: "#fabd2f"
+  delete: "#fb4934"
+  patch: "#d3869b"
+  options: "#fe8019"
+  head: "#bdae93"

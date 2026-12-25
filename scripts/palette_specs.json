@@ -32,7 +32,7 @@
  "home/dot_wezterm.lua": [
   [
    "hex6",
-   "base.overlay base.surface accent.rose base.text base.background base.subtle base.muted = = = base.background base.text accent.rose accent.rose base.background base.overlay base.text base.overlay accent.love accent.pine accent.gold accent.foam accent.iris accent.rose base.text base.muted accent.love derived.pine_bright accent.gold accent.foam accent.iris derived.rose_bright base.text base.background base.background accent.rose base.background base.text base.background base.background ="
+   "base.overlay base.surface accent.rose base.text base.background base.subtle base.muted base.surface = = = base.background base.text accent.rose accent.rose base.background base.overlay base.text base.overlay accent.love accent.pine accent.gold accent.foam accent.iris accent.rose base.text base.muted accent.love derived.pine_bright accent.gold accent.foam accent.iris derived.rose_bright base.text base.background base.background accent.rose base.background base.text base.background base.background ="
   ]
  ],
  "home/dot_config/starship.toml": [
@@ -251,6 +251,16 @@
   [
    "hex6",
    "base.background base.text accent.rose base.surface base.overlay base.muted base.background base.muted base.overlay base.muted base.muted accent.gold accent.pine accent.rose accent.foam accent.gold accent.iris accent.love accent.foam base.subtle accent.rose accent.foam accent.iris base.subtle accent.pine accent.love accent.gold"
+  ]
+ ],
+ "home/dot_config/yasb/styles.css": [
+  [
+   "hex6",
+   "base.text base.text base.subtle base.text base.text base.text accent.iris accent.foam accent.gold accent.rose base.text base.subtle base.background accent.rose base.text base.text"
+  ],
+  [
+   "css_rgba",
+   "base.surface base.surface base.overlay base.surface base.surface accent.rose base.surface accent.rose"
   ]
  ]
 }

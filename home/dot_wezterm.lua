@@ -103,11 +103,11 @@ wezterm.on("format-tab-title", function(tab, _tabs, _panes, cfg, hover, max_widt
   local index = tab.tab_index + 1
 
   local is_frosted = cfg.win32_system_backdrop == "Acrylic"
-  local active_bg = is_frosted and "#1b313c" or "#112028"
-  local active_idx = "#38c4e5"
-  local active_fg = "#e8f6f7"
-  local inactive_bg = "#091318"
-  local inactive_fg = hover and "#8fb5c2" or "#6a8f9c"
+  local active_bg = is_frosted and "#3c3836" or "#282828"
+  local active_idx = "#fe8019"
+  local active_fg = "#ebdbb2"
+  local inactive_bg = "#1d2021"
+  local inactive_fg = hover and "#bdae93" or "#928374"
 
   if tab.is_active then
     return {
@@ -135,18 +135,25 @@ end)
 --
 
 -- background backdrop toggling (Ctrl+Shift+Alt+E):
--- padrão (transparente limpo 0.75) <-> secundário (Perfil A - Hyprland Smoky Matte: Acrylic + 0.88)
--- anterior: alternava Acrylic com window_background_opacity = 0.72
+-- padrão (transparente limpo 0.75 em base.background) <-> secundário (vidro fosco: Acrylic + 0.78 em base.surface)
+-- anterior: Acrylic + 0.88 em base.background (ficava quase preto pelo double-darkening do DWM)
 wezterm.on("toggle-colorscheme", function(window, _pane)
   local overrides = window:get_config_overrides() or {}
   if overrides.win32_system_backdrop == "Acrylic" then
     overrides.win32_system_backdrop = nil
     overrides.window_background_opacity = nil
     overrides.text_background_opacity = nil
+    overrides.colors = nil
   else
+    local frosted_colors = {}
+    for k, v in pairs(config.colors) do
+      frosted_colors[k] = v
+    end
+    frosted_colors.background = "#282828" -- base.surface
     overrides.win32_system_backdrop = "Acrylic"
-    overrides.window_background_opacity = 0.88
+    overrides.window_background_opacity = 0.78
     overrides.text_background_opacity = 1.0
+    overrides.colors = frosted_colors
   end
   window:set_config_overrides(overrides)
 end)
@@ -392,10 +399,12 @@ config.keys = {
         overrides.window_background_opacity = nil
         overrides.win32_system_backdrop = nil
         overrides.text_background_opacity = nil
+        overrides.colors = nil
       else
         overrides.window_background_opacity = 1.0
         overrides.win32_system_backdrop = nil
         overrides.text_background_opacity = nil
+        overrides.colors = nil
       end
       window:set_config_overrides(overrides)
     end),
@@ -408,49 +417,49 @@ config.colors = {
   -- background = '#3b224c',
   -- background = "#181616", -- vague.nvim bg
   -- background = "#080808", -- almost black
-  background = "#091318", -- base.background (dark purple)
-  foreground = "#e8f6f7", -- base.text
-  cursor_border = "#38c4e5", -- accent.rose
-  cursor_bg = "#38c4e5", -- accent.rose
-  cursor_fg = "#091318", -- base.background
-  selection_bg = "#1b313c", -- base.overlay
-  selection_fg = "#e8f6f7", -- base.text
+  background = "#1d2021", -- base.background (dark purple)
+  foreground = "#ebdbb2", -- base.text
+  cursor_border = "#fe8019", -- accent.rose
+  cursor_bg = "#fe8019", -- accent.rose
+  cursor_fg = "#1d2021", -- base.background
+  selection_bg = "#3c3836", -- base.overlay
+  selection_fg = "#ebdbb2", -- base.text
 
   ansi = {
-    "#1b313c", -- black   (base.overlay)
-    "#ef7a68", -- red     (accent.love)
-    "#459e50", -- green   (accent.pine)
-    "#f2cc7e", -- yellow  (accent.gold)
-    "#a6e6ee", -- blue    (accent.foam)
-    "#93a8f4", -- magenta (accent.iris)
-    "#38c4e5", -- cyan    (accent.rose)
-    "#e8f6f7", -- white   (base.text)
+    "#3c3836", -- black   (base.overlay)
+    "#fb4934", -- red     (accent.love)
+    "#b8bb26", -- green   (accent.pine)
+    "#fabd2f", -- yellow  (accent.gold)
+    "#83a598", -- blue    (accent.foam)
+    "#d3869b", -- magenta (accent.iris)
+    "#fe8019", -- cyan    (accent.rose)
+    "#ebdbb2", -- white   (base.text)
   },
   brights = {
-    "#6a8f9c", -- bright black   (base.muted)
-    "#ef7a68", -- bright red     (accent.love)
-    "#5ab765", -- bright green   (pine soft)
-    "#f2cc7e", -- bright yellow  (accent.gold)
-    "#a6e6ee", -- bright blue    (accent.foam)
-    "#93a8f4", -- bright magenta (accent.iris)
-    "#7bd7ec", -- bright cyan    (rose soft)
-    "#e8f6f7", -- bright white   (base.text)
+    "#928374", -- bright black   (base.muted)
+    "#fb4934", -- bright red     (accent.love)
+    "#d3d738", -- bright green   (pine soft)
+    "#fabd2f", -- bright yellow  (accent.gold)
+    "#83a598", -- bright blue    (accent.foam)
+    "#d3869b", -- bright magenta (accent.iris)
+    "#f7a353", -- bright cyan    (rose soft)
+    "#ebdbb2", -- bright white   (base.text)
   },
 
   tab_bar = {
-    background = "#091318",
+    background = "#1d2021",
     -- background = "rgba(0, 0, 0, 0%)",
     active_tab = {
-      bg_color = "#091318",
-      fg_color = "#38c4e5",
+      bg_color = "#1d2021",
+      fg_color = "#fe8019",
       intensity = "Normal",
       underline = "None",
       italic = false,
       strikethrough = false,
     },
     inactive_tab = {
-      bg_color = "#091318",
-      fg_color = "#e8f6f7",
+      bg_color = "#1d2021",
+      fg_color = "#ebdbb2",
       intensity = "Normal",
       underline = "None",
       italic = false,
@@ -459,7 +468,7 @@ config.colors = {
 
     new_tab = {
       -- bg_color = "rgba(59, 34, 76, 50%)",
-      bg_color = "#091318",
+      bg_color = "#1d2021",
       fg_color = "white",
     },
   },
@@ -467,7 +476,7 @@ config.colors = {
 
 config.window_frame = {
   font = wezterm.font({ family = "JetBrainsMono Nerd Font", weight = "Regular" }),
-  active_titlebar_bg = "#091318",
+  active_titlebar_bg = "#1d2021",
   -- active_titlebar_bg = "#181616",
 }
 

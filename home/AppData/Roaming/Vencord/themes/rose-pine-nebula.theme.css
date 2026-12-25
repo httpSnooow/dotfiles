@@ -28,29 +28,29 @@
 .theme-darker,
 .theme-midnight {
   /* Palette base */
-  --rp-base: #091318;
-  --rp-surface: #112028;
-  --rp-surface-glass: rgba(13, 26, 33, 0.9);
-  --rp-surface-solid: rgba(17, 32, 40, 0.96);
-  --rp-overlay: #1b313c;
-  --rp-muted: #6a8f9c;
-  --rp-subtle: #8fb5c2;
-  --rp-text: #e8f6f7;
+  --rp-base: #1d2021;
+  --rp-surface: #282828;
+  --rp-surface-glass: rgba(35, 36, 37, 0.9);
+  --rp-surface-solid: rgba(40, 40, 40, 0.96);
+  --rp-overlay: #3c3836;
+  --rp-muted: #928374;
+  --rp-subtle: #bdae93;
+  --rp-text: #ebdbb2;
 
   /* Palette accents */
-  --rp-love: #ef7a68;
-  --rp-gold: #f2cc7e;
-  --rp-rose: #38c4e5;
-  --rp-pine: #459e50;
-  --rp-foam: #a6e6ee;
-  --rp-iris: #93a8f4;
+  --rp-love: #fb4934;
+  --rp-gold: #fabd2f;
+  --rp-rose: #fe8019;
+  --rp-pine: #b8bb26;
+  --rp-foam: #83a598;
+  --rp-iris: #d3869b;
 
   /* Smoked glass hairlines & neutral tints (alinhado ao Zen Browser) */
-  --rp-line: rgba(232, 246, 247, 0.075);
-  --rp-line-strong: rgba(232, 246, 247, 0.14);
-  --rp-line-focus: rgba(56, 196, 229, 0.36);
-  --rp-tint-hover: rgba(232, 246, 247, 0.045);
-  --rp-tint-active: rgba(232, 246, 247, 0.085);
+  --rp-line: rgba(235, 219, 178, 0.075);
+  --rp-line-strong: rgba(235, 219, 178, 0.14);
+  --rp-line-focus: rgba(254, 128, 25, 0.36);
+  --rp-tint-hover: rgba(235, 219, 178, 0.045);
+  --rp-tint-active: rgba(235, 219, 178, 0.085);
   --rp-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.74);
   --rp-shadow-md: 0 14px 36px rgba(0, 0, 0, 0.62);
 
@@ -69,7 +69,7 @@
   --elevation-medium: none !important;
   --elevation-high: var(--rp-shadow-md) !important;
 
-  /* Discord core & Visual Refresh opaque backgrounds (#091318) */
+  /* Discord core & Visual Refresh opaque backgrounds (#1d2021) */
   --app-frame-background: var(--rp-base) !important;
   --app-frame-border: var(--rp-line) !important;
 
@@ -106,16 +106,16 @@
 
   --background-mod-muted: var(--rp-tint-hover) !important;
   --background-mod-subtle: var(--rp-tint-hover) !important;
-  --background-mod-normal: rgba(27, 49, 60, 0.72) !important;
+  --background-mod-normal: rgba(60, 56, 54, 0.72) !important;
   --background-mod-strong: var(--rp-overlay) !important;
   --background-modifier-hover: var(--rp-tint-hover) !important;
   --background-modifier-active: var(--rp-tint-active) !important;
   --background-modifier-selected: var(--rp-tint-active) !important;
   --background-modifier-accent: var(--rp-line) !important;
-  --background-message-hover: rgba(232, 246, 247, 0.024) !important;
-  --background-mentioned: rgba(56, 196, 229, 0.09) !important;
-  --background-mentioned-hover: rgba(56, 196, 229, 0.15) !important;
-  --background-scrim: rgba(9, 19, 24, 0.62) !important;
+  --background-message-hover: rgba(235, 219, 178, 0.024) !important;
+  --background-mentioned: rgba(254, 128, 25, 0.09) !important;
+  --background-mentioned-hover: rgba(254, 128, 25, 0.15) !important;
+  --background-scrim: rgba(29, 32, 33, 0.62) !important;
   --info-warning-foreground: var(--rp-rose) !important;
 
   /* Chat input & code */
@@ -146,13 +146,13 @@
   --brand-400: var(--rp-rose) !important;
   --brand-430: var(--rp-rose) !important;
   --brand-500: var(--rp-pine) !important;
-  --brand-560: #5ab765 !important;
-  --brand-600: #3a8543 !important;
+  --brand-560: #d3d738 !important;
+  --brand-600: #9b9d20 !important;
   --brand-experiment: var(--rp-pine) !important;
-  --brand-experiment-560: #5ab765 !important;
+  --brand-experiment-560: #d3d738 !important;
   --control-brand-foreground: var(--rp-rose) !important;
   --control-connect-background-default: var(--rp-pine) !important;
-  --control-connect-background-hover: #5ab765 !important;
+  --control-connect-background-hover: #d3d738 !important;
   --control-connect-text-default: var(--rp-text) !important;
 
   --status-positive: var(--rp-foam) !important;
@@ -324,8 +324,8 @@
 /* Scrollbars ocultas em repouso, aparecendo discretas no hover (igual VS Code) */
 [class*="scrollerBase_"]:hover,
 [class*="scroller_"]:hover {
-  --scrollbar-thin-thumb: rgba(27, 49, 60, 0.72) !important;
-  --scrollbar-auto-thumb: rgba(27, 49, 60, 0.72) !important;
+  --scrollbar-thin-thumb: rgba(60, 56, 54, 0.72) !important;
+  --scrollbar-auto-thumb: rgba(60, 56, 54, 0.72) !important;
 }
 
 ::-webkit-scrollbar {
@@ -411,7 +411,7 @@ kbd {
   opacity: 1 !important;
 }
 
-/* Linhas da sidebar (canais e DMs) com border-radius 6px + barra ativa #38c4e5 */
+/* Linhas da sidebar (canais e DMs) com border-radius 6px + barra ativa #fe8019 */
 [class*="sidebarList_"] [class*="link_"],
 [class*="privateChannels_"] [class*="interactive_"] {
   border-radius: 6px !important;
@@ -462,7 +462,7 @@ kbd {
 
 /* Mencoes e respostas com barra lateral sutil (substitui amarelo padrao) */
 [class*="mentioned_"] {
-  background-color: rgba(56, 196, 229, 0.085) !important;
+  background-color: rgba(254, 128, 25, 0.085) !important;
 }
 
 [class*="mentioned_"]::before {
@@ -471,7 +471,7 @@ kbd {
 }
 
 [class*="replying_"] {
-  background-color: rgba(166, 230, 238, 0.06) !important;
+  background-color: rgba(131, 165, 152, 0.06) !important;
 }
 
 [class*="replying_"]::before {
@@ -497,7 +497,7 @@ kbd {
  * ============================================================================ */
 
 [class*="backdrop_"] {
-  background-color: rgba(9, 19, 24, 0.56) !important;
+  background-color: rgba(29, 32, 33, 0.56) !important;
   backdrop-filter: blur(4px) !important;
 }
 
@@ -511,7 +511,7 @@ kbd {
 }
 
 [class*="quickswitcher_"] [class*="input_"] {
-  background-color: rgba(9, 19, 24, 0.78) !important;
+  background-color: rgba(29, 32, 33, 0.78) !important;
   border: 1px solid var(--rp-line) !important;
   border-radius: 8px !important;
   box-shadow: none !important;
