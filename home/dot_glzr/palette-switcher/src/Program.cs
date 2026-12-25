@@ -91,6 +91,15 @@ namespace GlazePaletteSwitcher
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+                Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
+                {
+                    Log("Unhandled UI exception: " + e.Exception);
+                };
+                AppDomain.CurrentDomain.UnhandledException += delegate(object sender, UnhandledExceptionEventArgs e)
+                {
+                    Log("Unhandled domain exception: " + e.ExceptionObject);
+                };
 
                 string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 string repoRoot = ResolveRepoRoot(options.RepoRoot, home);
@@ -143,8 +152,7 @@ namespace GlazePaletteSwitcher
                     if (p != null)
                     {
                         string output = p.StandardOutput.ReadToEnd().Trim();
-                        p.WaitForExit(1500);
-                        if (p.ExitCode == 0 && !string.IsNullOrEmpty(output))
+                        if (p.WaitForExit(1500) && p.ExitCode == 0 && !string.IsNullOrEmpty(output))
                         {
                             string parent = Path.GetDirectoryName(output);
                             if (!string.IsNullOrEmpty(parent) && Directory.Exists(parent))

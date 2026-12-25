@@ -97,7 +97,7 @@ def _parse_yaml(text: str) -> dict[str, Any]:
         key, sep, value = line.strip().partition(":")
         if not sep:
             continue
-        key = key.strip()
+        key = _scalar(key.strip())
         value = value.strip()
         while stack and indent <= stack[-1][0]:
             stack.pop()
@@ -309,7 +309,7 @@ def _normalize_wallpaper(raw: Any) -> dict[str, Any]:
         monitors: dict[str, str] = {}
         for k, v in raw_monitors.items():
             ks = str(k).strip()
-            vs = _clean_opt_str(str(v) if isinstance(v, (int, float)) else v)
+            vs = _clean_opt_str(str(v) if (isinstance(v, (int, float)) and not isinstance(v, bool)) else v)
             if ks and vs:
                 monitors[ks] = vs
         out["monitors"] = dict(sorted(monitors.items(), key=lambda kv: (int(kv[0]) if kv[0].isdigit() else 9999, kv[0])))

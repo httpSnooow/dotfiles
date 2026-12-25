@@ -20,6 +20,35 @@ namespace GlazePaletteSwitcher
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
 
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+        [DllImport("shcore.dll")]
+        private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        private const uint MONITOR_DEFAULTTONEAREST = 2;
+        private const int MDT_EFFECTIVE_DPI = 0;
+        private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+        private const int DWMWCP_ROUND = 2;
+
+        // Cached fonts (zero per-frame HFONT allocations)
+        private readonly string _fontFamilyName;
+        private readonly Font _fontSearch;
+        private readonly Font _fontSearchPlaceholder;
+        private readonly Font _fontBadge;
+        private readonly Font _fontRowRegular;
+        private readonly Font _fontRowBold;
+        private readonly Font _fontPill;
+        private readonly Font _fontTitle;
+        private readonly Font _fontMeta;
+        private readonly Font _fontFooter;
+        private readonly Font _fontFooterBold;
+        private readonly Font _fontEmpty;
+        private bool _usingDwmRoundCorners;
+
         private readonly SwitcherController _controller;
         private readonly BorderPreviewClient _borderClient;
         private readonly string _repoRoot;
@@ -42,6 +71,7 @@ namespace GlazePaletteSwitcher
         private int _hoveredIndex = -1;
         private bool _caretVisible = true;
         private float _progressPhase;
+        private bool _shown;
         private bool _closing;
 
         // Cached layout rects (computed on resize / paint)
@@ -73,9 +103,50 @@ namespace GlazePaletteSwitcher
                 : Screen.FromPoint(Cursor.Position);
             Rectangle workArea = targetScreen.WorkingArea;
 
-            using (Graphics g = CreateGraphics())
+            _scale = ResolveMonitorScale(fgHwnd);
+            _fontFamilyName = ResolveFontFamilyName();
+            _fontSearch = new Font(_fontFamilyName, 11f, FontStyle.Regular, GraphicsUnit.Point);
+            _fontSearchPlaceholder = new Font(_fontFamilyName, 11f, FontStyle.Italic, GraphicsUnit.Point);
+            _fontBadge = new Font(_fontFamilyName, 8.5f, FontStyle.Bold, GraphicsUnit.Point);
+            _fontRowRegular = new Font(_fontFamilyName, 10f, FontStyle.Regular, GraphicsUnit.Point);
+            _fontRowBold = new Font(_fontFamilyName, 10f, FontStyle.Bold, GraphicsUnit.Point);
+            _fontPill = new Font(_fontFamilyName, 7.5f, FontStyle.Bold, GraphicsUnit.Point);
+            _fontTitle = new Font(_fontFamilyName, 12f, FontStyle.Bold, GraphicsUnit.Point);
+            _fontMeta = new Font(_fontFamilyName, 8.5f, FontStyle.Regular, GraphicsUnit.Point);
+            _fontFooter = new Font(_fontFamilyName, 8.5f, FontStyle.Regular, GraphicsUnit.Point);
+            _fontFooterBold = new Font(_fontFamilyName, 8.5f, FontStyle.Bold, GraphicsUnit.Point);
+            _fontEmpty = new Font(_fontFamilyName, 10f, FontStyle.Regular, GraphicsUnit.Point);
+
+            _fadeTimer = new System.Windows.Forms.Timer { Interval = 16 };
+            _fadeTimer.Tick += OnFadeTick;
+
+            _signalTimer = new System.Windows.Forms.Timer { Interval = 40 };
+            _signalTimer.Tick += OnPollCloseSignal;
+
+            _caretTimer = new System.Windows.Forms.Timer { Interval = 500 };
+            _caretTimer.Tick += delegate
             {
-                _scale = Math.Max(1.0f, g.DpiX / 96.0f);
+                _caretVisible = !_caretVisible;
+                if (_controller.Mode == SwitcherMode.Applying)
+                {
+                    _progressPhase = (_progressPhase + 0.12f) % 1.0f;
+                    Invalidate(_footerRect);
+                }
+                else
+                {
+                    Invalidate(_searchRect);
+                }
+            };
+
+            if (_options.AutoCloseMs > 0)
+            {
+                _autoCloseTimer = new System.Windows.Forms.Timer { Interval = _options.AutoCloseMs };
+                _autoCloseTimer.Tick += delegate
+                {
+                    _autoCloseTimer.Stop();
+                    if (_controller.Mode != SwitcherMode.Applying)
+                        CloseSafely();
+                };
             }
 
             int width = Math.Min((int)(workArea.Width * 0.85), S(780));
@@ -105,31 +176,6 @@ namespace GlazePaletteSwitcher
 
             UpdateLayoutRects();
             ApplyRoundedRegion();
-
-            _fadeTimer = new System.Windows.Forms.Timer { Interval = 16 };
-            _fadeTimer.Tick += OnFadeTick;
-
-            _signalTimer = new System.Windows.Forms.Timer { Interval = 40 };
-            _signalTimer.Tick += OnPollCloseSignal;
-
-            _caretTimer = new System.Windows.Forms.Timer { Interval = 500 };
-            _caretTimer.Tick += delegate
-            {
-                _caretVisible = !_caretVisible;
-                if (_controller.Mode == SwitcherMode.Applying)
-                    _progressPhase = (_progressPhase + 0.12f) % 1.0f;
-                Invalidate();
-            };
-
-            if (_options.AutoCloseMs > 0)
-            {
-                _autoCloseTimer = new System.Windows.Forms.Timer { Interval = _options.AutoCloseMs };
-                _autoCloseTimer.Tick += delegate
-                {
-                    _autoCloseTimer.Stop();
-                    CloseSafely();
-                };
-            }
         }
 
         protected override CreateParams CreateParams
@@ -149,6 +195,7 @@ namespace GlazePaletteSwitcher
             Activate();
             Focus();
             try { SetForegroundWindow(Handle); } catch { }
+            _shown = true;
             _fadeTimer.Start();
             _signalTimer.Start();
             _caretTimer.Start();
@@ -160,7 +207,7 @@ namespace GlazePaletteSwitcher
         protected override void OnDeactivate(EventArgs e)
         {
             base.OnDeactivate(e);
-            if (!_closing && _controller.Mode != SwitcherMode.Applying)
+            if (_shown && !_closing && _controller.Mode != SwitcherMode.Applying)
                 CloseSafely();
         }
 
@@ -376,7 +423,8 @@ namespace GlazePaletteSwitcher
 
         private void EnsureSelectedThumbnailAsync(PalettePreset preset)
         {
-            if (preset == null || preset.Wallpaper == null || !preset.Wallpaper.HasBinding)
+            if (preset == null || preset.Wallpaper == null
+                || (!preset.Wallpaper.HasBinding && string.IsNullOrWhiteSpace(preset.Wallpaper.Preview)))
                 return;
 
             string id = preset.Id;
@@ -485,8 +533,9 @@ namespace GlazePaletteSwitcher
             DrawFooter(g, theme);
 
             // Outer gradient border (Rose -> Iris) matching tacky-borders aesthetic
-            Rectangle borderRect = new Rectangle(1, 1, ClientSize.Width - 3, ClientSize.Height - 3);
-            using (GraphicsPath borderPath = CreateRoundedRect(borderRect, S(16)))
+            float borderRadius = _usingDwmRoundCorners ? S(8) : S(16);
+            RectangleF borderRect = new RectangleF(1f, 1f, ClientSize.Width - 2.5f, ClientSize.Height - 2.5f);
+            using (GraphicsPath borderPath = CreateRoundedRect(borderRect, borderRadius))
             using (LinearGradientBrush grad = new LinearGradientBrush(borderRect, theme.Rose, theme.Iris, 45f))
             using (Pen borderPen = new Pen(grad, Math.Max(1.6f, 2f * _scale)))
             {
@@ -521,9 +570,12 @@ namespace GlazePaletteSwitcher
             bool hasQuery = !string.IsNullOrEmpty(_controller.Query);
             string display = hasQuery ? _controller.Query : "Buscar paleta...";
             Color textColor = hasQuery ? t.Text : t.Muted;
+            Font searchFont = hasQuery ? _fontSearch : _fontSearchPlaceholder;
 
-            Rectangle textRect = new Rectangle(_searchRect.Left + S(44), _searchRect.Top, _searchRect.Width - S(156), _searchRect.Height);
-            using (Font searchFont = CreateFont(11f, hasQuery ? FontStyle.Regular : FontStyle.Italic))
+            int textStartX = _searchRect.Left + S(44);
+            // Offset placeholder slightly right so blinking caret at textStartX never overlaps the first italic glyph
+            int drawX = hasQuery ? textStartX : textStartX + S(6);
+            Rectangle textRect = new Rectangle(drawX, _searchRect.Top, _searchRect.Width - S(156) - (drawX - textStartX), _searchRect.Height);
             using (SolidBrush tb = new SolidBrush(textColor))
             using (StringFormat sf = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
@@ -531,11 +583,12 @@ namespace GlazePaletteSwitcher
 
                 if (_caretVisible && _controller.Mode == SwitcherMode.Browsing)
                 {
-                    float caretX = textRect.Left;
+                    float caretX = textStartX;
                     if (hasQuery)
                     {
-                        SizeF measured = g.MeasureString(_controller.Query, searchFont, textRect.Width, StringFormat.GenericTypographic);
-                        caretX = Math.Min(textRect.Right - S(4), textRect.Left + measured.Width + S(2));
+                        // MeasureString without GenericTypographic includes GDI+ glyph overhang padding, preventing overlap on the last character
+                        SizeF measured = g.MeasureString(_controller.Query, searchFont, textRect.Width, sf);
+                        caretX = Math.Min(textRect.Right - S(4), textRect.Left + measured.Width - S(2));
                     }
                     using (Pen caretPen = new Pen(t.Rose, Math.Max(1.5f, 2f * _scale)))
                     {
@@ -554,12 +607,11 @@ namespace GlazePaletteSwitcher
             Rectangle badgeRect = new Rectangle(_searchRect.Right - S(96), _searchRect.Top + S(13), S(78), S(24));
             using (GraphicsPath bp = CreateRoundedRect(badgeRect, S(8)))
             using (SolidBrush bb = new SolidBrush(t.Overlay))
-            using (Font bf = CreateFont(8.5f, FontStyle.Bold))
             using (SolidBrush bt = new SolidBrush(t.Subtle))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
                 g.FillPath(bb, bp);
-                g.DrawString(badge, bf, bt, badgeRect, sf);
+                g.DrawString(badge, _fontBadge, bt, badgeRect, sf);
             }
         }
 
@@ -571,18 +623,17 @@ namespace GlazePaletteSwitcher
                 g.DrawLine(divPen, _listRect.Right, _listRect.Top, _listRect.Right, _listRect.Bottom);
             }
 
-            Region prevClip = g.Clip;
+            GraphicsState clipState = g.Save();
             g.SetClip(_listRect);
             try
             {
                 IList<PalettePreset> items = _controller.FilteredPresets;
                 if (items.Count == 0)
                 {
-                    using (Font emptyFont = CreateFont(10f, FontStyle.Regular))
                     using (SolidBrush eb = new SolidBrush(t.Muted))
                     using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                     {
-                        g.DrawString("Nenhuma paleta encontrada", emptyFont, eb, _listRect, sf);
+                        g.DrawString("Nenhuma paleta encontrada", _fontEmpty, eb, _listRect, sf);
                     }
                     return;
                 }
@@ -603,7 +654,7 @@ namespace GlazePaletteSwitcher
             }
             finally
             {
-                g.Clip = prevClip;
+                g.Restore(clipState);
             }
         }
 
@@ -636,8 +687,8 @@ namespace GlazePaletteSwitcher
 
             // Preset display name
             int textX = row.Left + S(16);
-            int nameMaxW = row.Width - S(86);
-            using (Font nameFont = CreateFont(10f, selected ? FontStyle.Bold : FontStyle.Regular))
+            int nameMaxW = row.Width - S(88);
+            Font nameFont = selected ? _fontRowBold : _fontRowRegular;
             using (SolidBrush nb = new SolidBrush(selected ? t.Text : t.Subtle))
             using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
@@ -647,15 +698,14 @@ namespace GlazePaletteSwitcher
             // Active pill
             if (item.IsActive)
             {
-                Rectangle pill = new Rectangle(row.Right - S(62), row.Top + S(8), S(52), S(18));
+                Rectangle pill = new Rectangle(row.Right - S(66), row.Top + S(7), S(56), S(20));
                 using (GraphicsPath pp = CreateRoundedRect(pill, S(6)))
                 using (SolidBrush pb = new SolidBrush(Color.FromArgb(46, item.Pine)))
-                using (Font pf = CreateFont(7.5f, FontStyle.Bold))
                 using (SolidBrush pt = new SolidBrush(item.Pine))
                 using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 {
                     g.FillPath(pb, pp);
-                    g.DrawString("\u25cf ativo", pf, pt, pill, sf);
+                    g.DrawString("\u25cf ativo", _fontPill, pt, pill, sf);
                 }
             }
 
@@ -692,11 +742,10 @@ namespace GlazePaletteSwitcher
             PalettePreset sel = _controller.SelectedPreset;
             if (sel == null)
             {
-                using (Font f = CreateFont(9.5f, FontStyle.Regular))
                 using (SolidBrush b = new SolidBrush(t.Muted))
                 using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 {
-                    g.DrawString("Selecione uma paleta para visualizar", f, b, _previewRect, sf);
+                    g.DrawString("Selecione uma paleta para visualizar", _fontMeta, b, _previewRect, sf);
                 }
                 return;
             }
@@ -715,7 +764,7 @@ namespace GlazePaletteSwitcher
 
             using (GraphicsPath framePath = CreateRoundedRect(frame, S(12)))
             {
-                Region prevClip = g.Clip;
+                GraphicsState frameClip = g.Save();
                 g.SetClip(framePath);
                 if (hasThumb)
                 {
@@ -725,7 +774,7 @@ namespace GlazePaletteSwitcher
                 {
                     DrawMiniDesktopMockup(g, frame, sel);
                 }
-                g.Clip = prevClip;
+                g.Restore(frameClip);
 
                 using (Pen borderPen = new Pen(Color.FromArgb(160, sel.Overlay), 1.2f))
                 {
@@ -735,30 +784,27 @@ namespace GlazePaletteSwitcher
 
             // Metadata block below preview frame
             int metaY = frame.Bottom + S(14);
-            using (Font titleFont = CreateFont(12f, FontStyle.Bold))
             using (SolidBrush tb = new SolidBrush(t.Text))
             using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                g.DrawString(sel.Name, titleFont, tb, new RectangleF(frame.Left, metaY, frame.Width, S(24)), sf);
+                g.DrawString(sel.Name, _fontTitle, tb, new RectangleF(frame.Left, metaY, frame.Width, S(24)), sf);
             }
 
             if (!string.IsNullOrEmpty(sel.Description))
             {
-                using (Font descFont = CreateFont(8.5f, FontStyle.Regular))
                 using (SolidBrush db = new SolidBrush(t.Subtle))
                 using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    g.DrawString(sel.Description, descFont, db, new RectangleF(frame.Left, metaY + S(24), frame.Width, S(18)), sf);
+                    g.DrawString(sel.Description, _fontMeta, db, new RectangleF(frame.Left, metaY + S(24), frame.Width, S(18)), sf);
                 }
             }
 
             // Hex summary line
             string hexSummary = string.Format("bg {0}  \u00b7  surface {1}  \u00b7  accent {2}", sel.BackgroundHex, sel.SurfaceHex, sel.RoseHex);
-            using (Font hexFont = CreateFont(8.5f, FontStyle.Regular))
             using (SolidBrush hb = new SolidBrush(t.Muted))
             using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                g.DrawString(hexSummary, hexFont, hb, new RectangleF(frame.Left, metaY + S(46), frame.Width, S(18)), sf);
+                g.DrawString(hexSummary, _fontMeta, hb, new RectangleF(frame.Left, metaY + S(46), frame.Width, S(18)), sf);
             }
 
             // 8-color full swatch strip
@@ -785,11 +831,10 @@ namespace GlazePaletteSwitcher
             // Wallpaper binding summary pill
             string wpLabel = sel.Wallpaper != null ? sel.Wallpaper.SummaryLabel() : "Sem wallpaper vinculado";
             Color wpColor = (sel.Wallpaper != null && sel.Wallpaper.HasBinding) ? t.Foam : t.Muted;
-            using (Font wpFont = CreateFont(8.5f, FontStyle.Regular))
             using (SolidBrush wb = new SolidBrush(wpColor))
             using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
-                g.DrawString("\u25a3 " + wpLabel, wpFont, wb, new RectangleF(frame.Left, stripY + S(26), frame.Width, S(18)), sf);
+                g.DrawString("\u25a3 " + wpLabel, _fontMeta, wb, new RectangleF(frame.Left, stripY + S(26), frame.Width, S(18)), sf);
             }
         }
 
@@ -909,11 +954,10 @@ namespace GlazePaletteSwitcher
                     g.FillRectangle(pb, Rectangle.Intersect(prog, _footerRect));
                 }
 
-                using (Font f = CreateFont(9f, FontStyle.Bold))
                 using (SolidBrush tb = new SolidBrush(t.Rose))
                 using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 {
-                    g.DrawString(_controller.StatusMessage, f, tb, _footerRect, sf);
+                    g.DrawString(_controller.StatusMessage, _fontFooterBold, tb, _footerRect, sf);
                 }
                 return;
             }
@@ -922,21 +966,19 @@ namespace GlazePaletteSwitcher
             {
                 string err = _controller.ErrorMessage + "  \u00b7  Enter tentar novamente  \u00b7  Esc fechar";
                 Rectangle padRect = new Rectangle(_footerRect.Left + S(14), _footerRect.Top, _footerRect.Width - S(28), _footerRect.Height);
-                using (Font f = CreateFont(8.5f, FontStyle.Bold))
                 using (SolidBrush eb = new SolidBrush(t.Love))
                 using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    g.DrawString(err, f, eb, padRect, sf);
+                    g.DrawString(err, _fontFooterBold, eb, padRect, sf);
                 }
                 return;
             }
 
             string hint = "\u2191\u2193 / Ctrl+J/K navegar  \u00b7  digitar filtrar  \u00b7  Enter aplicar  \u00b7  Esc sair";
-            using (Font hf = CreateFont(8.5f, FontStyle.Regular))
             using (SolidBrush hb = new SolidBrush(t.Subtle))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
-                g.DrawString(hint, hf, hb, _footerRect, sf);
+                g.DrawString(hint, _fontFooter, hb, _footerRect, sf);
             }
         }
 
@@ -960,6 +1002,28 @@ namespace GlazePaletteSwitcher
         {
             if (ClientSize.Width <= 0 || ClientSize.Height <= 0)
                 return;
+
+            // Prefer native Windows 11 DWM rounded corners (hardware-antialiased + native drop shadow)
+            try
+            {
+                int pref = DWMWCP_ROUND;
+                if (DwmSetWindowAttribute(Handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref pref, sizeof(int)) == 0)
+                {
+                    _usingDwmRoundCorners = true;
+                    if (Region != null)
+                    {
+                        Region old = Region;
+                        Region = null;
+                        old.Dispose();
+                    }
+                    return;
+                }
+            }
+            catch
+            {
+            }
+
+            _usingDwmRoundCorners = false;
             using (GraphicsPath path = CreateRoundedRect(new RectangleF(0, 0, ClientSize.Width, ClientSize.Height), S(16)))
             {
                 Region old = Region;
@@ -982,7 +1046,7 @@ namespace GlazePaletteSwitcher
             int stride = rowH + rowGap;
             int idx = relY / stride;
             int inRow = relY % stride;
-            if (inRow > rowH || idx < 0 || idx >= _controller.FilteredPresets.Count)
+            if (inRow >= rowH || idx < 0 || idx >= _controller.FilteredPresets.Count)
                 return -1;
             return idx;
         }
@@ -1069,23 +1133,56 @@ namespace GlazePaletteSwitcher
             return path;
         }
 
-        private Font CreateFont(float ptSize, FontStyle style)
+        private static float ResolveMonitorScale(IntPtr fgHwnd)
+        {
+            try
+            {
+                if (fgHwnd != IntPtr.Zero)
+                {
+                    IntPtr hMon = MonitorFromWindow(fgHwnd, MONITOR_DEFAULTTONEAREST);
+                    if (hMon != IntPtr.Zero)
+                    {
+                        uint dpiX, dpiY;
+                        if (GetDpiForMonitor(hMon, MDT_EFFECTIVE_DPI, out dpiX, out dpiY) == 0 && dpiX >= 96)
+                            return Math.Max(1.0f, dpiX / 96.0f);
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
+                {
+                    return Math.Max(1.0f, g.DpiX / 96.0f);
+                }
+            }
+            catch
+            {
+                return 1.0f;
+            }
+        }
+
+        private static string ResolveFontFamilyName()
         {
             string[] candidates = { "JetBrainsMono Nerd Font", "JetBrains Mono", "Cascadia Mono", "Segoe UI" };
             for (int i = 0; i < candidates.Length; i++)
             {
                 try
                 {
-                    Font f = new Font(candidates[i], ptSize, style, GraphicsUnit.Point);
-                    if (string.Equals(f.Name, candidates[i], StringComparison.OrdinalIgnoreCase))
-                        return f;
-                    f.Dispose();
+                    using (Font f = new Font(candidates[i], 10f, FontStyle.Regular, GraphicsUnit.Point))
+                    {
+                        if (string.Equals(f.Name, candidates[i], StringComparison.OrdinalIgnoreCase))
+                            return candidates[i];
+                    }
                 }
                 catch
                 {
                 }
             }
-            return new Font(FontFamily.GenericSansSerif, ptSize, style, GraphicsUnit.Point);
+            return FontFamily.GenericSansSerif.Name;
         }
 
         private int S(int px)
@@ -1121,11 +1218,10 @@ namespace GlazePaletteSwitcher
             if (_closing)
                 return;
             _closing = true;
-            _fadeTimer.Stop();
-            _signalTimer.Stop();
-            _caretTimer.Stop();
-            if (_autoCloseTimer != null)
-                _autoCloseTimer.Stop();
+            if (_fadeTimer != null) _fadeTimer.Stop();
+            if (_signalTimer != null) _signalTimer.Stop();
+            if (_caretTimer != null) _caretTimer.Stop();
+            if (_autoCloseTimer != null) _autoCloseTimer.Stop();
             Close();
         }
 
@@ -1133,11 +1229,21 @@ namespace GlazePaletteSwitcher
         {
             if (disposing)
             {
-                _fadeTimer.Dispose();
-                _signalTimer.Dispose();
-                _caretTimer.Dispose();
-                if (_autoCloseTimer != null)
-                    _autoCloseTimer.Dispose();
+                if (_fadeTimer != null) _fadeTimer.Dispose();
+                if (_signalTimer != null) _signalTimer.Dispose();
+                if (_caretTimer != null) _caretTimer.Dispose();
+                if (_autoCloseTimer != null) _autoCloseTimer.Dispose();
+                if (_fontSearch != null) _fontSearch.Dispose();
+                if (_fontSearchPlaceholder != null) _fontSearchPlaceholder.Dispose();
+                if (_fontBadge != null) _fontBadge.Dispose();
+                if (_fontRowRegular != null) _fontRowRegular.Dispose();
+                if (_fontRowBold != null) _fontRowBold.Dispose();
+                if (_fontPill != null) _fontPill.Dispose();
+                if (_fontTitle != null) _fontTitle.Dispose();
+                if (_fontMeta != null) _fontMeta.Dispose();
+                if (_fontFooter != null) _fontFooter.Dispose();
+                if (_fontFooterBold != null) _fontFooterBold.Dispose();
+                if (_fontEmpty != null) _fontEmpty.Dispose();
                 foreach (KeyValuePair<string, Bitmap> kv in _thumbnailCache)
                 {
                     if (kv.Value != null)
