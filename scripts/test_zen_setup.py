@@ -109,6 +109,7 @@ def test_zen_user_js_fixes_bugs_and_sets_floating_urlbar():
         'user_pref("font.name.monospace.x-western", "JetBrainsMono NF");',
         'user_pref("zen.urlbar.behavior", "float");',
         'user_pref("nebula-urlbar-animation", 0);',
+        'user_pref("nebula-tab-loading-animation", 0);',
         'user_pref("widget.non-native-theme.scrollbar.style", 5);',
         'user_pref("devtools.theme", "dark");',
         'user_pref("browser.startup.homepage", "file:///{{ .chezmoi.homeDir }}/.config/zen/startpage/index.html");',
