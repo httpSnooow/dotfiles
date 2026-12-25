@@ -16,7 +16,7 @@ import sys
 from typing import Any, Callable
 
 import generate_assets as ga
-from palette_lib import PaletteError, fmt_argb_obj
+from palette_lib import PaletteError, fmt_argb_obj, mix
 
 
 class JsonSpanError(PaletteError):
@@ -370,6 +370,57 @@ def render_micro_theme(_text: str, p: dict[str, Any]) -> str:
     )
 
 
+def render_antigravity_cli_theme(_text: str, p: dict[str, Any]) -> str:
+    b, a, d, ex = p["base"], p["accent"], p["diff"], p["extra"]
+    data = {
+        "name": "Palette Sync",
+        "base": "terminal",
+        "light": False,
+        "paintScreen": False,
+        "cursor": ex["cursor"],
+        "colors": {
+            "fg": b["text"],
+            "accent": a["rose"],
+            "border": b["muted"],
+            "userFg": a["rose"],
+            "agentFg": a["pine"],
+            "addFg": a["pine"],
+            "addBg": d["add"],
+            "addWordBg": d["add_emph"],
+            "removeFg": a["love"],
+            "removeBg": d["delete"],
+            "removeWordBg": d["delete_emph"],
+            "lineNumFg": b["muted"],
+            "toolFg": a["gold"],
+            "taskFg": a["iris"],
+            "errorFg": a["love"],
+            "warningFg": a["gold"],
+            "linkFg": a["foam"],
+            "mutedFg": b["subtle"],
+            "dimFg": b["muted"],
+            "hoverBg": b["surface"],
+            "searchBg": b["overlay"],
+            "searchActiveBg": mix(b["overlay"], a["rose"], 0.35),
+        },
+        "code": {
+            "keyword": a["pine"],
+            "string": a["gold"],
+            "comment": b["muted"],
+            "number": a["iris"],
+            "type": a["foam"],
+            "func": a["rose"],
+            "atom": a["iris"],
+            "variable": b["text"],
+            "builtin": a["rose"],
+            "operator": b["subtle"],
+            "meta": a["love"],
+            "property": a["foam"],
+            "tag": a["love"],
+        },
+    }
+    return json.dumps(data, indent=2) + "\n"
+
+
 ZEN_STARTPAGE_REL = "home/dot_config/zen/startpage/index.html"
 ZEN_STARTPAGE_LABEL_RE = re.compile(r'(<span id="palette-label">)([^<]*)(</span>)')
 
@@ -393,6 +444,7 @@ TARGETS.extend(
 TARGETS.append(Target("home/AppData/Local/nvim/lua/palette.lua", render_palette_lua, create=True))
 TARGETS.append(Target("home/dot_glzr/power-menu/theme.json", render_power_menu_theme, create=True))
 TARGETS.append(Target("home/dot_config/micro/colorschemes/rose-pine-nebula.micro", render_micro_theme, create=True))
+TARGETS.append(Target("home/dot_gemini/antigravity-cli/themes/palette-sync.json", render_antigravity_cli_theme, create=True))
 
 
 # ---------------------------------------------------------------------------

@@ -277,6 +277,49 @@ def test_generated_micro_theme_transparent_and_palette_synced(tmp_path):
     assert not {h for h in re.findall(r"#[0-9a-fA-F]{6}", out_swapped.lower()) if h in old}
 
 
+def test_generated_antigravity_cli_theme_transparent_and_palette_synced(tmp_path):
+    cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
+    target = next(t for t in pt.TARGETS if t.rel == "home/dot_gemini/antigravity-cli/themes/palette-sync.json")
+    out = target.render("", cur)
+    data = json.loads(out)
+
+    assert data["name"] == "Palette Sync"
+    assert data["base"] == "terminal"
+    assert data["light"] is False
+    assert data["paintScreen"] is False
+    assert data["cursor"] == cur["extra"]["cursor"]
+
+    # Primary bg must be omitted so WezTerm background transparency is preserved
+    colors = data["colors"]
+    assert "bg" not in colors
+    assert len(colors) == 22
+    assert colors["fg"] == cur["base"]["text"]
+    assert colors["accent"] == cur["accent"]["rose"]
+    assert colors["border"] == cur["base"]["muted"]
+    assert colors["userFg"] == cur["accent"]["rose"]
+    assert colors["agentFg"] == cur["accent"]["pine"]
+    assert colors["addBg"] == cur["diff"]["add"]
+    assert colors["removeBg"] == cur["diff"]["delete"]
+    assert colors["toolFg"] == cur["accent"]["gold"]
+    assert colors["taskFg"] == cur["accent"]["iris"]
+    assert colors["linkFg"] == cur["accent"]["foam"]
+    assert colors["errorFg"] == cur["accent"]["love"]
+
+    code = data["code"]
+    assert len(code) == 13
+    assert code["keyword"] == cur["accent"]["pine"]
+    assert code["string"] == cur["accent"]["gold"]
+    assert code["comment"] == cur["base"]["muted"]
+    assert code["func"] == cur["accent"]["rose"]
+    assert code["type"] == cur["accent"]["foam"]
+
+    # Swapping palette must leave zero old core hex colors
+    swapped = _swapped_palette(tmp_path, SWAP_DISJOINT)
+    out_swapped = target.render("", swapped)
+    old = pl.flat_hexes(cur, ("base", "accent"))
+    assert not {h for h in re.findall(r"#[0-9a-fA-F]{6}", out_swapped.lower()) if h in old}
+
+
 def test_recolor_count_mismatch_fails_loudly():
     p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     with pytest.raises(pl.PaletteError):
@@ -675,8 +718,9 @@ def test_all_expected_targets_registered():
     assert "extras/mpv/mpv.conf" in rels
     assert "extras/sioyek/prefs_user.config" in rels
     assert "home/dot_config/micro/colorschemes/rose-pine-nebula.micro" in rels
-    # 32 spec files + 3 generated (palette.lua, theme.json, micro) + 9 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 13 SVGs + 1 ghost-halfblock = 61
-    assert len(rels) == 61
+    assert "home/dot_gemini/antigravity-cli/themes/palette-sync.json" in rels
+    # 32 spec files + 4 generated (palette.lua, theme.json, micro, agy cli theme) + 9 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 13 SVGs + 1 ghost-halfblock = 62
+    assert len(rels) == 62
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):
