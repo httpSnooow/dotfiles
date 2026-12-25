@@ -130,8 +130,6 @@ namespace GlazePaletteSwitcher
                     CloseSafely();
                 };
             }
-
-            EnsureSelectedThumbnailAsync(_controller.SelectedPreset);
         }
 
         protected override CreateParams CreateParams
@@ -156,6 +154,7 @@ namespace GlazePaletteSwitcher
             _caretTimer.Start();
             if (_autoCloseTimer != null)
                 _autoCloseTimer.Start();
+            EnsureSelectedThumbnailAsync(_controller.SelectedPreset);
         }
 
         protected override void OnDeactivate(EventArgs e)
@@ -272,6 +271,7 @@ namespace GlazePaletteSwitcher
 
         private void StartApplyAsync(PalettePreset preset)
         {
+            _borderClient.CancelPending();
             _controller.BeginApply(preset);
             _caretTimer.Interval = 60;
             Invalidate();
@@ -316,9 +316,16 @@ namespace GlazePaletteSwitcher
                         }
                         else
                         {
+                            StringBuilder errBuf = new StringBuilder();
+                            proc.ErrorDataReceived += delegate(object s, DataReceivedEventArgs ev)
+                            {
+                                if (ev.Data != null)
+                                    errBuf.AppendLine(ev.Data);
+                            };
+                            proc.BeginErrorReadLine();
                             string stdout = proc.StandardOutput.ReadToEnd();
-                            string stderr = proc.StandardError.ReadToEnd();
                             proc.WaitForExit();
+                            string stderr = errBuf.ToString();
                             if (proc.ExitCode == 0)
                             {
                                 ok = true;
@@ -328,7 +335,7 @@ namespace GlazePaletteSwitcher
                                 string msg = !string.IsNullOrWhiteSpace(stderr) ? stderr.Trim() : stdout.Trim();
                                 if (string.IsNullOrWhiteSpace(msg))
                                     msg = "switch_palette.ps1 falhou (exit " + proc.ExitCode + ").";
-                                errorText = FirstLine(msg);
+                                errorText = SwitcherController.FormatInlineError(msg);
                                 _log("Apply failed (" + preset.Id + ", exit " + proc.ExitCode + "): " + msg);
                             }
                         }
@@ -400,21 +407,33 @@ namespace GlazePaletteSwitcher
                         thumb = CreateAspectFillThumbnail(img, tw, th);
                     }
 
-                    if (thumb != null && !IsDisposed && IsHandleCreated)
+                    if (thumb != null)
                     {
-                        BeginInvoke((Action)delegate
+                        if (_closing || IsDisposed || !IsHandleCreated)
                         {
-                            if (_closing || IsDisposed)
+                            thumb.Dispose();
+                            return;
+                        }
+                        try
+                        {
+                            BeginInvoke((Action)delegate
                             {
-                                thumb.Dispose();
-                                return;
-                            }
-                            Bitmap old;
-                            if (_thumbnailCache.TryGetValue(id, out old) && old != null)
-                                old.Dispose();
-                            _thumbnailCache[id] = thumb;
-                            Invalidate();
-                        });
+                                if (_closing || IsDisposed)
+                                {
+                                    thumb.Dispose();
+                                    return;
+                                }
+                                Bitmap old;
+                                if (_thumbnailCache.TryGetValue(id, out old) && old != null)
+                                    old.Dispose();
+                                _thumbnailCache[id] = thumb;
+                                Invalidate();
+                            });
+                        }
+                        catch
+                        {
+                            thumb.Dispose();
+                        }
                     }
                 }
                 catch

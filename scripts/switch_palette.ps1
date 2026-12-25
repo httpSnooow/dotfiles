@@ -63,6 +63,44 @@ function Invoke-Native {
     }
 }
 
+function Invoke-NativeSeparate {
+    param(
+        [Parameter(Mandatory = $true)][string]$Exe,
+        [string[]]$Arguments = @()
+    )
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $Exe
+    $psi.Arguments = (($Arguments | ForEach-Object {
+        if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ }
+    }) -join ' ')
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+    $psi.StandardErrorEncoding = [System.Text.Encoding]::UTF8
+    $psi.CreateNoWindow = $true
+
+    $proc = [System.Diagnostics.Process]::Start($psi)
+    try {
+        $errTask = $proc.StandardError.ReadToEndAsync()
+        $stdout = $proc.StandardOutput.ReadToEnd()
+        $proc.WaitForExit()
+        $stderr = $errTask.GetAwaiter().GetResult()
+        $stdoutLines = @()
+        if ($stdout) {
+            $stdoutLines = @($stdout -replace "`r`n", "`n" -split "`n" | Where-Object { $_ -ne "" })
+        }
+        return @{
+            ExitCode    = $proc.ExitCode
+            Stdout      = $stdout
+            Stderr      = $stderr
+            StdoutLines = $stdoutLines
+        }
+    } finally {
+        $proc.Dispose()
+    }
+}
+
 function Find-SteamLibraries {
     $libs = New-Object System.Collections.Generic.List[string]
     $defaultSteam = "C:\Program Files (x86)\Steam"
@@ -126,21 +164,17 @@ sys.path.insert(0, str(Path(sys.argv[1]) / "scripts"))
 import palette_lib as pl
 ov = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else None
 meta = pl.load_preset_metadata(sys.argv[2], local_overrides_path=ov)
-print(json.dumps(meta["wallpaper"], ensure_ascii=False))
+print(json.dumps(meta["wallpaper"], ensure_ascii=True))
 "@
-    $prevPyEnc = $env:PYTHONIOENCODING
-    $env:PYTHONIOENCODING = "utf-8"
-    try {
-        $res = Invoke-Native -Exe "python" -Arguments @("-c", $pyCode, $repo, $presetFile, $overridesFile)
-    } finally {
-        $env:PYTHONIOENCODING = $prevPyEnc
-    }
+    $res = Invoke-Native -Exe "python" -Arguments @("-c", $pyCode, $repo, $presetFile, $overridesFile)
     if ($res.ExitCode -ne 0 -or -not $res.Output.Trim()) {
+        Write-Output "WARN: Could not read wallpaper metadata for ${presetFile}: $($res.Output)"
         return $null
     }
     try {
         return ($res.Output.Trim() | ConvertFrom-Json)
     } catch {
+        Write-Output "WARN: Failed to parse wallpaper metadata JSON: $($_.Exception.Message)"
         return $null
     }
 }
@@ -165,13 +199,14 @@ try {
         }
         $chezmoiCmd = Get-Command chezmoi -ErrorAction SilentlyContinue
         if ($chezmoiCmd) {
-            $statusRes = Invoke-Native -Exe $chezmoiCmd.Source -Arguments @("status", "--exclude", "scripts")
+            $statusRes = Invoke-NativeSeparate -Exe $chezmoiCmd.Source -Arguments @("status", "--exclude", "scripts")
             if ($statusRes.ExitCode -ne 0) {
-                [Console]::Error.WriteLine("chezmoi status failed: $($statusRes.Output)")
+                $errDetail = if ($statusRes.Stderr.Trim()) { $statusRes.Stderr.Trim() } else { $statusRes.Stdout.Trim() }
+                [Console]::Error.WriteLine("chezmoi status failed: $errDetail")
                 exit 1
             }
             $drifted = New-Object System.Collections.Generic.List[string]
-            foreach ($line in $statusRes.Lines) {
+            foreach ($line in $statusRes.StdoutLines) {
                 if ($line.Length -ge 3 -and $line[0] -ne ' ') {
                     $drifted.Add($line.Substring(2).Trim())
                 }
