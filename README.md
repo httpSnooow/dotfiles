@@ -54,7 +54,7 @@ Every surface — tiling WM, status bar, terminal, shell, editors, browser, chat
 
 ## Bootstrap
 
-On a clean Windows 11 installation, run PowerShell to install Scoop, all 35 CLI/desktop packages, winget apps (`YASB Reborn`, `Kanata GUI`), standalone utilities (`tacky-borders`, `mousemaster`, `AutoHideMouseCursor`), PowerShell modules (`PSFzf` on PS 5.1 & `pwsh`), editor extensions, compile the 7 GlazeWM helpers, and apply every config via [`bootstrap.ps1`](./bootstrap.ps1):
+On a clean Windows 11 installation, run PowerShell to install Scoop, all 36 CLI/desktop packages, winget apps (`YASB Reborn`, `Kanata GUI`), standalone utilities (`tacky-borders`, `mousemaster`, `AutoHideMouseCursor`), PowerShell modules (`PSFzf` on PS 5.1 & `pwsh`), editor extensions, compile the 7 GlazeWM helpers, and apply every config via [`bootstrap.ps1`](./bootstrap.ps1):
 
 ```powershell
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
@@ -124,7 +124,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **System** | Windhawk | [`extras/windhawk/`](./extras/windhawk/) (`userprofile.json` + `mods-settings.reg` — 44 mods: 29 active, 15 disabled + `apply-performance-exclusions.ps1`) *(manual restore)* |
 | **System** | Windows Themes &amp; Cursors | [`extras/windows-themes/`](./extras/windows-themes/) — **Bibata-Modern-Ice** cursor *(automated via `apply-bibata-cursor.ps1`)* + Niivu **AYU Dark (Night) mac NA** visual style *(manual restore)* |
 | **System** | Docker &amp; OBS Studio | `home/dot_docker/daemon.json`, [`extras/obs/`](./extras/obs/) *(manual restore)* |
-| **Packages** | Scoop | [`home/dot_config/scoop/packages.json`](./home/dot_config/scoop/packages.json) (35 packages) |
+| **Packages** | Scoop | [`home/dot_config/scoop/packages.json`](./home/dot_config/scoop/packages.json) (36 packages) |
 | **Colors** | Global Palette | [`home/dot_config/colors/palette.yaml`](./home/dot_config/colors/palette.yaml) + [`home/dot_config/colors/palettes/`](./home/dot_config/colors/palettes/) |
 
 </details>

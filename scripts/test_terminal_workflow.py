@@ -126,3 +126,13 @@ def test_micro_notepad_settings_and_scoop_package():
     assert cfg["savecursor"] is True
     assert cfg["mkparents"] is True
     assert cfg["statusline"] is True
+
+
+def test_bootstrap_fallback_and_readme_include_micro():
+    pkg_count = len(json.loads((REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))["apps"])
+    bootstrap_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
+    readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+
+    assert 'Name = "micro"' in bootstrap_text
+    assert f"all {pkg_count} CLI/desktop packages" in readme_text
+    assert f"({pkg_count} packages)" in readme_text
