@@ -416,3 +416,18 @@ def test_tracked_wallpapers_manifest_and_sync_profiles(tmp_path):
     bs_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
     assert "wallpaper-engine\\sync-profiles.ps1" in bs_text
 
+    # Anti-hang & anti-crash-popup regression guards
+    sync_ps1_text = sync_ps1.read_text(encoding="utf-8")
+    assert "Stop-Process -Name \"wallpaper64\"" not in sync_ps1_text
+    assert "-WorkingDirectory $weDir" in sync_ps1_text
+
+    switch_text = SWITCH_SCRIPT.read_text(encoding="utf-8")
+    we_block = switch_text[switch_text.index("# Step 9: Wallpaper Engine CLI dispatch") :]
+    assert "Start-Process -FilePath $weExe" in we_block
+    assert "Invoke-Native -Exe $weExe" not in we_block
+
+    form_text = (REPO_ROOT / "home" / "dot_glzr" / "palette-switcher" / "src" / "SwitcherForm.cs").read_text(encoding="utf-8")
+    assert "proc.BeginOutputReadLine();" in form_text
+    assert "proc.WaitForExit(60000);" in form_text
+    assert "proc.StandardOutput.ReadToEnd()" not in form_text
+

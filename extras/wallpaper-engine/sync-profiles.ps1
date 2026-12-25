@@ -107,21 +107,24 @@ if (-not $NoRestart) {
     $running = @(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue)
     if ($running.Count -gt 0) {
         $wasRunning = $true
-        # Ask Wallpaper Engine to flush and exit cleanly so it cannot overwrite our patched config.json
+        # Ask Wallpaper Engine to flush and exit cleanly; never force-kill (which triggers WE crash-recovery popup)
         if (Test-Path -LiteralPath $weExe) {
             try {
-                Start-Process -FilePath $weExe -ArgumentList "-control quit" -WindowStyle Hidden -Wait -ErrorAction SilentlyContinue
+                Start-Process -FilePath $weExe -ArgumentList "-control quit" -WorkingDirectory $weDir -WindowStyle Hidden -ErrorAction SilentlyContinue
             } catch {
             }
         }
-        $deadline = (Get-Date).AddSeconds(3)
+        $deadline = (Get-Date).AddSeconds(8)
         while ((Get-Date) -lt $deadline) {
             if (@(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue).Count -eq 0) {
                 break
             }
-            Start-Sleep -Milliseconds 150
+            Start-Sleep -Milliseconds 200
         }
-        Stop-Process -Name "wallpaper64", "wallpaper32", "ui32" -Force -ErrorAction SilentlyContinue
+        if (@(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue).Count -gt 0) {
+            Write-Warning "Wallpaper Engine did not exit cleanly within 8s — skipping config.json write to avoid crash dialog."
+            exit 0
+        }
         Start-Sleep -Milliseconds 250
     }
 }
@@ -141,6 +144,6 @@ try {
     Write-Output ($syncOut | Out-String).Trim()
 } finally {
     if ($wasRunning -and (Test-Path -LiteralPath $weExe)) {
-        Start-Process -FilePath $weExe -WindowStyle Hidden
+        Start-Process -FilePath $weExe -WorkingDirectory $weDir -WindowStyle Hidden
     }
 }

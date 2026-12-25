@@ -348,14 +348,21 @@ try {
                     }
                 }
 
+                $weDir = Split-Path -Parent $weExe
                 foreach ($callArgs in $weCalls) {
                     $formatted = ($callArgs | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join " "
                     if ($DryRun) {
                         Write-Output "DRY-RUN WALLPAPER: `"$weExe`" $formatted"
                     } else {
-                        $weRes = Invoke-Native -Exe $weExe -Arguments $callArgs
-                        if ($weRes.ExitCode -ne 0) {
-                            Write-Output "WARN: Wallpaper Engine command failed: $($weRes.Output)"
+                        # Use Start-Process (ShellExecuteEx, no inherited stdout/stderr pipe handles) so
+                        # launching wallpaper64.exe when WE isn't running never holds switch_palette.ps1 pipes open.
+                        try {
+                            Start-Process -FilePath $weExe -ArgumentList $formatted -WorkingDirectory $weDir -WindowStyle Hidden
+                            if ($weCalls.Count -gt 1) {
+                                Start-Sleep -Milliseconds 150
+                            }
+                        } catch {
+                            Write-Output "WARN: Wallpaper Engine command failed: $($_.Exception.Message)"
                         }
                     }
                 }

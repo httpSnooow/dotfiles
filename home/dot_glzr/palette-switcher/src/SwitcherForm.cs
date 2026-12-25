@@ -363,17 +363,53 @@ namespace GlazePaletteSwitcher
                         }
                         else
                         {
+                            StringBuilder outBuf = new StringBuilder();
                             StringBuilder errBuf = new StringBuilder();
+                            object bufGate = new object();
+                            proc.OutputDataReceived += delegate(object s, DataReceivedEventArgs ev)
+                            {
+                                if (ev.Data != null)
+                                {
+                                    lock (bufGate) { outBuf.AppendLine(ev.Data); }
+                                }
+                            };
                             proc.ErrorDataReceived += delegate(object s, DataReceivedEventArgs ev)
                             {
                                 if (ev.Data != null)
-                                    errBuf.AppendLine(ev.Data);
+                                {
+                                    lock (bufGate) { errBuf.AppendLine(ev.Data); }
+                                }
                             };
+                            proc.BeginOutputReadLine();
                             proc.BeginErrorReadLine();
-                            string stdout = proc.StandardOutput.ReadToEnd();
-                            proc.WaitForExit();
-                            string stderr = errBuf.ToString();
-                            if (proc.ExitCode == 0)
+
+                            // Wait on the PowerShell process itself (bounded timeout), never on EOF of
+                            // redirected pipes which can stay open if a detached daemon inherits handles.
+                            bool exited = proc.WaitForExit(60000);
+                            if (exited)
+                            {
+                                Thread.Sleep(120);
+                            }
+                            else
+                            {
+                                try { proc.Kill(); } catch { }
+                            }
+                            try { proc.CancelOutputRead(); } catch { }
+                            try { proc.CancelErrorRead(); } catch { }
+
+                            string stdout, stderr;
+                            lock (bufGate)
+                            {
+                                stdout = outBuf.ToString();
+                                stderr = errBuf.ToString();
+                            }
+
+                            if (!exited)
+                            {
+                                errorText = "Timeout ao aplicar paleta (60s).";
+                                _log("Apply timeout (" + preset.Id + ")");
+                            }
+                            else if (proc.ExitCode == 0)
                             {
                                 ok = true;
                             }
