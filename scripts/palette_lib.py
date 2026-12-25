@@ -8,6 +8,7 @@ format used by the dotfiles (hex, hex+alpha, WPF ARGB, rgba(), ANSI, JSON object
 from __future__ import annotations
 
 import colorsys
+import json
 import math
 import re
 from pathlib import Path
@@ -282,6 +283,75 @@ def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> di
 
 def flat_hexes(p: dict[str, Any], sections: tuple[str, ...] = ("base", "accent", "extra", "derived", "diff", "chrome")) -> set[str]:
     return {v for s in sections for v in p[s].values()}
+
+
+def _clean_opt_str(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    s = value.strip()
+    return s if s else None
+
+
+def _normalize_wallpaper(raw: Any) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "profile": None,
+        "playlist": None,
+        "file": None,
+        "monitors": {},
+        "preview": None,
+    }
+    if not isinstance(raw, dict):
+        return out
+    for key in ("profile", "playlist", "file", "preview"):
+        out[key] = _clean_opt_str(raw.get(key))
+    raw_monitors = raw.get("monitors")
+    if isinstance(raw_monitors, dict):
+        monitors: dict[str, str] = {}
+        for k, v in raw_monitors.items():
+            ks = str(k).strip()
+            vs = _clean_opt_str(str(v) if isinstance(v, (int, float)) else v)
+            if ks and vs:
+                monitors[ks] = vs
+        out["monitors"] = dict(sorted(monitors.items(), key=lambda kv: (int(kv[0]) if kv[0].isdigit() else 9999, kv[0])))
+    return out
+
+
+def _humanize_stem(stem: str) -> str:
+    return " ".join(part.capitalize() for part in re.split(r"[-_.]+", stem) if part)
+
+
+def load_preset_metadata(path: Path | str, local_overrides_path: Path | str | None = None) -> dict[str, Any]:
+    """Load optional ``meta:`` and ``wallpaper:`` sections from a preset YAML.
+
+    If ``local_overrides_path`` points to a valid JSON mapping ``{preset_id: {wallpaper...}}``,
+    the matching preset entry replaces the YAML's ``wallpaper`` block. Corrupt or missing
+    override files are ignored gracefully.
+    """
+    preset_path = Path(path)
+    preset_id = preset_path.stem
+    data = _parse_yaml(preset_path.read_text(encoding="utf-8"))
+
+    raw_meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+    name = _clean_opt_str(raw_meta.get("name")) or _humanize_stem(preset_id)
+    description = _clean_opt_str(raw_meta.get("description")) or ""
+    wallpaper = _normalize_wallpaper(data.get("wallpaper"))
+
+    if local_overrides_path is not None:
+        ov_path = Path(local_overrides_path)
+        if ov_path.is_file():
+            try:
+                loaded = json.loads(ov_path.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict) and isinstance(loaded.get(preset_id), dict):
+                    wallpaper = _normalize_wallpaper(loaded[preset_id])
+            except (OSError, ValueError, TypeError):
+                pass
+
+    return {
+        "id": preset_id,
+        "name": name,
+        "description": description,
+        "wallpaper": wallpaper,
+    }
 
 
 # ---------------------------------------------------------------------------

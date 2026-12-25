@@ -10,6 +10,13 @@
 # =============================================================================
 
 # ---------------------------------------------------------------------------
+# METADADOS DO PRESET
+# ---------------------------------------------------------------------------
+meta:
+  name: "Rosé Pine Nebula"
+  description: "Rosé Pine escuro com vidro Nebula"
+
+# ---------------------------------------------------------------------------
 # MODO DE DERIVAÇÃO
 #   explicit — usa cada hex de derived/diff exatamente como escrito abaixo
 #              (qualquer token com hex: "auto" é calculado)

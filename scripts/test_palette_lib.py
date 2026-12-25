@@ -225,3 +225,106 @@ def test_gruvbox_dark_preset_matches_baseline():
     }
     assert p["extra"]["border_inactive"] == "#665c54"
     assert p["extra"]["cursor"] == "#fe8019"
+
+
+def test_load_preset_metadata_reads_meta_and_fallback(tmp_path):
+    with_meta = tmp_path / "gruvbox-dark.yaml"
+    with_meta.write_text(
+        'meta:\n  name: "Gruvbox Dark"\n  description: "Gruvbox Dark Hard"\nderived_mode: auto\n',
+        encoding="utf-8",
+    )
+    meta = pl.load_preset_metadata(with_meta)
+    assert meta["id"] == "gruvbox-dark"
+    assert meta["name"] == "Gruvbox Dark"
+    assert meta["description"] == "Gruvbox Dark Hard"
+    assert meta["wallpaper"] == {
+        "profile": None,
+        "playlist": None,
+        "file": None,
+        "monitors": {},
+        "preview": None,
+    }
+
+    without_meta = tmp_path / "my-cool-theme.yaml"
+    without_meta.write_text("derived_mode: auto\n", encoding="utf-8")
+    fallback = pl.load_preset_metadata(without_meta)
+    assert fallback["id"] == "my-cool-theme"
+    assert fallback["name"] == "My Cool Theme"
+    assert fallback["description"] == ""
+
+
+def test_load_preset_metadata_wallpaper_modes_and_local_override(tmp_path):
+    preset = tmp_path / "coastal-meadow.yaml"
+    preset.write_text(
+        'meta:\n'
+        '  name: "Coastal Meadow"\n'
+        'wallpaper:\n'
+        '  profile: "coastal-profile"\n'
+        '  playlist: "coastal-list"\n'
+        '  file: "3575762846"\n'
+        '  preview: "C:/imgs/coastal.png"\n'
+        '  monitors:\n'
+        '    0: "C:/imgs/m0.jpg"\n'
+        '    1: "3575762846"\n',
+        encoding="utf-8",
+    )
+    meta = pl.load_preset_metadata(preset)
+    assert meta["wallpaper"] == {
+        "profile": "coastal-profile",
+        "playlist": "coastal-list",
+        "file": "3575762846",
+        "monitors": {"0": "C:/imgs/m0.jpg", "1": "3575762846"},
+        "preview": "C:/imgs/coastal.png",
+    }
+
+    override_file = tmp_path / "wallpapers.local.json"
+    override_file.write_text(
+        '{"coastal-meadow": {"monitors": {"0": "D:/local/custom.jpg", "1": "9999"}}, "other": {"profile": "x"}}',
+        encoding="utf-8",
+    )
+    overridden = pl.load_preset_metadata(preset, local_overrides_path=override_file)
+    assert overridden["wallpaper"] == {
+        "profile": None,
+        "playlist": None,
+        "file": None,
+        "monitors": {"0": "D:/local/custom.jpg", "1": "9999"},
+        "preview": None,
+    }
+
+
+def test_load_preset_metadata_handles_corrupt_override_and_unicode_paths(tmp_path):
+    unicode_path = "C:/Users/forro/Downloads/【哲风壁纸】小屋-晴空-海洋.jpg"
+    preset = tmp_path / "gruvbox-dark.yaml"
+    preset.write_text(
+        f'wallpaper:\n  file: "{unicode_path}"\n',
+        encoding="utf-8",
+    )
+    corrupt_override = tmp_path / "wallpapers.local.json"
+    corrupt_override.write_text("{not valid json", encoding="utf-8")
+
+    meta = pl.load_preset_metadata(preset, local_overrides_path=corrupt_override)
+    assert meta["wallpaper"]["file"] == unicode_path
+
+    good_override = tmp_path / "good.json"
+    good_override.write_text(
+        f'{{"gruvbox-dark": {{"monitors": {{"0": "{unicode_path}"}}}}}}',
+        encoding="utf-8",
+    )
+    meta2 = pl.load_preset_metadata(preset, local_overrides_path=good_override)
+    assert meta2["wallpaper"]["monitors"] == {"0": unicode_path}
+
+
+def test_tracked_presets_define_meta_without_local_wallpaper_paths():
+    presets = sorted(PRESETS_DIR.glob("*.yaml"))
+    assert len(presets) >= 3
+    for preset in presets:
+        p = pl.load_palette(preset)
+        assert p["base"]["background"].startswith("#")
+        meta = pl.load_preset_metadata(preset)
+        assert meta["name"] and meta["name"] != preset.stem
+        assert meta["description"], f"Missing meta.description in {preset.name}"
+        wp = meta["wallpaper"]
+        for val in [wp["file"], wp["preview"], *wp["monitors"].values()]:
+            if val:
+                assert not re.match(r"^[A-Za-z]:[/\\]", val), f"Machine-local path tracked in {preset.name}: {val}"
+
