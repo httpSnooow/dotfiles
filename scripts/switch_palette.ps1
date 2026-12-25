@@ -349,13 +349,24 @@ try {
                 }
 
                 $weDir = Split-Path -Parent $weExe
+                if (-not $DryRun -and $weCalls.Count -gt 0) {
+                    # Ensure Wallpaper Engine daemon is running cleanly before sending -control IPC
+                    # (invoking -control when WE is stopped spawns a broken daemon process).
+                    if (@(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue).Count -eq 0) {
+                        try {
+                            Start-Process -FilePath $weExe -WorkingDirectory $weDir -WindowStyle Hidden
+                            Start-Sleep -Milliseconds 1000
+                        } catch {
+                        }
+                    }
+                }
                 foreach ($callArgs in $weCalls) {
                     $formatted = ($callArgs | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join " "
                     if ($DryRun) {
                         Write-Output "DRY-RUN WALLPAPER: `"$weExe`" $formatted"
                     } else {
                         # Use Start-Process (ShellExecuteEx, no inherited stdout/stderr pipe handles) so
-                        # launching wallpaper64.exe when WE isn't running never holds switch_palette.ps1 pipes open.
+                        # launching wallpaper64.exe never holds switch_palette.ps1 pipes open.
                         try {
                             Start-Process -FilePath $weExe -ArgumentList $formatted -WorkingDirectory $weDir -WindowStyle Hidden
                             if ($weCalls.Count -gt 1) {

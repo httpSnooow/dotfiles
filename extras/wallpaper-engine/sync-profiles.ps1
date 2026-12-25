@@ -107,14 +107,20 @@ if (-not $NoRestart) {
     $running = @(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue)
     if ($running.Count -gt 0) {
         $wasRunning = $true
-        # Ask Wallpaper Engine to flush and exit cleanly; never force-kill (which triggers WE crash-recovery popup)
-        if (Test-Path -LiteralPath $weExe) {
-            try {
-                Start-Process -FilePath $weExe -ArgumentList "-control quit" -WorkingDirectory $weDir -WindowStyle Hidden -ErrorAction SilentlyContinue
-            } catch {
+        # Graceful WM_CLOSE shutdown (no forced termination) so Wallpaper Engine
+        # writes clean shutdown state and never shows the crash-recovery dialog on restart.
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            foreach ($procBase in @("ui32", "wallpaper64", "wallpaper32")) {
+                if (@(Get-Process -Name $procBase -ErrorAction SilentlyContinue).Count -gt 0) {
+                    $null = & taskkill /IM "$procBase.exe" 2>&1
+                }
             }
+        } finally {
+            $ErrorActionPreference = $prevEap
         }
-        $deadline = (Get-Date).AddSeconds(8)
+        $deadline = (Get-Date).AddSeconds(6)
         while ((Get-Date) -lt $deadline) {
             if (@(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue).Count -eq 0) {
                 break
@@ -122,10 +128,10 @@ if (-not $NoRestart) {
             Start-Sleep -Milliseconds 200
         }
         if (@(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue).Count -gt 0) {
-            Write-Warning "Wallpaper Engine did not exit cleanly within 8s — skipping config.json write to avoid crash dialog."
+            Write-Warning "Wallpaper Engine did not exit cleanly within 6s — skipping config.json write to avoid crash dialog."
             exit 0
         }
-        Start-Sleep -Milliseconds 250
+        Start-Sleep -Milliseconds 300
     }
 }
 

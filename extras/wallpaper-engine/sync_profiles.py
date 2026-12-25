@@ -73,6 +73,7 @@ def merge_profiles(
 
     changed = False
     touched: list[str] = []
+    managed_files: list[str] = []
 
     for spec in manifest.get("profiles", []):
         name = str(spec["name"]).strip()
@@ -82,7 +83,10 @@ def merge_profiles(
         for mon_key, mon_val in sel_in.items():
             mon_copy = copy.deepcopy(mon_val) if isinstance(mon_val, dict) else {}
             if isinstance(mon_copy.get("file"), str):
-                mon_copy["file"] = _resolve_file_path(mon_copy["file"], wallpapers_dir)
+                resolved_file = _resolve_file_path(mon_copy["file"], wallpapers_dir)
+                mon_copy["file"] = resolved_file
+                if resolved_file:
+                    managed_files.append(resolved_file)
             sel_out[mon_key] = mon_copy
 
         key = name.lower()
@@ -109,6 +113,57 @@ def merge_profiles(
             index_by_name[key] = len(profiles) - 1
             changed = True
             touched.append(name)
+
+    # Register every managed wallpaper path in general.localfiles so Wallpaper Engine's
+    # UI (Installed list, Choose Display preview, and properties sidebar) recognizes them.
+    localfiles = general.get("localfiles")
+    if not isinstance(localfiles, list):
+        localfiles = []
+        general["localfiles"] = localfiles
+    existing_local = {str(p).replace("\\", "/").lower() for p in localfiles if isinstance(p, str)}
+    added_local = False
+    for fp in sorted(set(managed_files)):
+        if fp.lower() not in existing_local:
+            localfiles.append(fp)
+            existing_local.add(fp.lower())
+            added_local = True
+    if added_local:
+        changed = True
+        touched.append("localfiles")
+
+    # Merge per-wallpaper properties (alignment, zoom, schemecolor) into <user>.wproperties.
+    # Only fills missing file/monitor entries so manual tweaks made later in WE UI are preserved.
+    manifest_wprops = manifest.get("wproperties")
+    if isinstance(manifest_wprops, dict) and manifest_wprops:
+        user_obj = out.setdefault(user_key, {})
+        wprops = user_obj.get("wproperties")
+        if not isinstance(wprops, dict):
+            wprops = {}
+            user_obj["wproperties"] = wprops
+        wprops_index = {str(k).replace("\\", "/").lower(): k for k in wprops}
+        wprops_changed = False
+        for rel_file, mon_map in manifest_wprops.items():
+            if not isinstance(mon_map, dict):
+                continue
+            resolved = _resolve_file_path(str(rel_file), wallpapers_dir)
+            existing_key = wprops_index.get(resolved.lower())
+            if existing_key is None:
+                wprops[resolved] = copy.deepcopy(mon_map)
+                wprops_index[resolved.lower()] = resolved
+                wprops_changed = True
+            else:
+                target_entry = wprops[existing_key]
+                if not isinstance(target_entry, dict):
+                    wprops[existing_key] = copy.deepcopy(mon_map)
+                    wprops_changed = True
+                else:
+                    for mon_k, props_v in mon_map.items():
+                        if mon_k not in target_entry:
+                            target_entry[mon_k] = copy.deepcopy(props_v)
+                            wprops_changed = True
+        if wprops_changed:
+            changed = True
+            touched.append("wproperties")
 
     return out, changed, touched
 
@@ -146,9 +201,9 @@ def main(argv: list[str] | None = None) -> int:
 
     backup = args.config.with_suffix(".json.bak")
     shutil.copy2(args.config, backup)
-    serialized = json.dumps(updated, indent=4, ensure_ascii=False) + "\n"
+    serialized = json.dumps(updated, indent="\t", ensure_ascii=False) + "\n"
     tmp = args.config.with_suffix(".json.tmp")
-    tmp.write_text(serialized, encoding="utf-8", newline="\n")
+    tmp.write_text(serialized, encoding="utf-8", newline="\r\n")
     tmp.replace(args.config)
     print("SYNCED: " + ", ".join(touched))
     return 0
