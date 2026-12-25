@@ -8,6 +8,8 @@
 $env:BAT_CONFIG_DIR = "$env:USERPROFILE\.config\bat"
 $env:BAT_THEME = "Rose-Pine-Nebula"
 $env:GH_DASH_CONFIG = "$env:USERPROFILE\.config\gh-dash\config.yml"
+$env:MICRO_CONFIG_HOME = "$env:USERPROFILE\.config\micro"
+$env:MICRO_TRUECOLOR = "1"
 $env:FZF_DEFAULT_OPTS = @(
     "--color=fg:#bdae93,bg:#1d2021,hl:#fe8019"
     "--color=fg+:#ebdbb2,bg:#282828,hl+:#d3869b"
@@ -284,6 +286,8 @@ $script:__ezaExe = "$env:USERPROFILE\scoop\apps\eza\current\eza.exe"
 if (-not [System.IO.File]::Exists($script:__ezaExe)) { $script:__ezaExe = "eza" }
 $script:__batExe = "$env:USERPROFILE\scoop\apps\bat\current\bat.exe"
 if (-not [System.IO.File]::Exists($script:__batExe)) { $script:__batExe = "bat" }
+$script:__microExe = "$env:USERPROFILE\scoop\apps\micro\current\micro.exe"
+if (-not [System.IO.File]::Exists($script:__microExe)) { $script:__microExe = "micro" }
 if (Test-Path Alias:ls) { Remove-Item Alias:ls -Force -ErrorAction SilentlyContinue }
 function ls { & $script:__ezaExe --icons --group-directories-first @args }
 function ll { & $script:__ezaExe -la --icons --git --group-directories-first @args }
@@ -303,11 +307,22 @@ function y {
     }
 }
 
-# Atalhos TUI (lazygit / lazydocker / gh-dash / posting / codex) e busca rápida de arquivo com preview bat
+# Atalhos TUI (lazygit / lazydocker / gh-dash / posting / micro / codex) e busca rápida de arquivo com preview bat
 function lg    { lazygit @args }
 function ld    { lazydocker @args }
 function ghd   { gh dash @args }
 function api   { posting @args }
+function pad {
+    if ($args.Count -eq 0) {
+        $padDir = [System.IO.Path]::Combine($env:USERPROFILE, "Documents")
+        if (-not [System.IO.Directory]::Exists($padDir)) {
+            [void][System.IO.Directory]::CreateDirectory($padDir)
+        }
+        & $script:__microExe ([System.IO.Path]::Combine($padDir, "scratchpad.md"))
+    } else {
+        & $script:__microExe @args
+    }
+}
 function cx    { codex @args }
 function cxr   { codex resume @args }
 function cxa   { codex agents @args }
