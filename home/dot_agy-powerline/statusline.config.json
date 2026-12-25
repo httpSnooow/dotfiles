@@ -82,24 +82,24 @@
       "id": "gitChanges"
     }
   ],
-  "gradient": "#b48ead-#81a1c1",
+  "gradient": "#d699b6-#7fbbb3",
   "customTheme": {
     "base": "dark-rose-pine",
     "name": "Palette Sync",
     "description": "Synced from ~/.config/colors/palette.yaml",
     "colors": {
-      "text": "#eceff4",
-      "track": "#434c5e",
-      "model": "#b48ead",
-      "fiveHour": "#81a1c1",
-      "weekly": "#88c0d0",
-      "thirdParty": "#a3be8c",
-      "context": "#81a1c1",
-      "git": "#a3be8c",
-      "gitDirty": "#88c0d0",
-      "meta": "#d8dee9",
-      "caution": "#ebcb8b",
-      "warn": "#bf616a"
+      "text": "#d3c6aa",
+      "track": "#374145",
+      "model": "#d699b6",
+      "fiveHour": "#7fbbb3",
+      "weekly": "#83c092",
+      "thirdParty": "#a7c080",
+      "context": "#7fbbb3",
+      "git": "#a7c080",
+      "gitDirty": "#83c092",
+      "meta": "#9da9a0",
+      "caution": "#dbbc7f",
+      "warn": "#e67e80"
     }
   }
 }

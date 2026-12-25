@@ -43,16 +43,16 @@ theme:
       compact: true
   colors:
     text:
-      primary: "#eceff4"
-      secondary: "#d8dee9"
-      inverted: "#2e3440"
-      faint: "#616e88"
-      warning: "#ebcb8b"
-      success: "#81a1c1"
-      error: "#bf616a"
+      primary: "#d3c6aa"
+      secondary: "#9da9a0"
+      inverted: "#272e33"
+      faint: "#859289"
+      warning: "#dbbc7f"
+      success: "#7fbbb3"
+      error: "#e67e80"
     background:
-      selected: "#434c5e"
+      selected: "#374145"
     border:
-      primary: "#88c0d0"
-      secondary: "#434c5e"
-      faint: "#3b4252"
+      primary: "#83c092"
+      secondary: "#374145"
+      faint: "#2e383c"

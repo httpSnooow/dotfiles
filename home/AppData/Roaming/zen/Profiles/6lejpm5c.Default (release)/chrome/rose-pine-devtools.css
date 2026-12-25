@@ -10,149 +10,149 @@
   url-prefix("resource://devtools/") {
   :root.theme-dark,
   :root[platform] {
-    --theme-body-background: #2e3440 !important;
-    --theme-sidebar-background: #3b4252 !important;
-    --theme-tab-toolbar-background: #2e3440 !important;
-    --theme-toolbar-background: #2e3440 !important;
-    --theme-toolbar-hover: #3b4252 !important;
-    --theme-toolbar-hover-active: #434c5e !important;
-    --theme-toolbar-separator: rgba(236, 239, 244, 0.08) !important;
-    --theme-toolbar-selected-color: #88c0d0 !important;
-    --theme-toolbar-highlighted-color: #81a1c1 !important;
-    --theme-toolbar-background-hover: #3b4252 !important;
-    --theme-toolbar-background-alt: #3b4252 !important;
+    --theme-body-background: #272e33 !important;
+    --theme-sidebar-background: #2e383c !important;
+    --theme-tab-toolbar-background: #272e33 !important;
+    --theme-toolbar-background: #272e33 !important;
+    --theme-toolbar-hover: #2e383c !important;
+    --theme-toolbar-hover-active: #374145 !important;
+    --theme-toolbar-separator: rgba(211, 198, 170, 0.08) !important;
+    --theme-toolbar-selected-color: #83c092 !important;
+    --theme-toolbar-highlighted-color: #7fbbb3 !important;
+    --theme-toolbar-background-hover: #2e383c !important;
+    --theme-toolbar-background-alt: #2e383c !important;
 
-    --theme-popup-background: #3b4252 !important;
-    --theme-popup-color: #eceff4 !important;
-    --theme-popup-border-color: rgba(136, 192, 208, 0.22) !important;
+    --theme-popup-background: #2e383c !important;
+    --theme-popup-color: #d3c6aa !important;
+    --theme-popup-border-color: rgba(131, 192, 146, 0.22) !important;
 
-    --theme-selection-background: #434c5e !important;
-    --theme-selection-background-hover: #3b4252 !important;
-    --theme-selection-focus-background: #434c5e !important;
-    --theme-selection-color: #eceff4 !important;
-    --theme-splitter-color: rgba(236, 239, 244, 0.08) !important;
-    --theme-emphasized-splitter-color: rgba(136, 192, 208, 0.30) !important;
-    --theme-emphasized-splitter-color-hover: #88c0d0 !important;
+    --theme-selection-background: #374145 !important;
+    --theme-selection-background-hover: #2e383c !important;
+    --theme-selection-focus-background: #374145 !important;
+    --theme-selection-color: #d3c6aa !important;
+    --theme-splitter-color: rgba(211, 198, 170, 0.08) !important;
+    --theme-emphasized-splitter-color: rgba(131, 192, 146, 0.30) !important;
+    --theme-emphasized-splitter-color-hover: #83c092 !important;
 
-    --theme-body-color: #eceff4 !important;
-    --theme-body-color-alt: #d8dee9 !important;
-    --theme-body-color-inactive: #616e88 !important;
-    --theme-body-color-gray: #616e88 !important;
-    --theme-comment: #616e88 !important;
-    --theme-content-color1: #eceff4 !important;
-    --theme-content-color2: #d8dee9 !important;
-    --theme-content-color3: #616e88 !important;
+    --theme-body-color: #d3c6aa !important;
+    --theme-body-color-alt: #9da9a0 !important;
+    --theme-body-color-inactive: #859289 !important;
+    --theme-body-color-gray: #859289 !important;
+    --theme-comment: #859289 !important;
+    --theme-content-color1: #d3c6aa !important;
+    --theme-content-color2: #9da9a0 !important;
+    --theme-content-color3: #859289 !important;
 
     /* Syntax & semantic highlights mapped to Rosé Pine × Nebula */
-    --theme-highlight-blue: #81a1c1 !important;
-    --theme-highlight-purple: #b48ead !important;
-    --theme-highlight-pink: #88c0d0 !important;
-    --theme-highlight-red: #bf616a !important;
-    --theme-highlight-orange: #ebcb8b !important;
-    --theme-highlight-lightorange: #ebcb8b !important;
-    --theme-highlight-green: #81a1c1 !important;
-    --theme-highlight-bluegrey: #a3be8c !important;
-    --theme-highlight-yellow: #ebcb8b !important;
-    --theme-highlight-gray: #616e88 !important;
+    --theme-highlight-blue: #7fbbb3 !important;
+    --theme-highlight-purple: #d699b6 !important;
+    --theme-highlight-pink: #83c092 !important;
+    --theme-highlight-red: #e67e80 !important;
+    --theme-highlight-orange: #dbbc7f !important;
+    --theme-highlight-lightorange: #dbbc7f !important;
+    --theme-highlight-green: #7fbbb3 !important;
+    --theme-highlight-bluegrey: #a7c080 !important;
+    --theme-highlight-yellow: #dbbc7f !important;
+    --theme-highlight-gray: #859289 !important;
 
     /* Network / Performance graphs */
-    --theme-graphs-blue: #81a1c1 !important;
-    --theme-graphs-purple: #b48ead !important;
-    --theme-graphs-red: #bf616a !important;
-    --theme-graphs-yellow: #ebcb8b !important;
-    --theme-graphs-orange: #ebcb8b !important;
-    --theme-graphs-green: #a3be8c !important;
-    --theme-graphs-grey: #616e88 !important;
-    --theme-graphs-full-red: #bf616a !important;
-    --theme-graphs-full-blue: #81a1c1 !important;
+    --theme-graphs-blue: #7fbbb3 !important;
+    --theme-graphs-purple: #d699b6 !important;
+    --theme-graphs-red: #e67e80 !important;
+    --theme-graphs-yellow: #dbbc7f !important;
+    --theme-graphs-orange: #dbbc7f !important;
+    --theme-graphs-green: #a7c080 !important;
+    --theme-graphs-grey: #859289 !important;
+    --theme-graphs-full-red: #e67e80 !important;
+    --theme-graphs-full-blue: #7fbbb3 !important;
 
     /* Search & Console diagnostics (Error Lens parity) */
-    --theme-search-overlays-semitransparent: rgba(46, 52, 64, 0.72) !important;
-    --console-error-background: rgba(191, 97, 106, 0.10) !important;
-    --console-error-border: rgba(191, 97, 106, 0.28) !important;
-    --console-error-color: #bf616a !important;
-    --console-warning-background: rgba(235, 203, 139, 0.09) !important;
-    --console-warning-border: rgba(235, 203, 139, 0.24) !important;
-    --console-warning-color: #ebcb8b !important;
-    --console-input-background: #2e3440 !important;
+    --theme-search-overlays-semitransparent: rgba(39, 46, 51, 0.72) !important;
+    --console-error-background: rgba(230, 126, 128, 0.10) !important;
+    --console-error-border: rgba(230, 126, 128, 0.28) !important;
+    --console-error-color: #e67e80 !important;
+    --console-warning-background: rgba(219, 188, 127, 0.09) !important;
+    --console-warning-border: rgba(219, 188, 127, 0.24) !important;
+    --console-warning-color: #dbbc7f !important;
+    --console-input-background: #272e33 !important;
 
     /* Typography */
     --monospace-font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
     --proportional-font-family: "Inter Variable", "Inter", "Segoe UI Variable Text", "Segoe UI", sans-serif !important;
-    --theme-focus-outline-color: #88c0d0 !important;
-    --tab-line-selected-color: #88c0d0 !important;
+    --theme-focus-outline-color: #83c092 !important;
+    --tab-line-selected-color: #83c092 !important;
 
     /* Slim scrollbars */
-    scrollbar-color: #434c5e transparent !important;
+    scrollbar-color: #374145 transparent !important;
     scrollbar-width: thin !important;
   }
 
   .devtools-tab-line {
-    background-color: #88c0d0 !important;
+    background-color: #83c092 !important;
   }
 
   .devtools-textinput,
   .devtools-searchinput,
   .devtools-filterinput {
-    background-color: #3b4252 !important;
-    border: 1px solid rgba(236, 239, 244, 0.10) !important;
+    background-color: #2e383c !important;
+    border: 1px solid rgba(211, 198, 170, 0.10) !important;
     border-radius: 6px !important;
-    color: #eceff4 !important;
+    color: #d3c6aa !important;
     font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
   }
 
   .devtools-textinput:focus-within,
   .devtools-searchinput:focus-within,
   .devtools-filterinput:focus-within {
-    border-color: rgba(136, 192, 208, 0.45) !important;
+    border-color: rgba(131, 192, 146, 0.45) !important;
   }
 
   /* Network monitor status codes */
   .status-code[data-code^="2"] {
-    background-color: rgba(129, 161, 193, 0.16) !important;
-    color: #81a1c1 !important;
+    background-color: rgba(127, 187, 179, 0.16) !important;
+    color: #7fbbb3 !important;
   }
 
   .status-code[data-code^="3"] {
-    background-color: rgba(180, 142, 173, 0.16) !important;
-    color: #b48ead !important;
+    background-color: rgba(214, 153, 182, 0.16) !important;
+    color: #d699b6 !important;
   }
 
   .status-code[data-code^="4"] {
-    background-color: rgba(235, 203, 139, 0.16) !important;
-    color: #ebcb8b !important;
+    background-color: rgba(219, 188, 127, 0.16) !important;
+    color: #dbbc7f !important;
   }
 
   .status-code[data-code^="5"] {
-    background-color: rgba(191, 97, 106, 0.18) !important;
-    color: #bf616a !important;
+    background-color: rgba(230, 126, 128, 0.18) !important;
+    color: #e67e80 !important;
   }
 
   /* CodeMirror / Debugger editor surface */
   .CodeMirror,
   .cm-editor {
-    background-color: #2e3440 !important;
-    color: #eceff4 !important;
+    background-color: #272e33 !important;
+    color: #d3c6aa !important;
     font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
   }
 
   .CodeMirror-gutters,
   .cm-gutters {
-    background-color: #2e3440 !important;
-    border-right: 1px solid rgba(236, 239, 244, 0.08) !important;
-    color: #616e88 !important;
+    background-color: #272e33 !important;
+    border-right: 1px solid rgba(211, 198, 170, 0.08) !important;
+    color: #859289 !important;
   }
 
   .CodeMirror-activeline-background,
   .cm-activeLine {
-    background-color: rgba(67, 76, 94, 0.45) !important;
+    background-color: rgba(55, 65, 69, 0.45) !important;
   }
 
   /* JSON Viewer (REST API responses in browser tab) */
   body.json-viewer,
   #json-viewer {
-    background-color: #2e3440 !important;
-    color: #eceff4 !important;
+    background-color: #272e33 !important;
+    color: #d3c6aa !important;
     font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
   }
 
@@ -161,23 +161,23 @@
   }
 
   .jsonPanelBox .treeTable .objectBox-string {
-    color: #ebcb8b !important;
+    color: #dbbc7f !important;
   }
 
   .jsonPanelBox .treeTable .objectBox-number {
-    color: #b48ead !important;
+    color: #d699b6 !important;
   }
 
   .jsonPanelBox .treeTable .objectBox-boolean {
-    color: #88c0d0 !important;
+    color: #83c092 !important;
   }
 
   .jsonPanelBox .treeTable .objectBox-null {
-    color: #bf616a !important;
+    color: #e67e80 !important;
   }
 
   .jsonPanelBox .treeTable .nodeLabel {
-    color: #81a1c1 !important;
+    color: #7fbbb3 !important;
   }
 }
 
@@ -185,45 +185,45 @@
 @-moz-document url-prefix("view-source:") {
   :root,
   body {
-    background-color: #2e3440 !important;
-    color: #eceff4 !important;
+    background-color: #272e33 !important;
+    color: #d3c6aa !important;
     font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
     font-size: 13px !important;
     line-height: 1.6 !important;
-    scrollbar-color: #434c5e #2e3440 !important;
+    scrollbar-color: #374145 #272e33 !important;
     scrollbar-width: thin !important;
   }
 
   .start-tag,
   .end-tag {
-    color: #81a1c1 !important;
+    color: #7fbbb3 !important;
   }
 
   .attribute-name {
-    color: #b48ead !important;
+    color: #d699b6 !important;
   }
 
   .attribute-value {
-    color: #ebcb8b !important;
+    color: #dbbc7f !important;
   }
 
   .comment {
-    color: #616e88 !important;
+    color: #859289 !important;
     font-style: italic !important;
   }
 
   .doctype {
-    color: #88c0d0 !important;
+    color: #83c092 !important;
   }
 
   .error,
   .error > .start-tag,
   .error > .end-tag {
-    color: #bf616a !important;
+    color: #e67e80 !important;
   }
 
   ::selection {
-    background-color: #434c5e !important;
-    color: #eceff4 !important;
+    background-color: #374145 !important;
+    color: #d3c6aa !important;
   }
 }

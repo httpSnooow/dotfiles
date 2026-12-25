@@ -312,3 +312,107 @@ def test_palette_switcher_wired_in_wm_borders_chezmoi_and_cheatsheet():
     kb_text = (REPO_ROOT / "extras" / "flow-launcher" / "Plugins" / "KeybindCheatsheet" / "main.py").read_text(encoding="utf-8")
     assert "glazewm-palette-switcher.exe" in kb_text
 
+
+def test_tracked_wallpapers_manifest_and_sync_profiles(tmp_path):
+    import sys
+
+    manifest_path = REPO_ROOT / "extras" / "wallpaper-engine" / "profiles.json"
+    sync_py = REPO_ROOT / "extras" / "wallpaper-engine" / "sync_profiles.py"
+    sync_ps1 = REPO_ROOT / "extras" / "wallpaper-engine" / "sync-profiles.ps1"
+    walls_dir = REPO_ROOT / "home" / "Pictures" / "wallpapers"
+
+    assert manifest_path.is_file()
+    assert sync_py.is_file()
+    assert sync_ps1.is_file()
+    assert walls_dir.is_dir()
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    by_name = {p["name"]: p for p in manifest["profiles"]}
+
+    # Every tracked palette preset must have its wallpaper.profile declared in profiles.json
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import palette_lib as pl
+
+    for preset_yaml in sorted((REPO_ROOT / "home" / "dot_config" / "colors" / "palettes").glob("*.yaml")):
+        prof = pl.load_preset_metadata(preset_yaml)["wallpaper"]["profile"]
+        assert prof in by_name, f"Preset {preset_yaml.stem} profile {prof!r} missing from profiles.json"
+
+    # Every image referenced in profiles.json must exist in home/Pictures/wallpapers/
+    for prof in manifest["profiles"]:
+        assert prof["selectedwallpapers"], f"Empty selectedwallpapers in {prof['name']}"
+        for mon, info in prof["selectedwallpapers"].items():
+            img = walls_dir / info["file"]
+            assert img.is_file(), f"Missing tracked wallpaper {info['file']} for {prof['name']}/{mon}"
+
+    # End-to-end test of sync-profiles.ps1 against a temporary config.json
+    fake_cfg = tmp_path / "config.json"
+    fake_cfg.write_text(
+        json.dumps(
+            {
+                "testuser": {
+                    "general": {
+                        "browser": {"sort": "name"},
+                        "profiles": [
+                            {
+                                "layout": 2,
+                                "name": "nord",
+                                "profile": {},
+                                "selectedwallpapers": {"Monitor0": {"file": "C:/Old/Downloads/nord.jpg"}},
+                            },
+                            {
+                                "layout": 2,
+                                "name": "my-custom-profile",
+                                "profile": {},
+                                "selectedwallpapers": {"Monitor0": {"file": "C:/Custom/keep-me.jpg"}},
+                            },
+                        ],
+                    }
+                }
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    assert PWSH, "pwsh or powershell is required"
+    cmd = [
+        PWSH, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sync_ps1),
+        "-ManifestPath", str(manifest_path),
+        "-WallpapersDir", str(walls_dir),
+        "-ConfigPath", str(fake_cfg),
+        "-UserKey", "testuser",
+        "-NoRestart",
+    ]
+    r1 = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", check=False)
+    assert r1.returncode == 0, f"First sync failed: {r1.stdout}\n{r1.stderr}"
+    assert "SYNCED:" in r1.stdout
+    assert fake_cfg.with_suffix(".json.bak").is_file()
+
+    merged = json.loads(fake_cfg.read_text(encoding="utf-8"))
+    # Unrelated WE settings and unrelated user profiles must be preserved intact
+    assert merged["testuser"]["general"]["browser"] == {"sort": "name"}
+    profs = {p["name"]: p for p in merged["testuser"]["general"]["profiles"]}
+    assert profs["my-custom-profile"]["selectedwallpapers"]["Monitor0"]["file"] == "C:/Custom/keep-me.jpg"
+    assert profs["nord"]["selectedwallpapers"]["Monitor0"]["file"].endswith("/nord.jpg")
+    assert "\\" not in profs["nord"]["selectedwallpapers"]["Monitor0"]["file"]
+    assert profs["everforest"]["layout"] == 0
+    assert "Monitor1" in profs["everforest"]["selectedwallpapers"]
+
+    # Second run must be a no-op (idempotent)
+    r2 = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", check=False)
+    assert r2.returncode == 0, f"Second sync failed: {r2.stdout}\n{r2.stderr}"
+    assert "already up to date" in r2.stdout.lower()
+
+    # Hook and bootstrap wiring
+    hook_text = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
+    for rel in (
+        "extras/wallpaper-engine/profiles.json",
+        "extras/wallpaper-engine/sync_profiles.py",
+        "extras/wallpaper-engine/sync-profiles.ps1",
+    ):
+        assert hook_text.count(rel) >= 2, f"Expected hash in header and $hashes for {rel}"
+    assert "wallpaper-engine\\sync-profiles.ps1" in hook_text
+
+    bs_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
+    assert "wallpaper-engine\\sync-profiles.ps1" in bs_text
+

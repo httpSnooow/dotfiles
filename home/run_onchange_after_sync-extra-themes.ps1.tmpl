@@ -24,6 +24,7 @@
 #   copyq:      {{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}
 #   codex:      {{ include "dot_config/colors/palette.yaml" | sha256sum }}
 #   cursor:     {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}
+#   wallpapers: {{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}
 
 $ErrorActionPreference = "Stop"
 
@@ -69,6 +70,7 @@ $hashes = @{
     copyq      = "{{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}"
     codex      = {{ include "dot_config/colors/palette.yaml" | sha256sum | quote }}
     cursor     = {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum | quote }}
+    wallpapers = "{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}"
 }
 
 function Test-ComponentChanged([string]$key, [string[]]$mustExistPaths = @()) {
@@ -431,6 +433,19 @@ if (Test-ComponentChanged "cursor" @($bibataPointer)) {
             $state["cursor"] = $hashes["cursor"]
         } catch {
             Write-Warning "Bibata-Modern-Ice cursor apply failed: $($_.Exception.Message)"
+        }
+    }
+}
+
+# 17. Wallpaper Engine profiles sync (links all managed presets to ~/Pictures/wallpapers/)
+if (Test-ComponentChanged "wallpapers") {
+    $weSyncScript = Join-Path $extrasRoot "wallpaper-engine\sync-profiles.ps1"
+    if (Test-Path $weSyncScript) {
+        try {
+            & $weSyncScript
+            $state["wallpapers"] = $hashes["wallpapers"]
+        } catch {
+            Write-Warning "Wallpaper Engine profile sync failed: $($_.Exception.Message)"
         }
     }
 }

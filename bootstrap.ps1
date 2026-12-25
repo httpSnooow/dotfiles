@@ -509,6 +509,17 @@ function Restore-ExtraConfigs {
         }
     }
 
+    # Wallpaper Engine — sincroniza os 8 profiles de tema apontando para ~/Pictures/wallpapers/
+    $weSyncScript = Join-Path $extrasRoot "wallpaper-engine\sync-profiles.ps1"
+    if (Test-Path $weSyncScript) {
+        try {
+            & $weSyncScript
+            Write-Success "Profiles do Wallpaper Engine sincronizados (~/Pictures/wallpapers/)"
+        } catch {
+            Write-Warn "Falha ao sincronizar profiles do Wallpaper Engine — rode manualmente: & '$weSyncScript'"
+        }
+    }
+
     # Zen Browser — sincronizar para o perfil ativo real caso o ID aleatório seja diferente
     $zenProfilesRoot = Join-Path $env:APPDATA "zen\Profiles"
     $zenDefaultSrc   = Join-Path $zenProfilesRoot "6lejpm5c.Default (release)"

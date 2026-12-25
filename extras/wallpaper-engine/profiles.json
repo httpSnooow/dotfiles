@@ -1,0 +1,82 @@
+{
+  "profiles": [
+    {
+      "name": "catppuccin-mocha",
+      "layout": 2,
+      "selectedwallpapers": {
+        "Monitor0": {
+          "file": "catppuccin-mocha.jpg"
+        }
+      }
+    },
+    {
+      "name": "coastal-meadow",
+      "layout": 2,
+      "selectedwallpapers": {
+        "Monitor0": {
+          "file": "coastal-meadow.jpg"
+        }
+      }
+    },
+    {
+      "name": "everforest",
+      "layout": 0,
+      "selectedwallpapers": {
+        "Monitor0": {
+          "file": "everforest-0.jpg"
+        },
+        "Monitor1": {
+          "file": "everforest-1.jpg"
+        }
+      }
+    },
+    {
+      "name": "gruvbox-dark",
+      "layout": 2,
+      "selectedwallpapers": {
+        "Monitor0": {
+          "file": "gruvbox-dark.jpg"
+        }
+      }
+    },
+    {
+      "name": "kanagawa",
+      "layout": 0,
+      "selectedwallpapers": {
+        "Monitor0": {
+          "file": "kanagawa-0.jpg"
+        },
+        "Monitor1": {
+          "file": "kanagawa-1.jpg"
+        }
+      }
+    },
+    {
+      "name": "nord",
+      "layout": 2,
+      "selectedwallpapers": {
+        "Monitor0": {
+          "file": "nord.jpg"
+        }
+      }
+    },
+    {
+      "name": "rose-pine-nebula",
+      "layout": 2,
+      "selectedwallpapers": {
+        "Monitor0": {
+          "file": "rose-pine-nebula.jpg"
+        }
+      }
+    },
+    {
+      "name": "tokyo-night",
+      "layout": 2,
+      "selectedwallpapers": {
+        "Monitor0": {
+          "file": "tokyo-night.png"
+        }
+      }
+    }
+  ]
+}
