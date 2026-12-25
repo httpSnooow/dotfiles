@@ -6,6 +6,10 @@ import importlib.util
 import json
 import pathlib
 import re
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import generate_assets as ga  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 ZEN_PROFILE = REPO_ROOT / "home" / "AppData" / "Roaming" / "zen" / "Profiles" / "6lejpm5c.Default (release)"
@@ -148,7 +152,7 @@ def test_zen_custom_keys_and_vimium_stack_engines():
         assert prefix in engines, f"Missing Vimium search engine prefix: {prefix}"
 
 
-def test_zen_startpage_offline_palette_and_no_emojis(allowed_hexes):
+def test_zen_startpage_offline_palette_and_no_emojis(palette, allowed_hexes):
     html = (ZEN_CONFIG / "startpage" / "index.html").read_text(encoding="utf-8")
 
     # Zero external stylesheet/script CDN imports
@@ -159,8 +163,19 @@ def test_zen_startpage_offline_palette_and_no_emojis(allowed_hexes):
     used = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", html)}
     assert used and used.issubset(allowed_hexes), f"Startpage uses non-palette hex colors: {used - allowed_hexes}"
 
-    # Terminal Dossier markers, Spaces & bare shortcut support (e.g. "tw", "yt", "vite")
-    for marker in ("~/zen/startpage", "rose-pine · nebula", "httpSnooow", "Dev", "Work", "Study", "Personal", "DIRECT_LINKS", "engine-home"):
+    # Terminal Dossier markers, active palette badge, Spaces & bare shortcut support (e.g. "tw", "yt", "vite")
+    _, expected_badge, _ = ga._palette_identity(palette)
+    for marker in (
+        "~/zen/startpage",
+        f'<span id="palette-label">{expected_badge}</span>',
+        "httpSnooow",
+        "Dev",
+        "Work",
+        "Study",
+        "Personal",
+        "DIRECT_LINKS",
+        "engine-home",
+    ):
         assert marker in html, f"Missing Startpage marker: {marker}"
 
     # Zero emoji characters (U+1F300..U+1FAFF)

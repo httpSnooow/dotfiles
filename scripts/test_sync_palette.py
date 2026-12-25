@@ -468,6 +468,29 @@ def test_css_approved_unifications_applied():
     assert pl.fmt_rgb_triplet(p["derived"]["glass"]) in rpn_out
 
 
+def test_zen_startpage_syncs_palette_badge_label(tmp_path):
+    rel = "home/dot_config/zen/startpage/index.html"
+    target = next(t for t in pt.TARGETS if t.rel == rel)
+    text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
+
+    presets_dir = REPO_ROOT / "home/dot_config/colors/palettes"
+    for preset_name, expected in (
+        ("everforest-dark.yaml", "everforest · dark"),
+        ("rose-pine-nebula.yaml", "rose-pine · nebula"),
+        ("gruvbox-dark.yaml", "gruvbox · dark"),
+        ("nord.yaml", "nord · polar"),
+    ):
+        p = pl.load_palette(presets_dir / preset_name)
+        out = target.render(text, p)
+        assert f'<span id="palette-label">{expected}</span>' in out
+
+    disjoint = _swapped_palette(tmp_path, SWAP_DISJOINT)
+    assert '<span id="palette-label">palette · dark</span>' in target.render(text, disjoint)
+
+    with pytest.raises(pl.PaletteError):
+        target.render(text.replace('id="palette-label"', 'id="missing"'), disjoint)
+
+
 # --- Task 9: asset generators on palette_lib --------------------------------
 
 def test_generate_assets_reads_dawn_chrome_and_text_strong_from_palette_lib():
