@@ -8,6 +8,7 @@ resolved palette, and return the new text. BOM / EOL are re-applied on write.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import html
 import json
 from pathlib import Path
 import re
@@ -369,7 +370,26 @@ def render_micro_theme(_text: str, p: dict[str, Any]) -> str:
     )
 
 
-TARGETS.extend(Target(rel, _spec_renderer(rel)) for rel in SPECS if rel not in VIRTUAL_SPEC_KEYS)
+ZEN_STARTPAGE_REL = "home/dot_config/zen/startpage/index.html"
+ZEN_STARTPAGE_LABEL_RE = re.compile(r'(<span id="palette-label">)([^<]*)(</span>)')
+
+
+def render_zen_startpage(text: str, p: dict[str, Any]) -> str:
+    text = _recolor_with_key(text, ZEN_STARTPAGE_REL, p)
+    _, dark_label, _ = ga._palette_identity(p)
+    new_text, count = ZEN_STARTPAGE_LABEL_RE.subn(rf"\g<1>{html.escape(dark_label)}\g<3>", text)
+    if count != 1:
+        raise PaletteError(
+            f"expected exactly one #palette-label span in {ZEN_STARTPAGE_REL}, found {count}"
+        )
+    return new_text
+
+
+TARGETS.extend(
+    Target(rel, render_zen_startpage if rel == ZEN_STARTPAGE_REL else _spec_renderer(rel))
+    for rel in SPECS
+    if rel not in VIRTUAL_SPEC_KEYS
+)
 TARGETS.append(Target("home/AppData/Local/nvim/lua/palette.lua", render_palette_lua, create=True))
 TARGETS.append(Target("home/dot_glzr/power-menu/theme.json", render_power_menu_theme, create=True))
 TARGETS.append(Target("home/dot_config/micro/colorschemes/rose-pine-nebula.micro", render_micro_theme, create=True))
