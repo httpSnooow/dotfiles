@@ -78,6 +78,7 @@ Substituição posicional por regex preservando alpha e caixa (`hex6`, `argb` WP
 - `home/AppData/Local/nvim/lua/palette.lua` (gerado do zero — **nunca editar manualmente**)
 - `home/dot_glzr/power-menu/theme.json` (gerado do zero)
 - `home/dot_config/micro/colorschemes/rose-pine-nebula.micro` (gerado do zero — fundo transparente)
+- `home/dot_gemini/antigravity-cli/themes/palette-sync.json` (gerado do zero — tema nativo `"Palette Sync"` do Antigravity CLI com 22 chaves de UI + 13 tokens `code`, `base: "terminal"`, `paintScreen: false` para manter transparência no WezTerm e live auto-reload)
 - `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/settings.json.tmpl` (patch JSONC preservando comentários: `workbench.colorCustomizations`, `editor.tokenColorCustomizations`, `editor.semanticTokenColorCustomizations` e `custom-ui-style.webview.stylesheet`)
 - `extras/windows-terminal/settings.json` (`profiles.defaults.cursorColor` + esquema `"Rose Pine Nebula"`)
 - `extras/powertoys/CmdPal/settings.json` (`CustomThemeColor` ARGB)

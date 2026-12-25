@@ -72,7 +72,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 ## 4. Ecossistema de AI CLIs
 
 - **Antigravity CLI (`agy`):**
-  - Config CLI: `home/dot_gemini/antigravity-cli/{settings.json.tmpl,keybindings.json,statusline.mjs,title.mjs}` (`statusline.mjs` é palette-synced).
+  - Config CLI: `home/dot_gemini/antigravity-cli/{settings.json.tmpl,keybindings.json,statusline.mjs,title.mjs,themes/palette-sync.json}` (`statusline.mjs` e `themes/palette-sync.json` são palette-synced; `settings.json.tmpl` ativa `"colorScheme": "Palette Sync"` com live auto-reload na troca de paleta).
   - Customizações globais: `home/dot_gemini/config/` (`rules/`, `skills/`, `hooks/`, `hooks.json`, `global_workflows/`).
   - Powerline: `home/dot_agy-powerline/statusline.config.json` (gradiente `iris-foam` palette-synced).
   - Notificações toast (`Stop` hook): `extras/agy-plugins/agy-notify/`.
