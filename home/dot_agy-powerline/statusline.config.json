@@ -1,6 +1,6 @@
 {
   "$schema": "https://agy-powerline.com/schema/v1.json",
-  "theme": "dark-rose-pine",
+  "theme": "custom",
   "emojis": false,
   "ascii": false,
   "color": "auto",
@@ -82,5 +82,24 @@
       "id": "gitChanges"
     }
   ],
-  "gradient": "#d3869b-#83a598"
+  "gradient": "#d3869b-#83a598",
+  "customTheme": {
+    "base": "dark-rose-pine",
+    "name": "Palette Sync",
+    "description": "Synced from ~/.config/colors/palette.yaml",
+    "colors": {
+      "text": "#ebdbb2",
+      "track": "#3c3836",
+      "model": "#d3869b",
+      "fiveHour": "#83a598",
+      "weekly": "#fe8019",
+      "thirdParty": "#b8bb26",
+      "context": "#83a598",
+      "git": "#b8bb26",
+      "gitDirty": "#fe8019",
+      "meta": "#bdae93",
+      "caution": "#fabd2f",
+      "warn": "#fb4934"
+    }
+  }
 }

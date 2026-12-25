@@ -21,6 +21,7 @@
 #   winanim:    {{ include "dot_glzr/window-animations/build.ps1" | sha256sum }}-{{ include "dot_glzr/window-animations/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationEngine.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationMath.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationPlanner.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/Config.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/EventAbortWatcher.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/GlazeModels.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/IpcClient.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/ScreenCapture.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/SpritePool.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/WindowHider.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/send.c" | sha256sum }}
 #   zen:        {{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}
 #   copyq:      {{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}
+#   codex:      {{ include "dot_config/colors/palette.yaml" | sha256sum }}
 #   cursor:     {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}
 
 $ErrorActionPreference = "Stop"
@@ -64,6 +65,7 @@ $hashes = @{
     winanim    = "{{ include "dot_glzr/window-animations/build.ps1" | sha256sum }}-{{ include "dot_glzr/window-animations/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationEngine.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationMath.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationPlanner.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/Config.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/EventAbortWatcher.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/GlazeModels.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/IpcClient.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/ScreenCapture.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/SpritePool.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/WindowHider.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/send.c" | sha256sum }}"
     zen        = "{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}"
     copyq      = "{{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}"
+    codex      = {{ include "dot_config/colors/palette.yaml" | sha256sum | quote }}
     cursor     = {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum | quote }}
 }
 
@@ -172,19 +174,21 @@ if (Test-ComponentChanged "flow") {
     }
 }
 
-# 3. btop Theme & Config
-if (Test-ComponentChanged "btop") {
-    $btopSrc = Join-Path $extrasRoot "btop"
-    $btopDst = @(
-        (Join-Path $env:USERPROFILE "scoop\apps\btop\current"),
-        (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\*btop*\btop4win" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName)
-    ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-    if ((Test-Path $btopSrc) -and $btopDst) {
+# 3. btop Theme & Config (Scoop, WinGet package dir, and WinGet\Links symlink dir)
+$btopSrc = Join-Path $extrasRoot "btop"
+$btopDsts = @(
+    (Join-Path $env:USERPROFILE "scoop\apps\btop\current"),
+    (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\*btop*\btop4win" -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName),
+    $(if (Test-Path "$env:LOCALAPPDATA\Microsoft\WinGet\Links\btop.exe") { "$env:LOCALAPPDATA\Microsoft\WinGet\Links" })
+) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
+$btopMustExist = @($btopDsts | ForEach-Object { Join-Path $_ "themes\rose-pine-nebula.theme" })
+if ((Test-Path $btopSrc) -and $btopDsts.Count -gt 0 -and (Test-ComponentChanged "btop" $btopMustExist)) {
+    foreach ($btopDst in $btopDsts) {
         Copy-Item (Join-Path $btopSrc "btop.conf") (Join-Path $btopDst "btop.conf") -Force
         New-Item -ItemType Directory -Force (Join-Path $btopDst "themes") | Out-Null
         Copy-Item (Join-Path $btopSrc "themes\*") (Join-Path $btopDst "themes\") -Force
-        $state["btop"] = $hashes["btop"]
     }
+    $state["btop"] = $hashes["btop"]
 }
 
 # 4. PowerToys Command Palette (MSIX)
@@ -354,7 +358,67 @@ if (Test-ComponentChanged "sioyek") {
     }
 }
 
-# 15. Bibata-Modern-Ice Windows cursor theme
+# 15. Codex Desktop chrome theme sync (~/.codex/config.toml is machine-local)
+if (Test-ComponentChanged "codex") {
+    $codexCfg = Join-Path $env:USERPROFILE ".codex\config.toml"
+    $paletteYaml = Join-Path $env:USERPROFILE ".config\colors\palette.yaml"
+    if (-not (Test-Path $paletteYaml)) {
+        $paletteYaml = Join-Path $homeSrcRoot "dot_config\colors\palette.yaml"
+    }
+    if ((Test-Path $codexCfg) -and (Test-Path $paletteYaml)) {
+        $pal = @{}
+        $sec = ""
+        $tok = ""
+        foreach ($line in Get-Content -LiteralPath $paletteYaml -Encoding UTF8) {
+            if ($line -match '^([a-z_]+):\s*$') {
+                $sec = $Matches[1]
+                $tok = ""
+            } elseif ($line -match '^\s{2}([a-z_]+):\s*$') {
+                $tok = $Matches[1]
+            } elseif ($sec -and $tok -and $line -match '^\s{4,}hex:\s*"(#[0-9a-fA-F]{6})"') {
+                $pal["$sec.$tok"] = $Matches[1].ToLowerInvariant()
+            }
+        }
+        $chromeMap = @{
+            accent  = $pal["accent.rose"]
+            ink     = $pal["base.text"]
+            surface = $pal["base.background"]
+        }
+        $semMap = @{
+            diffAdded   = $pal["accent.pine"]
+            diffRemoved = $pal["accent.love"]
+            skill       = $pal["accent.iris"]
+        }
+        if ($chromeMap.accent -and $chromeMap.ink -and $chromeMap.surface -and $semMap.diffAdded -and $semMap.diffRemoved -and $semMap.skill) {
+            $rawCodex = [System.IO.File]::ReadAllText($codexCfg, [System.Text.Encoding]::UTF8)
+            $eol = if ($rawCodex.Contains("`r`n")) { "`r`n" } else { "`n" }
+            $lines = $rawCodex.Replace("`r`n", "`n").Split("`n")
+            $curSection = ""
+            $changed = $false
+            for ($i = 0; $i -lt $lines.Length; $i++) {
+                $l = $lines[$i]
+                if ($l -match '^\s*\[([^\]]+)\]\s*$') {
+                    $curSection = $Matches[1].Trim()
+                    continue
+                }
+                if ($curSection -eq "desktop.appearanceDarkChromeTheme" -and $l -match '^(\s*)(accent|ink|surface)(\s*=\s*)"#[0-9a-fA-F]{6}"(.*)$') {
+                    $newLine = "$($Matches[1])$($Matches[2])$($Matches[3])`"$($chromeMap[$Matches[2]])`"$($Matches[4])"
+                    if ($newLine -ne $l) { $lines[$i] = $newLine; $changed = $true }
+                } elseif ($curSection -eq "desktop.appearanceDarkChromeTheme.semanticColors" -and $l -match '^(\s*)(diffAdded|diffRemoved|skill)(\s*=\s*)"#[0-9a-fA-F]{6}"(.*)$') {
+                    $newLine = "$($Matches[1])$($Matches[2])$($Matches[3])`"$($semMap[$Matches[2]])`"$($Matches[4])"
+                    if ($newLine -ne $l) { $lines[$i] = $newLine; $changed = $true }
+                }
+            }
+            if ($changed) {
+                $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+                [System.IO.File]::WriteAllText($codexCfg, ($lines -join $eol), $utf8NoBom)
+            }
+            $state["codex"] = $hashes["codex"]
+        }
+    }
+}
+
+# 16. Bibata-Modern-Ice Windows cursor theme
 $bibataPointer = Join-Path $env:USERPROFILE ".local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Pointer.cur"
 if (Test-ComponentChanged "cursor" @($bibataPointer)) {
     $cursorScript = Join-Path $extrasRoot "windows-themes\apply-bibata-cursor.ps1"

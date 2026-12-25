@@ -301,6 +301,7 @@ JSON_TARGETS = [
     "extras/powertoys/CmdPal/settings.json",
     "home/dot_config/zen/vimium-options.json",
     "home/dot_glzr/focus-trail/config.json",
+    "home/dot_glzr/window-animations/config.json",
     "home/dot_agy-powerline/statusline.config.json",
     "home/dot_config/fastfetch/config.jsonc",
 ]
@@ -323,6 +324,7 @@ def test_json_targets_registered_and_valid_after_render(rel):
     "home/AppData/Roaming/Cursor/User/settings.json.tmpl",
     "extras/windows-terminal/settings.json",
     "extras/powertoys/CmdPal/settings.json",
+    "home/dot_glzr/window-animations/config.json",
     "home/dot_agy-powerline/statusline.config.json",
     "home/dot_config/fastfetch/config.jsonc",
 ])
@@ -612,11 +614,14 @@ def test_all_expected_targets_registered():
     assert "home/dot_config/copyq/nebula-items.css" in rels
     assert "home/dot_codex/themes/palette-sync.tmTheme" in rels
     assert "home/dot_config/yasb/styles.css" in rels
+    assert "home/dot_config/mousemaster/mousemaster.properties" in rels
+    assert "home/dot_config/vscode/executable_smear-cursor.js" in rels
+    assert "home/dot_glzr/window-animations/config.json" in rels
     assert "home/AppData/Roaming/flameshot/flameshot.ini.tmpl" in rels
     assert "extras/mpv/mpv.conf" in rels
     assert "extras/sioyek/prefs_user.config" in rels
-    # 30 spec files + 2 generated (palette.lua, theme.json) + 8 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 13 SVGs + 1 ghost-halfblock = 57
-    assert len(rels) == 57
+    # 32 spec files + 2 generated (palette.lua, theme.json) + 9 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 13 SVGs + 1 ghost-halfblock = 60
+    assert len(rels) == 60
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):
@@ -684,6 +689,30 @@ def test_extra_themes_script_safe_native_commands_and_focus_trail_restart():
     assert "Start-Process $ftOut" in ft_section[ft_section.index("finally {") :]
     # Must warn on failed native commands instead of silent swallow
     assert "Write-Warning" in raw
+    # Must deploy btop config/themes to WinGet\Links when btop.exe is symlinked there
+    assert r"Microsoft\WinGet\Links\btop.exe" in raw
+    # Must sync Codex Desktop chrome theme in ~/.codex/config.toml from palette.yaml
+    assert "desktop.appearanceDarkChromeTheme" in raw
+
+
+def test_window_animations_and_agy_powerline_custom_theme(tmp_path):
+    swapped = _swapped_palette(tmp_path)
+
+    wa = next(t for t in pt.TARGETS if t.rel == "home/dot_glzr/window-animations/config.json")
+    wa_out = json.loads(wa.render((REPO_ROOT / wa.rel).read_text(encoding="utf-8"), swapped))
+    assert wa_out["border"]["activeColors"] == [swapped["derived"]["rose_dark"], swapped["derived"]["iris_dark"]]
+    assert wa_out["border"]["inactiveColor"] == f"{swapped['base']['overlay']}88"
+
+    ap = next(t for t in pt.TARGETS if t.rel == "home/dot_agy-powerline/statusline.config.json")
+    ap_out = json.loads(ap.render((REPO_ROOT / ap.rel).read_text(encoding="utf-8"), swapped))
+    assert ap_out["theme"] == "custom"
+    assert ap_out["customTheme"]["colors"]["text"] == swapped["base"]["text"]
+    assert ap_out["customTheme"]["colors"]["track"] == swapped["base"]["overlay"]
+    assert ap_out["customTheme"]["colors"]["model"] == swapped["accent"]["iris"]
+    assert ap_out["customTheme"]["colors"]["weekly"] == swapped["accent"]["rose"]
+    assert ap_out["customTheme"]["colors"]["caution"] == swapped["accent"]["gold"]
+    assert ap_out["customTheme"]["colors"]["warn"] == swapped["accent"]["love"]
+    assert ap_out["gradient"] == f"{swapped['accent']['iris']}-{swapped['accent']['foam']}"
 
 
 def test_theme_swap_checks_non_hex_color_formats(tmp_path):
@@ -729,6 +758,8 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
         "home/dot_config/zen/startpage/index.html",
         "home/dot_config/zen/vimium-options.json",
         "home/dot_config/yasb/styles.css",
+        "home/dot_config/mousemaster/mousemaster.properties",
+        "home/dot_config/vscode/executable_smear-cursor.js",
     ):
         text = (tmp_path / rel).read_text(encoding="utf-8")
         for m in pt.COLOR_PATTERNS["css_rgba"].finditer(text):
@@ -744,6 +775,11 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
     for m in pt.COLOR_PATTERNS["triplet"].finditer(mjs):
         rgb = pl.parse_hex(pt.literal_rgb(m.group(0), "triplet"))
         assert rgb not in old_rgbs, f"Old core triplet {m.group(0)} left in statusline.mjs"
+
+    smear = (tmp_path / "home/dot_config/vscode/executable_smear-cursor.js").read_text(encoding="utf-8")
+    for m in pt.COLOR_PATTERNS["triplet"].finditer(smear):
+        rgb = pl.parse_hex(pt.literal_rgb(m.group(0), "triplet"))
+        assert rgb not in old_rgbs, f"Old core triplet {m.group(0)} left in executable_smear-cursor.js"
 
     readme = (tmp_path / "README.md").read_text(encoding="utf-8")
     for m in pt.COLOR_PATTERNS["badge"].finditer(readme):

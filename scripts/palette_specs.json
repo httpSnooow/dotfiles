@@ -262,5 +262,25 @@
    "css_rgba",
    "base.surface base.surface base.overlay base.surface base.surface accent.rose base.surface accent.rose"
   ]
+ ],
+ "home/dot_config/mousemaster/mousemaster.properties": [
+  [
+   "hex6",
+   "base.background accent.rose base.text base.muted base.background accent.rose accent.rose accent.rose accent.foam base.background accent.rose base.text accent.rose base.background base.text base.surface accent.rose accent.rose accent.gold accent.pine accent.iris accent.love accent.rose accent.gold accent.pine accent.iris accent.love accent.rose accent.gold accent.pine accent.iris accent.love base.background accent.gold accent.pine accent.iris accent.love base.text accent.rose accent.foam accent.gold base.surface accent.rose"
+  ],
+  [
+   "css_rgba",
+   "accent.rose accent.rose"
+  ]
+ ],
+ "home/dot_config/vscode/executable_smear-cursor.js": [
+  [
+   "triplet",
+   "accent.rose accent.foam accent.love accent.rose"
+  ],
+  [
+   "css_rgba",
+   "accent.rose accent.foam accent.love"
+  ]
  ]
 }
