@@ -98,6 +98,17 @@ class TestGenerateAssets(unittest.TestCase):
         for hex_val in nebula["accent"].values():
             self.assertIn(hex_val, svg)
 
+    def test_palette_identity_recognizes_all_presets(self):
+        expected = {
+            "coastal-meadow.yaml": ("Coastal Meadow", "coastal · meadow", "coastal · dawn"),
+            "gruvbox-dark.yaml": ("Gruvbox Dark", "gruvbox · dark", "gruvbox · light"),
+            "rose-pine-nebula.yaml": ("Rosé Pine × Nebula", "rose-pine · nebula", "rose-pine · dawn"),
+        }
+        presets_dir = REPO_ROOT / "home/dot_config/colors/palettes"
+        for filename, want in expected.items():
+            p = ga.load_full_palette(presets_dir / filename)
+            self.assertEqual(ga._palette_identity(p), want)
+
     def test_generate_all_writes_13_deterministic_svgs(self):
         with tempfile.TemporaryDirectory() as td:
             tmp_root = pathlib.Path(td)

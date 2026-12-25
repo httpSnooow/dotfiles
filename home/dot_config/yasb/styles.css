@@ -1,15 +1,14 @@
 /* =============================================================================
- * YASB Reborn — Paridade visual 1:1 com syszebar (Rose Pine x Nebula)
- * Paleta: ~/.config/colors/palette.yaml
- *   surface: #112028 (rgba 17, 32, 40, 0.68) | text: #e8f6f7 | muted: #8fb5c2
- *   clock: #e8f6f7 | memory: #93a8f4 | cpu: #a6e6ee | battery: #f2cc7e | weather: #38c4e5
+ * YASB Reborn — Paridade visual 1:1 com syszebar
+ * Paleta sincronizada por scripts/sync_palette.py (~/.config/colors/palette.yaml)
+ *   surface (0.68) | text | subtle | clock: text | memory: iris | cpu: foam | battery: gold | weather: rose
  * ============================================================================= */
 
 * {
   font-family: "JetBrainsMono NFP", "JetBrainsMono NF", "JetBrains Mono", monospace;
   font-size: 12px;
   font-weight: 500;
-  color: #e8f6f7;
+  color: #ebdbb2;
   margin: 0;
   padding: 0;
 }
@@ -28,7 +27,7 @@
 }
 
 .widget .widget-container {
-  background-color: rgba(17, 32, 40, 0.68);
+  background-color: rgba(40, 40, 40, 0.68);
   border: none;
   border-radius: 10px;
   padding: 0 8px;
@@ -36,7 +35,7 @@
 }
 
 .widget .label {
-  color: #e8f6f7;
+  color: #ebdbb2;
   padding: 0;
   margin: 0;
 }
@@ -64,8 +63,8 @@
 }
 
 .glazewm-workspaces .ws-btn {
-  background-color: rgba(17, 32, 40, 0.68);
-  color: #8fb5c2;
+  background-color: rgba(40, 40, 40, 0.68);
+  color: #bdae93;
   border: none;
   border-radius: 10px;
   min-width: 28px;
@@ -78,8 +77,8 @@
 }
 
 .glazewm-workspaces .ws-btn:hover {
-  color: #e8f6f7;
-  background-color: rgba(27, 49, 60, 0.78);
+  color: #ebdbb2;
+  background-color: rgba(60, 56, 54, 0.78);
 }
 
 .glazewm-workspaces .ws-btn.active_populated,
@@ -87,76 +86,76 @@
 .glazewm-workspaces .ws-btn.focused_populated,
 .glazewm-workspaces .ws-btn.focused_empty,
 .glazewm-workspaces .ws-btn.active {
-  color: #e8f6f7;
-  background-color: rgba(17, 32, 40, 0.68);
+  color: #ebdbb2;
+  background-color: rgba(40, 40, 40, 0.68);
 }
 
 /* Cores exatas dos ícones (syszebar-preset.json) */
 .clock-widget .icon {
-  color: #e8f6f7;
+  color: #ebdbb2;
   font-size: 14px;
   padding-right: 6px;
 }
 
 .memory-widget .icon {
-  color: #93a8f4;
+  color: #d3869b;
   font-size: 15px;
 }
 
 .cpu-widget .icon {
-  color: #a6e6ee;
+  color: #83a598;
   font-size: 15px;
 }
 
 .battery-widget .icon {
-  color: #f2cc7e;
+  color: #fabd2f;
   font-size: 15px;
 }
 
 .open-meteo-widget .icon,
 .weather-widget .icon {
-  color: #38c4e5;
+  color: #fe8019;
   font-size: 15px;
 }
 
 /* Tooltip & Popups (Calendário / Clima) */
 .tooltip {
-  background-color: rgba(17, 32, 40, 0.94);
-  border: 1px solid rgba(56, 196, 229, 0.22);
+  background-color: rgba(40, 40, 40, 0.94);
+  border: 1px solid rgba(254, 128, 25, 0.22);
   border-radius: 8px;
-  color: #e8f6f7;
+  color: #ebdbb2;
   padding: 4px 8px;
   font-size: 12px;
 }
 
 .calendar,
 .weather-card {
-  background-color: rgba(17, 32, 40, 0.92);
-  border: 1px solid rgba(56, 196, 229, 0.20);
+  background-color: rgba(40, 40, 40, 0.92);
+  border: 1px solid rgba(254, 128, 25, 0.20);
   border-radius: 10px;
 }
 
 .calendar .calendar-table,
 .calendar .calendar-table::item {
   background-color: transparent;
-  color: #8fb5c2;
+  color: #bdae93;
   border: none;
   outline: none;
 }
 
 .calendar .calendar-table::item:selected {
-  color: #091318;
-  background-color: #38c4e5;
+  color: #1d2021;
+  background-color: #fe8019;
   border-radius: 8px;
 }
 
 .calendar .day-label,
 .calendar .month-label,
 .calendar .date-label {
-  color: #e8f6f7;
+  color: #ebdbb2;
 }
 
 .weather-card-today .label,
 .weather-card-day .label {
-  color: #e8f6f7;
+  color: #ebdbb2;
 }

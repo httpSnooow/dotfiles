@@ -1,8 +1,8 @@
 ${css:items}
 
 QListView#ClipboardBrowser {
-    background: #091318;
-    alternate-background-color: #091318;
+    background: #1d2021;
+    alternate-background-color: #1d2021;
     border: none;
     outline: 0;
     margin: 0px;
@@ -10,9 +10,9 @@ QListView#ClipboardBrowser {
 }
 
 QListView#ClipboardBrowser::item {
-    background: #0d1a21;
+    background: #232425;
     color: ${fg};
-    border: 1px solid rgba(27, 49, 60, 55%);
+    border: 1px solid rgba(60, 56, 54, 55%);
     border-left: 3px solid transparent;
     border-radius: 6px;
     padding: 0px;
@@ -22,11 +22,11 @@ QListView#ClipboardBrowser::item:hover:!selected {
     background: qlineargradient(
         x1: 0, y1: 0,
         x2: 1, y2: 0,
-        stop: 0 #112028,
-        stop: 1 #0d1a21
+        stop: 0 #282828,
+        stop: 1 #232425
     );
-    border: 1px solid rgba(56, 196, 229, 18%);
-    border-left: 3px solid #6a8f9c;
+    border: 1px solid rgba(254, 128, 25, 18%);
+    border-left: 3px solid #928374;
 }
 
 QListView#ClipboardBrowser::item:selected,
@@ -35,13 +35,13 @@ QListView#ClipboardBrowser::item:selected:hover {
     background: qlineargradient(
         x1: 0, y1: 0,
         x2: 1, y2: 0,
-        stop: 0 #1b313c,
-        stop: 0.65 #112028,
-        stop: 1 #0d1a21
+        stop: 0 #3c3836,
+        stop: 0.65 #282828,
+        stop: 1 #232425
     );
     color: ${sel_fg};
-    border: 1px solid rgba(56, 196, 229, 28%);
-    border-left: 3px solid #38c4e5;
+    border: 1px solid rgba(254, 128, 25, 28%);
+    border-left: 3px solid #fe8019;
 }
 
 #item,
@@ -62,22 +62,22 @@ QListView#ClipboardBrowser::item:selected:hover {
 
 /* Preview Dock (F8) — CopyQ applies items stylesheet directly to dockWidgetItemPreview */
 QDockWidget#dockWidgetItemPreview {
-    background: #0d1a21;
-    color: #8fb5c2;
+    background: #232425;
+    color: #bdae93;
     border: none;
-    border-left: 1px solid rgba(56, 196, 229, 18%);
+    border-left: 1px solid rgba(254, 128, 25, 18%);
     titlebar-close-icon: none;
     titlebar-normal-icon: none;
 }
 
 QDockWidget#dockWidgetItemPreview::title {
-    background: #0d1a21;
-    color: #6a8f9c;
+    background: #232425;
+    color: #928374;
     font-family: "JetBrainsMono Nerd Font";
     font-size: 8pt;
     font-weight: 600;
     padding: 8px 14px 6px 14px;
-    border-bottom: 1px solid rgba(56, 196, 229, 12%);
+    border-bottom: 1px solid rgba(254, 128, 25, 12%);
     text-align: left;
 }
 
@@ -91,14 +91,14 @@ QDockWidget#dockWidgetItemPreview::float-button {
 }
 
 QScrollArea#ClipboardBrowser {
-    background: #0d1a21;
+    background: #232425;
     border: none;
     margin: 0px;
     padding: 0px;
 }
 
 #item_preview {
-    background: #0d1a21;
+    background: #232425;
     color: ${fg};
     padding: 12px 14px;
 }
@@ -120,13 +120,13 @@ QScrollArea#ClipboardBrowser {
 }
 
 #dockWidgetItemPreview QScrollBar::handle:vertical {
-    background: #1b313c;
+    background: #3c3836;
     border-radius: 2px;
     min-height: 24px;
 }
 
 #dockWidgetItemPreview QScrollBar::handle:vertical:hover {
-    background: #38c4e5;
+    background: #fe8019;
 }
 
 #dockWidgetItemPreview QScrollBar::add-line:vertical,
@@ -146,13 +146,13 @@ QScrollArea#ClipboardBrowser {
 }
 
 #dockWidgetItemPreview QScrollBar::handle:horizontal {
-    background: #1b313c;
+    background: #3c3836;
     border-radius: 2px;
     min-width: 24px;
 }
 
 #dockWidgetItemPreview QScrollBar::handle:horizontal:hover {
-    background: #38c4e5;
+    background: #fe8019;
 }
 
 #dockWidgetItemPreview QScrollBar::add-line:horizontal,
@@ -165,20 +165,20 @@ QScrollArea#ClipboardBrowser {
 }
 
 #item_notes {
-    color: #8fb5c2;
-    background: #112028;
+    color: #bdae93;
+    background: #282828;
     border-radius: 4px;
     padding: 2px 6px;
 }
 
 #item_tags {
-    color: #93a8f4;
-    background: #1b313c;
+    color: #d3869b;
+    background: #3c3836;
     border-radius: 4px;
     padding: 2px 6px;
 }
 
 ItemPinned {
-    qproperty-pinnedIndicatorColor: #f2cc7e;
+    qproperty-pinnedIndicatorColor: #fabd2f;
     qproperty-pinnedIndicatorWidth: 3;
 }

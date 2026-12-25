@@ -158,7 +158,7 @@ def test_presets_list_preview_and_switch(mini_repo, capsys):
 
     assert sp.main(["--root", str(mini_repo), "--list-presets"]) == 0
     listed = capsys.readouterr().out
-    assert "rose-pine-nebula" in listed and "coastal-meadow" in listed
+    assert "rose-pine-nebula" in listed and "coastal-meadow" in listed and "gruvbox-dark" in listed
 
     # --diff --use previews without modifying palette.yaml or target
     before_pal = (mini_repo / "home" / "dot_config" / "colors" / "palette.yaml").read_bytes()
@@ -396,6 +396,7 @@ CSS_TARGETS = [
     "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css",
     "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css",
     "home/dot_config/zen/startpage/index.html",
+    "home/dot_config/yasb/styles.css",
 ]
 
 
@@ -610,11 +611,12 @@ def test_all_expected_targets_registered():
     assert "home/dot_config/copyq/rose-pine-nebula.ini" in rels
     assert "home/dot_config/copyq/nebula-items.css" in rels
     assert "home/dot_codex/themes/palette-sync.tmTheme" in rels
+    assert "home/dot_config/yasb/styles.css" in rels
     assert "home/AppData/Roaming/flameshot/flameshot.ini.tmpl" in rels
     assert "extras/mpv/mpv.conf" in rels
     assert "extras/sioyek/prefs_user.config" in rels
-    # 29 spec files + 2 generated (palette.lua, theme.json) + 8 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 13 SVGs + 1 ghost-halfblock = 56
-    assert len(rels) == 56
+    # 30 spec files + 2 generated (palette.lua, theme.json) + 8 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 13 SVGs + 1 ghost-halfblock = 57
+    assert len(rels) == 57
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):
@@ -726,6 +728,7 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
         "home/dot_config/vscode/custom.css",
         "home/dot_config/zen/startpage/index.html",
         "home/dot_config/zen/vimium-options.json",
+        "home/dot_config/yasb/styles.css",
     ):
         text = (tmp_path / rel).read_text(encoding="utf-8")
         for m in pt.COLOR_PATTERNS["css_rgba"].finditer(text):

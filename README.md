@@ -1,25 +1,25 @@
 <!-- ═══════════════════════════════════════════════════════════════════
-     Hero — Terminal Dossier (Coastal Meadow / Rosé Pine × Nebula)
+     Hero — Terminal Dossier (Gruvbox Dark / Coastal Meadow / Rosé Pine × Nebula)
      ═══════════════════════════════════════════════════════════════════ -->
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg" />
-    <img src="./assets/hero-dark.svg" alt="dotfiles — Windows 11 · Coastal Meadow · Keyboard-First" width="860" />
+    <img src="./assets/hero-dark.svg" alt="dotfiles — Windows 11 · Gruvbox Dark · Keyboard-First" width="860" />
   </picture>
 </p>
 
 <!-- ═══════════════════════════════════════════════════════════════════
      Philosophy & Core Pillars
      ═══════════════════════════════════════════════════════════════════ -->
-Minimal, keyboard-first **Windows 11** environment built around a single multi-palette color source of truth ([`palette.yaml`](./home/dot_config/colors/palette.yaml) — active preset: **Coastal Meadow**, switchable to **Rosé Pine × Nebula**) and managed reproducibly with **chezmoi** (`.chezmoiroot` → [`home/`](./home/)) + **Scoop** + **winget**.  
+Minimal, keyboard-first **Windows 11** environment built around a single multi-palette color source of truth ([`palette.yaml`](./home/dot_config/colors/palette.yaml) — active preset: **Gruvbox Dark**, switchable to **Coastal Meadow** or **Rosé Pine × Nebula**) and managed reproducibly with **chezmoi** (`.chezmoiroot` → [`home/`](./home/)) + **Scoop** + **winget**.  
 Every surface — tiling WM, status bar, terminal, shell, editors, browser, chat, media, and AI CLI — speaks the same visual language with zero chrome clutter.
 
 <p align="left">
-  <img src="https://img.shields.io/badge/OS-Windows_11-112028?style=flat-square&logo=windows11&logoColor=091318&labelColor=a6e6ee" alt="Windows 11" />
-  <img src="https://img.shields.io/badge/Managed_with-chezmoi-112028?style=flat-square&logo=git&logoColor=091318&labelColor=38c4e5" alt="chezmoi" />
-  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_YASB-112028?style=flat-square&labelColor=93a8f4" alt="GlazeWM + YASB" />
-  <img src="https://img.shields.io/badge/Palette-Coastal_Meadow-112028?style=flat-square&labelColor=f2cc7e" alt="Coastal Meadow" />
+  <img src="https://img.shields.io/badge/OS-Windows_11-282828?style=flat-square&logo=windows11&logoColor=1d2021&labelColor=83a598" alt="Windows 11" />
+  <img src="https://img.shields.io/badge/Managed_with-chezmoi-282828?style=flat-square&logo=git&logoColor=1d2021&labelColor=fe8019" alt="chezmoi" />
+  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_YASB-282828?style=flat-square&labelColor=d3869b" alt="GlazeWM + YASB" />
+  <img src="https://img.shields.io/badge/Palette-Gruvbox_Dark-282828?style=flat-square&labelColor=fabd2f" alt="Gruvbox Dark" />
 </p>
 
 ---
@@ -48,7 +48,7 @@ Every surface — tiling WM, status bar, terminal, shell, editors, browser, chat
   </picture>
 </p>
 
-<sub>Defined in <a href="./home/dot_config/colors/palette.yaml"><code>home/dot_config/colors/palette.yaml</code></a> with presets in <a href="./home/dot_config/colors/palettes/"><code>home/dot_config/colors/palettes/</code></a> (<code>coastal-meadow</code>, <code>rose-pine-nebula</code>). Switch &amp; sync all configs, SVGs &amp; Fastfetch ghost via <a href="./scripts/sync_palette.py"><code>python scripts/sync_palette.py --use coastal-meadow</code></a> (<code>--list-presets</code> / <code>--check</code> / <code>--diff</code>; or SVGs standalone via <a href="./scripts/generate_assets.py"><code>python scripts/generate_assets.py</code></a>), then <code>chezmoi apply</code>.</sub>
+<sub>Defined in <a href="./home/dot_config/colors/palette.yaml"><code>home/dot_config/colors/palette.yaml</code></a> with presets in <a href="./home/dot_config/colors/palettes/"><code>home/dot_config/colors/palettes/</code></a> (<code>coastal-meadow</code>, <code>gruvbox-dark</code>, <code>rose-pine-nebula</code>). Switch &amp; sync all configs, SVGs &amp; Fastfetch ghost via <a href="./scripts/sync_palette.py"><code>python scripts/sync_palette.py --use gruvbox-dark</code></a> (<code>--list-presets</code> / <code>--check</code> / <code>--diff</code>; or SVGs standalone via <a href="./scripts/generate_assets.py"><code>python scripts/generate_assets.py</code></a>), then <code>chezmoi apply</code>.</sub>
 
 ---
 
@@ -243,12 +243,12 @@ Get-ChildItem ".\extras\obs" -Exclude "README.md" | Copy-Item -Destination "$env
 
 <p align="center">
   <a href="https://github.com/httpSnooow">
-    <img src="https://img.shields.io/badge/GitHub-%40httpSnooow-112028?style=flat-square&logo=github&logoColor=091318&labelColor=38c4e5" alt="GitHub @httpSnooow" />
+    <img src="https://img.shields.io/badge/GitHub-%40httpSnooow-282828?style=flat-square&logo=github&logoColor=1d2021&labelColor=fe8019" alt="GitHub @httpSnooow" />
   </a>
   <a href="https://linkedin.com/in/gedo">
-    <img src="https://img.shields.io/badge/LinkedIn-in%2Fgedo-112028?style=flat-square&labelColor=a6e6ee" alt="LinkedIn" />
+    <img src="https://img.shields.io/badge/LinkedIn-in%2Fgedo-282828?style=flat-square&labelColor=83a598" alt="LinkedIn" />
   </a>
   <a href="mailto:gededeus@gmail.com">
-    <img src="https://img.shields.io/badge/Email-gededeus@gmail.com-112028?style=flat-square&logo=gmail&logoColor=091318&labelColor=93a8f4" alt="Email" />
+    <img src="https://img.shields.io/badge/Email-gededeus@gmail.com-282828?style=flat-square&logo=gmail&logoColor=1d2021&labelColor=d3869b" alt="Email" />
   </a>
 </p>

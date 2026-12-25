@@ -708,8 +708,8 @@
   "ColorizationMode": "CustomColor",
   "CustomThemeColor": {
     "A": 255,
-    "R": 17,
-    "G": 32,
+    "R": 40,
+    "G": 40,
     "B": 40
   },
   "CustomThemeColorIntensity": 78,

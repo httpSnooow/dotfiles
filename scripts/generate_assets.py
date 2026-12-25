@@ -134,6 +134,8 @@ def _palette_identity(nebula: dict[str, dict[str, str]]) -> tuple[str, str, str]
         return ("Coastal Meadow", "coastal · meadow", "coastal · dawn")
     if bg == "#0c0b0f":
         return ("Rosé Pine × Nebula", "rose-pine · nebula", "rose-pine · dawn")
+    if bg == "#1d2021":
+        return ("Gruvbox Dark", "gruvbox · dark", "gruvbox · light")
     return ("Custom Palette", "palette · dark", "palette · light")
 
 
