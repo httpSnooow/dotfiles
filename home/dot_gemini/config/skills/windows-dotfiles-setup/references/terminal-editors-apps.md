@@ -28,7 +28,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 - **Fontes:**
   - `home/readonly_Documents/PowerShell/Microsoft.PowerShell_profile.ps1.tmpl` (PS 7)
   - `home/readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1` (PS 5.1, palette-synced) + `profile.ps1`
-- **Otimizações:** cache de init do Starship e Zoxide; carregamento lazy de `PSFzf`, `gh` e completions do `codex`; Fastfetch removido do startup (sob demanda via `fetch`/`fastfetch`); aliases (`eza`, `yazi`, `lg`, `ld`, `ghd`, `api`, `ff`, `fetch`).
+- **Otimizações:** cache de init do Starship e Zoxide; carregamento lazy de `PSFzf`, `gh` e completions do `codex`; Fastfetch removido do startup (sob demanda via `fetch`/`fastfetch`); aliases (`eza`, `yazi`, `lg`, `ld`, `ghd`, `api`, `pad`, `ff`, `fetch`).
 - **Teste:** `scripts/test_terminal_workflow.py`.
 
 ## 2. CLI, TUIs & Mídia
@@ -42,11 +42,12 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 | **yazi** | `home/AppData/Roaming/yazi/config/` (`theme.toml.tmpl`, etc.) | `%APPDATA%\yazi\config\` |
 | **lazygit / lazydocker** | `home/AppData/Local/lazygit/config.yml` · `home/AppData/Roaming/lazydocker/config.yml` | Palette-synced |
 | **gh-dash / posting** | `home/dot_config/gh-dash/config.yml` · `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/rose-pine-nebula.yaml` | Palette-synced |
+| **micro (scratchpad notepad)** | `home/dot_config/micro/{settings.json,colorschemes/rose-pine-nebula.micro}` | `~/.config/micro/` (`pad` abre `~/Documents/scratchpad.md`, tema transparente gerado por `sync_palette.py`, Scoop `main/micro`) |
 | **Git & Delta** | `home/dot_gitconfig.tmpl`, `home/dot_gitignore_global`, `home/AppData/Roaming/GitHub CLI/config.yml` | Usa `delta.exe` direto, `histogram`, `zdiff3`, `rerere`, `fsmonitor` |
 | **mpv** | `extras/mpv/{mpv.conf,input.conf,script-opts/{osc,console}.conf}` | `~/scoop/persist/mpv/portable_config/` (`mpv.conf` usa bloco `@palette:start/@palette:end`) |
 | **yt-dlp** | `extras/yt-dlp/yt-dlp.conf` | `~/scoop/persist/yt-dlp/yt-dlp.conf` |
 | **Sioyek** | `extras/sioyek/{prefs_user.config,keys_user.config}` | `~/scoop/persist/sioyek/` (`prefs_user.config` usa bloco `@palette:start/@palette:end`) |
-| **Scoop Manifest** | `home/dot_config/scoop/packages.json` | Inventário de 35 pacotes Scoop (usado no `bootstrap.ps1`) |
+| **Scoop Manifest** | `home/dot_config/scoop/packages.json` | Inventário de 36 pacotes Scoop (usado no `bootstrap.ps1`) |
 
 ## 3. Editores & IDEs
 
