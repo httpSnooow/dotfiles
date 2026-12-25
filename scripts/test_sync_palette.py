@@ -245,6 +245,24 @@ def test_generated_palette_lua_and_power_menu_theme():
     assert theme["base"] == p["base"]["background"]
 
 
+def test_generated_micro_theme_transparent_and_palette_synced(tmp_path):
+    cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
+    target = next(t for t in pt.TARGETS if t.rel == "home/dot_config/micro/colorschemes/rose-pine-nebula.micro")
+    out = target.render("", cur)
+
+    # Default background must be omitted (transparent over WezTerm)
+    assert f'color-link default "{cur["base"]["text"]}"' in out
+    assert f'color-link selection "{cur["base"]["text"]},{cur["base"]["overlay"]}"' in out
+    assert f'color-link statusline "{cur["base"]["subtle"]},{cur["base"]["surface"]}"' in out
+    assert f'color-link special "{cur["accent"]["rose"]}"' in out
+
+    # Swapping palette must leave zero old core hex colors
+    swapped = _swapped_palette(tmp_path)
+    out_swapped = target.render("", swapped)
+    old = pl.flat_hexes(cur, ("base", "accent"))
+    assert not {h for h in re.findall(r"#[0-9a-fA-F]{6}", out_swapped.lower()) if h in old}
+
+
 def test_recolor_count_mismatch_fails_loudly():
     p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     with pytest.raises(pl.PaletteError):
@@ -620,8 +638,9 @@ def test_all_expected_targets_registered():
     assert "home/AppData/Roaming/flameshot/flameshot.ini.tmpl" in rels
     assert "extras/mpv/mpv.conf" in rels
     assert "extras/sioyek/prefs_user.config" in rels
-    # 32 spec files + 2 generated (palette.lua, theme.json) + 9 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 13 SVGs + 1 ghost-halfblock = 60
-    assert len(rels) == 60
+    assert "home/dot_config/micro/colorschemes/rose-pine-nebula.micro" in rels
+    # 32 spec files + 3 generated (palette.lua, theme.json, micro) + 9 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 13 SVGs + 1 ghost-halfblock = 61
+    assert len(rels) == 61
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):
