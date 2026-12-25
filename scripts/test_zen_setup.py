@@ -110,11 +110,27 @@ def test_zen_user_js_fixes_bugs_and_sets_floating_urlbar():
         'user_pref("zen.urlbar.behavior", "float");',
         'user_pref("nebula-urlbar-animation", 0);',
         'user_pref("nebula-tab-loading-animation", 0);',
+        'user_pref("gfx.canvas.accelerated.cache-size", 256);',
+        'user_pref("browser.cache.disk.smart_size.enabled", false);',
+        'user_pref("browser.cache.disk.capacity", 2097152);',
+        'user_pref("network.dnsCacheEntries", 4000);',
+        'user_pref("network.dns.disablePrefetch", false);',
+        'user_pref("network.dns.disablePrefetchFromHTTPS", false);',
+        'user_pref("network.prefetch-next", true);',
+        'user_pref("network.http.speculative-parallel-limit", 6);',
+        'user_pref("network.trr.mode", 2);',
         'user_pref("widget.non-native-theme.scrollbar.style", 5);',
         'user_pref("devtools.theme", "dark");',
         'user_pref("browser.startup.homepage", "file:///{{ .chezmoi.homeDir }}/.config/zen/startpage/index.html");',
     ):
         assert expected in text, f"Missing expected pref in user.js.tmpl: {expected}"
+
+
+def test_zen_better_pdf_css_is_scoped_and_balanced():
+    better_pdf = _assert_balanced_css(ZEN_CHROME / "Nebula" / "content" / "Better-pdf.css")
+    assert "--natsumi-colors-primary:" in better_pdf
+    # Regression: no top-level universal '*' rules evaluated on every web DOM node
+    assert not re.search(r"^\*\s*\{", better_pdf, flags=re.M)
 
 
 def test_zen_custom_keys_and_vimium_stack_engines():

@@ -70,9 +70,11 @@ user_pref("devtools.editor.autoclosebrackets", true);
 // 5. Fastfox — Rendering, GPU Cache & Network Performance
 // -----------------------------------------------------------------------------
 user_pref("content.notify.interval", 100000);
-user_pref("gfx.canvas.accelerated.cache-size", 512);
+user_pref("gfx.canvas.accelerated.cache-size", 256); // Sized for 512MB integrated Radeon VRAM
 user_pref("gfx.content.skia-font-cache-size", 20);
 user_pref("browser.cache.jsbc_compression_level", 3);
+user_pref("browser.cache.disk.smart_size.enabled", false);
+user_pref("browser.cache.disk.capacity", 2097152);   // 2 GB disk cache
 user_pref("media.memory_cache_max_size", 65536);
 user_pref("media.cache_readahead_limit", 7200);
 user_pref("media.cache_resume_threshold", 3600);
@@ -82,10 +84,14 @@ user_pref("network.http.max-persistent-connections-per-server", 10);
 user_pref("network.http.max-urgent-start-excessive-connections-per-host", 5);
 user_pref("network.http.pacing.requests.enabled", false);
 user_pref("network.dnsCacheExpiration", 3600);
+user_pref("network.dnsCacheEntries", 4000);
 user_pref("network.ssl_tokens_cache_capacity", 10240);
-user_pref("network.dns.disablePrefetch", true);
-user_pref("network.prefetch-next", false);
-user_pref("network.http.speculative-parallel-limit", 0);
+user_pref("network.dns.disablePrefetch", false);
+user_pref("network.dns.disablePrefetchFromHTTPS", false);
+user_pref("network.prefetch-next", true);
+user_pref("network.http.speculative-parallel-limit", 6);
+user_pref("network.trr.mode", 2);                    // DoH first (Cloudflare), native fallback
+user_pref("network.trr.uri", "https://mozilla.cloudflare-dns.com/dns-query");
 
 // -----------------------------------------------------------------------------
 // 6. Smoothfox — Natural Smooth Scrolling V3 (144Hz Display)
