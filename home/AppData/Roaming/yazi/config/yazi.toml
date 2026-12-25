@@ -22,7 +22,8 @@ max_height = 900
 
 [plugin]
 prepend_fetchers = [
-  { id = "mime", name = "*", run = "mime-ext", if = "!mime", prio = "high" },
+  { group = "mime", url = "local://*",  run = "mime-ext.local",  prio = "high" },
+  { group = "mime", url = "remote://*", run = "mime-ext.remote", prio = "high" },
 ]
 
 [opener]

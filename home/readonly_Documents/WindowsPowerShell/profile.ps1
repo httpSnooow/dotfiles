@@ -10,19 +10,31 @@ if (-not $env:EDITOR) {
 }
 
 $__cliArgs = [Environment]::GetCommandLineArgs()
+$__hasNonInteractiveFlag = $false
+$__hasNoExitFlag = $false
+$__hasExecFlag = $false
+for ($i = 1; $i -lt $__cliArgs.Length; $i++) {
+    switch -Exact ($__cliArgs[$i].ToLowerInvariant()) {
+        '-noninteractive' { $__hasNonInteractiveFlag = $true }
+        '-noexit'         { $__hasNoExitFlag = $true }
+        '-command'        { $__hasExecFlag = $true }
+        '-c'              { $__hasExecFlag = $true }
+        '-file'           { $__hasExecFlag = $true }
+        '-f'              { $__hasExecFlag = $true }
+        '-encodedcommand' { $__hasExecFlag = $true }
+        '-e'              { $__hasExecFlag = $true }
+    }
+}
 $__isInteractiveTty = (
     $Host.Name -eq 'ConsoleHost' -and
     $env:TERM -ne 'dumb' -and
     -not [Console]::IsOutputRedirected -and
     -not [Console]::IsInputRedirected -and
-    -not ($__cliArgs -match '^-NonInteractive$') -and
-    (($__cliArgs -match '^-NoExit$') -or -not ($__cliArgs -match '^-(Command|c|File|f|EncodedCommand|e)$'))
+    -not $__hasNonInteractiveFlag -and
+    ($__hasNoExitFlag -or -not $__hasExecFlag)
 )
 
-if ($__isInteractiveTty) {
-    # Evita spawn externo de chcp.com (~60ms): [Console]::InputEncoding/OutputEncoding já estão em UTF-8
-    Clear-Host
-}
+# Clear-Host removido do startup (~19ms economizados; ConPTY novo já abre com buffer limpo)
 
 # Fastfetch sob demanda (fora do startup para abrir o terminal mais rápido):
 # PNG nativo no WezTerm; fallback em half-blocks nos demais terminais

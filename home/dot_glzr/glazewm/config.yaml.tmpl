@@ -279,9 +279,9 @@ keybindings:
     bindings: ["alt+shift+r"]
   - commands: ["wm-redraw"]
     bindings: ["alt+shift+w"]
-  # Reutiliza o wezterm-gui aberto e oculta o flash central até o GlazeWM encaixar no tile
-  # anterior: - commands: ["shell-exec wezterm-gui"]
-  - commands: ["shell-exec {{ .chezmoi.homeDir }}/.glzr/wezterm-launcher/glazewm-wezterm-launcher.exe"]
+  # Processo isolado evita vazamento de ~12-20 MB Priv + VRAM por janela no ANGLE/EGL e elimina ~110 ms do launcher .NET
+  # anterior: - commands: ["shell-exec {{ .chezmoi.homeDir }}/.glzr/wezterm-launcher/glazewm-wezterm-launcher.exe"]
+  - commands: ["shell-exec {{ .chezmoi.homeDir }}/AppData/Local/Programs/WezTerm/wezterm-gui.exe start --always-new-process"]
     bindings: ["alt+enter"]
 
   # Screenshots (Flameshot — Hyprland grim+slurp+satty parity).

@@ -17,6 +17,8 @@ $excludeList = @(
     "wezterm-gui.exe", "wezterm.exe", "nvim.exe", "git.exe", "git-remote-https.exe",
     "starship.exe", "zoxide.exe", "fzf.exe", "fd.exe", "rg.exe", "eza.exe", "bat.exe",
     "fastfetch.exe", "yazi.exe", "lazygit.exe", "lazydocker.exe", "gh.exe", "delta.exe",
+    "magick.exe", "ffmpeg.exe", "ffprobe.exe", "7z.exe", "jq.exe", "codex.exe", "posting.exe",
+    "wezterm-mux-server.exe", "glazewm-power-menu.exe", "pdftoppm.exe",
     "node.exe", "python.exe", "python3.exe", "uv.exe", "cargo.exe", "rustc.exe", "gcc.exe", "csc.exe",
     "glazewm.exe", "glazewm-watcher.exe", "glazewm-auto-tiling.exe", "glazewm-focus-trail.exe",
     "glazewm-smart-focus.exe", "glazewm-smart-focus-send.exe", "glazewm-scratchpad.exe",
@@ -49,7 +51,12 @@ if (-not $SkipDefender) {
         "$env:USERPROFILE\.glzr",
         "$env:USERPROFILE\scoop",
         "$env:LOCALAPPDATA\nvim-data",
-        "$env:LOCALAPPDATA\pwsh-cache"
+        "$env:LOCALAPPDATA\pwsh-cache",
+        "$env:USERPROFILE\Documents\PowerShell",
+        "$env:USERPROFILE\Documents\WindowsPowerShell",
+        "$env:LOCALAPPDATA\Programs\WezTerm",
+        "$env:LOCALAPPDATA\Microsoft\WinGet\Packages",
+        "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
     ) | Where-Object { Test-Path $_ }
 
     foreach ($p in $defenderPaths) {
