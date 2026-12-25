@@ -374,17 +374,20 @@ function Restore-ExtraConfigs {
         }
     }
 
-    # btop — config + tema sincronizado
+    # btop — config + tema sincronizado (Scoop, WinGet package dir e WinGet\Links)
     $btopSrc = Join-Path $extrasRoot "btop"
-    $btopDst = @(
+    $btopDsts = @(
         (Join-Path $env:USERPROFILE "scoop\apps\btop\current"),
-        (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\*btop*\btop4win" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName)
-    ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-    if ((Test-Path $btopSrc) -and $btopDst) {
-        Copy-Item (Join-Path $btopSrc "btop.conf") (Join-Path $btopDst "btop.conf") -Force
-        New-Item -ItemType Directory -Force (Join-Path $btopDst "themes") | Out-Null
-        Copy-Item (Join-Path $btopSrc "themes\*") (Join-Path $btopDst "themes\") -Force
-        Write-Success "btop config e tema restaurados em $btopDst"
+        (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\*btop*\btop4win" -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName),
+        $(if (Test-Path "$env:LOCALAPPDATA\Microsoft\WinGet\Links\btop.exe") { "$env:LOCALAPPDATA\Microsoft\WinGet\Links" })
+    ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
+    if ((Test-Path $btopSrc) -and $btopDsts.Count -gt 0) {
+        foreach ($btopDst in $btopDsts) {
+            Copy-Item (Join-Path $btopSrc "btop.conf") (Join-Path $btopDst "btop.conf") -Force
+            New-Item -ItemType Directory -Force (Join-Path $btopDst "themes") | Out-Null
+            Copy-Item (Join-Path $btopSrc "themes\*") (Join-Path $btopDst "themes\") -Force
+            Write-Success "btop config e tema restaurados em $btopDst"
+        }
     }
 
     # Discord (Vencord) — injeta o mod e sincroniza tema + 7 plugins (sem sobrescrever prefs extras)

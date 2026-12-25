@@ -408,8 +408,38 @@ def render_focus_trail(text: str, p: dict[str, Any]) -> str:
     return json.dumps(data, indent=2) + "\n"
 
 
+def render_window_animations(text: str, p: dict[str, Any]) -> str:
+    data = json.loads(text)
+    border = data.setdefault("border", {})
+    border["activeColors"] = [p["derived"]["rose_dark"], p["derived"]["iris_dark"]]
+    old_inactive = str(border.get("inactiveColor", ""))
+    alpha = old_inactive[7:9] if len(old_inactive) == 9 and old_inactive.startswith("#") else "88"
+    border["inactiveColor"] = f"{p['base']['overlay']}{alpha}"
+    return json.dumps(data, indent=2) + "\n"
+
+
 def render_agy_powerline(text: str, p: dict[str, Any]) -> str:
     data = json.loads(text)
+    data["theme"] = "custom"
+    data["customTheme"] = {
+        "base": "dark-rose-pine",
+        "name": "Palette Sync",
+        "description": "Synced from ~/.config/colors/palette.yaml",
+        "colors": {
+            "text": p["base"]["text"],
+            "track": p["base"]["overlay"],
+            "model": p["accent"]["iris"],
+            "fiveHour": p["accent"]["foam"],
+            "weekly": p["accent"]["rose"],
+            "thirdParty": p["accent"]["pine"],
+            "context": p["accent"]["foam"],
+            "git": p["accent"]["pine"],
+            "gitDirty": p["accent"]["rose"],
+            "meta": p["base"]["subtle"],
+            "caution": p["accent"]["gold"],
+            "warn": p["accent"]["love"],
+        },
+    }
     data["gradient"] = f"{p['accent']['iris']}-{p['accent']['foam']}"
     return json.dumps(data, indent=2) + "\n"
 
@@ -498,6 +528,7 @@ TARGETS.extend([
     Target("extras/windows-terminal/settings.json", render_windows_terminal),
     Target("extras/powertoys/CmdPal/settings.json", render_cmdpal),
     Target("home/dot_glzr/focus-trail/config.json", render_focus_trail),
+    Target("home/dot_glzr/window-animations/config.json", render_window_animations),
     Target("home/dot_agy-powerline/statusline.config.json", render_agy_powerline),
     Target("home/dot_config/zen/vimium-options.json", render_vimium),
     Target("home/AppData/Roaming/flameshot/flameshot.ini.tmpl", render_flameshot_ini),
