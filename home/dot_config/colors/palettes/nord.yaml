@@ -1,0 +1,172 @@
+# =============================================================================
+# nord.yaml — Paleta Nord (Arctic, North-Bluish — Polar Night + Frost + Aurora)
+#
+# Baseada na especificação oficial Nord (https://www.nordtheme.com):
+#   - Polar Night: nord0 (#2e3440), nord1 (#3b4252), nord2 (#434c5e), nord3 (#4c566a).
+#   - Frost nord8 (#88c0d0) como acento primário (cursor, borda ativa ->
+#     Aurora Purple #b48ead), nord9 (#81a1c1) para links/info e Aurora completa.
+#   - Seção dawn baseada em Snow Storm para SVGs light e light-dark().
+#
+# Ativar: python scripts/sync_palette.py --use nord
+# =============================================================================
+
+meta:
+  name: "Nord"
+  description: "Minimalismo ártico Polar Night — acento frost ciano"
+
+wallpaper:
+  profile: "nord"
+
+chrome_style: mono
+derived_mode: auto
+
+# ---------------------------------------------------------------------------
+# BASE — Polar Night & Snow Storm (Nord)
+# ---------------------------------------------------------------------------
+base:
+  background:
+    name: "base"
+    hex: "#2e3440"
+    rgb: "rgb(46, 52, 64)"
+    hsl: "hsl(220, 16%, 22%)"
+
+  surface:
+    name: "surface"
+    hex: "#3b4252"
+    rgb: "rgb(59, 66, 82)"
+    hsl: "hsl(222, 16%, 28%)"
+
+  overlay:
+    name: "overlay"
+    hex: "#434c5e"
+    rgb: "rgb(67, 76, 94)"
+    hsl: "hsl(220, 17%, 32%)"
+
+  muted:
+    name: "muted"
+    hex: "#616e88"
+    rgb: "rgb(97, 110, 136)"
+    hsl: "hsl(220, 17%, 46%)"
+
+  text:
+    name: "text"
+    hex: "#eceff4"
+    rgb: "rgb(236, 239, 244)"
+    hsl: "hsl(218, 27%, 94%)"
+
+  subtle:
+    name: "subtle"
+    hex: "#d8dee9"
+    rgb: "rgb(216, 222, 233)"
+    hsl: "hsl(219, 28%, 88%)"
+
+# ---------------------------------------------------------------------------
+# ACENTOS — Frost & Aurora (Nord)
+# ---------------------------------------------------------------------------
+accent:
+  # nord11 — erros, fechamento, git delete
+  love:
+    name: "love"
+    hex: "#bf616a"
+    rgb: "rgb(191, 97, 106)"
+    hsl: "hsl(354, 42%, 56%)"
+
+  # nord13 — warnings, git modified
+  gold:
+    name: "gold"
+    hex: "#ebcb8b"
+    rgb: "rgb(235, 203, 139)"
+    hsl: "hsl(40, 71%, 73%)"
+
+  # nord8 — acento primário Frost, cursor, borda ativa
+  rose:
+    name: "rose"
+    hex: "#88c0d0"
+    rgb: "rgb(136, 192, 208)"
+    hsl: "hsl(193, 43%, 67%)"
+
+  # nord14 — sucesso, git add
+  pine:
+    name: "pine"
+    hex: "#a3be8c"
+    rgb: "rgb(163, 190, 140)"
+    hsl: "hsl(92, 28%, 65%)"
+
+  # nord9 — links, info, highlights
+  foam:
+    name: "foam"
+    hex: "#81a1c1"
+    rgb: "rgb(129, 161, 193)"
+    hsl: "hsl(210, 34%, 63%)"
+
+  # nord15 — keywords, gradiente final da borda ativa
+  iris:
+    name: "iris"
+    hex: "#b48ead"
+    rgb: "rgb(180, 142, 173)"
+    hsl: "hsl(311, 20%, 63%)"
+
+# ---------------------------------------------------------------------------
+# EXTRAS — Cores utilitárias do setup
+# ---------------------------------------------------------------------------
+extra:
+  # Border inativo (nord3)
+  border_inactive:
+    hex: "#4c566a"
+    rgb: "rgb(76, 86, 106)"
+    hsl: "hsl(220, 16%, 36%)"
+
+  cursor:
+    hex: "#88c0d0"
+    rgb: "rgb(136, 192, 208)"
+    hsl: "hsl(193, 43%, 67%)"
+
+# ---------------------------------------------------------------------------
+# ANSI — Paleta oficial Nord 16 cores (arcticicestudio/nord)
+# ---------------------------------------------------------------------------
+ansi:
+  black:          { hex: "#434c5e" }  # nord2
+  red:            { hex: "#bf616a" }  # nord11
+  green:          { hex: "#a3be8c" }  # nord14
+  yellow:         { hex: "#ebcb8b" }  # nord13
+  blue:           { hex: "#81a1c1" }  # nord9
+  magenta:        { hex: "#b48ead" }  # nord15
+  cyan:           { hex: "#88c0d0" }  # nord8
+  white:          { hex: "#e5e9f0" }  # nord5
+  bright_black:   { hex: "#616e88" }  # nord3+
+  bright_red:     { hex: "#cf7880" }
+  bright_green:   { hex: "#b5cca2" }
+  bright_yellow:  { hex: "#f2daa9" }
+  bright_blue:    { hex: "#95b3d1" }
+  bright_magenta: { hex: "#c6a5c0" }
+  bright_cyan:    { hex: "#8fbcbb" }  # nord7
+  bright_white:   { hex: "#eceff4" }  # nord6
+
+# ---------------------------------------------------------------------------
+# CHROME — Botões de janela estilo macOS (nunca derivados)
+# ---------------------------------------------------------------------------
+chrome:
+  close:    { hex: "#ff5f56" }
+  minimize: { hex: "#ffbd2e" }
+  maximize: { hex: "#27c93f" }
+
+# ---------------------------------------------------------------------------
+# DAWN — Nord Snow Storm (SVGs light do README e light-dark() do Zen)
+# ---------------------------------------------------------------------------
+dawn:
+  background:  { hex: "#eceff4" }
+  surface:     { hex: "#e5e9f0" }
+  surface_alt: { hex: "#f5f7fa" }
+  overlay:     { hex: "#d8dee9" }
+  muted:       { hex: "#616e88" }
+  subtle:      { hex: "#4c566a" }
+  text:        { hex: "#2e3440" }
+  text_strong: { hex: "#1e222a" }
+  love:        { hex: "#b04853" }
+  gold:        { hex: "#a67c2e" }
+  gold_pill:   { hex: "#856322" }
+  rose:        { hex: "#4c8fa6" }
+  pine:        { hex: "#5d7d47" }
+  foam:        { hex: "#4b6e94" }
+  iris_text:   { hex: "#8a5f82" }
+  iris_border: { hex: "#9d7596" }

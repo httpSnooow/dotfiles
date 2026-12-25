@@ -880,10 +880,10 @@ namespace GlazePaletteSwitcher
             Rectangle leftWin = new Rectangle(frame.Left + pad, winTop, winW, winH);
             Rectangle rightWin = new Rectangle(leftWin.Right + S(8), winTop, winW, winH);
 
-            // Focused left window (active tacky-borders gradient)
+            // Focused left window (active tacky-borders gradient or solid mono border)
             using (GraphicsPath lw = CreateRoundedRect(leftWin, S(8)))
             using (SolidBrush lbg = new SolidBrush(p.Background))
-            using (LinearGradientBrush lgrad = new LinearGradientBrush(leftWin, p.RoseDark, p.IrisDark, 45f))
+            using (LinearGradientBrush lgrad = new LinearGradientBrush(leftWin, p.BorderActiveStart, p.BorderActiveEnd, 45f))
             using (Pen lpen = new Pen(lgrad, Math.Max(1.8f, 2f * _scale)))
             {
                 g.FillPath(lbg, lw);
@@ -909,7 +909,7 @@ namespace GlazePaletteSwitcher
             // Inactive right window
             using (GraphicsPath rw = CreateRoundedRect(rightWin, S(8)))
             using (SolidBrush rbg = new SolidBrush(p.Surface))
-            using (Pen rpen = new Pen(Color.FromArgb(140, p.Overlay), 1.2f))
+            using (Pen rpen = new Pen(Color.FromArgb(140, p.BorderInactive), 1.2f))
             {
                 g.FillPath(rbg, rw);
                 g.DrawPath(rpen, rw);

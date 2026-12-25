@@ -32,20 +32,23 @@ def test_load_palette_current_core_tokens():
 
 def test_all_presets_load_and_have_consistent_metadata():
     presets = sorted(PRESETS_DIR.glob("*.yaml"))
-    assert len(presets) >= 3
+    assert len(presets) >= 8
     for preset in presets:
         p = pl.load_palette(preset)
         for k in CORE_BASE:
             assert re.fullmatch(r"#[0-9a-f]{6}", p["base"][k]), (preset.name, k)
         for k in CORE_ACCENT:
             assert re.fullmatch(r"#[0-9a-f]{6}", p["accent"][k]), (preset.name, k)
+        for k in pl.ANSI_NAMES:
+            assert re.fullmatch(r"#[0-9a-f]{6}", p["ansi"][k]), (preset.name, k)
+        assert re.fullmatch(r"#[0-9a-f]{6}", p["extra"]["border_inactive"]), preset.name
 
 
 def test_explicit_mode_preserves_rose_pine_derived_values():
     p = pl.load_palette(ROSE_PINE_PRESET)
     assert p["base"]["background"] == "#0c0b0f"
     assert p["accent"]["rose"] == "#bea3c7"
-    assert p["extra"]["border_inactive"] == "#a1a1a1"
+    assert p["extra"]["border_inactive"] == "#403d52"
     assert p["derived_mode"] == "explicit"
     assert p["derived"]["pine_bright"] == "#3e8fb0"
     assert p["derived"]["pine_dark"] == "#285d73"
@@ -225,6 +228,50 @@ def test_gruvbox_dark_preset_matches_baseline():
     }
     assert p["extra"]["border_inactive"] == "#665c54"
     assert p["extra"]["cursor"] == "#fe8019"
+    # Canonical Gruvbox ANSI decouples cyan (#689d6a/#8ec07c) from UI orange accent (#fe8019)
+    assert p["ansi"]["red"] == "#cc241d"
+    assert p["ansi"]["bright_red"] == "#fb4934"
+    assert p["ansi"]["cyan"] == "#689d6a"
+    assert p["ansi"]["bright_cyan"] == "#8ec07c"
+    assert p["ansi"]["cyan"] != p["accent"]["rose"]
+    assert p["ansi"]["white"] != p["ansi"]["bright_white"]
+
+
+def test_ansi_auto_derives_all_16_colors_without_section(tmp_path):
+    text = re.sub(r"(?ms)^ansi:\n(?:[ \t]+[^\n]*\n|\n)*", "", ROSE_PINE_PRESET.read_text(encoding="utf-8"))
+    f = tmp_path / "palette.yaml"
+    f.write_text(text, encoding="utf-8")
+    p = pl.load_palette(f)
+    for key in pl.ANSI_NAMES:
+        assert re.fullmatch(r"#[0-9a-f]{6}", p["ansi"][key]), key
+    assert p["ansi"]["black"] == p["base"]["overlay"]
+    assert p["ansi"]["bright_black"] == p["base"]["muted"]
+    assert p["ansi"]["white"] == p["base"]["subtle"]
+    assert p["ansi"]["bright_white"] == p["base"]["text"]
+    assert p["ansi"]["cyan"] == p["accent"]["foam"]
+    assert p["ansi"]["cyan"] != p["accent"]["rose"]
+    assert p["ansi"]["bright_red"] != p["ansi"]["red"]
+
+
+def test_chrome_style_mono_vs_gradient():
+    for mono_name in ("gruvbox-dark.yaml", "everforest-dark.yaml", "nord.yaml"):
+        p = pl.load_palette(PRESETS_DIR / mono_name)
+        assert p["chrome_style"] == "mono", mono_name
+        assert p["extra"]["border_active_start"] == p["accent"]["rose"]
+        assert p["extra"]["border_active_end"] == p["accent"]["rose"]
+        for role in pl.BAR_NAMES:
+            assert p["bar"][role] == p["accent"]["rose"], (mono_name, role)
+
+    for grad_name in ("catppuccin-mocha.yaml", "tokyo-night.yaml", "kanagawa-wave.yaml", "rose-pine-nebula.yaml", "coastal-meadow.yaml"):
+        p = pl.load_palette(PRESETS_DIR / grad_name)
+        assert p["chrome_style"] == "gradient", grad_name
+        assert p["extra"]["border_active_start"] == p["accent"]["rose"]
+        assert p["extra"]["border_active_end"] == p["accent"]["iris"]
+        assert p["bar"]["clock"] == p["base"]["subtle"]
+        assert p["bar"]["memory"] == p["accent"]["iris"]
+        assert p["bar"]["cpu"] == p["accent"]["foam"]
+        assert p["bar"]["battery"] == p["accent"]["pine"]
+        assert p["bar"]["weather"] == p["accent"]["gold"]
 
 
 def test_load_preset_metadata_reads_meta_and_fallback(tmp_path):

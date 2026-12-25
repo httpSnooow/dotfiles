@@ -9,29 +9,29 @@
 
 :root {
   /* Palette tokens (palette.yaml) */
-  --rpn-base: #1d2021;
-  --rpn-surface: #282828;
-  --rpn-overlay: #3c3836;
-  --rpn-muted: #928374;
-  --rpn-subtle: #bdae93;
-  --rpn-text: #ebdbb2;
-  --rpn-love: #fb4934;
-  --rpn-gold: #fabd2f;
-  --rpn-rose: #fe8019;
-  --rpn-pine: #b8bb26;
-  --rpn-foam: #83a598;
-  --rpn-iris: #d3869b;
+  --rpn-base: #2e3440;
+  --rpn-surface: #3b4252;
+  --rpn-overlay: #434c5e;
+  --rpn-muted: #616e88;
+  --rpn-subtle: #d8dee9;
+  --rpn-text: #eceff4;
+  --rpn-love: #bf616a;
+  --rpn-gold: #ebcb8b;
+  --rpn-rose: #88c0d0;
+  --rpn-pine: #a3be8c;
+  --rpn-foam: #81a1c1;
+  --rpn-iris: #b48ead;
 
   /* Hybrid typography */
   --rpn-font-sans: "Inter Variable", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --rpn-font-mono: "JetBrainsMono NF", "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, monospace;
 
   /* Minimal neutral hairline & smoked glass tokens */
-  --rpn-line: rgba(235, 219, 178, 0.08);
-  --rpn-line-strong: rgba(235, 219, 178, 0.14);
-  --rpn-line-focus: rgba(254, 128, 25, 0.36);
-  --rpn-tint-hover: rgba(235, 219, 178, 0.055);
-  --rpn-tint-active: rgba(235, 219, 178, 0.095);
+  --rpn-line: rgba(236, 239, 244, 0.08);
+  --rpn-line-strong: rgba(236, 239, 244, 0.14);
+  --rpn-line-focus: rgba(136, 192, 208, 0.36);
+  --rpn-tint-hover: rgba(236, 239, 244, 0.055);
+  --rpn-tint-active: rgba(236, 239, 244, 0.095);
   --rpn-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.72);
   --rpn-shadow-md: 0 14px 36px rgba(0, 0, 0, 0.62);
 
@@ -40,7 +40,7 @@
   --zen-colors-primary: var(--rpn-surface) !important;
   --zen-colors-secondary: var(--rpn-overlay) !important;
   --zen-colors-border: var(--rpn-line) !important;
-  --zen-dialog-background: rgba(35, 36, 37, 0.94) !important;
+  --zen-dialog-background: rgba(53, 60, 74, 0.94) !important;
   --zen-compact-mode-toolbar-outline-color: var(--rpn-line) !important;
   --zen-pinned-separator-color: var(--rpn-line) !important;
 
@@ -51,26 +51,26 @@
   --toolbar-field-color: var(--rpn-text) !important;
   --toolbar-field-focus-color: var(--rpn-text) !important;
   --focus-outline-color: var(--rpn-line-focus) !important;
-  --arrowpanel-background: rgba(35, 36, 37, 0.95) !important;
+  --arrowpanel-background: rgba(53, 60, 74, 0.95) !important;
   --arrowpanel-color: var(--rpn-text) !important;
   --arrowpanel-border-color: var(--rpn-line) !important;
   --panel-separator-color: var(--rpn-line) !important;
 
   /* Nebula core overrides */
   --nebula-glass: blur(32px) saturate(135%) !important;
-  --nebula-color-glass: light-dark(rgba(249, 245, 215, 0.72), rgba(29, 32, 33, 0.80)) !important;
+  --nebula-color-glass: light-dark(rgba(236, 239, 244, 0.72), rgba(46, 52, 64, 0.80)) !important;
   --nebula-border-radius: 9px !important;
   --nebula-essentials-width: 56px !important;
   --nebula-workspace-grayscale: 100% !important;
 
-  --nebula-ui-tint: light-dark(rgba(249, 245, 215, 0.22), rgba(29, 32, 33, 0.22)) !important;
-  --nebula-website-tint: light-dark(rgba(255, 255, 255, 0), rgba(29, 32, 33, 0.05)) !important;
+  --nebula-ui-tint: light-dark(rgba(236, 239, 244, 0.22), rgba(46, 52, 64, 0.22)) !important;
+  --nebula-website-tint: light-dark(rgba(255, 255, 255, 0), rgba(46, 52, 64, 0.05)) !important;
 
-  --nebula-color-min: light-dark(rgba(251, 241, 199, 0.28), rgba(235, 219, 178, 0.03)) !important;
-  --nebula-color: light-dark(rgba(251, 241, 199, 0.45), rgba(235, 219, 178, 0.05)) !important;
-  --nebula-color-hover: light-dark(rgba(229, 213, 173, 0.65), var(--rpn-tint-hover)) !important;
-  --nebula-color-selected: light-dark(rgba(175, 58, 3, 0.20), var(--rpn-tint-active)) !important;
-  --nebula-color-shadow: light-dark(rgba(58, 53, 50, 0.12), rgba(0, 0, 0, 0.55)) !important;
+  --nebula-color-min: light-dark(rgba(229, 233, 240, 0.28), rgba(236, 239, 244, 0.03)) !important;
+  --nebula-color: light-dark(rgba(229, 233, 240, 0.45), rgba(236, 239, 244, 0.05)) !important;
+  --nebula-color-hover: light-dark(rgba(216, 222, 233, 0.65), var(--rpn-tint-hover)) !important;
+  --nebula-color-selected: light-dark(rgba(76, 143, 166, 0.20), var(--rpn-tint-active)) !important;
+  --nebula-color-shadow: light-dark(rgba(46, 52, 64, 0.12), rgba(0, 0, 0, 0.55)) !important;
 
   font-family: var(--rpn-font-sans) !important;
 }
@@ -87,13 +87,13 @@
 }
 
 #navigator-toolbox .zen-toolbar-background {
-  background: rgba(29, 32, 33, 0.80) !important;
+  background: rgba(46, 52, 64, 0.80) !important;
   /* anterior: backdrop-filter: blur(36px) saturate(140%) !important; */
   backdrop-filter: blur(16px) saturate(120%) !important;
   border-radius: 13px !important;
   box-shadow:
     0 18px 44px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(235, 219, 178, 0.06),
+    inset 0 1px 0 rgba(236, 239, 244, 0.06),
     inset 0 0 0 1px var(--rpn-line) !important;
 }
 
@@ -115,7 +115,7 @@
 
 .zen-current-workspace-indicator-name {
   font-family: var(--rpn-font-sans) !important;
-  color: rgba(235, 219, 178, 0.92) !important;
+  color: rgba(236, 239, 244, 0.92) !important;
   font-size: 13px !important;
   font-weight: 500 !important;
   letter-spacing: 0.01em !important;
@@ -128,7 +128,7 @@
 
 /* --- Essentials Dock (Smoked glass cards, DockNavbar parity) --- */
 .zen-essentials-container .tabbrowser-tab .tab-background {
-  background: rgba(235, 219, 178, 0.04) !important;
+  background: rgba(236, 239, 244, 0.04) !important;
   border: 1px solid var(--rpn-line) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
@@ -304,7 +304,7 @@
 }
 
 .tabbrowser-tab .tab-close-button:hover {
-  background-color: rgba(235, 219, 178, 0.10) !important;
+  background-color: rgba(236, 239, 244, 0.10) !important;
   color: var(--rpn-text) !important;
   fill: var(--rpn-text) !important;
 }
@@ -318,7 +318,7 @@
 
 /* --- Media Miniplayer (Smoked glass, zero cover-art neon) --- */
 #zen-media-controls-toolbar > toolbaritem {
-  background: rgba(40, 40, 40, 0.72) !important;
+  background: rgba(59, 66, 82, 0.72) !important;
   border: 1px solid var(--rpn-line) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
@@ -326,7 +326,7 @@
 }
 
 #zen-media-controls-toolbar > toolbaritem:hover {
-  background: rgba(40, 40, 40, 0.90) !important;
+  background: rgba(59, 66, 82, 0.90) !important;
   border-color: var(--rpn-line-strong) !important;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42) !important;
 }
@@ -370,12 +370,12 @@
 /* =============================================================================
  * CONTAINERS (IDs mapped to containers.json)
  * ============================================================================= */
-.identity-color-purple    { --identity-tab-color: #d3869b !important; --identity-icon-color: #d3869b !important; }
-.identity-color-turquoise { --identity-tab-color: #83a598 !important; --identity-icon-color: #83a598 !important; }
-.identity-color-yellow    { --identity-tab-color: #fabd2f !important; --identity-icon-color: #fabd2f !important; }
-.identity-color-pink      { --identity-tab-color: #fe8019 !important; --identity-icon-color: #fe8019 !important; }
-.identity-color-red       { --identity-tab-color: #fb4934 !important; --identity-icon-color: #fb4934 !important; }
-.identity-color-blue      { --identity-tab-color: #b8bb26 !important; --identity-icon-color: #b8bb26 !important; }
+.identity-color-purple    { --identity-tab-color: #b48ead !important; --identity-icon-color: #b48ead !important; }
+.identity-color-turquoise { --identity-tab-color: #81a1c1 !important; --identity-icon-color: #81a1c1 !important; }
+.identity-color-yellow    { --identity-tab-color: #ebcb8b !important; --identity-icon-color: #ebcb8b !important; }
+.identity-color-pink      { --identity-tab-color: #88c0d0 !important; --identity-icon-color: #88c0d0 !important; }
+.identity-color-red       { --identity-tab-color: #bf616a !important; --identity-icon-color: #bf616a !important; }
+.identity-color-blue      { --identity-tab-color: #a3be8c !important; --identity-icon-color: #a3be8c !important; }
 
 /* =============================================================================
  * FLOATING URL BAR — VS Code Ctrl+P / Flow Launcher / Raycast Parity
@@ -412,14 +412,14 @@
 }
 
 #urlbar[open] #urlbar-background {
-  background: rgba(35, 36, 37, 0.92) !important;
+  background: rgba(53, 60, 74, 0.92) !important;
   backdrop-filter: blur(22px) saturate(125%) !important;
   border: 1px solid var(--rpn-line-strong) !important;
   border-radius: 13px !important;
   scale: 1 !important;
   box-shadow:
     var(--rpn-shadow-lg),
-    inset 0 1px 0 rgba(235, 219, 178, 0.06) !important;
+    inset 0 1px 0 rgba(236, 239, 244, 0.06) !important;
 }
 
 #urlbar[open][focused] #urlbar-background {
@@ -464,7 +464,7 @@
 
 .urlbarView-row[selected] {
   background-color: var(--rpn-overlay) !important;
-  outline: 1px solid rgba(254, 128, 25, 0.24) !important;
+  outline: 1px solid rgba(136, 192, 208, 0.24) !important;
   color: var(--rpn-text) !important;
 }
 
@@ -477,7 +477,7 @@
 .urlbarView-url {
   font-family: var(--rpn-font-mono) !important;
   font-size: 11.5px !important;
-  color: rgba(131, 165, 152, 0.80) !important;
+  color: rgba(129, 161, 193, 0.80) !important;
 }
 
 .urlbarView-action {
@@ -522,13 +522,13 @@
   font-family: var(--rpn-font-mono) !important;
   font-size: 11.5px !important;
   color: var(--rpn-subtle) !important;
-  background: rgba(35, 36, 37, 0.92) !important;
+  background: rgba(53, 60, 74, 0.92) !important;
   border: 1px solid var(--rpn-line) !important;
 }
 
 /* Findbar — Floating pill matching VS Code .find-widget */
 findbar {
-  background: rgba(35, 36, 37, 0.92) !important;
+  background: rgba(53, 60, 74, 0.92) !important;
   backdrop-filter: blur(16px) saturate(120%) !important;
   border: 1px solid var(--rpn-line-strong) !important;
   border-radius: 10px !important;
@@ -540,7 +540,7 @@ findbar {
 .findbar-textbox {
   font-family: var(--rpn-font-mono) !important;
   font-size: 12.5px !important;
-  background: rgba(29, 32, 33, 0.72) !important;
+  background: rgba(46, 52, 64, 0.72) !important;
   border: 1px solid var(--rpn-line) !important;
   border-radius: 6px !important;
   color: var(--rpn-text) !important;
@@ -570,7 +570,7 @@ findbar {
 
 /* Ctrl+Tab Panel */
 #ctrlTab-panel {
-  --panel-background: rgba(29, 32, 33, 0.90) !important;
+  --panel-background: rgba(46, 52, 64, 0.90) !important;
   border: 1px solid var(--rpn-line-strong) !important;
 }
 
@@ -587,7 +587,7 @@ findbar {
 /* Context Menus & Popups */
 menupopup {
   font-family: var(--rpn-font-sans) !important;
-  --panel-background: rgba(35, 36, 37, 0.96) !important;
+  --panel-background: rgba(53, 60, 74, 0.96) !important;
   --panel-color: var(--rpn-text) !important;
   --panel-border-color: var(--rpn-line) !important;
   --panel-border-radius: 10px !important;
@@ -605,7 +605,7 @@ menu[_moz-menuactive="true"] {
  * ============================================================================= */
 
 .zen-glance-background {
-  background: rgba(29, 32, 33, 0.56) !important;
+  background: rgba(46, 52, 64, 0.56) !important;
   backdrop-filter: blur(6px) !important;
 }
 
@@ -623,7 +623,7 @@ browser[zen-glance-selected="true"] {
 }
 
 .browserSidebarContainer.deck-selected[zen-split="true"] {
-  outline: 1px solid rgba(254, 128, 25, 0.30) !important;
+  outline: 1px solid rgba(136, 192, 208, 0.30) !important;
   opacity: 1 !important;
 }
 

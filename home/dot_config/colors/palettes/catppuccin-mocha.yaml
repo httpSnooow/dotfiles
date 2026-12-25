@@ -1,0 +1,172 @@
+# =============================================================================
+# catppuccin-mocha.yaml — Paleta Catppuccin Mocha (Official Style Guide)
+#
+# Baseada na paleta oficial Catppuccin Mocha (https://catppuccin.com):
+#   - Fundo Base (#1e1e2e) com elevação Surface0 (#313244) e Surface1 (#45475a).
+#   - Lavender (#b4befe) como acento primário (cursor, borda ativa -> Mauve
+#     #cba6f7, pílula de workspace focado), Blue (#89b4fa) para links/info e
+#     Teal (#94e2d5) para ANSI Cyan.
+#   - Seção dawn baseada em Catppuccin Latte para SVGs light e light-dark().
+#
+# Ativar: python scripts/sync_palette.py --use catppuccin-mocha
+# =============================================================================
+
+meta:
+  name: "Catppuccin Mocha"
+  description: "Pastéis suaves sobre base profunda — acento lavanda"
+
+wallpaper:
+  profile: "catppuccin-mocha"
+
+derived_mode: auto
+
+# ---------------------------------------------------------------------------
+# BASE — Fundos e superfícies (Catppuccin Mocha)
+# ---------------------------------------------------------------------------
+base:
+  background:
+    name: "base"
+    hex: "#1e1e2e"
+    rgb: "rgb(30, 30, 46)"
+    hsl: "hsl(240, 21%, 15%)"
+
+  surface:
+    name: "surface"
+    hex: "#313244"
+    rgb: "rgb(49, 50, 68)"
+    hsl: "hsl(237, 16%, 23%)"
+
+  overlay:
+    name: "overlay"
+    hex: "#45475a"
+    rgb: "rgb(69, 71, 90)"
+    hsl: "hsl(234, 13%, 31%)"
+
+  muted:
+    name: "muted"
+    hex: "#6c7086"
+    rgb: "rgb(108, 112, 134)"
+    hsl: "hsl(231, 11%, 47%)"
+
+  text:
+    name: "text"
+    hex: "#cdd6f4"
+    rgb: "rgb(205, 214, 244)"
+    hsl: "hsl(226, 64%, 88%)"
+
+  subtle:
+    name: "subtle"
+    hex: "#a6adc8"
+    rgb: "rgb(166, 173, 200)"
+    hsl: "hsl(228, 24%, 72%)"
+
+# ---------------------------------------------------------------------------
+# ACENTOS — Cores de destaque (Catppuccin Mocha)
+# ---------------------------------------------------------------------------
+accent:
+  # Red — erros, fechamento, git delete
+  love:
+    name: "love"
+    hex: "#f38ba8"
+    rgb: "rgb(243, 139, 168)"
+    hsl: "hsl(343, 81%, 75%)"
+
+  # Yellow — warnings, git modified
+  gold:
+    name: "gold"
+    hex: "#f9e2af"
+    rgb: "rgb(249, 226, 175)"
+    hsl: "hsl(41, 86%, 83%)"
+
+  # Lavender — acento primário, cursor, borda ativa (Catppuccin Style Guide)
+  rose:
+    name: "rose"
+    hex: "#b4befe"
+    rgb: "rgb(180, 190, 254)"
+    hsl: "hsl(232, 97%, 85%)"
+
+  # Green — sucesso, git add
+  pine:
+    name: "pine"
+    hex: "#a6e3a1"
+    rgb: "rgb(166, 227, 161)"
+    hsl: "hsl(115, 54%, 76%)"
+
+  # Blue — links, info, highlights
+  foam:
+    name: "foam"
+    hex: "#89b4fa"
+    rgb: "rgb(137, 180, 250)"
+    hsl: "hsl(217, 92%, 76%)"
+
+  # Mauve — keywords, gradiente final da borda ativa
+  iris:
+    name: "iris"
+    hex: "#cba6f7"
+    rgb: "rgb(203, 166, 247)"
+    hsl: "hsl(267, 84%, 81%)"
+
+# ---------------------------------------------------------------------------
+# EXTRAS — Cores utilitárias do setup
+# ---------------------------------------------------------------------------
+extra:
+  # Border inativo (Surface2)
+  border_inactive:
+    hex: "#585b70"
+    rgb: "rgb(88, 91, 112)"
+    hsl: "hsl(232, 12%, 39%)"
+
+  cursor:
+    hex: "#b4befe"
+    rgb: "rgb(180, 190, 254)"
+    hsl: "hsl(232, 97%, 85%)"
+
+# ---------------------------------------------------------------------------
+# ANSI — Paleta oficial Catppuccin Mocha 16 cores (catppuccin/wezterm)
+# ---------------------------------------------------------------------------
+ansi:
+  black:          { hex: "#45475a" }  # Surface1
+  red:            { hex: "#f38ba8" }  # Red
+  green:          { hex: "#a6e3a1" }  # Green
+  yellow:         { hex: "#f9e2af" }  # Yellow
+  blue:           { hex: "#89b4fa" }  # Blue
+  magenta:        { hex: "#f5c2e7" }  # Pink
+  cyan:           { hex: "#94e2d5" }  # Teal
+  white:          { hex: "#a6adc8" }  # Subtext0
+  bright_black:   { hex: "#585b70" }  # Surface2
+  bright_red:     { hex: "#f37799" }  # Bright Red
+  bright_green:   { hex: "#89d88b" }  # Bright Green
+  bright_yellow:  { hex: "#ebd391" }  # Bright Yellow
+  bright_blue:    { hex: "#74a8fc" }  # Bright Blue
+  bright_magenta: { hex: "#f2aede" }  # Bright Pink
+  bright_cyan:    { hex: "#6bd7ca" }  # Bright Teal
+  bright_white:   { hex: "#cdd6f4" }  # Text
+
+# ---------------------------------------------------------------------------
+# CHROME — Botões de janela estilo macOS (nunca derivados)
+# ---------------------------------------------------------------------------
+chrome:
+  close:    { hex: "#ff5f56" }
+  minimize: { hex: "#ffbd2e" }
+  maximize: { hex: "#27c93f" }
+
+# ---------------------------------------------------------------------------
+# DAWN — Catppuccin Latte (SVGs light do README e light-dark() do Zen)
+# ---------------------------------------------------------------------------
+dawn:
+  background:  { hex: "#eff1f5" }
+  surface:     { hex: "#e6e9ef" }
+  surface_alt: { hex: "#f7f8fb" }
+  overlay:     { hex: "#ccd0da" }
+  muted:       { hex: "#7c7f93" }
+  subtle:      { hex: "#5c5f77" }
+  text:        { hex: "#4c4f69" }
+  text_strong: { hex: "#303347" }
+  love:        { hex: "#d20f39" }
+  gold:        { hex: "#df8e1d" }
+  gold_pill:   { hex: "#9e6210" }
+  rose:        { hex: "#7287fd" }
+  pine:        { hex: "#40a02b" }
+  foam:        { hex: "#1e66f5" }
+  iris_text:   { hex: "#8839ef" }
+  iris_border: { hex: "#8839ef" }

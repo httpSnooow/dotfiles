@@ -21,9 +21,17 @@ RGB_LINE_RE = re.compile(r'^(\s*)rgb:\s*"rgb\((\d+),\s*(\d+),\s*(\d+)\)"\s*$')
 
 REQUIRED_BASE = ("background", "surface", "overlay", "muted", "subtle", "text")
 REQUIRED_ACCENT = ("love", "gold", "rose", "pine", "foam", "iris")
+ANSI_NORMAL_NAMES = ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white")
+ANSI_BRIGHT_NAMES = (
+    "bright_black", "bright_red", "bright_green", "bright_yellow",
+    "bright_blue", "bright_magenta", "bright_cyan", "bright_white",
+)
+ANSI_NAMES = ANSI_NORMAL_NAMES + ANSI_BRIGHT_NAMES
+BAR_NAMES = ("clock", "memory", "cpu", "battery", "weather")
 DERIVED_NAMES = ("glass", "pine_bright", "pine_dark", "rose_bright", "rose_dark", "iris_dark", "text_strong")
 DIFF_NAMES = ("add", "add_emph", "delete", "delete_emph")
 MODES = ("explicit", "auto")
+CHROME_STYLES = ("gradient", "mono")
 
 DEFAULT_CHROME = {"close": "#ff5f56", "minimize": "#ffbd2e", "maximize": "#27c93f"}
 
@@ -202,6 +210,8 @@ def delta_e(h1: str, h2: str) -> float:
 
 def derive(p: dict[str, Any], name: str) -> str:
     b, a = p["base"], p["accent"]
+    ansi = p.get("ansi", {})
+    mono = p.get("chrome_style", "gradient") == "mono"
     rules = {
         "derived.glass": lambda: mix(b["background"], b["surface"], 0.55),
         "derived.pine_bright": lambda: shift_lightness(a["pine"], +0.09),
@@ -215,6 +225,29 @@ def derive(p: dict[str, Any], name: str) -> str:
         "diff.delete": lambda: mix(b["background"], a["love"], 0.15),
         "diff.delete_emph": lambda: mix(b["background"], a["love"], 0.28),
         "extra.cursor": lambda: a["rose"],
+        "extra.border_active_start": lambda: a["rose"],
+        "extra.border_active_end": lambda: a["rose"] if mono else a["iris"],
+        "bar.clock": lambda: a["rose"] if mono else b["subtle"],
+        "bar.memory": lambda: a["rose"] if mono else a["iris"],
+        "bar.cpu": lambda: a["rose"] if mono else a["foam"],
+        "bar.battery": lambda: a["rose"] if mono else a["pine"],
+        "bar.weather": lambda: a["rose"] if mono else a["gold"],
+        "ansi.black": lambda: b["overlay"],
+        "ansi.red": lambda: a["love"],
+        "ansi.green": lambda: a["pine"],
+        "ansi.yellow": lambda: a["gold"],
+        "ansi.blue": lambda: mix(a["foam"], a["iris"], 0.45),
+        "ansi.magenta": lambda: a["iris"],
+        "ansi.cyan": lambda: a["foam"],
+        "ansi.white": lambda: b["subtle"],
+        "ansi.bright_black": lambda: b["muted"],
+        "ansi.bright_red": lambda: shift_lightness(ansi.get("red", a["love"]), +0.08),
+        "ansi.bright_green": lambda: shift_lightness(ansi.get("green", a["pine"]), +0.08),
+        "ansi.bright_yellow": lambda: shift_lightness(ansi.get("yellow", a["gold"]), +0.08),
+        "ansi.bright_blue": lambda: shift_lightness(ansi.get("blue", mix(a["foam"], a["iris"], 0.45)), +0.08),
+        "ansi.bright_magenta": lambda: shift_lightness(ansi.get("magenta", a["iris"]), +0.08),
+        "ansi.bright_cyan": lambda: shift_lightness(ansi.get("cyan", a["foam"]), +0.08),
+        "ansi.bright_white": lambda: b["text"],
     }
     if name not in rules:
         raise PaletteError(f"no auto rule for {name!r}")
@@ -252,8 +285,12 @@ def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> di
         raise PaletteError(f"mode must be one of {MODES}, got {mode!r}")
     active = mode or file_mode
 
-    p: dict[str, Any] = {"derived_mode": active}
-    for section in ("base", "accent", "extra", "derived", "diff", "chrome", "dawn"):
+    chrome_style = str(data.get("chrome_style", "gradient")).strip().lower()
+    if chrome_style not in CHROME_STYLES:
+        raise PaletteError(f"chrome_style must be one of {CHROME_STYLES}, got {chrome_style!r}")
+
+    p: dict[str, Any] = {"derived_mode": active, "chrome_style": chrome_style}
+    for section in ("base", "accent", "extra", "ansi", "bar", "derived", "diff", "chrome", "dawn"):
         p[section] = _hexes(data.get(section), section)
 
     missing_base = [k for k in REQUIRED_BASE if k not in p["base"] or p["base"][k] == "auto"]
@@ -271,8 +308,25 @@ def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> di
     resolve("derived", DERIVED_NAMES)
     resolve("diff", DIFF_NAMES)
 
+    for name in ANSI_NORMAL_NAMES + ANSI_BRIGHT_NAMES:
+        value = p["ansi"].get(name, "auto")
+        if value == "auto":
+            value = derive(p, f"ansi.{name}")
+        p["ansi"][name] = value
+
+    for name in BAR_NAMES:
+        value = p["bar"].get(name, "auto")
+        if value == "auto":
+            value = derive(p, f"bar.{name}")
+        p["bar"][name] = value
+
     cursor = p["extra"].get("cursor", "auto")
     p["extra"]["cursor"] = derive(p, "extra.cursor") if (active == "auto" or cursor == "auto") else cursor
+    for bname in ("border_active_start", "border_active_end"):
+        bval = p["extra"].get(bname, "auto")
+        if bval == "auto":
+            bval = derive(p, f"extra.{bname}")
+        p["extra"][bname] = bval
     if "border_inactive" in p["extra"] and p["extra"]["border_inactive"] == "auto":
         raise PaletteError("extra.border_inactive cannot be auto")
 
@@ -281,7 +335,7 @@ def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> di
     return p
 
 
-def flat_hexes(p: dict[str, Any], sections: tuple[str, ...] = ("base", "accent", "extra", "derived", "diff", "chrome")) -> set[str]:
+def flat_hexes(p: dict[str, Any], sections: tuple[str, ...] = ("base", "accent", "extra", "ansi", "bar", "derived", "diff", "chrome")) -> set[str]:
     return {v for s in sections for v in p[s].values()}
 
 

@@ -2,7 +2,7 @@
  "extras/btop/themes/rose-pine-nebula.theme": [
   [
    "hex6",
-   "base.text accent.rose accent.iris base.overlay accent.rose base.muted base.subtle base.overlay accent.foam accent.rose accent.foam accent.iris accent.pine base.overlay accent.foam accent.gold accent.love accent.pine accent.iris accent.rose accent.pine accent.foam accent.iris base.muted base.subtle accent.rose accent.foam accent.rose accent.iris accent.gold accent.rose accent.love accent.pine accent.foam accent.iris accent.rose accent.gold accent.love accent.foam accent.iris accent.love"
+   "base.text accent.rose accent.iris base.overlay accent.rose base.muted base.subtle base.overlay accent.foam base.muted base.muted base.muted base.muted base.overlay accent.foam accent.gold accent.love accent.pine accent.iris accent.rose accent.pine accent.foam accent.iris base.muted base.subtle accent.rose accent.foam accent.rose accent.iris accent.gold accent.rose accent.love accent.pine accent.foam accent.iris accent.rose accent.gold accent.love accent.foam accent.iris accent.love"
   ]
  ],
  "home/AppData/Roaming/yazi/config/theme.toml.tmpl": [
@@ -20,7 +20,7 @@
  "home/dot_config/bat/themes/Rose-Pine-Nebula.tmTheme": [
   [
    "hex6",
-   "base.background base.text accent.rose base.surface base.overlay base.background base.muted base.overlay base.muted base.muted accent.gold accent.pine accent.rose accent.foam accent.gold accent.iris accent.love accent.foam base.subtle accent.rose accent.foam accent.love accent.gold"
+   "base.background base.text accent.rose base.surface base.overlay base.background base.muted base.overlay base.muted base.muted accent.gold accent.pine accent.rose accent.foam accent.gold accent.iris accent.love accent.foam base.subtle accent.rose accent.pine accent.love accent.gold"
   ]
  ],
  "extras/flow-launcher/Themes/Rose Pine Nebula.xaml": [
@@ -32,13 +32,13 @@
  "home/dot_wezterm.lua": [
   [
    "hex6",
-   "base.overlay base.surface accent.rose base.text base.background base.subtle base.muted base.surface = = = base.background base.text accent.rose accent.rose base.background base.overlay base.text base.overlay accent.love accent.pine accent.gold accent.foam accent.iris accent.rose base.text base.muted accent.love derived.pine_bright accent.gold accent.foam accent.iris derived.rose_bright base.text base.background base.background accent.rose base.background base.text base.background base.background ="
+   "base.overlay base.surface accent.rose base.text base.background base.subtle base.muted base.surface = = = base.background base.text accent.rose accent.rose base.background base.overlay base.text ansi.black ansi.red ansi.green ansi.yellow ansi.blue ansi.magenta ansi.cyan ansi.white ansi.bright_black ansi.bright_red ansi.bright_green ansi.bright_yellow ansi.bright_blue ansi.bright_magenta ansi.bright_cyan ansi.bright_white base.background base.background accent.rose base.background base.text base.background base.background ="
   ]
  ],
  "home/dot_config/starship.toml": [
   [
    "hex6",
-   "base.background base.surface base.overlay base.muted base.subtle base.text accent.love accent.gold accent.rose accent.pine accent.foam accent.iris dawn.gold"
+   "base.background base.surface base.overlay base.muted base.subtle base.text accent.love accent.gold accent.rose accent.pine accent.foam accent.iris base.muted"
   ]
  ],
  "home/dot_gitconfig.tmpl": [
@@ -68,13 +68,13 @@
  "home/dot_glzr/glazewm/config.yaml.tmpl": [
   [
    "hex6",
-   "derived.rose_dark base.overlay"
+   "extra.border_active_start extra.border_inactive"
   ]
  ],
  "home/dot_config/tacky-borders/config.yaml": [
   [
    "rgba",
-   "derived.rose_dark derived.iris_dark base.overlay accent.love accent.foam accent.gold"
+   "extra.border_active_start extra.border_active_end extra.border_inactive accent.love accent.foam accent.gold"
   ]
  ],
  "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl": [
@@ -122,7 +122,7 @@
  "ide.colorCustomizations": [
   [
    "rgba",
-   "base.background base.background base.background = base.overlay base.overlay accent.rose accent.iris base.overlay base.muted accent.rose base.surface base.overlay accent.rose accent.foam accent.iris accent.gold accent.love base.surface accent.rose base.surface accent.rose base.surface accent.rose base.overlay accent.rose base.background base.overlay base.text base.muted base.surface accent.rose base.text accent.rose base.background accent.rose base.background accent.iris base.overlay base.text = = base.overlay base.overlay base.background base.surface base.background base.subtle base.background base.surface accent.rose base.text base.muted base.background base.text base.overlay accent.rose base.overlay accent.love accent.pine accent.gold accent.foam accent.iris accent.rose base.text base.muted accent.love derived.pine_bright accent.gold accent.foam accent.iris derived.rose_bright base.text base.background base.background = base.overlay base.overlay accent.rose base.surface base.overlay base.text accent.rose base.overlay base.text base.surface base.surface accent.rose base.surface accent.rose accent.pine accent.love accent.pine accent.love accent.foam accent.gold accent.love accent.iris base.muted accent.love accent.love accent.gold accent.gold"
+   "base.background base.text base.background base.background = base.overlay base.overlay accent.rose accent.iris base.overlay base.muted accent.rose base.surface base.overlay accent.rose accent.foam accent.iris accent.gold accent.love base.surface accent.rose base.surface accent.rose base.surface accent.rose base.overlay accent.rose base.background base.overlay base.text base.muted base.surface accent.rose base.text accent.rose base.background accent.rose base.background accent.iris base.overlay base.text = = base.overlay base.overlay base.background base.surface base.background base.subtle base.background base.surface accent.rose base.text base.muted base.background base.text base.overlay accent.rose ansi.black ansi.red ansi.green ansi.yellow ansi.blue ansi.magenta ansi.cyan ansi.white ansi.bright_black ansi.bright_red ansi.bright_green ansi.bright_yellow ansi.bright_blue ansi.bright_magenta ansi.bright_cyan ansi.bright_white base.background base.background = base.overlay base.overlay accent.rose base.surface base.overlay base.text accent.rose base.overlay base.text base.surface base.surface accent.rose base.surface accent.rose accent.pine accent.love accent.pine accent.love accent.pine accent.gold accent.love accent.iris base.muted accent.love accent.love accent.gold accent.gold"
   ]
  ],
  "ide.webviewStylesheet": [
@@ -138,7 +138,7 @@
  "windows-terminal.scheme": [
   [
    "hex6",
-   "base.background base.text accent.rose base.overlay base.overlay accent.love accent.pine accent.gold accent.foam accent.iris accent.rose base.text base.muted accent.love derived.pine_bright accent.gold accent.foam accent.iris derived.rose_bright base.text"
+   "base.background base.text accent.rose base.overlay ansi.black ansi.red ansi.green ansi.yellow ansi.blue ansi.magenta ansi.cyan ansi.white ansi.bright_black ansi.bright_red ansi.bright_green ansi.bright_yellow ansi.bright_blue ansi.bright_magenta ansi.bright_cyan ansi.bright_white"
   ]
  ],
  "vimium.css": [
@@ -256,11 +256,11 @@
  "home/dot_config/yasb/styles.css": [
   [
    "hex6",
-   "base.text base.text base.subtle base.text base.text base.text accent.iris accent.foam accent.gold accent.rose base.text base.subtle base.background accent.rose base.text base.text"
+   "base.text base.text base.muted base.subtle base.text base.text base.background accent.rose accent.rose bar.clock bar.memory bar.cpu bar.battery accent.gold accent.love bar.weather base.text base.subtle base.background accent.rose base.text base.text"
   ],
   [
    "css_rgba",
-   "base.surface base.surface base.overlay base.surface base.surface accent.rose base.surface accent.rose"
+   "base.surface base.overlay base.surface base.overlay base.overlay base.overlay accent.rose base.surface accent.rose base.surface accent.rose"
   ]
  ],
  "home/dot_config/mousemaster/mousemaster.properties": [

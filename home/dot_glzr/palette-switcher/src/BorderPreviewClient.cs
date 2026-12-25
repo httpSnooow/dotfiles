@@ -131,7 +131,9 @@ namespace GlazePaletteSwitcher
                 PalettePreset p = _pending;
                 _pending = null;
 
-                string key = (p.RoseDarkHex ?? "") + "|" + (p.IrisDarkHex ?? "");
+                string c1 = ResolveStartHex(p);
+                string c2 = ResolveEndHex(p);
+                string key = c1 + "|" + c2;
                 if (string.Equals(key, _lastSentKey, StringComparison.OrdinalIgnoreCase))
                     return;
 
@@ -195,10 +197,30 @@ namespace GlazePaletteSwitcher
             }
         }
 
+        private static string ResolveStartHex(PalettePreset preset)
+        {
+            if (preset != null && PaletteColorMath.IsHex6(preset.BorderActiveStartHex))
+                return preset.BorderActiveStartHex;
+            if (preset != null && PaletteColorMath.IsHex6(preset.RoseHex))
+                return preset.RoseHex;
+            return "#fe8019";
+        }
+
+        private static string ResolveEndHex(PalettePreset preset)
+        {
+            if (preset != null && PaletteColorMath.IsHex6(preset.BorderActiveEndHex))
+                return preset.BorderActiveEndHex;
+            if (preset != null && string.Equals(preset.ChromeStyle, "mono", StringComparison.OrdinalIgnoreCase))
+                return ResolveStartHex(preset);
+            if (preset != null && PaletteColorMath.IsHex6(preset.IrisHex))
+                return preset.IrisHex;
+            return "#d3869b";
+        }
+
         public static string BuildSetColorArgs(PalettePreset preset)
         {
-            string c1 = (preset != null && PaletteColorMath.IsHex6(preset.RoseDarkHex)) ? preset.RoseDarkHex : "#733401";
-            string c2 = (preset != null && PaletteColorMath.IsHex6(preset.IrisDarkHex)) ? preset.IrisDarkHex : "#672638";
+            string c1 = ResolveStartHex(preset);
+            string c2 = ResolveEndHex(preset);
             // Escape quotes for Win32 command-line parsing so JSON arrives intact at tacky-borders.exe
             string gradArg = "\"{\\\"colors\\\":[\\\"" + c1 + "\\\",\\\"" + c2 + "\\\"],\\\"direction\\\":\\\"45deg\\\"}\"";
             return "set-color --active " + gradArg + " --inactive " + gradArg;

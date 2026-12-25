@@ -193,9 +193,20 @@ SWAP = {
                "foam": "#88c0d0", "iris": "#81a1c1"},
 }
 
+# Disjoint synthetic palette guaranteed not to collide with any tracked preset (incl. Nord)
+SWAP_DISJOINT = {
+    "base": {"background": "#10131a", "surface": "#1c212c", "overlay": "#2a3140", "muted": "#5c677d",
+             "subtle": "#a4afc2", "text": "#e4ebf5"},
+    "accent": {"love": "#e05263", "gold": "#e6b85c", "rose": "#5ccfe6", "pine": "#66c27a",
+               "foam": "#5c9ce6", "iris": "#b07ce6"},
+}
 
-def _swapped_palette(tmp_path):
+
+def _build_swapped_yaml_text(swap_map: dict[str, dict[str, str]] | None = None) -> str:
+    target_map = swap_map or SWAP
     src = (REPO_ROOT / "home/dot_config/colors/palette.yaml").read_text(encoding="utf-8")
+    # Strip preset-specific ansi block so ANSI 16 colors auto-derive from swapped core tokens
+    src = re.sub(r"(?ms)^ansi:\n(?:[ \t]+[^\n]*\n|\n)*", "", src)
     lines = src.replace("derived_mode: explicit", "derived_mode: auto").split("\n")
     section = token = None
     for i, line in enumerate(lines):
@@ -203,11 +214,14 @@ def _swapped_palette(tmp_path):
             section, token = line.split(":")[0], None
         elif re.match(r"^  [a-z_]+:\s*$", line):
             token = line.strip().rstrip(":")
-        elif line.strip().startswith("hex:") and token and token in SWAP.get(section, {}):
-            lines[i] = re.sub(r'"#[0-9a-fA-F]{6}"', f'"{SWAP[section][token]}"', line)
-    text = "\n".join(lines)
+        elif line.strip().startswith("hex:") and token and token in target_map.get(section, {}):
+            lines[i] = re.sub(r'"#[0-9a-fA-F]{6}"', f'"{target_map[section][token]}"', line)
+    return "\n".join(lines)
+
+
+def _swapped_palette(tmp_path, swap_map: dict[str, dict[str, str]] | None = None):
     f = tmp_path / "palette.yaml"
-    f.write_text(text, encoding="utf-8")
+    f.write_text(_build_swapped_yaml_text(swap_map), encoding="utf-8")
     return pl.load_palette(f)
 
 
@@ -222,8 +236,8 @@ def test_pure_theme_parity_with_repo(rel):
 @pytest.mark.parametrize("rel", sorted(SPECS))
 def test_pure_theme_swap_leaves_no_old_core_hex(rel, tmp_path):
     cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
-    swapped = _swapped_palette(tmp_path)
-    assert swapped["base"]["background"] == "#2e3440"
+    swapped = _swapped_palette(tmp_path, SWAP_DISJOINT)
+    assert swapped["base"]["background"] == "#10131a"
     target = next(t for t in pt.TARGETS if t.rel == rel)
     text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
     out = target.render(text, swapped)
@@ -257,7 +271,7 @@ def test_generated_micro_theme_transparent_and_palette_synced(tmp_path):
     assert f'color-link special "{cur["accent"]["rose"]}"' in out
 
     # Swapping palette must leave zero old core hex colors
-    swapped = _swapped_palette(tmp_path)
+    swapped = _swapped_palette(tmp_path, SWAP_DISJOINT)
     out_swapped = target.render("", swapped)
     old = pl.flat_hexes(cur, ("base", "accent"))
     assert not {h for h in re.findall(r"#[0-9a-fA-F]{6}", out_swapped.lower()) if h in old}
@@ -356,6 +370,8 @@ def test_json_targets_exact_parity(rel):
 def test_ide_trio_share_identical_color_customizations(tmp_path):
     swapped = _swapped_palette(tmp_path)
     blocks = []
+    token_blocks = []
+    semantic_blocks = []
     for ide in ("Code", "Antigravity IDE", "Cursor"):
         rel = f"home/AppData/Roaming/{ide}/User/settings.json.tmpl"
         target = next(t for t in pt.TARGETS if t.rel == rel)
@@ -363,8 +379,15 @@ def test_ide_trio_share_identical_color_customizations(tmp_path):
         out = target.render(text, swapped)
         data = json.loads(_strip_jsonc(out))
         blocks.append(data["workbench.colorCustomizations"])
+        token_blocks.append(data["editor.tokenColorCustomizations"])
+        semantic_blocks.append(data["editor.semanticTokenColorCustomizations"])
     assert blocks[0] == blocks[1] == blocks[2]
+    assert token_blocks[0] == token_blocks[1] == token_blocks[2]
+    assert semantic_blocks[0] == semantic_blocks[1] == semantic_blocks[2]
     assert blocks[0]["editor.background"] == "#2e3440"
+    assert blocks[0]["editor.foreground"] == "#eceff4"
+    assert token_blocks[0]["functions"] == "#b48ead"
+    assert semantic_blocks[0]["rules"]["keyword"] == "#a3be8c"
 
 
 def test_windows_terminal_preserves_campbell_and_swaps_nebula(tmp_path):
@@ -423,7 +446,7 @@ CSS_TARGETS = [
 @pytest.mark.parametrize("rel", CSS_TARGETS)
 def test_css_targets_registered_and_swap_cleanly(rel, tmp_path):
     cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
-    swapped = _swapped_palette(tmp_path)
+    swapped = _swapped_palette(tmp_path, SWAP_DISJOINT)
     target = next(t for t in pt.TARGETS if t.rel == rel)
     text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
     out = target.render(text, swapped)
@@ -512,17 +535,7 @@ def test_theme_swap_in_tmp_repo(tmp_path):
 
     # Copy palette.yaml (swapped to Nord, derived_mode: auto) and all registered targets
     (tmp_path / "home" / "dot_config" / "colors").mkdir(parents=True)
-    src = (REPO_ROOT / "home/dot_config/colors/palette.yaml").read_text(encoding="utf-8")
-    lines = src.replace("derived_mode: explicit", "derived_mode: auto").split("\n")
-    section = token = None
-    for i, line in enumerate(lines):
-        if re.match(r"^[a-z_]+:", line):
-            section, token = line.split(":")[0], None
-        elif re.match(r"^  [a-z_]+:\s*$", line):
-            token = line.strip().rstrip(":")
-        elif line.strip().startswith("hex:") and token and token in SWAP.get(section, {}):
-            lines[i] = re.sub(r'"#[0-9a-fA-F]{6}"', f'"{SWAP[section][token]}"', line)
-    (tmp_path / "home/dot_config/colors/palette.yaml").write_text("\n".join(lines), encoding="utf-8")
+    (tmp_path / "home" / "dot_config" / "colors" / "palette.yaml").write_text(_build_swapped_yaml_text(SWAP_DISJOINT), encoding="utf-8")
 
     for t in pt.TARGETS:
         src_file = REPO_ROOT / t.rel
@@ -719,8 +732,8 @@ def test_window_animations_and_agy_powerline_custom_theme(tmp_path):
 
     wa = next(t for t in pt.TARGETS if t.rel == "home/dot_glzr/window-animations/config.json")
     wa_out = json.loads(wa.render((REPO_ROOT / wa.rel).read_text(encoding="utf-8"), swapped))
-    assert wa_out["border"]["activeColors"] == [swapped["derived"]["rose_dark"], swapped["derived"]["iris_dark"]]
-    assert wa_out["border"]["inactiveColor"] == f"{swapped['base']['overlay']}88"
+    assert wa_out["border"]["activeColors"] == [swapped["extra"]["border_active_start"], swapped["extra"]["border_active_end"]]
+    assert wa_out["border"]["inactiveColor"] == f"{swapped['extra']['border_inactive']}88"
 
     ap = next(t for t in pt.TARGETS if t.rel == "home/dot_agy-powerline/statusline.config.json")
     ap_out = json.loads(ap.render((REPO_ROOT / ap.rel).read_text(encoding="utf-8"), swapped))
@@ -742,17 +755,7 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
     old_badges = {h[1:].lower() for h in old_core}
 
     (tmp_path / "home" / "dot_config" / "colors").mkdir(parents=True)
-    src = (REPO_ROOT / "home/dot_config/colors/palette.yaml").read_text(encoding="utf-8")
-    lines = src.replace("derived_mode: explicit", "derived_mode: auto").split("\n")
-    section = token = None
-    for i, line in enumerate(lines):
-        if re.match(r"^[a-z_]+:", line):
-            section, token = line.split(":")[0], None
-        elif re.match(r"^  [a-z_]+:\s*$", line):
-            token = line.strip().rstrip(":")
-        elif line.strip().startswith("hex:") and token and token in SWAP.get(section, {}):
-            lines[i] = re.sub(r'"#[0-9a-fA-F]{6}"', f'"{SWAP[section][token]}"', line)
-    (tmp_path / "home/dot_config/colors/palette.yaml").write_text("\n".join(lines), encoding="utf-8")
+    (tmp_path / "home" / "dot_config" / "colors" / "palette.yaml").write_text(_build_swapped_yaml_text(SWAP_DISJOINT), encoding="utf-8")
 
     for t in pt.TARGETS:
         src_file = REPO_ROOT / t.rel
@@ -768,6 +771,7 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
     assert sp.main(["--root", str(tmp_path)]) == 0
 
     # Check non-hex formats on all targets that use them
+    dawn_rgbs = {pl.parse_hex(h) for h in cur["dawn"].values()}
     for rel in (
         "home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
         "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
@@ -781,9 +785,10 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
         "home/dot_config/vscode/executable_smear-cursor.js",
     ):
         text = (tmp_path / rel).read_text(encoding="utf-8")
+        forbidden_rgbs = old_rgbs - dawn_rgbs if rel.endswith("chrome/rose-pine-nebula.css") else old_rgbs
         for m in pt.COLOR_PATTERNS["css_rgba"].finditer(text):
             rgb = pl.parse_hex(pt.literal_rgb(m.group(0), "css_rgba"))
-            assert rgb not in old_rgbs, f"Old core rgb() {m.group(0)} left in {rel}"
+            assert rgb not in forbidden_rgbs, f"Old core rgb() {m.group(0)} left in {rel}"
 
     ps1 = (tmp_path / "home/readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1").read_text(encoding="utf-8-sig")
     for m in pt.COLOR_PATTERNS["ansi"].finditer(ps1):
@@ -821,7 +826,7 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
 
     pl_light = (tmp_path / "assets/palette-light.svg").read_text(encoding="utf-8").lower()
     for sec in ("base", "accent"):
-        for hx in SWAP[sec].values():
+        for hx in SWAP_DISJOINT[sec].values():
             assert hx in pl_light, f"Swapped hex {hx} missing from assets/palette-light.svg"
     dawn_hexes = set(cur["dawn"].values())
     assert not {h for h in re.findall(r"#[0-9a-fA-F]{6}", pl_light) if h in (old_core - dawn_hexes)}

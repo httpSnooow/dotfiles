@@ -1,0 +1,174 @@
+# =============================================================================
+# everforest-dark.yaml — Paleta Everforest Dark Hard (sainnhe/everforest)
+#
+# Baseada na paleta canônica Everforest Dark Hard (sainnhe/everforest):
+#   - Fundos musgosos suaves bg0 (#272e33), bg1 (#2e383c), bg2 (#374145) e
+#     texto creme natural (#d3c6aa) de baixíssima fadiga visual.
+#   - Aqua floresta (#83c092) como acento primário (cursor, borda ativa ->
+#     roxo suave #d699b6), verde folhagem (#a7c080) para sucesso/git add e
+#     azul névoa (#7fbbb3) para links/info.
+#   - Seção dawn baseada em Everforest Light Hard para SVGs light e light-dark().
+#
+# Ativar: python scripts/sync_palette.py --use everforest-dark
+# =============================================================================
+
+meta:
+  name: "Everforest Dark"
+  description: "Floresta musgosa acolhedora — acento aqua sálvia"
+
+wallpaper:
+  profile: "everforest"
+
+chrome_style: mono
+derived_mode: auto
+
+# ---------------------------------------------------------------------------
+# BASE — Fundos e superfícies (Everforest Dark Hard)
+# ---------------------------------------------------------------------------
+base:
+  background:
+    name: "base"
+    hex: "#272e33"
+    rgb: "rgb(39, 46, 51)"
+    hsl: "hsl(205, 13%, 18%)"
+
+  surface:
+    name: "surface"
+    hex: "#2e383c"
+    rgb: "rgb(46, 56, 60)"
+    hsl: "hsl(197, 13%, 21%)"
+
+  overlay:
+    name: "overlay"
+    hex: "#374145"
+    rgb: "rgb(55, 65, 69)"
+    hsl: "hsl(197, 11%, 24%)"
+
+  muted:
+    name: "muted"
+    hex: "#859289"
+    rgb: "rgb(133, 146, 137)"
+    hsl: "hsl(138, 6%, 55%)"
+
+  text:
+    name: "text"
+    hex: "#d3c6aa"
+    rgb: "rgb(211, 198, 170)"
+    hsl: "hsl(41, 33%, 75%)"
+
+  subtle:
+    name: "subtle"
+    hex: "#9da9a0"
+    rgb: "rgb(157, 169, 160)"
+    hsl: "hsl(135, 6%, 64%)"
+
+# ---------------------------------------------------------------------------
+# ACENTOS — Cores de destaque (Everforest Dark)
+# ---------------------------------------------------------------------------
+accent:
+  # Red — erros, fechamento, git delete
+  love:
+    name: "love"
+    hex: "#e67e80"
+    rgb: "rgb(230, 126, 128)"
+    hsl: "hsl(359, 68%, 70%)"
+
+  # Yellow — warnings, git modified
+  gold:
+    name: "gold"
+    hex: "#dbbc7f"
+    rgb: "rgb(219, 188, 127)"
+    hsl: "hsl(40, 56%, 68%)"
+
+  # Aqua — acento primário, cursor, borda ativa
+  rose:
+    name: "rose"
+    hex: "#83c092"
+    rgb: "rgb(131, 192, 146)"
+    hsl: "hsl(135, 33%, 63%)"
+
+  # Green — sucesso, git add
+  pine:
+    name: "pine"
+    hex: "#a7c080"
+    rgb: "rgb(167, 192, 128)"
+    hsl: "hsl(83, 34%, 63%)"
+
+  # Blue — links, info, highlights
+  foam:
+    name: "foam"
+    hex: "#7fbbb3"
+    rgb: "rgb(127, 187, 179)"
+    hsl: "hsl(172, 31%, 62%)"
+
+  # Purple — keywords, gradiente final da borda ativa
+  iris:
+    name: "iris"
+    hex: "#d699b6"
+    rgb: "rgb(214, 153, 182)"
+    hsl: "hsl(331, 43%, 72%)"
+
+# ---------------------------------------------------------------------------
+# EXTRAS — Cores utilitárias do setup
+# ---------------------------------------------------------------------------
+extra:
+  # Border inativo (bg4 Hard)
+  border_inactive:
+    hex: "#495156"
+    rgb: "rgb(73, 81, 86)"
+    hsl: "hsl(203, 8%, 31%)"
+
+  cursor:
+    hex: "#83c092"
+    rgb: "rgb(131, 192, 146)"
+    hsl: "hsl(135, 33%, 63%)"
+
+# ---------------------------------------------------------------------------
+# ANSI — Paleta oficial Everforest Dark Hard 16 cores
+# ---------------------------------------------------------------------------
+ansi:
+  black:          { hex: "#374145" }
+  red:            { hex: "#e67e80" }
+  green:          { hex: "#a7c080" }
+  yellow:         { hex: "#dbbc7f" }
+  blue:           { hex: "#7fbbb3" }
+  magenta:        { hex: "#d699b6" }
+  cyan:           { hex: "#83c092" }
+  white:          { hex: "#9da9a0" }
+  bright_black:   { hex: "#859289" }
+  bright_red:     { hex: "#f09496" }
+  bright_green:   { hex: "#b8cf96" }
+  bright_yellow:  { hex: "#e6cc99" }
+  bright_blue:    { hex: "#97cac3" }
+  bright_magenta: { hex: "#e2b1c8" }
+  bright_cyan:    { hex: "#9bcea8" }
+  bright_white:   { hex: "#d3c6aa" }
+
+# ---------------------------------------------------------------------------
+# CHROME — Botões de janela estilo macOS (nunca derivados)
+# ---------------------------------------------------------------------------
+chrome:
+  close:    { hex: "#ff5f56" }
+  minimize: { hex: "#ffbd2e" }
+  maximize: { hex: "#27c93f" }
+
+# ---------------------------------------------------------------------------
+# DAWN — Everforest Light Hard (SVGs light do README e light-dark() do Zen)
+# ---------------------------------------------------------------------------
+dawn:
+  background:  { hex: "#fffbef" }
+  surface:     { hex: "#f8f5e4" }
+  surface_alt: { hex: "#f2efdf" }
+  overlay:     { hex: "#edeada" }
+  muted:       { hex: "#939f91" }
+  subtle:      { hex: "#708089" }
+  text:        { hex: "#5c6a72" }
+  text_strong: { hex: "#3c474d" }
+  love:        { hex: "#f85552" }
+  gold:        { hex: "#dfa000" }
+  gold_pill:   { hex: "#9c7000" }
+  rose:        { hex: "#35a77c" }
+  pine:        { hex: "#8da101" }
+  foam:        { hex: "#3a94c5" }
+  iris_text:   { hex: "#df69ba" }
+  iris_border: { hex: "#b8569a" }

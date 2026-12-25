@@ -23,6 +23,8 @@ meta:
 wallpaper:
   profile: "gruvbox-dark"
 
+chrome_style: mono
+
 # ---------------------------------------------------------------------------
 # MODO DE DERIVAÇÃO
 #   auto — deriva glass, brights e diffs automaticamente de base + accent
@@ -137,6 +139,28 @@ extra:
     rgb: "rgb(254, 128, 25)"
     hsl: "hsl(27, 99%, 55%)"
     note: "Mesmo valor que accent.rose — laranja Gruvbox como acento primário"
+
+# ---------------------------------------------------------------------------
+# ANSI — Paleta canônica 16 cores do terminal (morhetz/gruvbox)
+#   Desacopla ANSI Cyan (aqua #689d6a/#8ec07c) do acento primário de UI (#fe8019)
+# ---------------------------------------------------------------------------
+ansi:
+  black:          { hex: "#3c3836" }  # bg1
+  red:            { hex: "#cc241d" }  # neutral red
+  green:          { hex: "#98971a" }  # neutral green
+  yellow:         { hex: "#d79921" }  # neutral yellow
+  blue:           { hex: "#458588" }  # neutral blue
+  magenta:        { hex: "#b16286" }  # neutral purple
+  cyan:           { hex: "#689d6a" }  # neutral aqua
+  white:          { hex: "#a89984" }  # fg4
+  bright_black:   { hex: "#928374" }  # gray
+  bright_red:     { hex: "#fb4934" }  # bright red
+  bright_green:   { hex: "#b8bb26" }  # bright green
+  bright_yellow:  { hex: "#fabd2f" }  # bright yellow
+  bright_blue:    { hex: "#83a598" }  # bright blue
+  bright_magenta: { hex: "#d3869b" }  # bright purple
+  bright_cyan:    { hex: "#8ec07c" }  # bright aqua
+  bright_white:   { hex: "#ebdbb2" }  # fg1
 
 # ---------------------------------------------------------------------------
 # DERIVED — Referência dos valores derivados automaticamente (derived_mode: auto)

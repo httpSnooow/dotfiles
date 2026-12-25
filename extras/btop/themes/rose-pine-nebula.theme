@@ -7,78 +7,78 @@
 theme[main_bg]=""
 
 # Main text & titles
-theme[main_fg]="#ebdbb2"
-theme[title]="#fe8019"
+theme[main_fg]="#eceff4"
+theme[title]="#88c0d0"
 
 # Highlight color for keyboard shortcuts
-theme[hi_fg]="#d3869b"
+theme[hi_fg]="#b48ead"
 
 # Selected item in processes box
-theme[selected_bg]="#3c3836"
-theme[selected_fg]="#fe8019"
+theme[selected_bg]="#434c5e"
+theme[selected_fg]="#88c0d0"
 
 # Inactive/disabled text
-theme[inactive_fg]="#928374"
+theme[inactive_fg]="#616e88"
 
 # Text appearing on top of graphs
-theme[graph_text]="#bdae93"
+theme[graph_text]="#d8dee9"
 
 # Background color of percentage meters
-theme[meter_bg]="#3c3836"
+theme[meter_bg]="#434c5e"
 
 # Misc colors for processes box
-theme[proc_misc]="#83a598"
+theme[proc_misc]="#81a1c1"
 
 # Box outlines
-theme[cpu_box]="#fe8019"
-theme[mem_box]="#83a598"
-theme[net_box]="#d3869b"
-theme[proc_box]="#b8bb26"
+theme[cpu_box]="#616e88"
+theme[mem_box]="#616e88"
+theme[net_box]="#616e88"
+theme[proc_box]="#616e88"
 
 # Box divider lines
-theme[div_line]="#3c3836"
+theme[div_line]="#434c5e"
 
 # Temperature graph colors (foam -> gold -> love)
-theme[temp_start]="#83a598"
-theme[temp_mid]="#fabd2f"
-theme[temp_end]="#fb4934"
+theme[temp_start]="#81a1c1"
+theme[temp_mid]="#ebcb8b"
+theme[temp_end]="#bf616a"
 
 # CPU graph colors (pine -> iris -> rose)
-theme[cpu_start]="#b8bb26"
-theme[cpu_mid]="#d3869b"
-theme[cpu_end]="#fe8019"
+theme[cpu_start]="#a3be8c"
+theme[cpu_mid]="#b48ead"
+theme[cpu_end]="#88c0d0"
 
 # Mem/Disk free meter
-theme[free_start]="#b8bb26"
-theme[free_mid]="#83a598"
-theme[free_end]="#d3869b"
+theme[free_start]="#a3be8c"
+theme[free_mid]="#81a1c1"
+theme[free_end]="#b48ead"
 
 # Mem/Disk cached meter
-theme[cached_start]="#928374"
-theme[cached_mid]="#bdae93"
-theme[cached_end]="#fe8019"
+theme[cached_start]="#616e88"
+theme[cached_mid]="#d8dee9"
+theme[cached_end]="#88c0d0"
 
 # Mem/Disk available meter
-theme[available_start]="#83a598"
-theme[available_mid]="#fe8019"
-theme[available_end]="#d3869b"
+theme[available_start]="#81a1c1"
+theme[available_mid]="#88c0d0"
+theme[available_end]="#b48ead"
 
 # Mem/Disk used meter
-theme[used_start]="#fabd2f"
-theme[used_mid]="#fe8019"
-theme[used_end]="#fb4934"
+theme[used_start]="#ebcb8b"
+theme[used_mid]="#88c0d0"
+theme[used_end]="#bf616a"
 
 # Download graph colors
-theme[download_start]="#b8bb26"
-theme[download_mid]="#83a598"
-theme[download_end]="#d3869b"
+theme[download_start]="#a3be8c"
+theme[download_mid]="#81a1c1"
+theme[download_end]="#b48ead"
 
 # Upload graph colors
-theme[upload_start]="#fe8019"
-theme[upload_mid]="#fabd2f"
-theme[upload_end]="#fb4934"
+theme[upload_start]="#88c0d0"
+theme[upload_mid]="#ebcb8b"
+theme[upload_end]="#bf616a"
 
 # Process box gradient
-theme[process_start]="#83a598"
-theme[process_mid]="#d3869b"
-theme[process_end]="#fb4934"
+theme[process_start]="#81a1c1"
+theme[process_mid]="#b48ead"
+theme[process_end]="#bf616a"

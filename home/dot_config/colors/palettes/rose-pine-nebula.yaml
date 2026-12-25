@@ -124,11 +124,11 @@ accent:
 # EXTRAS — Cores utilitárias do setup
 # ---------------------------------------------------------------------------
 extra:
-  # Border inativo (GlazeWM other_windows)
+  # Border inativo (Rosé Pine highlight_med — GlazeWM other_windows / Tacky Borders)
   border_inactive:
-    hex: "#a1a1a1"
-    rgb: "rgb(161, 161, 161)"
-    hsl: "hsl(0, 0%, 63%)"
+    hex: "#403d52"
+    rgb: "rgb(64, 61, 82)"
+    hsl: "hsl(249, 15%, 28%)"
 
   # Cursor border (WezTerm)
   cursor:
@@ -136,6 +136,13 @@ extra:
     rgb: "rgb(190, 163, 199)"
     hsl: "hsl(285, 24%, 71%)"
     note: "Mesmo valor que accent.rose — acento primário do setup"
+
+# ---------------------------------------------------------------------------
+# ANSI — Paleta 16 cores do terminal (mapeamento oficial Rosé Pine + brights)
+# ---------------------------------------------------------------------------
+ansi:
+  blue: { hex: "#9ccfd8" }
+  cyan: { hex: "#bea3c7" }
 
 # ---------------------------------------------------------------------------
 # DERIVED — Variações usadas no setup (cada uma aceita "#rrggbb" ou "auto")
