@@ -83,6 +83,7 @@ def test_powershell_profile_parses_cleanly_and_exposes_helpers():
         "function pad",
         "MICRO_CONFIG_HOME",
         "MICRO_TRUECOLOR",
+        "WT_SESSION",
         "scratchpad.md",
         "completion -s powershell",
     ):
