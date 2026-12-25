@@ -28,7 +28,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 - **Fontes:**
   - `home/readonly_Documents/PowerShell/Microsoft.PowerShell_profile.ps1.tmpl` (PS 7)
   - `home/readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1` (PS 5.1, palette-synced) + `profile.ps1`
-- **Otimizações:** cache de init do Starship e Zoxide; carregamento lazy de `PSFzf`, `gh` e completions do `codex`; aliases (`eza`, `yazi`, `lg`, `ld`, `ghd`, `api`, `ff`).
+- **Otimizações:** cache de init do Starship e Zoxide; carregamento lazy de `PSFzf`, `gh` e completions do `codex`; Fastfetch removido do startup (sob demanda via `fetch`/`fastfetch`); aliases (`eza`, `yazi`, `lg`, `ld`, `ghd`, `api`, `ff`, `fetch`).
 - **Teste:** `scripts/test_terminal_workflow.py`.
 
 ## 2. CLI, TUIs & Mídia
