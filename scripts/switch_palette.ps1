@@ -1,0 +1,333 @@
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+    Safe-mode palette switcher orchestrator:
+    pre-flight drift check -> sync_palette.py --use -> chezmoi apply -> surgical hot-reload -> Wallpaper Engine.
+#>
+param(
+    [Parameter(Mandatory = $true)][string]$Preset,
+    [string]$RepoRoot = "",
+    [string]$LocalWallpapersPath = "",
+    [string]$WallpaperEngineExe = "",
+    [string]$WorkshopDir = "",
+    [switch]$Force,
+    [switch]$SkipWallpaper,
+    [switch]$SkipFlowRestart,
+    [switch]$DryRun
+)
+
+$ErrorActionPreference = "Stop"
+try {
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    [Console]::InputEncoding = [System.Text.Encoding]::UTF8
+} catch {
+}
+
+if (-not $RepoRoot) {
+    $RepoRoot = Split-Path -Parent $PSScriptRoot
+}
+if (-not $LocalWallpapersPath) {
+    $LocalWallpapersPath = Join-Path $env:USERPROFILE ".config\colors\wallpapers.local.json"
+}
+
+$presetStem = if ($Preset.EndsWith(".yaml")) { $Preset.Substring(0, $Preset.Length - 5) } else { $Preset }
+if ($presetStem -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') {
+    [Console]::Error.WriteLine("Invalid preset name: $Preset")
+    exit 1
+}
+
+$presetPath = Join-Path $RepoRoot "home\dot_config\colors\palettes\$presetStem.yaml"
+if (-not (Test-Path -LiteralPath $presetPath)) {
+    [Console]::Error.WriteLine("Preset not found: $presetStem ($presetPath)")
+    exit 1
+}
+
+function Invoke-Native {
+    param(
+        [Parameter(Mandatory = $true)][string]$Exe,
+        [string[]]$Arguments = @()
+    )
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $lines = & $Exe @Arguments 2>&1
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+    $text = (@($lines) | ForEach-Object { "$_" }) -join "`n"
+    return @{
+        ExitCode = $code
+        Output   = $text
+        Lines    = @($lines | ForEach-Object { "$_" })
+    }
+}
+
+function Find-SteamLibraries {
+    $libs = New-Object System.Collections.Generic.List[string]
+    $defaultSteam = "C:\Program Files (x86)\Steam"
+    if (Test-Path $defaultSteam) { $libs.Add($defaultSteam) }
+    try {
+        $regPath = (Get-ItemProperty -Path "HKCU:\Software\Valve\Steam" -Name "SteamPath" -ErrorAction SilentlyContinue).SteamPath
+        if ($regPath) {
+            $norm = $regPath -replace '/', '\'
+            if ((Test-Path $norm) -and -not $libs.Contains($norm)) { $libs.Add($norm) }
+            $vdf = Join-Path $norm "steamapps\libraryfolders.vdf"
+            if (Test-Path $vdf) {
+                foreach ($line in (Get-Content -LiteralPath $vdf -Encoding UTF8 -ErrorAction SilentlyContinue)) {
+                    if ($line -match '"path"\s+"([^"]+)"') {
+                        $p = $Matches[1] -replace '\\\\', '\'
+                        if ((Test-Path $p) -and -not $libs.Contains($p)) { $libs.Add($p) }
+                    }
+                }
+            }
+        }
+    } catch {
+    }
+    return $libs
+}
+
+function Resolve-WallpaperEngineExe([string]$explicitExe) {
+    if ($explicitExe) { return $explicitExe }
+    foreach ($lib in (Find-SteamLibraries)) {
+        $cand = Join-Path $lib "steamapps\common\wallpaper_engine\wallpaper64.exe"
+        if (Test-Path -LiteralPath $cand) { return $cand }
+        $cand32 = Join-Path $lib "steamapps\common\wallpaper_engine\wallpaper32.exe"
+        if (Test-Path -LiteralPath $cand32) { return $cand32 }
+    }
+    return "C:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper64.exe"
+}
+
+function Resolve-WorkshopDir([string]$explicitDir) {
+    if ($explicitDir) { return $explicitDir }
+    foreach ($lib in (Find-SteamLibraries)) {
+        $cand = Join-Path $lib "steamapps\workshop\content\431960"
+        if (Test-Path -LiteralPath $cand) { return $cand }
+    }
+    return "C:\Program Files (x86)\Steam\steamapps\workshop\content\431960"
+}
+
+function Resolve-WallpaperTarget([string]$rawTarget, [string]$workshopRoot) {
+    $t = $rawTarget.Trim()
+    if ($t -match '^\d+$') {
+        return (Join-Path (Join-Path $workshopRoot $t) "project.json")
+    }
+    if ((Test-Path -LiteralPath $t -PathType Container) -and (Test-Path -LiteralPath (Join-Path $t "project.json"))) {
+        return (Join-Path $t "project.json")
+    }
+    return $t
+}
+
+function Get-EffectiveWallpaperConfig([string]$repo, [string]$presetFile, [string]$overridesFile) {
+    $pyCode = @"
+import json, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]) / "scripts"))
+import palette_lib as pl
+ov = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else None
+meta = pl.load_preset_metadata(sys.argv[2], local_overrides_path=ov)
+print(json.dumps(meta["wallpaper"], ensure_ascii=False))
+"@
+    $prevPyEnc = $env:PYTHONIOENCODING
+    $env:PYTHONIOENCODING = "utf-8"
+    try {
+        $res = Invoke-Native -Exe "python" -Arguments @("-c", $pyCode, $repo, $presetFile, $overridesFile)
+    } finally {
+        $env:PYTHONIOENCODING = $prevPyEnc
+    }
+    if ($res.ExitCode -ne 0 -or -not $res.Output.Trim()) {
+        return $null
+    }
+    try {
+        return ($res.Output.Trim() | ConvertFrom-Json)
+    } catch {
+        return $null
+    }
+}
+
+$mutex = New-Object System.Threading.Mutex($false, "Local\GlazeWMPaletteSwitch_ApplyLock")
+$hasLock = $false
+try {
+    try {
+        $hasLock = $mutex.WaitOne(15000)
+    } catch [System.Threading.AbandonedMutexException] {
+        $hasLock = $true
+    }
+    if (-not $hasLock) {
+        [Console]::Error.WriteLine("Another palette switch is currently in progress.")
+        exit 1
+    }
+
+    # Step 2: Safe-mode pre-flight drift check (column 0 of chezmoi status)
+    if (-not $Force) {
+        if ($DryRun) {
+            Write-Output "DRY-RUN PREFLIGHT: chezmoi status --exclude scripts"
+        }
+        $chezmoiCmd = Get-Command chezmoi -ErrorAction SilentlyContinue
+        if ($chezmoiCmd) {
+            $statusRes = Invoke-Native -Exe $chezmoiCmd.Source -Arguments @("status", "--exclude", "scripts")
+            if ($statusRes.ExitCode -ne 0) {
+                [Console]::Error.WriteLine("chezmoi status failed: $($statusRes.Output)")
+                exit 1
+            }
+            $drifted = New-Object System.Collections.Generic.List[string]
+            foreach ($line in $statusRes.Lines) {
+                if ($line.Length -ge 3 -and $line[0] -ne ' ') {
+                    $drifted.Add($line.Substring(2).Trim())
+                }
+            }
+            if ($drifted.Count -gt 0) {
+                $sample = ($drifted | Select-Object -First 5) -join ", "
+                $extra = if ($drifted.Count -gt 5) { " (+$($drifted.Count - 5) more)" } else { "" }
+                [Console]::Error.WriteLine("Conflito local no `$HOME (rode 'chezmoi diff' ou use -Force): $sample$extra")
+                exit 2
+            }
+        }
+    }
+
+    # Step 3: Sync palette SSOT
+    $syncScript = Join-Path $RepoRoot "scripts\sync_palette.py"
+    if ($DryRun) {
+        Write-Output "DRY-RUN SYNC: python `"$syncScript`" --use $presetStem"
+    } else {
+        $syncRes = Invoke-Native -Exe "python" -Arguments @($syncScript, "--use", $presetStem)
+        if ($syncRes.ExitCode -ne 0) {
+            [Console]::Error.WriteLine("sync_palette.py failed:`n$($syncRes.Output)")
+            exit 1
+        }
+    }
+
+    # Step 4: chezmoi apply
+    $applyFlag = if ($Force) { "--force" } else { "--no-tty" }
+    if ($DryRun) {
+        Write-Output "DRY-RUN APPLY: chezmoi apply $applyFlag"
+    } else {
+        $applyRes = Invoke-Native -Exe "chezmoi" -Arguments @("apply", $applyFlag)
+        if ($applyRes.ExitCode -ne 0) {
+            [Console]::Error.WriteLine("chezmoi apply failed:`n$($applyRes.Output)")
+            exit 1
+        }
+    }
+
+    # Step 5: tacky-borders IPC reload
+    $tbExe = Join-Path $env:USERPROFILE ".glzr\tacky-borders\tacky-borders.exe"
+    if ($DryRun) {
+        Write-Output "DRY-RUN RELOAD: tacky-borders.exe reload"
+    } elseif ((Test-Path -LiteralPath $tbExe) -and (Get-Process -Name "tacky-borders" -ErrorAction SilentlyContinue)) {
+        $tbRes = Invoke-Native -Exe $tbExe -Arguments @("reload")
+        if ($tbRes.ExitCode -ne 0) {
+            Write-Output "WARN: tacky-borders reload failed: $($tbRes.Output)"
+        }
+    }
+
+    # Step 6: GlazeWM IPC reload-config (never kill/restart GlazeWM)
+    if ($DryRun) {
+        Write-Output "DRY-RUN RELOAD: glazewm command wm-reload-config"
+    } elseif (Get-Process -Name "glazewm" -ErrorAction SilentlyContinue) {
+        $glazeCmd = Get-Command glazewm -ErrorAction SilentlyContinue
+        if ($glazeCmd) {
+            $gRes = Invoke-Native -Exe $glazeCmd.Source -Arguments @("command", "wm-reload-config")
+            if ($gRes.ExitCode -ne 0) {
+                Write-Output "WARN: glazewm wm-reload-config failed: $($gRes.Output)"
+            }
+        }
+    }
+
+    # Step 7: glazewm-window-animations surgical restart
+    $winAnimExe = Join-Path $env:USERPROFILE ".glzr\window-animations\glazewm-window-animations.exe"
+    if ($DryRun) {
+        Write-Output "DRY-RUN RELOAD: glazewm-window-animations --stop && start"
+    } elseif ((Test-Path -LiteralPath $winAnimExe) -and (Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue)) {
+        try {
+            $null = Invoke-Native -Exe $winAnimExe -Arguments @("--stop")
+            $waited = 0
+            while ($waited -lt 500 -and (Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue)) {
+                Start-Sleep -Milliseconds 50
+                $waited += 50
+            }
+            Stop-Process -Name "glazewm-window-animations" -Force -ErrorAction SilentlyContinue
+            Start-Process -FilePath $winAnimExe -WindowStyle Hidden
+        } catch {
+            Write-Output "WARN: window-animations restart failed: $($_.Exception.Message)"
+        }
+    }
+
+    # Step 8: Flow Launcher background restart (reloads XAML theme without stealing focus)
+    if (-not $SkipFlowRestart) {
+        $flowExe = Join-Path $env:USERPROFILE "scoop\apps\flow-launcher\current\Flow.Launcher.exe"
+        if ($DryRun) {
+            Write-Output "DRY-RUN RELOAD: Flow.Launcher restart"
+        } elseif ((Test-Path -LiteralPath $flowExe) -and (Get-Process -Name "Flow.Launcher" -ErrorAction SilentlyContinue)) {
+            try {
+                Stop-Process -Name "Flow.Launcher" -Force -ErrorAction SilentlyContinue
+                Start-Sleep -Milliseconds 200
+                Start-Process -FilePath $flowExe -WindowStyle Minimized
+            } catch {
+                Write-Output "WARN: Flow.Launcher restart failed: $($_.Exception.Message)"
+            }
+        }
+    }
+
+    # Step 9: Wallpaper Engine CLI dispatch
+    if (-not $SkipWallpaper) {
+        $wp = Get-EffectiveWallpaperConfig -repo $RepoRoot -presetFile $presetPath -overridesFile $LocalWallpapersPath
+        $hasMonitors = $false
+        $monProps = @()
+        if ($wp -and $wp.monitors) {
+            $monProps = @($wp.monitors.PSObject.Properties)
+            $hasMonitors = $monProps.Count -gt 0
+        }
+        $hasBinding = ($wp -and ($wp.profile -or $wp.playlist -or $hasMonitors -or $wp.file))
+
+        if ($hasBinding) {
+            $weExe = Resolve-WallpaperEngineExe $WallpaperEngineExe
+            $wsDir = Resolve-WorkshopDir $WorkshopDir
+            if (-not (Test-Path -LiteralPath $weExe)) {
+                Write-Output "WARN: Wallpaper Engine executable not found at $weExe; skipping wallpaper switch."
+            } else {
+                $weCalls = New-Object System.Collections.Generic.List[object]
+                if ($wp.profile) {
+                    $weCalls.Add(@("-control", "openProfile", "-profile", [string]$wp.profile))
+                } elseif ($wp.playlist) {
+                    $weCalls.Add(@("-control", "openPlaylist", "-playlist", [string]$wp.playlist))
+                } elseif ($hasMonitors) {
+                    foreach ($prop in $monProps) {
+                        $resolved = Resolve-WallpaperTarget ([string]$prop.Value) $wsDir
+                        if (-not (Test-Path -LiteralPath $resolved)) {
+                            Write-Output "WARN: Wallpaper target not found for monitor $($prop.Name): $resolved"
+                            continue
+                        }
+                        $weCalls.Add(@("-control", "openWallpaper", "-file", $resolved, "-monitor", [string]$prop.Name))
+                    }
+                } elseif ($wp.file) {
+                    $resolved = Resolve-WallpaperTarget ([string]$wp.file) $wsDir
+                    if (-not (Test-Path -LiteralPath $resolved)) {
+                        Write-Output "WARN: Wallpaper target not found: $resolved"
+                    } else {
+                        $weCalls.Add(@("-control", "openWallpaper", "-file", $resolved))
+                    }
+                }
+
+                foreach ($callArgs in $weCalls) {
+                    $formatted = ($callArgs | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join " "
+                    if ($DryRun) {
+                        Write-Output "DRY-RUN WALLPAPER: `"$weExe`" $formatted"
+                    } else {
+                        $weRes = Invoke-Native -Exe $weExe -Arguments $callArgs
+                        if ($weRes.ExitCode -ne 0) {
+                            Write-Output "WARN: Wallpaper Engine command failed: $($weRes.Output)"
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Write-Output "OK: switched palette to $presetStem"
+    exit 0
+} finally {
+    if ($hasLock) {
+        try { $mutex.ReleaseMutex() } catch {}
+    }
+    $mutex.Dispose()
+}
