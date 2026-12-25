@@ -1,5 +1,6 @@
 param(
-    [switch]$Test
+    [switch]$Test,
+    [switch]$RequireNativeSender
 )
 
 $ErrorActionPreference = "Stop"
@@ -55,16 +56,32 @@ if ($Test) {
 
     $SendSrc = Join-Path $SrcDir "send.c"
     if (Test-Path $SendSrc) {
-        $GccCmd = Get-Command gcc -ErrorAction SilentlyContinue
-        if (-not $GccCmd) {
-            throw "gcc.exe not found in PATH to build glazewm-smart-focus-send.exe"
-        }
         $SendExe = Join-Path $Root "glazewm-smart-focus-send.exe"
-        # Static-free pure Win32 GUI stub (only kernel32 + user32) for <5ms trigger latency
-        & $GccCmd.Source -O2 -s -mwindows -municode $SendSrc -o $SendExe -luser32 -lkernel32
-        if ($LASTEXITCODE -ne 0) {
-            exit $LASTEXITCODE
+        $GccCmd = Get-Command gcc -ErrorAction SilentlyContinue
+        $ClCmd = Get-Command cl -ErrorAction SilentlyContinue
+
+        if ($GccCmd) {
+            # Static-free pure Win32 GUI stub (only kernel32 + user32) for <5ms trigger latency
+            & $GccCmd.Source -O2 -s -mwindows -municode $SendSrc -o $SendExe -luser32 -lkernel32
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
+            Write-Output "Built: $SendExe"
+        } elseif ($ClCmd) {
+            $ObjFile = Join-Path $Root "send.obj"
+            & $ClCmd.Source /nologo /O2 /W3 /DUNICODE /D_UNICODE /Fo:$ObjFile $SendSrc /link /SUBSYSTEM:WINDOWS /OUT:$SendExe user32.lib kernel32.lib
+            $clExit = $LASTEXITCODE
+            if (Test-Path $ObjFile) {
+                Remove-Item $ObjFile -Force -ErrorAction SilentlyContinue
+            }
+            if ($clExit -ne 0) {
+                exit $clExit
+            }
+            Write-Output "Built: $SendExe"
+        } elseif ($RequireNativeSender) {
+            throw "Neither gcc.exe nor cl.exe found in PATH to build glazewm-smart-focus-send.exe"
+        } else {
+            Write-Warning "Skipping optional native sender (glazewm-smart-focus-send.exe): neither gcc nor cl found in PATH. You can still invoke 'glazewm-smart-focus.exe <direction>' directly or install MinGW-w64 / MSVC for <5ms latency."
         }
-        Write-Output "Built: $SendExe"
     }
 }
