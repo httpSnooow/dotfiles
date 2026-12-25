@@ -154,3 +154,23 @@ def test_window_animations_plugin_sources_tracked_without_runtime_artifacts():
     for pattern in ("*.exe", "*.pdb", "*.log"):
         for bad in wa_root.rglob(pattern):
             raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
+
+
+def test_palette_switcher_plugin_sources_tracked_without_runtime_artifacts():
+    ps_root = REPO_ROOT / "home" / "dot_glzr" / "palette-switcher"
+    for rel in (
+        "build.ps1",
+        "src/Program.cs",
+        "src/PalettePreset.cs",
+        "src/WallpaperPreviewResolver.cs",
+        "src/SwitcherModel.cs",
+        "src/BorderPreviewClient.cs",
+        "src/SwitcherForm.cs",
+        "tests/RunTests.cs",
+    ):
+        assert (ps_root / rel).is_file(), f"Missing tracked palette-switcher file: {rel}"
+
+    for pattern in ("*.exe", "*.pdb", "*.log"):
+        for bad in ps_root.rglob(pattern):
+            raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
+

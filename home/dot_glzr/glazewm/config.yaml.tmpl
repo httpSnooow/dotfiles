@@ -164,6 +164,7 @@ window_rules:
       - window_process: {equals: "glazewm-window-animations"}
       - window_process: {equals: "glazewm-window-animations-send"}
       - window_process: {equals: "glazewm-power-menu"}
+      - window_process: {equals: "glazewm-palette-switcher"}
       - window_process: {equals: "tacky-borders"}
       - window_process: {equals: "AutoHideMouseCursor"}
       - window_process: {equals: "mousemaster"}
@@ -246,6 +247,8 @@ keybindings:
     bindings: ["alt+r"]
   - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/power-menu/glazewm-power-menu.exe"]
     bindings: ["alt+x"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/palette-switcher/glazewm-palette-switcher.exe"]
+    bindings: ["alt+shift+t"]
   - commands: ["wm-toggle-pause"]
     bindings: ["alt+shift+p"]
 
