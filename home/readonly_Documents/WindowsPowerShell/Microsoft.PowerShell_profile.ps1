@@ -313,14 +313,29 @@ function ld    { lazydocker @args }
 function ghd   { gh dash @args }
 function api   { posting @args }
 function pad {
-    if ($args.Count -eq 0) {
-        $padDir = [System.IO.Path]::Combine($env:USERPROFILE, "Documents")
-        if (-not [System.IO.Directory]::Exists($padDir)) {
-            [void][System.IO.Directory]::CreateDirectory($padDir)
+    $prevWtSession = $env:WT_SESSION
+    $hadWtSession = Test-Path Env:WT_SESSION
+    try {
+        # micro 2.x ativa fakecursor reverso no Windows quando WT_SESSION está ausente (ex.: WezTerm);
+        # definir apenas no escopo do pad preserva o cursor nativo colorido do WezTerm sem afetar o fetch.
+        if (-not $hadWtSession) {
+            $env:WT_SESSION = "wezterm"
         }
-        & $script:__microExe ([System.IO.Path]::Combine($padDir, "scratchpad.md"))
-    } else {
-        & $script:__microExe @args
+        if ($args.Count -eq 0) {
+            $padDir = [System.IO.Path]::Combine($env:USERPROFILE, "Documents")
+            if (-not [System.IO.Directory]::Exists($padDir)) {
+                [void][System.IO.Directory]::CreateDirectory($padDir)
+            }
+            & $script:__microExe ([System.IO.Path]::Combine($padDir, "scratchpad.md"))
+        } else {
+            & $script:__microExe @args
+        }
+    } finally {
+        if ($hadWtSession) {
+            $env:WT_SESSION = $prevWtSession
+        } else {
+            Remove-Item Env:WT_SESSION -ErrorAction SilentlyContinue
+        }
     }
 }
 function cx    { codex @args }

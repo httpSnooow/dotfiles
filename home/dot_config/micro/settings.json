@@ -5,6 +5,7 @@
   "colorscheme": "rose-pine-nebula",
   "cursorline": false,
   "eofnewline": true,
+  "fakecursor": false,
   "infobar": true,
   "mkparents": true,
   "ruler": false,
