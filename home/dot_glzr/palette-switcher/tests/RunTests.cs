@@ -178,12 +178,162 @@ namespace GlazePaletteSwitcher.Tests
             }
         }
 
+        private sealed class FakeBorderRunner : IBorderCommandRunner
+        {
+            public readonly List<string> Calls = new List<string>();
+            public void RunAsync(string exePath, string arguments)
+            {
+                lock (Calls)
+                {
+                    Calls.Add(arguments);
+                }
+            }
+        }
+
+        private static List<PalettePreset> MakeSamplePresets()
+        {
+            return new List<PalettePreset>
+            {
+                new PalettePreset { Id = "coastal-meadow", Name = "Coastal Meadow", Description = "Oceano profundo", RoseDarkHex = "#005577", IrisDarkHex = "#114422", IsActive = false },
+                new PalettePreset { Id = "gruvbox-dark", Name = "Gruvbox Dark", Description = "Acento laranja", RoseDarkHex = "#733401", IrisDarkHex = "#672638", IsActive = true },
+                new PalettePreset { Id = "rose-pine-nebula", Name = "Ros\u00e9 Pine Nebula", Description = "Vidro Nebula", RoseDarkHex = "#6f4b7c", IrisDarkHex = "#5c2a98", IsActive = false }
+            };
+        }
+
+        private static void Test_SwitcherController_FuzzySearchRanking()
+        {
+            SwitcherController ctrl = new SwitcherController(MakeSamplePresets());
+            AssertEqual("gruvbox-dark", ctrl.SelectedPreset.Id, "Initially selects active preset");
+
+            // Subsequence "gd" matches "gruvbox-dark"
+            ctrl.HandleChar('g');
+            ctrl.HandleChar('d');
+            AssertEqual(1, ctrl.FilteredPresets.Count, "Subsequence gd filters to 1");
+            AssertEqual("gruvbox-dark", ctrl.SelectedPreset.Id, "gd selects gruvbox-dark");
+
+            // Prefix > substring ranking
+            List<PalettePreset> rankItems = new List<PalettePreset>
+            {
+                new PalettePreset { Id = "alpha-rose", Name = "Alpha Rose", Description = "x" },
+                new PalettePreset { Id = "rose-pine", Name = "Rose Pine", Description = "x" }
+            };
+            SwitcherController rCtrl = new SwitcherController(rankItems);
+            rCtrl.HandleChar('r');
+            rCtrl.HandleChar('o');
+            rCtrl.HandleChar('s');
+            rCtrl.HandleChar('e');
+            AssertEqual(2, rCtrl.FilteredPresets.Count, "Both match rose");
+            AssertEqual("rose-pine", rCtrl.FilteredPresets[0].Id, "Prefix ranks above substring");
+        }
+
+        private static void Test_SwitcherController_NavigationWrapAroundAndEscTwoStep()
+        {
+            SwitcherController ctrl = new SwitcherController(MakeSamplePresets());
+            AssertEqual(1, ctrl.SelectedIndex, "Starts at index 1 (gruvbox-dark)");
+
+            SwitcherOutcome o1 = ctrl.HandleKey("CtrlJ");
+            AssertEqual(SwitcherOutcomeKind.SelectionChanged, o1.Kind, "CtrlJ moves down");
+            AssertEqual(2, ctrl.SelectedIndex, "Index 2");
+
+            SwitcherOutcome o2 = ctrl.HandleKey("Down");
+            AssertEqual(0, ctrl.SelectedIndex, "Wraps around to 0");
+
+            SwitcherOutcome o3 = ctrl.HandleKey("CtrlK");
+            AssertEqual(2, ctrl.SelectedIndex, "CtrlK wraps back to 2");
+
+            // Typing narrows, first Esc clears query, second Esc closes
+            ctrl.HandleChar('c');
+            ctrl.HandleChar('o');
+            AssertEqual("co", ctrl.Query, "Query recorded");
+            AssertEqual(1, ctrl.FilteredPresets.Count, "Filtered to coastal");
+
+            SwitcherOutcome esc1 = ctrl.HandleKey("Escape");
+            AssertEqual(SwitcherOutcomeKind.SelectionChanged, esc1.Kind, "First Esc clears query");
+            AssertEqual("", ctrl.Query, "Query cleared");
+            AssertEqual(3, ctrl.FilteredPresets.Count, "All 3 restored");
+
+            SwitcherOutcome esc2 = ctrl.HandleKey("Escape");
+            AssertEqual(SwitcherOutcomeKind.Close, esc2.Kind, "Second Esc closes modal");
+        }
+
+        private static void Test_SwitcherController_ApplyingLocksInputAndErrorAllowsRetryOrClose()
+        {
+            SwitcherController ctrl = new SwitcherController(MakeSamplePresets());
+            SwitcherOutcome req = ctrl.HandleKey("Enter");
+            AssertEqual(SwitcherOutcomeKind.ApplyRequested, req.Kind, "Enter requests apply");
+            ctrl.BeginApply(req.Preset);
+            AssertEqual(SwitcherMode.Applying, ctrl.Mode, "Mode is Applying");
+
+            // All inputs locked while applying
+            AssertEqual(SwitcherOutcomeKind.None, ctrl.HandleKey("Down").Kind, "Down ignored while applying");
+            AssertEqual(SwitcherOutcomeKind.None, ctrl.HandleKey("Escape").Kind, "Escape ignored while applying");
+            AssertEqual(SwitcherOutcomeKind.None, ctrl.HandleKey("Enter").Kind, "Enter ignored while applying");
+            AssertEqual(SwitcherOutcomeKind.None, ctrl.HandleChar('a').Kind, "Typing ignored while applying");
+
+            // Error state allows retry or close
+            ctrl.CompleteApplyFailure("Conflito local no $HOME");
+            AssertEqual(SwitcherMode.Error, ctrl.Mode, "Mode is Error");
+            AssertTrue(ctrl.ErrorMessage.Contains("Conflito"), "Error message stored");
+
+            SwitcherOutcome retry = ctrl.HandleKey("Enter");
+            AssertEqual(SwitcherOutcomeKind.ApplyRequested, retry.Kind, "Enter in error retries");
+
+            SwitcherOutcome closeOnEsc = ctrl.HandleKey("Escape");
+            AssertEqual(SwitcherOutcomeKind.Close, closeOnEsc.Kind, "Esc in error closes");
+        }
+
+        private static void Test_BorderPreviewClient_DebounceCoalescesAndRestoreIsIdempotent()
+        {
+            FakeBorderRunner runner = new FakeBorderRunner();
+            List<PalettePreset> presets = MakeSamplePresets();
+            using (BorderPreviewClient client = new BorderPreviewClient("tacky-borders.exe", runner, 5000))
+            {
+                // Restore when clean does nothing
+                client.RestoreIfDirty();
+                AssertEqual(0, runner.Calls.Count, "Clean restore emits no command");
+
+                // Rapid requests coalesce to latest preset only
+                client.RequestPreview(presets[0]);
+                client.RequestPreview(presets[1]);
+                client.RequestPreview(presets[2]);
+                client.FlushPending();
+
+                AssertEqual(1, runner.Calls.Count, "Coalesced to 1 set-color call");
+                AssertTrue(runner.Calls[0].Contains("--active"), "Contains --active");
+                AssertTrue(runner.Calls[0].Contains("--inactive"), "Contains --inactive");
+                AssertTrue(runner.Calls[0].Contains("#6f4b7c") && runner.Calls[0].Contains("#5c2a98"), "Uses latest preset gradient");
+                AssertTrue(client.IsDirty, "Marked dirty");
+
+                // Restore is idempotent (fires reload exactly once)
+                client.RestoreIfDirty();
+                client.RestoreIfDirty();
+                AssertEqual(2, runner.Calls.Count, "Reload fired once");
+                AssertEqual("reload", runner.Calls[1], "Second call is reload");
+                AssertFalse(client.IsDirty, "Clean after restore");
+            }
+
+            // Confirmed apply suppresses restore
+            FakeBorderRunner runner2 = new FakeBorderRunner();
+            using (BorderPreviewClient client2 = new BorderPreviewClient("tacky-borders.exe", runner2, 5000))
+            {
+                client2.RequestPreview(presets[0]);
+                client2.FlushPending();
+                client2.MarkConfirmed();
+                client2.RestoreIfDirty();
+                AssertEqual(1, runner2.Calls.Count, "Confirmed apply does not trigger reload restore");
+            }
+        }
+
         public static int Main(string[] args)
         {
             Run("Test_ShiftLightness_MatchesPythonPaletteLib", Test_ShiftLightness_MatchesPythonPaletteLib);
             Run("Test_LoadCatalog_LoadsRealRepoPresetsAndMarksActive", Test_LoadCatalog_LoadsRealRepoPresetsAndMarksActive);
             Run("Test_LoadCatalog_AppliesLocalWallpaperOverrideAndSurvivesCorruptJson", Test_LoadCatalog_AppliesLocalWallpaperOverrideAndSurvivesCorruptJson);
             Run("Test_WallpaperPreviewResolver_HandlesExplicitLocalWorkshopAndProfile", Test_WallpaperPreviewResolver_HandlesExplicitLocalWorkshopAndProfile);
+            Run("Test_SwitcherController_FuzzySearchRanking", Test_SwitcherController_FuzzySearchRanking);
+            Run("Test_SwitcherController_NavigationWrapAroundAndEscTwoStep", Test_SwitcherController_NavigationWrapAroundAndEscTwoStep);
+            Run("Test_SwitcherController_ApplyingLocksInputAndErrorAllowsRetryOrClose", Test_SwitcherController_ApplyingLocksInputAndErrorAllowsRetryOrClose);
+            Run("Test_BorderPreviewClient_DebounceCoalescesAndRestoreIsIdempotent", Test_BorderPreviewClient_DebounceCoalescesAndRestoreIsIdempotent);
 
             Console.WriteLine(string.Format("TOTAL: {0} passed, {1} failed", _passed, _failed));
             return _failed == 0 ? 0 : 1;
