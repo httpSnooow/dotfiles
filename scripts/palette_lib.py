@@ -114,12 +114,8 @@ def _parse_yaml(text: str) -> dict[str, Any]:
             stack.pop()
         parent = stack[-1][1]
         if value == "":
-            existing = parent.get(key)
-            if isinstance(existing, dict):
-                child = existing
-            else:
-                child = {}
-                parent[key] = child
+            child: dict[str, Any] = {}
+            parent[key] = child
             stack.append((indent, child))
         elif value.startswith("{"):
             parent[key] = _inline_map(value)

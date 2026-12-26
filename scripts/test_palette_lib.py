@@ -415,7 +415,11 @@ def test_paper_minimal_light_solid_preset_and_dark_defaults():
 
 
 def test_invalid_appearance_surface_and_visual_raise(tmp_path):
-    base_yaml = ROSE_PINE_PRESET.read_text(encoding="utf-8")
+    base_yaml = re.sub(
+        r"(?ms)^visual:\n(?:[ \t]+[^\n]*\n|\n)*",
+        "",
+        ROSE_PINE_PRESET.read_text(encoding="utf-8"),
+    )
     for snippet in (
         "appearance: sepia\n",
         "surface_style: neon\n",

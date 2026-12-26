@@ -85,8 +85,14 @@ $rootInfo = Split-RegistryPath $RegistryRoot
 
 function ConvertTo-RegDwordInt32 {
     param([Parameter(Mandatory = $true)][int64]$Value)
-    $u32 = [uint32]($Value -band 0xFFFFFFFF)
+    $u32 = [uint32]($Value -band 0xFFFFFFFFL)
     return [BitConverter]::ToInt32([BitConverter]::GetBytes($u32), 0)
+}
+
+function ConvertTo-UnsignedDwordInt64 {
+    param($RawValue)
+    if ($null -eq $RawValue) { return [int64]0 }
+    return (([int64]$RawValue) -band 0xFFFFFFFFL)
 }
 
 function Get-DesiredValueEntries {
@@ -214,7 +220,7 @@ function Capture-SettingsSnapshot {
     $sct = $ModKey.GetValue("SettingsChangeTime", $null)
     return @{
         captured_utc         = (Get-Date).ToUniversalTime().ToString("o")
-        settings_change_time = if ($null -ne $sct) { [int64]$sct } else { $null }
+        settings_change_time = if ($null -ne $sct) { ConvertTo-UnsignedDwordInt64 $sct } else { $null }
         values               = $items
     }
 }
@@ -253,16 +259,29 @@ function Restore-SettingsSnapshot {
         $SettingsKey.SetValue([string]$item.name, $val, $kind)
     }
     # Bump SettingsChangeTime so Windhawk reloads the rolled-back state immediately
-    $curSct = $ModKey.GetValue("SettingsChangeTime", 0)
+    $curSct = ConvertTo-UnsignedDwordInt64 ($ModKey.GetValue("SettingsChangeTime", 0))
     $nowUnix = [int64][DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-    $nextSct = [Math]::Max($nowUnix, ([int64]$curSct) + 1)
+    $nextSct = [Math]::Max($nowUnix, $curSct + 1)
     $ModKey.SetValue("SettingsChangeTime", (ConvertTo-RegDwordInt32 $nextSct), [Microsoft.Win32.RegistryValueKind]::DWord)
 }
 
-function Get-ProcessPidSignature {
+function Get-ProcessPidSet {
     param([Parameter(Mandatory = $true)][string]$ProcessName)
-    $ids = @(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue | Sort-Object Id | Select-Object -ExpandProperty Id)
-    return ($ids -join ",")
+    return @(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue | Sort-Object Id | Select-Object -ExpandProperty Id)
+}
+
+function Test-InitialPidsSurvived {
+    param(
+        [int[]]$BeforeIds,
+        [int[]]$AfterIds
+    )
+    if (-not $BeforeIds -or $BeforeIds.Count -eq 0) { return $true }
+    foreach ($pidItem in $BeforeIds) {
+        if ($AfterIds -notcontains $pidItem) {
+            return $false
+        }
+    }
+    return $true
 }
 
 function Get-RecentShellCrashEvents {
@@ -271,17 +290,20 @@ function Get-RecentShellCrashEvents {
     $hits = @()
     try {
         $events = Get-WinEvent -FilterHashtable @{
-            LogName   = "Application"
-            Id        = 1000
-            StartTime = $SinceUtc.ToLocalTime().AddSeconds(-1)
+            LogName      = "Application"
+            ProviderName = "Application Error"
+            Id           = 1000
+            StartTime    = $SinceUtc.ToLocalTime().AddSeconds(-1)
         } -ErrorAction SilentlyContinue
-        foreach ($ev in @($events)) {
-            if ($ev.TimeCreated.ToUniversalTime() -ge $SinceUtc -and ($ev.Message -match $watchRegex)) {
-                $hits += $ev.Message
+        if ($null -ne $events) {
+            foreach ($ev in @($events)) {
+                if ($null -ne $ev -and $ev.TimeCreated.ToUniversalTime() -ge $SinceUtc -and ($ev.Message -match $watchRegex)) {
+                    $hits += $ev.Message
+                }
             }
         }
     } catch {
-        # Event Log query can return NoMatchingEventsError; ignore cleanly
+        # Event Log query can throw NoMatchingEventsError; ignore cleanly
     }
     return $hits
 }
@@ -321,6 +343,10 @@ if ($DryRun) {
 $appliedCount = 0
 $skippedCount = 0
 $warnCount = 0
+$canaryHistory = New-Object System.Collections.Generic.List[object]
+
+$rwValueRights = [System.Security.AccessControl.RegistryRights]::QueryValues `
+    -bor [System.Security.AccessControl.RegistryRights]::SetValue
 
 foreach ($m in $targetMods) {
     $mCfg = $cfg.mods.$m
@@ -348,14 +374,28 @@ foreach ($m in $targetMods) {
         continue
     }
 
-    # Open writable (graceful WARN without UAC if ACL not configured yet)
+    # Open writable using least-privilege rights (graceful WARN without UAC if ACL not configured yet)
     $modKey = $null
     $settingsKey = $null
     try {
         try {
-            $modKey = $rootInfo.Hive.OpenSubKey($modSub, $true)
-            $settingsKey = $rootInfo.Hive.OpenSubKey($settingsSub, $true)
+            $modKey = $rootInfo.Hive.OpenSubKey(
+                $modSub,
+                [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+                $rwValueRights
+            )
+            $settingsKey = $rootInfo.Hive.OpenSubKey(
+                $settingsSub,
+                [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+                $rwValueRights
+            )
             if ($null -eq $settingsKey) {
+                $modKey.Close()
+                $modKey = $rootInfo.Hive.OpenSubKey(
+                    $modSub,
+                    [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+                    ($rwValueRights -bor [System.Security.AccessControl.RegistryRights]::CreateSubKey)
+                )
                 $settingsKey = $modKey.CreateSubKey("Settings")
             }
         } catch [System.UnauthorizedAccessException], [System.Security.SecurityException] {
@@ -416,12 +456,12 @@ foreach ($m in $targetMods) {
         $snapPath = Join-Path $SnapshotDir "$m.json"
         $snapshot | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $snapPath -Encoding UTF8
 
-        $dwmBefore = ""
-        $expBefore = ""
+        $dwmBefore = @()
+        $expBefore = @()
         $t0 = (Get-Date).ToUniversalTime()
         if ($Canary) {
-            $dwmBefore = Get-ProcessPidSignature "dwm"
-            $expBefore = Get-ProcessPidSignature "explorer"
+            $dwmBefore = Get-ProcessPidSet "dwm"
+            $expBefore = Get-ProcessPidSet "explorer"
         }
 
         # Write values + prune stale indexed entries + bump SettingsChangeTime
@@ -431,9 +471,9 @@ foreach ($m in $targetMods) {
         foreach ($stale in $staleNames) {
             $settingsKey.DeleteValue($stale, $false)
         }
-        $curSct = $modKey.GetValue("SettingsChangeTime", 0)
+        $curSct = ConvertTo-UnsignedDwordInt64 ($modKey.GetValue("SettingsChangeTime", 0))
         $nowUnix = [int64][DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-        $nextSct = [Math]::Max($nowUnix, ([int64]$curSct) + 1)
+        $nextSct = [Math]::Max($nowUnix, $curSct + 1)
         $modKey.SetValue("SettingsChangeTime", (ConvertTo-RegDwordInt32 $nextSct), [Microsoft.Win32.RegistryValueKind]::DWord)
 
         if ($Canary) {
@@ -444,14 +484,14 @@ foreach ($m in $targetMods) {
             if ($SimulateWatchdogFailure) {
                 $reasons += "simulated-watchdog-failure"
             }
-            $dwmAfter = Get-ProcessPidSignature "dwm"
-            if ($dwmBefore -and ($dwmAfter -ne $dwmBefore)) {
-                $reasons += "dwm.exe PID changed ($dwmBefore -> $dwmAfter)"
+            $dwmAfter = Get-ProcessPidSet "dwm"
+            if (-not (Test-InitialPidsSurvived -BeforeIds $dwmBefore -AfterIds $dwmAfter)) {
+                $reasons += ("dwm.exe PID vanished ({0} -> {1})" -f ($dwmBefore -join ","), ($dwmAfter -join ","))
             }
             if ($m -ne "icon-resource-redirect") {
-                $expAfter = Get-ProcessPidSignature "explorer"
-                if ($expBefore -and ($expAfter -ne $expBefore)) {
-                    $reasons += "explorer.exe PID changed ($expBefore -> $expAfter)"
+                $expAfter = Get-ProcessPidSet "explorer"
+                if (-not (Test-InitialPidsSurvived -BeforeIds $expBefore -AfterIds $expAfter)) {
+                    $reasons += ("explorer.exe PID vanished ({0} -> {1})" -f ($expBefore -join ","), ($expAfter -join ","))
                 }
             }
             $crashes = @(Get-RecentShellCrashEvents -SinceUtc $t0)
@@ -462,8 +502,26 @@ foreach ($m in $targetMods) {
             if ($reasons.Count -gt 0) {
                 Restore-SettingsSnapshot -ModKey $modKey -SettingsKey $settingsKey -Snapshot $snapshot
                 Write-Output ("ROLLBACK: {0} reverted due to: {1}" -f $m, ($reasons -join "; "))
+                # Also roll back any earlier mods applied in this same canary batch
+                for ($hIdx = $canaryHistory.Count - 1; $hIdx -ge 0; $hIdx--) {
+                    $prev = $canaryHistory[$hIdx]
+                    $pMod = $null
+                    $pSet = $null
+                    try {
+                        $pMod = $rootInfo.Hive.OpenSubKey("$($rootInfo.SubPath)\$($prev.Mod)", [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, $rwValueRights)
+                        $pSet = $rootInfo.Hive.OpenSubKey("$($rootInfo.SubPath)\$($prev.Mod)\Settings", [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, $rwValueRights)
+                        if ($pMod -and $pSet) {
+                            Restore-SettingsSnapshot -ModKey $pMod -SettingsKey $pSet -Snapshot $prev.Snapshot
+                            Write-Output "ROLLBACK: $($prev.Mod) reverted (prior batch mod)"
+                        }
+                    } finally {
+                        if ($pSet) { $pSet.Close() }
+                        if ($pMod) { $pMod.Close() }
+                    }
+                }
                 exit 1
             }
+            $canaryHistory.Add(@{ Mod = $m; Snapshot = $snapshot })
         }
 
         Write-Output "OK: $m updated (pruned=$($staleNames.Count))"

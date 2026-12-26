@@ -244,13 +244,20 @@ try {
     } else {
         $prevSkipWT = $env:DOTFILES_SKIP_WINTHEME
         $prevSkipWH = $env:DOTFILES_SKIP_WINDHAWK_THEME
+        $prevManagedWH = $env:DOTFILES_WINDHAWK_THEME_MANAGED
         try {
             $env:DOTFILES_SKIP_WINTHEME = "1"
             $env:DOTFILES_SKIP_WINDHAWK_THEME = "1"
+            if (-not $SkipWindhawkTheme) {
+                $env:DOTFILES_WINDHAWK_THEME_MANAGED = "1"
+            } else {
+                Remove-Item Env:DOTFILES_WINDHAWK_THEME_MANAGED -ErrorAction SilentlyContinue
+            }
             $applyRes = Invoke-Native -Exe "chezmoi" -Arguments @("apply", $applyFlag)
         } finally {
             if ($null -eq $prevSkipWT) { Remove-Item Env:DOTFILES_SKIP_WINTHEME -ErrorAction SilentlyContinue } else { $env:DOTFILES_SKIP_WINTHEME = $prevSkipWT }
             if ($null -eq $prevSkipWH) { Remove-Item Env:DOTFILES_SKIP_WINDHAWK_THEME -ErrorAction SilentlyContinue } else { $env:DOTFILES_SKIP_WINDHAWK_THEME = $prevSkipWH }
+            if ($null -eq $prevManagedWH) { Remove-Item Env:DOTFILES_WINDHAWK_THEME_MANAGED -ErrorAction SilentlyContinue } else { $env:DOTFILES_WINDHAWK_THEME_MANAGED = $prevManagedWH }
         }
         if ($applyRes.ExitCode -ne 0) {
             [Console]::Error.WriteLine("chezmoi apply failed:`n$($applyRes.Output)")

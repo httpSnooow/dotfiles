@@ -77,7 +77,17 @@ def test_windhawk_theme_schema_all_presets(preset_path: Path):
     ss = cfg["mods"]["windows-11-settings-styler"]
     assert ss["strings"]["theme"] == ""
     assert len(ss["controlStyles"]) == 3
-    assert any(v.startswith("SolidBackgroundFillColorBase@Dark=#FF") for v in ss["themeResourceVariables"])
+    assert any(v == f"SolidBackgroundFillColorBase=#FF{bg_hex}" for v in ss["themeResourceVariables"])
+    assert fe["strings"]["backgroundTranslucentEffectRegion"] == ""
+    for mod in (
+        "windows-11-file-explorer-styler",
+        "windows-11-settings-styler",
+        "windows-11-notification-center-styler",
+        "windows-11-start-menu-styler",
+        "windows-11-taskbar-styler",
+    ):
+        for var in cfg["mods"][mod]["themeResourceVariables"]:
+            assert "@Dark" not in var and "@Light" not in var, f"Built-in themeResourceVariable must not use @Dark/@Light: {var}"
 
     nc = cfg["mods"]["windows-11-notification-center-styler"]
     assert nc["strings"]["theme"] == "TintedGlass"
@@ -135,7 +145,7 @@ def test_windhawk_theme_matches_installed_wh_cpp_options(preset_path: Path):
             assert "=" in sc
             assert sc.count("<") == sc.count(">")
         for var in cfg["mods"][mod]["themeResourceVariables"]:
-            assert re.match(r"^[A-Za-z0-9_]+(@(Dark|Light))?=#([0-9A-F]{8}|[0-9a-f]{8})$", var)
+            assert re.match(r"^[A-Za-z0-9_]+=#([0-9A-F]{8}|[0-9a-f]{8})$", var)
     ir_src = (WH_MODS_SRC / "icon-resource-redirect.wh.cpp").read_text(encoding="utf-8", errors="ignore")
     icon_val = cfg["mods"]["icon-resource-redirect"]["strings"]["iconTheme"]
     assert f"- {icon_val}:" in ir_src, f"iconTheme {icon_val!r} not in icon-resource-redirect.wh.cpp"
@@ -233,7 +243,7 @@ try {
     $fe = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\windows-11-file-explorer-styler\Settings", $false)
     if ($fe.GetValue('styleConstants[0]') -notlike 'CommonBgBrush=*1D2021*') { throw "missing CommonBgBrush" }
     if ($fe.GetValue('controlStyles[0].target') -notlike '*CommandBarControl*') { throw "missing controlStyles[0].target" }
-    if ($fe.GetValue('themeResourceVariables[0]') -notlike 'SolidBackgroundFillColorBase@Dark=#FF1D2021') { throw "missing themeResourceVariables[0]" }
+    if ($fe.GetValue('themeResourceVariables[0]') -notlike 'SolidBackgroundFillColorBase=#FF1D2021') { throw "missing themeResourceVariables[0]" }
     $fe.Close()
 
     $feMod = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\windows-11-file-explorer-styler", $false)
@@ -399,3 +409,49 @@ def test_run_onchange_tracks_windhawk_theme_hashes_and_guard():
     assert "extras/windhawk/windhawk-theme.json" in text
     assert "extras/windhawk/apply-windhawk-theme.ps1" in text
     assert "DOTFILES_SKIP_WINDHAWK_THEME" in text
+
+
+def test_setup_acl_does_not_grant_key_delete_and_checks_restricted_packages():
+    text = SETUP_ACL_SCRIPT.read_text(encoding="utf-8")
+    assert "S-1-15-2-2" in text
+    assert "RegistryRights]::Delete" not in text
+
+
+def test_canary_rollback_handles_bit31_negative_dword_and_multi_mod_batch(tmp_path: Path):
+    cfg_path = _write_preset_windhawk_json(tmp_path, "gruvbox-dark")
+    snap_dir = tmp_path / "snaps"
+    probe = r"""
+$root = 'HKCU:\Software\chezmoi-test-windhawk-dword31'
+$sub = 'Software\chezmoi-test-windhawk-dword31'
+Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+try {
+    foreach ($m in @('windows-11-settings-styler', 'windows-11-file-explorer-styler')) {
+        New-Item "$root\$m\Settings" -Force | Out-Null
+        Set-ItemProperty "$root\$m" -Name Disabled -Value 0 -Type DWord
+        Set-ItemProperty "$root\$m" -Name SettingsChangeTime -Value ([int]-2147483640) -Type DWord
+        Set-ItemProperty "$root\$m\Settings" -Name theme -Value 'OrigTheme' -Type String
+        Set-ItemProperty "$root\$m\Settings" -Name 'bit31Flag' -Value ([int]-2147483647) -Type DWord
+    }
+
+    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-settings-styler,windows-11-file-explorer-styler -Canary -WatchdogSeconds 0 -SimulateWatchdogFailure
+    if ($LASTEXITCODE -eq 0) { throw "Expected failure exit code" }
+
+    foreach ($m in @('windows-11-settings-styler', 'windows-11-file-explorer-styler')) {
+        $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$sub\$m\Settings", $false)
+        if ($k.GetValue('theme') -ne 'OrigTheme') { throw "$m theme not restored" }
+        if ([int]$k.GetValue('bit31Flag') -ne -2147483647) { throw "$m bit31Flag not restored" }
+        $k.Close()
+    }
+    exit 0
+} finally {
+    Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+}
+""".replace("__SCRIPT__", str(APPLY_SCRIPT)).replace("__CFG__", str(cfg_path)).replace("__SNAP__", str(snap_dir))
+    res = _run_pwsh(["-Command", probe])
+    assert res.returncode == 0, res.stderr + res.stdout
+
+
+def test_run_onchange_only_marks_windhawktheme_synced_on_clean_apply():
+    text = HOOK_TMPL.read_text(encoding="utf-8")
+    assert "DOTFILES_WINDHAWK_THEME_MANAGED" in text
+    assert "Windhawk ACL not configured" in text

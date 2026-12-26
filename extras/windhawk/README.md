@@ -76,6 +76,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\extras\windhawk\setup-pal
 
 Depois disso, o `apply-windhawk-theme.ps1` (acionado automaticamente pelo `switch_palette.ps1` / `chezmoi apply`) aplica `windhawk-theme.json` sem UAC e suporta modo `-Canary` com rollback automático por mod.
 
+> **Nota de segurança (workstation single-user):** O Windhawk exige atualizar `SettingsChangeTime` na chave pai `HKLM\SOFTWARE\Windhawk\Engine\Mods\<mod>` para disparar `Wh_ModSettingsChanged`. A ACL aditiva concede apenas `QueryValues | SetValue | EnumerateSubKeys | CreateSubKey` (sem `Delete` de chave) exclusivamente nesses 7 mods visuais, preservando integralmente `SYSTEM`, `Administrators`, `Users`, `Everyone`, `S-1-15-2-1` e `S-1-15-2-2`. Em máquina multiusuário não-confiável, use `-SkipWindhawkTheme` e aplique elevado.
+
 ## Como atualizar este backup no futuro
 
 ```powershell
