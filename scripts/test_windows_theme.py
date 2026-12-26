@@ -353,7 +353,7 @@ def test_apply_windows_theme_missing_msstyles_warns_non_fatally(tmp_path):
     cfg_file = tmp_path / "missing.json"
     cfg_file.write_text(json.dumps(data), encoding="utf-8")
 
-    res = _run_applier(["-ConfigPath", str(cfg_file), "-DryRun", "-ForceVisualStyle"])
+    res = _run_applier(["-ConfigPath", str(cfg_file), "-DryRun", "-ForceVisualStyle", "-UseBaseVisualStyle"])
     assert res.returncode == 0, f"Expected exit 0 on missing msstyles, got {res.returncode}: {res.stderr}"
     combined = res.stdout + res.stderr
     assert "WARN:" in combined
@@ -372,15 +372,70 @@ def test_apply_windows_theme_skips_visual_style_when_dllname_matches(tmp_path):
 
     p = pl.load_palette(PALETTES_DIR / "everforest-dark.yaml")
     data = json.loads(pt.render_windows_theme_json("", p))
-    # Swap case to verify case-insensitive normalized path comparison
     data["msstyles_active"] = str(current_dll).swapcase()
     cfg_file = tmp_path / "same_dll.json"
     cfg_file.write_text(json.dumps(data), encoding="utf-8")
 
-    res = _run_applier(["-ConfigPath", str(cfg_file), "-DryRun"])
+    res = _run_applier(["-ConfigPath", str(cfg_file), "-DryRun", "-UseBaseVisualStyle"])
     assert res.returncode == 0, f"Dry-run failed: {res.stderr}"
     assert "SKIP VISUALSTYLE:" in res.stdout
     assert "DRY-RUN VISUALSTYLE:" not in res.stdout
+
+
+def test_apply_windows_theme_rejects_userprofile_path_and_falls_back_to_base(tmp_path):
+    # Hard DWM-1 safety guard: any recolored path inside %USERPROFILE% / %LOCALAPPDATA% MUST be rejected
+    # and fall back to msstyles_active with WARN: (prevents dwm.exe 0x80070005 crash loop).
+    p = pl.load_palette(PALETTES_DIR / "everforest-dark.yaml")
+    data = json.loads(pt.render_windows_theme_json("", p))
+    unsafe_path = tmp_path / "unsafe-in-userprofile.msstyles"
+    unsafe_path.write_bytes(b"dummy")
+    data["msstyles_recolor"]["output_path"] = str(unsafe_path)
+    cfg_file = tmp_path / "unsafe.json"
+    cfg_file.write_text(json.dumps(data), encoding="utf-8")
+
+    res = _run_applier(["-ConfigPath", str(cfg_file), "-RepoRoot", str(REPO_ROOT), "-DryRun", "-ForceVisualStyle"])
+    assert res.returncode == 0, res.stderr
+    assert "WARN:" in res.stdout
+    assert "DWM-1" in res.stdout
+    assert "DRY-RUN RECOLOR:" not in res.stdout
+    assert "AYU - Dark (Night) NA.msstyles" in res.stdout
+
+
+def test_apply_windows_theme_programdata_recolor_and_use_base_flag(tmp_path):
+    # Verify ProgramData path triggers DRY-RUN RECOLOR (when ACL configured) and -UseBaseVisualStyle bypasses it
+    prog_dir = Path(r"C:\ProgramData\chezmoi-theme-sync\msstyles")
+    p = pl.load_palette(PALETTES_DIR / "everforest-dark.yaml")
+    data = json.loads(pt.render_windows_theme_json("", p))
+    fake_miss = prog_dir / "nonexistent-test-00000000.msstyles"
+    data["msstyles_recolor"]["output_path"] = str(fake_miss)
+    cfg_file = tmp_path / "progdata.json"
+    cfg_file.write_text(json.dumps(data), encoding="utf-8")
+
+    # -UseBaseVisualStyle always skips recolor regardless of ProgramData setup
+    res_base = _run_applier(
+        ["-ConfigPath", str(cfg_file), "-RepoRoot", str(REPO_ROOT), "-DryRun", "-ForceVisualStyle", "-UseBaseVisualStyle"]
+    )
+    assert res_base.returncode == 0, res_base.stderr
+    assert "DRY-RUN RECOLOR:" not in res_base.stdout
+    assert "AYU - Dark (Night) NA.msstyles" in res_base.stdout
+
+    # When ProgramData cache dir is configured with DWM-1 ACLs, cache miss logs DRY-RUN RECOLOR
+    if prog_dir.is_dir():
+        res_miss = _run_applier(["-ConfigPath", str(cfg_file), "-RepoRoot", str(REPO_ROOT), "-DryRun", "-ForceVisualStyle"])
+        assert res_miss.returncode == 0, res_miss.stderr
+        assert "DRY-RUN RECOLOR:" in res_miss.stdout
+        assert f"DRY-RUN VISUALSTYLE: {fake_miss}" in res_miss.stdout
+
+        # Missing msstyles_recolor.py falls back non-fatally to base visual style
+        fake_repo = tmp_path / "empty_repo"
+        fake_repo.mkdir()
+        res_fallback = _run_applier(
+            ["-ConfigPath", str(cfg_file), "-RepoRoot", str(fake_repo), "-DryRun", "-ForceVisualStyle"]
+        )
+        assert res_fallback.returncode == 0, res_fallback.stderr
+        assert "WARN:" in res_fallback.stdout
+        assert "msstyles_recolor.py" in res_fallback.stdout
+        assert "AYU - Dark (Night) NA.msstyles" in res_fallback.stdout
 
 
 def test_chezmoi_onchange_hook_wires_wintheme_hashes_and_env_guards():
@@ -390,6 +445,7 @@ def test_chezmoi_onchange_hook_wires_wintheme_hashes_and_env_guards():
         "extras/windows-themes/Custom.theme",
         "extras/windows-themes/apply-windows-theme.ps1",
         "extras/windows-themes/apply-bibata-cursor.ps1",
+        "scripts/msstyles_recolor.py",
     ):
         assert hook.count(rel) >= 2, f"{rel} must appear in both header comment and $hashes['wintheme']"
     assert 'Test-ComponentChanged "wintheme"' in hook

@@ -112,6 +112,8 @@ def test_switch_palette_skip_windows_theme_flag(tmp_path):
     assert "DOTFILES_SKIP_WINTHEME" in text
     assert "DOTFILES_WINTHEME_MANAGED" not in text
     assert "[switch]$SkipWindowsTheme" in text
+    assert "[switch]$UseBaseVisualStyle" in text
+    assert "RepoRoot" in text and "UseBaseVisualStyle" in text
 
 
 def test_switch_palette_wintheme_forwards_warnings_errors_and_nonzero_exit(tmp_path):
