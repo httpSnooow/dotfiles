@@ -74,6 +74,7 @@ def test_switch_palette_dry_run_default_safe_mode_plan(tmp_path):
         "DRY-RUN RELOAD: glazewm command wm-reload-config",
         "DRY-RUN RELOAD: glazewm-window-animations",
         "DRY-RUN RELOAD: Flow.Launcher",
+        "DRY-RUN WINTHEME: apply-windows-theme.ps1",
     ]
     positions = [out.find(s) for s in steps]
     for s, pos in zip(steps, positions):
@@ -84,6 +85,33 @@ def test_switch_palette_dry_run_default_safe_mode_plan(tmp_path):
     low = out.lower()
     for forbidden in ("taskkill /im glazewm.exe", "kanata", "mousemaster", "yasb"):
         assert forbidden not in low, f"Forbidden process restart {forbidden!r} in:\n{out}"
+
+
+def test_switch_palette_skip_windows_theme_flag(tmp_path):
+    fake_we = tmp_path / "wallpaper64.exe"
+    fake_we.write_text("", encoding="utf-8")
+    empty_ov = tmp_path / "wallpapers.local.json"
+    empty_ov.write_text("{}", encoding="utf-8")
+
+    res = _run_switch(
+        [
+            "-Preset", "gruvbox-dark",
+            "-RepoRoot", str(REPO_ROOT),
+            "-LocalWallpapersPath", str(empty_ov),
+            "-WallpaperEngineExe", str(fake_we),
+            "-SkipWindowsTheme",
+            "-DryRun",
+        ],
+        env_extra=_make_clean_chezmoi_env(tmp_path),
+    )
+    assert res.returncode == 0, res.stderr
+    assert "DRY-RUN WINTHEME:" not in res.stdout
+
+    # Review Focus #5: switch_palette.ps1 suppresses onchange hook around chezmoi apply
+    text = SWITCH_SCRIPT.read_text(encoding="utf-8")
+    assert "DOTFILES_SKIP_WINTHEME" in text
+    assert "DOTFILES_WINTHEME_MANAGED" in text
+    assert "[switch]$SkipWindowsTheme" in text
 
 
 def test_switch_palette_safe_mode_aborts_before_sync_on_home_drift(tmp_path):

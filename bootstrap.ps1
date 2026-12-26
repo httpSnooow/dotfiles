@@ -667,12 +667,12 @@ function Show-ManualChecklist {
     Write-Host "         reg import '.\extras\windhawk\mods-settings.reg'" -ForegroundColor DarkGray
     Write-Host "      3. Reinicie o Windhawk para reimportar os 44 mods + temas (WindowGlass, Catppuccin Blue, etc.)" -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "  [ ] Windows Themes (Niivu AYU — cursor Bibata-Modern-Ice já aplicado automaticamente):" -ForegroundColor White
+    Write-Host "  [ ] Windows Themes (Niivu AYU NA buttonless Dark/Light — Accent, Dark/Light e cursor Bibata já sincronizam automaticamente):" -ForegroundColor White
     Write-Host "      (Com Windhawk + uxtheme-hook já ativos) execute como Admin na pasta do repo chezmoi:" -ForegroundColor DarkGray
-    Write-Host "      Copy-Item '.\extras\windows-themes\AYU - Dark (Night) mac NA.theme' 'C:\Windows\Resources\Themes\' -Force" -ForegroundColor DarkGray
+    Write-Host "      Copy-Item '.\extras\windows-themes\AYU - Dark (Night) NA.theme', '.\extras\windows-themes\AYU - Light NA.theme' 'C:\Windows\Resources\Themes\' -Force" -ForegroundColor DarkGray
     Write-Host "      Copy-Item '.\extras\windows-themes\AYU' 'C:\Windows\Resources\Themes\AYU' -Recurse -Force" -ForegroundColor DarkGray
-    Write-Host "      Copy-Item '.\extras\windows-themes\Custom.theme' `"`$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme`" -Force" -ForegroundColor DarkGray
-    Write-Host "      Start-Process `"`$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme`"" -ForegroundColor DarkGray
+    Write-Host "      # Depois, em PowerShell normal (sem Admin):" -ForegroundColor DarkGray
+    Write-Host "      & '.\extras\windows-themes\apply-windows-theme.ps1' -ForceVisualStyle" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] Discord — tema Rose Pine x Nebula (Vencord):" -ForegroundColor White
     Write-Host "      Se instalar o Discord depois do bootstrap, rode com o Discord fechado:" -ForegroundColor DarkGray
