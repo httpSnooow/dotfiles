@@ -176,3 +176,202 @@ try {
 """.replace("__SCRIPT__", str(SETUP_ACL_SCRIPT))
     res = _run_pwsh(["-Command", probe])
     assert res.returncode == 0, res.stderr + res.stdout
+
+
+APPLY_SCRIPT = REPO / "extras" / "windhawk" / "apply-windhawk-theme.ps1"
+
+
+def _write_preset_windhawk_json(tmp_path: Path, preset_name: str) -> Path:
+    p = pl.load_palette(PALETTES_DIR / f"{preset_name}.yaml")
+    out = tmp_path / f"windhawk-{preset_name}.json"
+    out.write_text(pt.render_windhawk_theme_json("", p), encoding="utf-8")
+    return out
+
+
+def test_apply_dry_run_orders_icon_redirect_last_and_rejects_unknown(tmp_path: Path):
+    assert APPLY_SCRIPT.is_file()
+    cfg_path = _write_preset_windhawk_json(tmp_path, "gruvbox-dark")
+    res = _run_pwsh(["-File", str(APPLY_SCRIPT), "-ConfigPath", str(cfg_path), "-DryRun"])
+    assert res.returncode == 0, res.stderr + res.stdout
+    positions = [res.stdout.index(m) for m in EXPECTED_MODS]
+    assert positions == sorted(positions), res.stdout
+
+    bad = _run_pwsh(
+        ["-File", str(APPLY_SCRIPT), "-ConfigPath", str(cfg_path), "-Mod", "lock-screen-clock-styler", "-DryRun"]
+    )
+    assert bad.returncode != 0
+
+
+def test_apply_writes_types_correctly_in_isolated_hkcu(tmp_path: Path):
+    assert APPLY_SCRIPT.is_file()
+    cfg_path = _write_preset_windhawk_json(tmp_path, "gruvbox-dark")
+    snap_dir = tmp_path / "snaps"
+    probe = r"""
+$root = 'HKCU:\Software\chezmoi-test-windhawk-types'
+$subRoot = 'Software\chezmoi-test-windhawk-types'
+Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+try {
+    foreach ($m in @('translucent-windows','windows-11-file-explorer-styler','windows-11-settings-styler','windows-11-notification-center-styler','windows-11-start-menu-styler','windows-11-taskbar-styler','icon-resource-redirect')) {
+        New-Item "$root\$m\Settings" -Force | Out-Null
+        Set-ItemProperty "$root\$m" -Name Disabled -Value 0 -Type DWord
+        Set-ItemProperty "$root\$m" -Name SettingsChangeTime -Value 100 -Type DWord
+    }
+    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__'
+    if ($LASTEXITCODE -ne 0) { throw "apply exit $LASTEXITCODE" }
+
+    $tw = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\translucent-windows\Settings", $false)
+    if ($tw.GetValueKind('RenderingMod.SysColors') -ne [Microsoft.Win32.RegistryValueKind]::DWord) { throw "SysColors not DWord" }
+    if ($tw.GetValue('RenderingMod.SysColors') -ne 0) { throw "SysColors != 0" }
+    if ($tw.GetValue('RuledPrograms[0].target') -ne 'yasb.exe') { throw "RuledPrograms target != yasb.exe" }
+    $tw.Close()
+
+    $sm = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\windows-11-start-menu-styler\Settings", $false)
+    if ($sm.GetValueKind('disableNewStartMenuLayout') -ne [Microsoft.Win32.RegistryValueKind]::String) { throw "disableNewStartMenuLayout not String" }
+    if ($sm.GetValue('disableNewStartMenuLayout') -ne '1') { throw "disableNewStartMenuLayout != '1'" }
+    $sm.Close()
+
+    $fe = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\windows-11-file-explorer-styler\Settings", $false)
+    if ($fe.GetValue('styleConstants[0]') -notlike 'CommonBgBrush=*1D2021*') { throw "missing CommonBgBrush" }
+    if ($fe.GetValue('controlStyles[0].target') -notlike '*CommandBarControl*') { throw "missing controlStyles[0].target" }
+    if ($fe.GetValue('themeResourceVariables[0]') -notlike 'SolidBackgroundFillColorBase@Dark=#FF1D2021') { throw "missing themeResourceVariables[0]" }
+    $fe.Close()
+
+    $feMod = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\windows-11-file-explorer-styler", $false)
+    if ([int64]$feMod.GetValue('SettingsChangeTime') -le 100) { throw "SettingsChangeTime not incremented" }
+    $feMod.Close()
+    exit 0
+} finally {
+    Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+}
+""".replace("__SCRIPT__", str(APPLY_SCRIPT)).replace("__CFG__", str(cfg_path)).replace("__SNAP__", str(snap_dir))
+    res = _run_pwsh(["-Command", probe])
+    assert res.returncode == 0, res.stderr + res.stdout
+
+
+def test_apply_prunes_stale_indexed_values(tmp_path: Path):
+    assert APPLY_SCRIPT.is_file()
+    gruv = _write_preset_windhawk_json(tmp_path, "gruvbox-dark")
+    paper = _write_preset_windhawk_json(tmp_path, "paper-minimal")
+    snap_dir = tmp_path / "snaps"
+    probe = r"""
+$root = 'HKCU:\Software\chezmoi-test-windhawk-prune'
+$subRoot = 'Software\chezmoi-test-windhawk-prune'
+Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+try {
+    New-Item "$root\windows-11-start-menu-styler\Settings" -Force | Out-Null
+    Set-ItemProperty "$root\windows-11-start-menu-styler" -Name Disabled -Value 0 -Type DWord
+    Set-ItemProperty "$root\windows-11-start-menu-styler\Settings" -Name 'styleConstants[5]' -Value 'Stale=1' -Type String
+    Set-ItemProperty "$root\windows-11-start-menu-styler\Settings" -Name 'controlStyles[4].target' -Value 'StaleGrid' -Type String
+    Set-ItemProperty "$root\windows-11-start-menu-styler\Settings" -Name 'controlStyles[4].styles[0]' -Value 'Opacity=0' -Type String
+    Set-ItemProperty "$root\windows-11-start-menu-styler\Settings" -Name 'themeResourceVariables[9]' -Value 'Stale=#FF000000' -Type String
+
+    & '__SCRIPT__' -ConfigPath '__GRUV__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-start-menu-styler
+    if ($LASTEXITCODE -ne 0) { throw "gruv apply failed" }
+    & '__SCRIPT__' -ConfigPath '__PAPER__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-start-menu-styler
+    if ($LASTEXITCODE -ne 0) { throw "paper apply failed" }
+
+    $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\windows-11-start-menu-styler\Settings", $false)
+    $names = $k.GetValueNames()
+    $k.Close()
+    foreach ($stale in @('styleConstants[5]','controlStyles[4].target','controlStyles[4].styles[0]','themeResourceVariables[9]')) {
+        if ($names -contains $stale) { throw "Stale key not pruned: $stale" }
+    }
+    exit 0
+} finally {
+    Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+}
+""".replace("__SCRIPT__", str(APPLY_SCRIPT)).replace("__GRUV__", str(gruv)).replace("__PAPER__", str(paper)).replace("__SNAP__", str(snap_dir))
+    res = _run_pwsh(["-Command", probe])
+    assert res.returncode == 0, res.stderr + res.stdout
+
+
+def test_apply_skips_disabled_and_missing_mods(tmp_path: Path):
+    assert APPLY_SCRIPT.is_file()
+    cfg_path = _write_preset_windhawk_json(tmp_path, "gruvbox-dark")
+    snap_dir = tmp_path / "snaps"
+    probe = r"""
+$root = 'HKCU:\Software\chezmoi-test-windhawk-skip'
+Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+try {
+    New-Item "$root\translucent-windows\Settings" -Force | Out-Null
+    Set-ItemProperty "$root\translucent-windows" -Name Disabled -Value 1 -Type DWord
+    Set-ItemProperty "$root\translucent-windows" -Name SettingsChangeTime -Value 555 -Type DWord
+    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__'
+    if ($LASTEXITCODE -ne 0) { throw "apply exit $LASTEXITCODE" }
+    $p = Get-ItemProperty "$root\translucent-windows"
+    if ($p.Disabled -ne 1) { throw "Disabled changed!" }
+    if ($p.SettingsChangeTime -ne 555) { throw "SettingsChangeTime changed for disabled mod!" }
+    exit 0
+} finally {
+    Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+}
+""".replace("__SCRIPT__", str(APPLY_SCRIPT)).replace("__CFG__", str(cfg_path)).replace("__SNAP__", str(snap_dir))
+    res = _run_pwsh(["-Command", probe])
+    assert res.returncode == 0, res.stderr + res.stdout
+
+
+def test_apply_is_idempotent_without_force(tmp_path: Path):
+    assert APPLY_SCRIPT.is_file()
+    cfg_path = _write_preset_windhawk_json(tmp_path, "gruvbox-dark")
+    snap_dir = tmp_path / "snaps"
+    probe = r"""
+$root = 'HKCU:\Software\chezmoi-test-windhawk-idem'
+Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+try {
+    New-Item "$root\windows-11-taskbar-styler\Settings" -Force | Out-Null
+    Set-ItemProperty "$root\windows-11-taskbar-styler" -Name Disabled -Value 0 -Type DWord
+    Set-ItemProperty "$root\windows-11-taskbar-styler" -Name SettingsChangeTime -Value 100 -Type DWord
+
+    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-taskbar-styler
+    $t1 = (Get-ItemProperty "$root\windows-11-taskbar-styler").SettingsChangeTime
+    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-taskbar-styler
+    $t2 = (Get-ItemProperty "$root\windows-11-taskbar-styler").SettingsChangeTime
+    if ($t2 -ne $t1) { throw "Second apply bumped SettingsChangeTime: $t1 -> $t2" }
+    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-taskbar-styler -Force
+    $t3 = (Get-ItemProperty "$root\windows-11-taskbar-styler").SettingsChangeTime
+    if ($t3 -le $t2) { throw "Forced apply did not bump SettingsChangeTime: $t2 -> $t3" }
+    exit 0
+} finally {
+    Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+}
+""".replace("__SCRIPT__", str(APPLY_SCRIPT)).replace("__CFG__", str(cfg_path)).replace("__SNAP__", str(snap_dir))
+    res = _run_pwsh(["-Command", probe])
+    assert res.returncode == 0, res.stderr + res.stdout
+
+
+def test_canary_rollback_restores_exact_previous_state(tmp_path: Path):
+    assert APPLY_SCRIPT.is_file()
+    cfg_path = _write_preset_windhawk_json(tmp_path, "gruvbox-dark")
+    snap_dir = tmp_path / "snaps"
+    probe = r"""
+$root = 'HKCU:\Software\chezmoi-test-windhawk-rollback'
+$sub = 'Software\chezmoi-test-windhawk-rollback\windows-11-file-explorer-styler'
+Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+try {
+    New-Item "$root\windows-11-file-explorer-styler\Settings" -Force | Out-Null
+    Set-ItemProperty "$root\windows-11-file-explorer-styler" -Name Disabled -Value 0 -Type DWord
+    Set-ItemProperty "$root\windows-11-file-explorer-styler" -Name SettingsChangeTime -Value 200 -Type DWord
+    Set-ItemProperty "$root\windows-11-file-explorer-styler\Settings" -Name theme -Value 'Translucent Explorer11' -Type String
+    Set-ItemProperty "$root\windows-11-file-explorer-styler\Settings" -Name 'styleConstants[0]' -Value 'Orig=1' -Type String
+    Set-ItemProperty "$root\windows-11-file-explorer-styler\Settings" -Name 'explorerFrameContainerHeight' -Value 0 -Type DWord
+
+    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-file-explorer-styler -Canary -WatchdogSeconds 0 -SimulateWatchdogFailure
+    if ($LASTEXITCODE -eq 0) { throw "Canary failure unexpectedly exited 0" }
+
+    $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$sub\Settings", $false)
+    if ($k.GetValue('theme') -ne 'Translucent Explorer11') { throw "theme not restored: $($k.GetValue('theme'))" }
+    if ($k.GetValue('styleConstants[0]') -ne 'Orig=1') { throw "styleConstants[0] not restored" }
+    if ($k.GetValue('explorerFrameContainerHeight') -ne 0) { throw "dword not restored" }
+    if ($k.GetValueNames() -contains 'controlStyles[0].target') { throw "new key not removed on rollback" }
+    $k.Close()
+
+    $m = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($sub, $false)
+    if ([int64]$m.GetValue('SettingsChangeTime') -le 200) { throw "SettingsChangeTime not bumped on rollback" }
+    $m.Close()
+    exit 0
+} finally {
+    Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+}
+""".replace("__SCRIPT__", str(APPLY_SCRIPT)).replace("__CFG__", str(cfg_path)).replace("__SNAP__", str(snap_dir))
+    res = _run_pwsh(["-Command", probe])
+    assert res.returncode == 0, res.stderr + res.stdout
