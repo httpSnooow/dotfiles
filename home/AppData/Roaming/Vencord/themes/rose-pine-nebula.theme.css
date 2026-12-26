@@ -15,6 +15,7 @@
 
 :root {
   --rp-ultra-minimal: on;       /* on = sidebars retrateis no hover | off = fixo limpo */
+  --rp-hide-titlebar: on;       /* on = remove top bar inteiro (keyboard-first / GlazeWM) | off = exibe top bar */
   --rp-traffic-lights: on;      /* on = bolinhas macOS na esquerda (VS Code) | off = padrao */
   --rp-radius-scale: 1;
 }
@@ -285,6 +286,24 @@
 
   html:not(.app-focused) [class*="base_"] > [class*="bar_"] [class*="winButtons_"]:hover [class*="winButtonMinMax_"] ~ [class*="winButtonMinMax_"] {
     background-color: #27c93f !important;
+  }
+}
+
+/* Remove o cabecalho inteiro no modo keyboard-first (GlazeWM controla janelas) */
+@container style(--rp-hide-titlebar: on) {
+  body,
+  [class*="appMount_"],
+  [class*="base_"] {
+    --custom-app-top-bar-height: 0px !important;
+  }
+
+  [class*="base_"] > [class*="bar_"],
+  [class*="typeWindows_"] {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
   }
 }
 
