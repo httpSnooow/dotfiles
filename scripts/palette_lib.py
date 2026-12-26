@@ -319,7 +319,7 @@ def _resolve_visual(raw: Any, appearance: str, surface_style: str) -> dict[str, 
 
     raw_theme = vis.get("ide_color_theme")
     ide_color_theme = str(raw_theme).strip() if raw_theme is not None and str(raw_theme).strip() else (
-        "Default Light Modern" if is_light else "Rosé Pine"
+        "Light Modern" if is_light else "Rosé Pine"
     )
 
     if "ide_icon_theme" in vis:

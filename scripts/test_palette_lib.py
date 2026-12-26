@@ -387,7 +387,7 @@ def test_paper_minimal_light_solid_preset_and_dark_defaults():
         "wezterm_opacity": 1.0,
         "wt_opacity": 100,
         "wt_acrylic": False,
-        "ide_color_theme": "Default Light Modern",
+        "ide_color_theme": "Light Modern",
         "ide_icon_theme": None,
         "ide_glassit_alpha": 255,
         "prompt_style": "minimal",

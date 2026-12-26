@@ -794,7 +794,7 @@ def render_ide_settings(text: str, p: dict[str, Any]) -> str:
     vis = p.get("visual") or {}
     is_light = p.get("appearance", "dark") == "light"
     is_solid = p.get("surface_style", "glass") == "solid"
-    color_theme = vis.get("ide_color_theme", "Default Light Modern" if is_light else "Rosé Pine")
+    color_theme = vis.get("ide_color_theme", "Light Modern" if is_light else "Rosé Pine")
     icon_theme = vis.get("ide_icon_theme", "material-icon-theme")
     glassit_alpha = vis.get("ide_glassit_alpha", 255 if is_solid else 200)
     text = replace_jsonc_value(text, ["workbench.colorTheme"], json.dumps(color_theme, ensure_ascii=False))
