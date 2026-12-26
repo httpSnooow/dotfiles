@@ -152,7 +152,9 @@ if (-not $SkipVisualStyle -and $cfg.msstyles_active) {
     } else {
         Ensure-WinThemeNative
         try {
-            $hrStyle = [WinThemeNative]::SetSystemVisualStyle($targetMsstyles, "NormalColor", "NormalSize", 65)
+            # dwReserved MUST be 0 on Windows 11 25H2: non-zero flags (e.g. 65 / 0x41) cause the
+            # Theme Service to asynchronously overwrite HKCU:\Control Panel\Colors with the .msstyles SYSMETRICS.
+            $hrStyle = [WinThemeNative]::SetSystemVisualStyle($targetMsstyles, "NormalColor", "NormalSize", 0)
             if ($hrStyle -ne 0) {
                 Write-Output ("WARN: SetSystemVisualStyle returned 0x{0:X8} for {1}" -f $hrStyle, $targetMsstyles)
             }
