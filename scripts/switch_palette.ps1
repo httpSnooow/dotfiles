@@ -14,6 +14,7 @@ param(
     [switch]$SkipWallpaper,
     [switch]$SkipFlowRestart,
     [switch]$SkipWindowsTheme,
+    [switch]$UseBaseVisualStyle,
     [switch]$DryRun
 )
 
@@ -329,7 +330,15 @@ try {
         } else {
             try {
                 $global:LASTEXITCODE = 0
-                $wtRecords = & $wtScript -ConfigPath $wtCfg -ThemePath $wtTheme *>&1
+                $wtArgs = @{
+                    ConfigPath = $wtCfg
+                    ThemePath  = $wtTheme
+                    RepoRoot   = $RepoRoot
+                }
+                if ($UseBaseVisualStyle) {
+                    $wtArgs["UseBaseVisualStyle"] = $true
+                }
+                $wtRecords = & $wtScript @wtArgs *>&1
                 $wtCode = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
                 foreach ($rec in @($wtRecords)) {
                     if ($rec -is [System.Management.Automation.ErrorRecord]) {

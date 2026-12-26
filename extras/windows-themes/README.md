@@ -2,9 +2,10 @@
 
 Tema nativo do Windows 11 alinhado ao padrão **Hyprland / Linux ricing** e sincronizado automaticamente com `palette.yaml` (`Alt+Shift+T` / `scripts/switch_palette.ps1` / `chezmoi apply`):
 
-- **Visual Styles base (buttonless — zero botões na titlebar):**
+- **Visual Styles base (buttonless — zero botões na titlebar) + recoloração programática por paleta:**
   - Dark (`appearance: dark`): **Niivu AYU — Dark (Night) NA** (`AYU - Dark (Night) NA.msstyles`)
   - Light (`appearance: light`, ex.: `paper-minimal`): **Niivu AYU — Light NA** (`AYU - Light NA.msstyles`)
+  - **Recoloração automática (`scripts/msstyles_recolor.py`):** gera sob demanda um `.msstyles` tintado com `base.*` e `accent.*` da paleta ativa (`VARIANT/NORMAL` + PNGs `IMAGE` + pixels cromáticos de `STREAM/1374` preservando sombras/máscaras DWM) em `C:\ProgramData\chezmoi-theme-sync\msstyles\<slug>-<hash8>.msstyles` (com espelho de `Shell\NormalColor\shellstyle.dll`, cache hit instantâneo, trava obrigatória de ACL para `Window Manager\DWM-1` e fallback automático para o `AYU NA` base ou `-UseBaseVisualStyle`).
   - *(Os arquivos legados `AYU - Dark (Night) mac-gray NA.msstyles` e `mac NA.msstyles` permanecem preservados em `AYU/` para rollback simples.)*
 - **Sincronização automática sem UAC (`apply-windows-theme.ps1`):**
   - Rampa real de 8 tons em `AccentPalette` + `DWM\AccentColor` + `AccentColorMenu` + `StartColorMenu` + `ColorizationColor`, propagada ao vivo via `uxtheme.dll #122` (`SetUserColorPreference`) e broadcasts `ImmersiveColorSet` / `WM_DWMCOLORIZATIONCOLORCHANGED`.
@@ -20,7 +21,7 @@ Tema nativo do Windows 11 alinhado ao padrão **Hyprland / Linux ricing** e sinc
 
 - `windows-theme.json` — contrato gerado por `scripts/sync_palette.py` com toda a paleta resolvida para o Windows (pronto para a Fase 2 via `msstyles_active`).
 - `Custom.theme` — arquivo `.theme` gerado por `scripts/sync_palette.py` com visual style ativo, cursores e 31 cores Win32.
-- `apply-windows-theme.ps1` — aplicador nativo PowerShell/C# P/Invoke sem UAC (suporta `-DryRun`, `-ForceVisualStyle`, `-SkipVisualStyle`, `-SkipCursor`, `-SkipMetrics`).
+- `apply-windows-theme.ps1` — aplicador nativo PowerShell/C# P/Invoke sem UAC (suporta `-DryRun`, `-ForceVisualStyle`, `-UseBaseVisualStyle`, `-SkipVisualStyle`, `-SkipCursor`, `-SkipMetrics`).
 - `apply-bibata-cursor.ps1` — baixa (se necessário), registra e aplica **Bibata-Modern-Ice** ou **Bibata-Modern-Classic** (`v2.0.7`, `ful1e5/Bibata_Cursor`) com fast-path idempotente e reload imediato via `SPI_SETCURSORS`.
 - `AYU/` — visual styles buttonless (`AYU - Dark (Night) NA.msstyles`, `AYU - Light NA.msstyles`), variantes de rollback (`mac-gray NA`, `mac NA`), `shellstyle.dll`, ícones Dark/Light e wallpaper.
 - `cursors/windows-11-concept-light/` — pacote legado mantido como fallback offline.
@@ -44,6 +45,11 @@ Copy-Item ".\extras\windows-themes\AYU - Dark (Night) NA.theme", ".\extras\windo
 New-Item -ItemType Directory -Force "C:\Windows\Resources\Themes\AYU" | Out-Null
 Copy-Item ".\extras\windows-themes\AYU\*" "C:\Windows\Resources\Themes\AYU\" -Recurse -Force
 
-# 2. Em PowerShell normal (sem Admin, com Windhawk + uxtheme-hook já ativos):
+# 2. Criar cache ProgramData com ACL de leitura para DWM-1 (S-1-1-0 + App Packages) e escrita sem UAC para seu usuário
+$dir = "C:\ProgramData\chezmoi-theme-sync\msstyles"
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+icacls $dir /grant "${env:USERNAME}:(OI)(CI)M" /grant "*S-1-1-0:(OI)(CI)RX" /grant "*S-1-15-2-1:(OI)(CI)RX" /grant "*S-1-15-2-2:(OI)(CI)RX"
+
+# 3. Em PowerShell normal (sem Admin, com Windhawk + uxtheme-hook já ativos):
 & ".\extras\windows-themes\apply-windows-theme.ps1" -ForceVisualStyle
 ```

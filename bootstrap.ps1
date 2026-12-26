@@ -672,6 +672,9 @@ function Show-ManualChecklist {
     Write-Host "      Copy-Item '.\extras\windows-themes\AYU - Dark (Night) NA.theme', '.\extras\windows-themes\AYU - Light NA.theme' 'C:\Windows\Resources\Themes\' -Force" -ForegroundColor DarkGray
     Write-Host "      New-Item -ItemType Directory -Force 'C:\Windows\Resources\Themes\AYU' | Out-Null" -ForegroundColor DarkGray
     Write-Host "      Copy-Item '.\extras\windows-themes\AYU\*' 'C:\Windows\Resources\Themes\AYU\' -Recurse -Force" -ForegroundColor DarkGray
+    Write-Host "      # Habilitar cache ProgramData com ACL para DWM-1 (recoloração dinâmica por paleta sem UAC):" -ForegroundColor DarkGray
+    Write-Host "      New-Item -ItemType Directory -Force 'C:\ProgramData\chezmoi-theme-sync\msstyles' | Out-Null" -ForegroundColor DarkGray
+    Write-Host '      icacls "C:\ProgramData\chezmoi-theme-sync\msstyles" /grant "${env:USERNAME}:(OI)(CI)M" /grant "*S-1-1-0:(OI)(CI)RX" /grant "*S-1-15-2-1:(OI)(CI)RX" /grant "*S-1-15-2-2:(OI)(CI)RX"' -ForegroundColor DarkGray
     Write-Host "      # Depois, em PowerShell normal (sem Admin):" -ForegroundColor DarkGray
     Write-Host "      & '.\extras\windows-themes\apply-windows-theme.ps1' -ForceVisualStyle" -ForegroundColor DarkGray
     Write-Host ""

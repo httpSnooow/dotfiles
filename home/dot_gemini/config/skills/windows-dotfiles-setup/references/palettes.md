@@ -90,7 +90,7 @@ Substituição posicional por regex preservando alpha e caixa (`hex6`, `argb` WP
 - `home/AppData/Roaming/flameshot/flameshot.ini.tmpl`
 - `extras/mpv/mpv.conf` (bloco cercado por `@palette:start` / `@palette:end`)
 - `extras/sioyek/prefs_user.config` (bloco cercado por `@palette:start` / `@palette:end`, RGB normalizado `0..1`)
-- `extras/windows-themes/windows-theme.json` (gerado do zero — contrato completo de tema nativo Windows: `AccentPalette` 32 bytes RGB, `DWM\AccentColor` ABGR, `ColorizationColor` ARGB, Dark/Light, `EnableTransparency`, `msstyles_active`, cursor `Bibata-Modern-Ice`/`Classic`, 31 cores Win32 e `WindowMetrics`)
+- `extras/windows-themes/windows-theme.json` (gerado do zero — contrato completo de tema nativo Windows: `AccentPalette` 32 bytes RGB, `DWM\AccentColor` ABGR, `ColorizationColor` ARGB, Dark/Light, `EnableTransparency`, `msstyles_active`, `msstyles_recolor` com `cache_key` e `output_path` em `%ProgramData%\chezmoi-theme-sync\msstyles\`, cursor `Bibata-Modern-Ice`/`Classic`, 31 cores Win32 e `WindowMetrics`)
 - `extras/windows-themes/Custom.theme` (gerado do zero — `.theme` sincronizado com visual style buttonless `AYU NA` Dark/Light, cursores e cores Win32)
 
 ### C. Assets Visuais Gerados + Hook Machine-Local
