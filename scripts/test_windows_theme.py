@@ -283,3 +283,100 @@ def test_apply_bibata_cursor_supports_ice_and_classic_and_idempotency(tmp_path):
     combined = proc.stdout + proc.stderr
     assert "Bibata-Modern-Classic" in combined
 
+
+def _run_applier(args: list[str]) -> subprocess.CompletedProcess[str]:
+    assert PWSH is not None
+    script = WIN_THEMES / "apply-windows-theme.ps1"
+    return subprocess.run(
+        [PWSH, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+
+
+def test_apply_windows_theme_syntax_and_safety_invariants():
+    script = WIN_THEMES / "apply-windows-theme.ps1"
+    assert script.is_file(), "apply-windows-theme.ps1 missing"
+    _assert_pwsh_syntax(script)
+    text = script.read_text(encoding="utf-8")
+
+    # Never open Settings app via Start-Process *.theme or kill explorer.exe
+    assert "Start-Process" not in text
+    assert "explorer" not in text.lower() or "explorer\\accent" in text.lower()
+    assert "stop-process" not in text.lower()
+
+    for marker in (
+        "SetUserColorPreference",
+        "#122",
+        "SetSystemVisualStyle",
+        "#65",
+        "SetSysColors",
+        "ImmersiveColorSet",
+        "0x0320",
+        "ColorPrevalence",
+    ):
+        assert marker in text, f"Missing marker in apply-windows-theme.ps1: {marker}"
+
+
+def test_apply_windows_theme_dry_run_dark_and_light(tmp_path):
+    for preset_name, expected_cursor, expected_light, expected_trans in (
+        ("everforest-dark.yaml", "Bibata-Modern-Ice", "0", "1"),
+        ("paper-minimal.yaml", "Bibata-Modern-Classic", "1", "0"),
+    ):
+        p = pl.load_palette(PALETTES_DIR / preset_name)
+        cfg_file = tmp_path / f"{preset_name}.json"
+        theme_file = tmp_path / f"{preset_name}.theme"
+        cfg_file.write_text(pt.render_windows_theme_json("", p), encoding="utf-8")
+        theme_file.write_text(pt.render_windows_custom_theme("", p), encoding="utf-8")
+
+        res = _run_applier(["-ConfigPath", str(cfg_file), "-ThemePath", str(theme_file), "-DryRun", "-ForceVisualStyle"])
+        assert res.returncode == 0, f"{preset_name} dry-run failed: {res.stderr}\n{res.stdout}"
+        out = res.stdout
+        assert f"DRY-RUN PERSONALIZE: AppsUseLightTheme={expected_light} SystemUsesLightTheme={expected_light} EnableTransparency={expected_trans}" in out
+        assert "DRY-RUN ACCENT:" in out
+        assert "DRY-RUN SYSCOLORS:" in out
+        assert "DRY-RUN VISUALSTYLE:" in out
+        assert f"DRY-RUN CURSOR: {expected_cursor}" in out
+        assert "DRY-RUN METRICS:" in out
+
+
+def test_apply_windows_theme_missing_msstyles_warns_non_fatally(tmp_path):
+    # Review Focus #2: missing .msstyles warns non-fatally and exits 0
+    p = pl.load_palette(PALETTES_DIR / "everforest-dark.yaml")
+    data = json.loads(pt.render_windows_theme_json("", p))
+    data["msstyles_active"] = str(tmp_path / "DoesNotExist.msstyles")
+    cfg_file = tmp_path / "missing.json"
+    cfg_file.write_text(json.dumps(data), encoding="utf-8")
+
+    res = _run_applier(["-ConfigPath", str(cfg_file), "-DryRun", "-ForceVisualStyle"])
+    assert res.returncode == 0, f"Expected exit 0 on missing msstyles, got {res.returncode}: {res.stderr}"
+    combined = res.stdout + res.stderr
+    assert "WARN:" in combined
+    assert "DoesNotExist.msstyles" in combined
+
+
+def test_apply_windows_theme_skips_visual_style_when_dllname_matches(tmp_path):
+    # Review Focus #3: identical normalized DllName skips SetSystemVisualStyle
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\ThemeManager") as k:
+            current_dll, _ = winreg.QueryValueEx(k, "DllName")
+    except OSError:
+        return  # Skip on hosts without ThemeManager registry key
+
+    p = pl.load_palette(PALETTES_DIR / "everforest-dark.yaml")
+    data = json.loads(pt.render_windows_theme_json("", p))
+    # Swap case to verify case-insensitive normalized path comparison
+    data["msstyles_active"] = str(current_dll).swapcase()
+    cfg_file = tmp_path / "same_dll.json"
+    cfg_file.write_text(json.dumps(data), encoding="utf-8")
+
+    res = _run_applier(["-ConfigPath", str(cfg_file), "-DryRun"])
+    assert res.returncode == 0, f"Dry-run failed: {res.stderr}"
+    assert "SKIP VISUALSTYLE:" in res.stdout
+    assert "DRY-RUN VISUALSTYLE:" not in res.stdout
+
+
