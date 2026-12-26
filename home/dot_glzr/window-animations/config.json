@@ -19,10 +19,10 @@
     "enabled": true,
     "widthPx": 3,
     "activeColors": [
-      "#83c092",
-      "#83c092"
+      "#fe8019",
+      "#fe8019"
     ],
-    "inactiveColor": "#49515688"
+    "inactiveColor": "#665c5488"
   },
   "ipcUri": "ws://127.0.0.1:6123",
   "processOpacity": {
