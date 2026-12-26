@@ -1,38 +1,49 @@
-# Windows Themes & Cursors
+# Windows Themes & Cursors (Hyprland Style + Palette Sync)
 
-Tema ativo do Windows 11 (**Niivu AYU — Dark (Night) mac-gray NA**, com botões de semáforo em cinza grafite) + pacote de cursores **Bibata-Modern-Ice** (`v2.0.7`, padrão dos principais dotfiles Hyprland).
+Tema nativo do Windows 11 alinhado ao padrão **Hyprland / Linux ricing** e sincronizado automaticamente com `palette.yaml` (`Alt+Shift+T` / `scripts/switch_palette.ps1` / `chezmoi apply`):
 
-> O visual style AYU requer o mod `uxtheme-hook` ativo no **Windhawk** (já incluído em `../windhawk/`). O cursor **Bibata-Modern-Ice** é instalado e aplicado automaticamente via `bootstrap.ps1` e `chezmoi apply` sem precisar de elevação.
+- **Visual Styles base (buttonless — zero botões na titlebar):**
+  - Dark (`appearance: dark`): **Niivu AYU — Dark (Night) NA** (`AYU - Dark (Night) NA.msstyles`)
+  - Light (`appearance: light`, ex.: `paper-minimal`): **Niivu AYU — Light NA** (`AYU - Light NA.msstyles`)
+  - *(Os arquivos legados `AYU - Dark (Night) mac-gray NA.msstyles` e `mac NA.msstyles` permanecem preservados em `AYU/` para rollback simples.)*
+- **Sincronização automática sem UAC (`apply-windows-theme.ps1`):**
+  - Rampa real de 8 tons em `AccentPalette` + `DWM\AccentColor` + `AccentColorMenu` + `StartColorMenu` + `ColorizationColor`, propagada ao vivo via `uxtheme.dll #122` (`SetUserColorPreference`) e broadcasts `ImmersiveColorSet` / `WM_DWMCOLORIZATIONCOLORCHANGED`.
+  - Alternância automática de `AppsUseLightTheme`, `SystemUsesLightTheme` e `EnableTransparency` conforme `appearance` (`dark | light`) e `surface_style` (`glass | solid`).
+  - 31 cores Win32 em `HKCU:\Control Panel\Colors` + `SetSysColors` ao vivo + `Custom.theme` persistido sem abrir Configurações.
+  - Troca silenciosa de `.msstyles` Dark ↔ Light via `uxtheme.dll #65` (`SetSystemVisualStyle`) somente quando o visual style ativo mudar.
+  - Métricas Win32 enxutas (`PaddedBorderWidth=0`, `ScrollWidth/ScrollHeight=-180`).
+  - Cursor adaptativo **Bibata-Modern-Ice** (dark) ↔ **Bibata-Modern-Classic** (light) via `apply-bibata-cursor.ps1`.
+
+> Os visual styles AYU exigem o mod `uxtheme-hook` ativo no **Windhawk** (incluído em `../windhawk/`). Depois de copiar a pasta `AYU/` uma única vez como Admin para `C:\Windows\Resources\Themes\`, todas as trocas de paleta rodam **100% sem Admin / sem UAC**.
 
 ## Conteúdo
 
-- `apply-bibata-cursor.ps1` — baixa `Bibata-Modern-Ice-Windows.zip` (`ful1e5/Bibata_Cursor`) em `%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice`, registra os esquemas `Regular`, `Large` e `Extra-Large` no Registro e aplica imediatamente via `SPI_SETCURSORS`.
-- `AYU - Dark (Night) mac-gray NA.theme` + `AYU - Dark (Night) mac NA.theme` + `AYU/` — visual styles (`.msstyles` com botões cinza e original colorido), `shellstyle.dll`, ícone e wallpaper.
-- `Custom.theme` — tema combinado apontando para `AYU - Dark (Night) mac-gray NA.msstyles` e cursores `%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows`.
+- `windows-theme.json` — contrato gerado por `scripts/sync_palette.py` com toda a paleta resolvida para o Windows (pronto para a Fase 2 via `msstyles_active`).
+- `Custom.theme` — arquivo `.theme` gerado por `scripts/sync_palette.py` com visual style ativo, cursores e 31 cores Win32.
+- `apply-windows-theme.ps1` — aplicador nativo PowerShell/C# P/Invoke sem UAC (suporta `-DryRun`, `-ForceVisualStyle`, `-SkipVisualStyle`, `-SkipCursor`, `-SkipMetrics`).
+- `apply-bibata-cursor.ps1` — baixa (se necessário), registra e aplica **Bibata-Modern-Ice** ou **Bibata-Modern-Classic** (`v2.0.7`, `ful1e5/Bibata_Cursor`) com fast-path idempotente e reload imediato via `SPI_SETCURSORS`.
+- `AYU/` — visual styles buttonless (`AYU - Dark (Night) NA.msstyles`, `AYU - Light NA.msstyles`), variantes de rollback (`mac-gray NA`, `mac NA`), `shellstyle.dll`, ícones Dark/Light e wallpaper.
 - `cursors/windows-11-concept-light/` — pacote legado mantido como fallback offline.
 
-## Aplicar ou alternar tamanho do cursor (sem Administrador)
+## Aplicar manualmente ou alternar tamanho do cursor (sem Administrador)
 
 ```powershell
-# Regular (padrão)
-& ".\extras\windows-themes\apply-bibata-cursor.ps1"
+# Reaplicar o tema completo do Windows a partir da paleta ativa
+& ".\extras\windows-themes\apply-windows-theme.ps1" -ForceVisualStyle
 
-# Outras variantes disponíveis: Large ou Extra-Large
-& ".\extras\windows-themes\apply-bibata-cursor.ps1" -Variant Large
+# Alternar tamanho/sabor do cursor Bibata manualmente
+& ".\extras\windows-themes\apply-bibata-cursor.ps1" -Theme Bibata-Modern-Ice -Variant Regular
+& ".\extras\windows-themes\apply-bibata-cursor.ps1" -Theme Bibata-Modern-Classic -Variant Large -Force
 ```
 
-## Restaurar o visual style AYU em uma nova máquina (PowerShell como Administrador)
+## Instalar os visual styles em uma máquina nova (1 vez como Administrador)
 
 ```powershell
-# 1. Instalar o tema AYU no Windows
-Copy-Item ".\extras\windows-themes\AYU - Dark (Night) mac NA.theme" "C:\Windows\Resources\Themes\" -Force
-Copy-Item ".\extras\windows-themes\AYU" "C:\Windows\Resources\Themes\AYU" -Recurse -Force
+# 1. Instalar os visual styles AYU NA (Dark + Light) no Windows
+Copy-Item ".\extras\windows-themes\AYU - Dark (Night) NA.theme", ".\extras\windows-themes\AYU - Light NA.theme" "C:\Windows\Resources\Themes\" -Force
+New-Item -ItemType Directory -Force "C:\Windows\Resources\Themes\AYU" | Out-Null
+Copy-Item ".\extras\windows-themes\AYU\*" "C:\Windows\Resources\Themes\AYU\" -Recurse -Force
 
-# 2. Garantir o cursor Bibata-Modern-Ice instalado e aplicado
-& ".\extras\windows-themes\apply-bibata-cursor.ps1"
-
-# 3. Copiar e aplicar o Custom.theme (com Windhawk + uxtheme-hook já ativos)
-New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Microsoft\Windows\Themes" | Out-Null
-Copy-Item ".\extras\windows-themes\Custom.theme" "$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme" -Force
-Start-Process "$env:LOCALAPPDATA\Microsoft\Windows\Themes\Custom.theme"
+# 2. Em PowerShell normal (sem Admin, com Windhawk + uxtheme-hook já ativos):
+& ".\extras\windows-themes\apply-windows-theme.ps1" -ForceVisualStyle
 ```

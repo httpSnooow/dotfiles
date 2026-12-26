@@ -172,10 +172,11 @@ def test_bibata_modern_ice_cursor_automation():
     )
     assert proc.returncode == 0, f"PowerShell syntax error in apply-bibata-cursor.ps1: {proc.stderr}"
 
-    # Verify release download, all 3 variants, 17 cursor roles, and SPI_SETCURSORS live reload
+    # Verify release download, themes, all 3 variants, 17 cursor roles, and SPI_SETCURSORS live reload
     for marker in (
+        'ValidateSet("Bibata-Modern-Ice", "Bibata-Modern-Classic")',
         'ValidateSet("Regular", "Large", "Extra-Large")',
-        "ful1e5/Bibata_Cursor/releases/download/$Version/Bibata-Modern-Ice-Windows.zip",
+        "ful1e5/Bibata_Cursor/releases/download/$Version/$Theme-Windows.zip",
         "HKCU:\\Control Panel\\Cursors\\Schemes",
         "0x0057",
         '"Arrow"',
@@ -188,19 +189,22 @@ def test_bibata_modern_ice_cursor_automation():
     ):
         assert marker in script_text, f"Missing marker in apply-bibata-cursor.ps1: {marker}"
 
-    # Verify Custom.theme points all 17 cursors to Bibata-Modern-Ice Regular
+    # Verify Custom.theme points all 17 cursors to active palette's Bibata Regular theme
+    import palette_lib as pl
+    active_pal = pl.load_palette(REPO_ROOT / "home" / "dot_config" / "colors" / "palette.yaml")
+    expected_cursor = "Bibata-Modern-Classic" if active_pal.get("appearance") == "light" else "Bibata-Modern-Ice"
     theme_text = (REPO_ROOT / "extras" / "windows-themes" / "Custom.theme").read_text(encoding="utf-8")
-    assert "DefaultValue=Bibata-Modern-Ice Regular" in theme_text
+    assert f"DefaultValue={expected_cursor} Regular" in theme_text
     assert "windows-11-concept-light" not in theme_text
     for cur_file in ("Pointer.cur", "Work.ani", "Busy.ani", "Link.cur", "Text.cur", "Pin.cur", "Person.cur"):
-        assert f"Bibata-Modern-Ice-Regular-Windows\\{cur_file}" in theme_text
+        assert f"{expected_cursor}-Regular-Windows\\{cur_file}" in theme_text
 
-    # Verify bootstrap.ps1 and chezmoi onchange hook both wire apply-bibata-cursor.ps1
+    # Verify bootstrap.ps1 and chezmoi onchange hook both wire Windows theme & Bibata cursor scripts
     bs_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
     sync_text = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
     assert "windows-themes\\apply-bibata-cursor.ps1" in bs_text
     assert 'extras/windows-themes/apply-bibata-cursor.ps1' in sync_text
-    assert "windows-themes\\apply-bibata-cursor.ps1" in sync_text
+    assert "windows-themes\\apply-windows-theme.ps1" in sync_text
 
     # Ensure Bibata binary archives/cursors are not committed into repo
     wt_root = REPO_ROOT / "extras" / "windows-themes"
