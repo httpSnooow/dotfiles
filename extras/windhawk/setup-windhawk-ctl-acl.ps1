@@ -146,7 +146,7 @@ if ($VerifyOnly) {
         $modSub = "$modsBaseSub\$($c.Name)"
         foreach ($sub in @($modSub, "$modSub\Settings")) {
             if (-not (Test-WindhawkSubKeyExists -RootInfo $rootInfo -SubPath $sub)) { continue }
-            $hasWrite = Test-WindhawkUserWriteAce -RootInfo $rootInfo -SubPath $sub -UserSid $targetSid
+            $hasWrite = Test-WindhawkUserWriteAce -RootInfo $rootInfo -SubPath $sub -UserSid $targetSid -IncludeInheritOnly
             if ($hasWrite) {
                 $allOk = $false
                 Write-Output "FAIL: Critical mod key MUST NOT have user write ACE: $sub ($($c.Reason))"
