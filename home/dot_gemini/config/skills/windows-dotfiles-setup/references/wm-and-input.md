@@ -94,7 +94,7 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
 ## 7. PowerToys, Windhawk & Windows Themes
 
 - **PowerToys:** fonte em `extras/powertoys/` (`settings.json`, `ColorPicker`, `TextExtractor`, `CmdPal`, `Keyboard Manager`, `FancyZones`, etc.). `settings.json`, `ColorPicker`, `TextExtractor` e `CmdPal` (MSIX `Microsoft.CommandPalette*`) são sincronizados automaticamente pelo `run_onchange_after`.
-- **Windhawk (44 mods — 29 ativos, 15 desativados):**
+- **Windhawk (45 mods — 22 ativos, 23 desativados):**
   - **Backup:** `extras/windhawk/` (`userprofile.json`, `mods-settings.reg`, `apply-performance-exclusions.ps1`, `README.md`).
   - **Runtime:** `C:\ProgramData\Windhawk\userprofile.json` + Registro `HKLM\SOFTWARE\Windhawk\Engine\Mods`.
   - **Sincronia de paleta WinUI 3 / XAML + DWM Tint + Ícones sem UAC (Fase 2B):** `sync_palette.py` gera `extras/windhawk/windhawk-theme.json` para os 6 mods visuais (`translucent-windows`, 4 `windows-11-*-styler` de Explorer/Settings/Notificações/Start, `icon-resource-redirect`; `windows-11-taskbar-styler` preservado em `WindowGlass`); `setup-palette-sync-acl.ps1` (1x Admin) cria Ponto de Restauração + backup timestamped + ACE aditiva preservando todas as ACEs de sistema; `apply-windhawk-theme.ps1` aplica ao vivo (via `SettingsChangeTime` + limpeza de índices antigos + modo `-Canary` com watchdog/rollback automático), integrado ao Step 8c de `switch_palette.ps1` (`-SkipWindhawkTheme`) e ao componente `windhawktheme` de `run_onchange_after` (`DOTFILES_SKIP_WINDHAWK_THEME=1`).

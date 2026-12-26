@@ -121,7 +121,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **Git** | Git &amp; GitHub CLI | [`home/dot_gitconfig.tmpl`](./home/dot_gitconfig.tmpl) (direct `delta.exe`, `histogram`, `zdiff3`, `rerere`, `fsmonitor`), `home/dot_gitignore_global`, `home/AppData/Roaming/GitHub CLI/config.yml` |
 | **Launcher** | Flow Launcher | [`extras/flow-launcher/`](./extras/flow-launcher/) (`Rose Pine Nebula.xaml`, `Alt+Space`, `Ctrl+J`/`Ctrl+K`, `Everything` engine, custom `KeybindCheatsheet` `kb` plugin) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **System** | PowerToys | [`extras/powertoys/`](./extras/powertoys/) (`settings.json`, `CmdPal`, `ColorPicker`, `TextExtractor`, `Keyboard Manager`, `FancyZones`) *(synced by `chezmoi` & `bootstrap.ps1`)* |
-| **System** | Windhawk | [`extras/windhawk/`](./extras/windhawk/) (`userprofile.json` + `mods-settings.reg` — 44 mods: 29 active, 15 disabled + `apply-performance-exclusions.ps1` + palette-synced `windhawk-theme.json` / `apply-windhawk-theme.ps1` for `translucent-windows`, 4 WinUI XAML stylers, and `icon-resource-redirect`) |
+| **System** | Windhawk | [`extras/windhawk/`](./extras/windhawk/) (`userprofile.json` + `mods-settings.reg` — 45 mods: 22 active, 23 disabled + `apply-performance-exclusions.ps1` + palette-synced `windhawk-theme.json` / `apply-windhawk-theme.ps1` for `translucent-windows`, 4 WinUI XAML stylers, and `icon-resource-redirect`) |
 | **System** | Windows Themes &amp; Cursors | [`extras/windows-themes/`](./extras/windows-themes/) — palette-synced native Windows theme (`apply-windows-theme.ps1`: Accent, Dark/Light, Transparency, Win32 colors, `WindowMetrics`, adaptive **Bibata-Modern-Ice/Classic** cursor) + buttonless Niivu **AYU NA** Dark/Light visual styles |
 | **System** | Docker &amp; OBS Studio | `home/dot_docker/daemon.json`, [`extras/obs/`](./extras/obs/) *(manual restore)* |
 | **Packages** | Scoop | [`home/dot_config/scoop/packages.json`](./home/dot_config/scoop/packages.json) (36 packages) |
@@ -202,10 +202,10 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 </details>
 
 <details>
-<summary><strong>Manual Restore</strong> · Windhawk (44 mods), Windows Themes &amp; Cursors, Discord Vencord &amp; OBS</summary>
+<summary><strong>Manual Restore</strong> · Windhawk (45 mods), Windows Themes &amp; Cursors, Discord Vencord &amp; OBS</summary>
 <br />
 
-#### Windhawk (44 mods — 29 active, 15 disabled)
+#### Windhawk (45 mods — 22 active, 23 disabled)
 Install [Windhawk](https://windhawk.net), exit it completely (including tray), then run as **Administrator** inside the repo root:
 
 ```powershell
