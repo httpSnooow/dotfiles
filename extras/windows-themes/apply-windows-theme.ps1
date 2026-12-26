@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Aplica o tema nativo do Windows sincronizado com palette.yaml sem UAC e sem abrir Configuracoes.
@@ -429,6 +429,21 @@ if (-not $SkipMetrics -and $cfg.window_metrics) {
             if ($curVal -ne $desired) {
                 Set-ItemProperty -Path $metricsPath -Name $mp.Name -Value $desired
             }
+        }
+    }
+}
+
+# 8. File Explorer Compact Mode (idempotent HKCU write — Thunar/Yazi-like dense list)
+if ($null -ne $cfg.explorer_compact_mode) {
+    $compactMode = [int]$cfg.explorer_compact_mode
+    $expAdvPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"
+    if ($DryRun) {
+        Write-Output "DRY-RUN EXPLORER: UseCompactMode=$compactMode"
+    } else {
+        if (-not (Test-Path $expAdvPath)) { New-Item -Path $expAdvPath -Force | Out-Null }
+        $curCompact = (Get-ItemProperty -Path $expAdvPath -Name "UseCompactMode" -ErrorAction SilentlyContinue).UseCompactMode
+        if ($null -eq $curCompact -or [int]$curCompact -ne $compactMode) {
+            Set-ItemProperty -Path $expAdvPath -Name "UseCompactMode" -Value $compactMode -Type DWord
         }
     }
 }

@@ -38,6 +38,7 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
 
 - **Fonte:** `home/dot_config/yasb/config.yaml` e `home/dot_config/yasb/styles.css` (palette-synced)
 - **Executável:** `C:\Program Files\YASB\yasb.exe` (instalado via WinGet)
+- **Layout Waybar enxuto (`10px` pílulas):** esquerda `glazewm_workspaces`, `glazewm_tiling_direction`, `glazewm_binding_mode` (`hide_if_no_active: true`); centro `clock`, `media` (`hide_empty: true`, `controls_hide: true`); direita `volume` (`scroll_step: 2` + `audio_menu`), `memory`, `cpu`, `battery`, `open_meteo`.
 - **Histórico:** substituiu o **Zebar** (~824 MB em 14 processos WebView2 → ~110 MB em 1 processo).
 - **Teste automatizado:** `scripts/test_yasb_setup.py`.
 

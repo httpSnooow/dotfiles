@@ -37,9 +37,13 @@ bars:
     widgets:
       left:
         - "glazewm_workspaces"
+        - "glazewm_tiling_direction"
+        - "glazewm_binding_mode"
       center:
         - "clock"
+        - "media"
       right:
+        - "volume"
         - "memory"
         - "cpu"
         - "battery"
@@ -56,6 +60,76 @@ widgets:
       app_icons:
         enabled_populated: false
         enabled_active: false
+
+  glazewm_tiling_direction:
+    type: "glazewm.tiling_direction.GlazewmTilingDirectionWidget"
+    options:
+      horizontal_label: "\udb81\udce1"
+      vertical_label: "\udb81\udce2"
+
+  glazewm_binding_mode:
+    type: "glazewm.binding_mode.GlazewmBindingModeWidget"
+    options:
+      hide_if_no_active: true
+      label: "<span class='icon'>{icon}</span> {binding_mode}"
+      label_if_no_active: ""
+      default_icon: "\udb81\udc0b"
+      icons:
+        none: ""
+        resize: "\udb81\udc0b"
+        pause: "\uf28b"
+      callbacks:
+        on_left: "disable_binding_mode"
+        on_middle: "do_nothing"
+        on_right: "do_nothing"
+
+  media:
+    type: "yasb.media.MediaWidget"
+    options:
+      label: "<span class='icon'>\udb80\udf87</span> {title} - {artist}"
+      label_alt: "<span class='icon'>\udb80\udf87</span> {title}"
+      hide_empty: true
+      controls_hide: true
+      show_thumbnail: false
+      max_field_size:
+        label: 28
+        label_alt: 42
+      media_menu:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "center"
+        direction: "down"
+        show_source: true
+        show_volume_slider: true
+      callbacks:
+        on_left: "toggle_media_menu"
+        on_middle: "do_nothing"
+        on_right: "toggle_label"
+
+  volume:
+    type: "yasb.volume.VolumeWidget"
+    options:
+      label: "<span class='icon'>{icon}</span> {level}"
+      label_alt: "<span class='icon'>{icon}</span> {level}"
+      tooltip: true
+      scroll_step: 2
+      audio_menu:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+        show_apps: true
+        show_app_labels: true
+        show_app_icons: true
+        show_apps_expanded: false
+      callbacks:
+        on_left: "toggle_volume_menu"
+        on_middle: "do_nothing"
+        on_right: "toggle_mute"
 
   clock:
     type: "yasb.clock.ClockWidget"
