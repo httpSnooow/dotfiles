@@ -16,10 +16,10 @@ Minimal, keyboard-first **Windows 11** environment built around a single multi-p
 Every surface — tiling WM, status bar, terminal, shell, editors, browser, chat, media, and AI CLI — speaks the same visual language with zero chrome clutter.
 
 <p align="left">
-  <img src="https://img.shields.io/badge/OS-Windows_11-2e383c?style=flat-square&logo=windows11&logoColor=272e33&labelColor=7fbbb3" alt="Windows 11" />
-  <img src="https://img.shields.io/badge/Managed_with-chezmoi-2e383c?style=flat-square&logo=git&logoColor=272e33&labelColor=83c092" alt="chezmoi" />
-  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_YASB-2e383c?style=flat-square&labelColor=d699b6" alt="GlazeWM + YASB" />
-  <img src="https://img.shields.io/badge/Palette-Gruvbox_Dark-2e383c?style=flat-square&labelColor=dbbc7f" alt="Gruvbox Dark" />
+  <img src="https://img.shields.io/badge/OS-Windows_11-282828?style=flat-square&logo=windows11&logoColor=1d2021&labelColor=83a598" alt="Windows 11" />
+  <img src="https://img.shields.io/badge/Managed_with-chezmoi-282828?style=flat-square&logo=git&logoColor=1d2021&labelColor=fe8019" alt="chezmoi" />
+  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_YASB-282828?style=flat-square&labelColor=d3869b" alt="GlazeWM + YASB" />
+  <img src="https://img.shields.io/badge/Palette-Gruvbox_Dark-282828?style=flat-square&labelColor=fabd2f" alt="Gruvbox Dark" />
 </p>
 
 ---
@@ -216,7 +216,7 @@ reg import ".\extras\windhawk\mods-settings.reg"
 Restart Windhawk to reload all 44 mods (full list and CLI performance exclusions script documented in [`extras/windhawk/README.md`](./extras/windhawk/README.md)).
 
 #### Windows Themes &amp; Cursors
-Native Windows theming is synchronized automatically from `palette.yaml` via [`extras/windows-themes/apply-windows-theme.ps1`](./extras/windows-themes/apply-windows-theme.ps1) during `switch_palette.ps1` (`Alt+Shift+T`) and `chezmoi apply` (zero UAC): live 8-stop `AccentPalette` + DWM accent, `AppsUseLightTheme`/`SystemUsesLightTheme` + `EnableTransparency`, Win32 colors + `Custom.theme`, slim `WindowMetrics`, silent Dark/Light visual style switching between buttonless **Niivu AYU — Dark (Night) NA** and **AYU — Light NA** (requires Windhawk `uxtheme-hook`), and adaptive **Bibata-Modern-Ice** (dark) / **Bibata-Modern-Classic** (light) cursor (`v2.0.7`) via [`apply-bibata-cursor.ps1`](./extras/windows-themes/apply-bibata-cursor.ps1). Full restore commands are documented in [`extras/windows-themes/README.md`](./extras/windows-themes/README.md).
+Native Windows theming is synchronized automatically from `palette.yaml` via [`extras/windows-themes/apply-windows-theme.ps1`](./extras/windows-themes/apply-windows-theme.ps1) during `switch_palette.ps1` (`Alt+Shift+T`) and `chezmoi apply` (zero UAC): live 8-stop `AccentPalette` + DWM accent, `AppsUseLightTheme`/`SystemUsesLightTheme` + `EnableTransparency`, Win32 colors + `Custom.theme`, slim `WindowMetrics`, programmatic per-palette `.msstyles` recoloring (`scripts/msstyles_recolor.py`, cached in `C:\ProgramData\chezmoi-theme-sync\msstyles\` with verified DWM-1 read ACLs) based on buttonless **Niivu AYU — Dark (Night) NA** / **AYU — Light NA** (requires Windhawk `uxtheme-hook`), and adaptive **Bibata-Modern-Ice** (dark) / **Bibata-Modern-Classic** (light) cursor (`v2.0.7`) via [`apply-bibata-cursor.ps1`](./extras/windows-themes/apply-bibata-cursor.ps1). Full restore commands are documented in [`extras/windows-themes/README.md`](./extras/windows-themes/README.md).
 
 #### Discord (Vencord)
 If Discord is installed after running `bootstrap.ps1`, close Discord and run:
@@ -244,12 +244,12 @@ Get-ChildItem ".\extras\obs" -Exclude "README.md" | Copy-Item -Destination "$env
 
 <p align="center">
   <a href="https://github.com/httpSnooow">
-    <img src="https://img.shields.io/badge/GitHub-%40httpSnooow-2e383c?style=flat-square&logo=github&logoColor=272e33&labelColor=83c092" alt="GitHub @httpSnooow" />
+    <img src="https://img.shields.io/badge/GitHub-%40httpSnooow-282828?style=flat-square&logo=github&logoColor=1d2021&labelColor=fe8019" alt="GitHub @httpSnooow" />
   </a>
   <a href="https://linkedin.com/in/gedo">
-    <img src="https://img.shields.io/badge/LinkedIn-in%2Fgedo-2e383c?style=flat-square&labelColor=7fbbb3" alt="LinkedIn" />
+    <img src="https://img.shields.io/badge/LinkedIn-in%2Fgedo-282828?style=flat-square&labelColor=83a598" alt="LinkedIn" />
   </a>
   <a href="mailto:gededeus@gmail.com">
-    <img src="https://img.shields.io/badge/Email-gededeus@gmail.com-2e383c?style=flat-square&logo=gmail&logoColor=272e33&labelColor=d699b6" alt="Email" />
+    <img src="https://img.shields.io/badge/Email-gededeus@gmail.com-282828?style=flat-square&logo=gmail&logoColor=1d2021&labelColor=d3869b" alt="Email" />
   </a>
 </p>

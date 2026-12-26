@@ -708,9 +708,9 @@
   "ColorizationMode": "CustomColor",
   "CustomThemeColor": {
     "A": 255,
-    "R": 46,
-    "G": 56,
-    "B": 60
+    "R": 40,
+    "G": 40,
+    "B": 40
   },
   "CustomThemeColorIntensity": 78,
   "BackgroundImageTintIntensity": 0,
