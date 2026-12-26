@@ -1329,7 +1329,7 @@ def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
             "strings": {
                 "theme": "TintedGlass",
                 "backgroundTranslucentEffect": "none" if is_solid else "acrylic",
-                "backgroundTranslucentEffectRegion": "entireWindow",
+                "backgroundTranslucentEffectRegion": "",
             },
             "dwords": {},
             "styleConstants": [
@@ -1351,12 +1351,9 @@ def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
                 },
             ],
             "themeResourceVariables": [
-                f"SolidBackgroundFillColorBase@Dark=#FF{bg}",
-                f"SolidBackgroundFillColorBase@Light=#FF{bg}",
-                f"LayerFillColorDefault@Dark=#B8{surface}",
-                f"LayerFillColorDefault@Light=#FF{surface}",
-                f"CardStrokeColorDefault@Dark={border_col}",
-                f"CardStrokeColorDefault@Light={border_col}",
+                f"SolidBackgroundFillColorBase=#FF{bg}",
+                f"LayerFillColorDefault={'#FF' + surface if is_solid else '#B8' + surface}",
+                f"CardStrokeColorDefault={border_col}",
             ],
         },
         "windows-11-settings-styler": {
@@ -1390,18 +1387,12 @@ def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
                 },
             ],
             "themeResourceVariables": [
-                f"SolidBackgroundFillColorBase@Dark=#FF{bg}",
-                f"SolidBackgroundFillColorBase@Light=#FF{bg}",
-                f"SolidBackgroundFillColorSecondary@Dark=#FF{surface}",
-                f"SolidBackgroundFillColorSecondary@Light=#FF{surface}",
-                f"LayerFillColorDefault@Dark=#B8{surface}",
-                f"LayerFillColorDefault@Light=#FF{surface}",
-                f"CardBackgroundFillColorDefault@Dark=#A8{surface}",
-                f"CardBackgroundFillColorDefault@Light=#FF{surface}",
-                f"CardStrokeColorDefault@Dark={border_col}",
-                f"CardStrokeColorDefault@Light={border_col}",
-                f"ApplicationPageBackgroundThemeBrush@Dark={'#FF' + bg if is_solid else '#00000000'}",
-                f"ApplicationPageBackgroundThemeBrush@Light=#FF{bg}",
+                f"SolidBackgroundFillColorBase=#FF{bg}",
+                f"SolidBackgroundFillColorSecondary=#FF{surface}",
+                f"LayerFillColorDefault={'#FF' + surface if is_solid else '#B8' + surface}",
+                f"CardBackgroundFillColorDefault={'#FF' + surface if is_solid else '#A8' + surface}",
+                f"CardStrokeColorDefault={border_col}",
+                f"ApplicationPageBackgroundThemeBrush={'#FF' + bg if is_solid else '#00000000'}",
             ],
         },
         "windows-11-notification-center-styler": {
@@ -1454,9 +1445,9 @@ def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
             ],
             "themeResourceVariables": (
                 [
-                    f"SolidBackgroundFillColorBase@Light=#FF{bg}",
-                    f"LayerFillColorDefault@Light=#FF{surface}",
-                    f"CardStrokeColorDefault@Light={border_col}",
+                    f"SolidBackgroundFillColorBase=#FF{bg}",
+                    f"LayerFillColorDefault=#FF{surface}",
+                    f"CardStrokeColorDefault={border_col}",
                 ]
                 if is_solid
                 else []

@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     One-time elevated setup for zero-UAC Windhawk palette sync (Bloco 1 / Phase 2B).
@@ -39,7 +39,8 @@ $RequiredSystemSids = @(
     "S-1-5-32-544", # BUILTIN\Administrators
     "S-1-5-32-545", # BUILTIN\Users
     "S-1-1-0",      # Everyone
-    "S-1-15-2-1"    # ALL APPLICATION PACKAGES
+    "S-1-15-2-1",   # ALL APPLICATION PACKAGES
+    "S-1-15-2-2"    # ALL RESTRICTED APPLICATION PACKAGES
 )
 
 if (-not $TargetUser) {
@@ -124,7 +125,7 @@ function Test-UserWriteAce {
     $acl = Get-RegistryKeyAcl -SubPath $SubPath
     if (-not $acl) { return $false }
     $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
-    $needMask = [System.Security.AccessControl.RegistryRights]::SetValue -bor [System.Security.AccessControl.RegistryRights]::Delete
+    $needMask = [System.Security.AccessControl.RegistryRights]::SetValue -bor [System.Security.AccessControl.RegistryRights]::QueryValues
     foreach ($r in $rules) {
         if ($r.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and
             $r.IdentityReference.Value -eq $UserSid.Value -and
@@ -220,11 +221,11 @@ if ($isHklm -and -not $SkipBackup) {
 }
 
 # 3. Strictly additive ACE on the 7 whitelisted mod keys (+ \Settings)
+# Note: deleting values (RegDeleteValue) only requires SetValue — never grant key-level Delete.
 $grantRights = [System.Security.AccessControl.RegistryRights]::SetValue `
     -bor [System.Security.AccessControl.RegistryRights]::QueryValues `
     -bor [System.Security.AccessControl.RegistryRights]::EnumerateSubKeys `
-    -bor [System.Security.AccessControl.RegistryRights]::CreateSubKey `
-    -bor [System.Security.AccessControl.RegistryRights]::Delete
+    -bor [System.Security.AccessControl.RegistryRights]::CreateSubKey
 
 $accessRule = New-Object System.Security.AccessControl.RegistryAccessRule(
     $targetSid,

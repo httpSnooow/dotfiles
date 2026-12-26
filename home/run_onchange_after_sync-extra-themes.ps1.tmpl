@@ -466,13 +466,27 @@ if ($env:DOTFILES_SKIP_WINTHEME -ne "1") {
 }
 
 # 16b. Windhawk WinUI 3 / XAML + DWM Tint + Icon Redirect (zero-UAC, synced with palette.yaml)
-if ($env:DOTFILES_SKIP_WINDHAWK_THEME -ne "1") {
+if ($env:DOTFILES_SKIP_WINDHAWK_THEME -eq "1") {
+    if ($env:DOTFILES_WINDHAWK_THEME_MANAGED -eq "1") {
+        $state["windhawktheme"] = $hashes["windhawktheme"]
+    }
+} else {
     $whThemeScript = Join-Path $extrasRoot "windhawk\apply-windhawk-theme.ps1"
     $whThemeCfg = Join-Path $extrasRoot "windhawk\windhawk-theme.json"
     if ((Test-Path $whThemeScript) -and (Test-Path $whThemeCfg) -and (Test-ComponentChanged "windhawktheme")) {
         try {
-            & $whThemeScript -ConfigPath $whThemeCfg
-            $state["windhawktheme"] = $hashes["windhawktheme"]
+            $global:LASTEXITCODE = 0
+            $whOut = & $whThemeScript -ConfigPath $whThemeCfg 2>&1
+            $whCode = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
+            $whText = (@($whOut) | ForEach-Object { "$_" }) -join "`n"
+            $aclMissing = $whText -match "Windhawk ACL not configured"
+            if ($whCode -eq 0 -and -not $aclMissing) {
+                $state["windhawktheme"] = $hashes["windhawktheme"]
+            } elseif ($aclMissing) {
+                Write-Warning "Windhawk theme sync skipped (ACL not configured yet; run extras\windhawk\setup-palette-sync-acl.ps1 as Admin once)."
+            } else {
+                Write-Warning "Windhawk theme sync exited with code ${whCode}: $whText"
+            }
         } catch {
             Write-Warning "Windhawk theme sync failed: $($_.Exception.Message)"
         }
