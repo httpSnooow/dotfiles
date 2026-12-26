@@ -7,7 +7,7 @@
 #   - Fundo branco puro (#ffffff) + elevação sutil (#f6f6f6 / #e8e8e8) + tinta
 #     editorial preta (#181818) com contraste WCAG AA/AAA em todos os acentos.
 #   - Modo visual: appearance=light, surface_style=solid, chrome_style=mono
-#     (WezTerm opaco 1.0, VS Code/Agy/Cursor Default Light Modern opaco sem
+#     (WezTerm opaco 1.0, VS Code/Agy/Cursor Light Modern opaco sem
 #     ícones no Explorer, Flow Launcher/YASB/Zen sólidos, Starship minimalista).
 #
 # Ativar: python scripts/sync_palette.py --use paper-minimal
@@ -32,7 +32,7 @@ visual:
   wezterm_opacity: 1.0
   wt_opacity: 100
   wt_acrylic: false
-  ide_color_theme: "Default Light Modern"
+  ide_color_theme: "Light Modern"
   ide_icon_theme: "none"
   ide_glassit_alpha: 255
   prompt_style: minimal

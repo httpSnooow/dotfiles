@@ -940,7 +940,7 @@ def test_paper_minimal_light_solid_roundtrip_restores_dark_byte_for_byte(tmp_pat
         ide_cfg = json.loads(
             _strip_jsonc((tmp_path / f"home/AppData/Roaming/{ide}/User/settings.json.tmpl").read_text(encoding="utf-8"))
         )
-        assert ide_cfg["workbench.colorTheme"] == "Default Light Modern"
+        assert ide_cfg["workbench.colorTheme"] == "Light Modern"
         assert ide_cfg["workbench.iconTheme"] is None
         assert ide_cfg["glassit.alpha"] == 255
         assert ide_cfg["workbench.colorCustomizations"]["editor.background"] == "#ffffff"
