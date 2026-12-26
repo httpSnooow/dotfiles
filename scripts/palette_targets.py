@@ -1219,6 +1219,7 @@ def _windows_theme_data(p: dict[str, Any]) -> dict[str, Any]:
             "ScrollWidth": "-180",
             "ScrollHeight": "-180",
         },
+        "explorer_compact_mode": 1,
     }
 
 
