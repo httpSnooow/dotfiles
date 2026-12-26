@@ -67,28 +67,43 @@ reg import ".\extras\windhawk\mods-settings.reg"
 
 3. Reinicie o Windhawk — todos os 44 mods e suas configurações/temas serão restaurados.
 
-4. **(One-time como Administrador)** Habilite a sincronia de paletas sem UAC (`Alt+Shift+T`) para os 6 mods visuais (`translucent-windows`, os 4 `windows-11-*-styler` de Explorer/Settings/Notificações/Start e `icon-resource-redirect`; `windows-11-taskbar-styler` permanece em `WindowGlass`):
+4. **(One-time como Administrador — Recomendado)** Habilite o controle completo sem UAC (`windhawk-ctl.ps1`) para todos os mods **não-críticos** instalados + `Engine\Settings\Exclude` (também cobre os 6 mods visuais da sincronia de paletas `Alt+Shift+T`, mantendo `uxtheme-hook`, `lock-screen-clock-styler`, `custom-corner-radius`, `wobbly-windows` e `C:\ProgramData\Windhawk` blindados como Admin-only):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\extras\windhawk\setup-palette-sync-acl.ps1"
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\extras\windhawk\setup-palette-sync-acl.ps1" -VerifyOnly
+& ".\extras\windhawk\setup-windhawk-ctl-acl.ps1"
+& ".\extras\windhawk\setup-windhawk-ctl-acl.ps1" -VerifyOnly
 ```
 
-Depois disso, o `apply-windhawk-theme.ps1` (acionado automaticamente pelo `switch_palette.ps1` / `chezmoi apply`) aplica `windhawk-theme.json` sem UAC e suporta modo `-Canary` com rollback automático por mod.
+*(Perfil mínimo alternativo: se quiser liberar escrita apenas nos 6 mods visuais do `Alt+Shift+T`, use `.\extras\windhawk\setup-palette-sync-acl.ps1`. Para revogar a ACL expandida preservando os 6 mods de paleta, rode `.\extras\windhawk\setup-windhawk-ctl-acl.ps1 -Revoke` como Admin.)*
 
-> **Nota de segurança (workstation single-user):** O Windhawk exige atualizar `SettingsChangeTime` na chave pai `HKLM\SOFTWARE\Windhawk\Engine\Mods\<mod>` para disparar `Wh_ModSettingsChanged`. A ACL aditiva concede apenas `QueryValues | SetValue | EnumerateSubKeys | CreateSubKey` (sem `Delete` de chave) exclusivamente nesses 6 mods visuais, preservando integralmente `SYSTEM`, `Administrators`, `Users`, `Everyone`, `S-1-15-2-1` e `S-1-15-2-2`. Em máquina multiusuário não-confiável, use `-SkipWindhawkTheme` e aplique elevado.
+Depois disso:
+- **`apply-windhawk-theme.ps1`** (acionado automaticamente pelo `switch_palette.ps1` / `chezmoi apply`) aplica `windhawk-theme.json` nos 6 mods visuais sem UAC (`windows-11-taskbar-styler` permanece em `WindowGlass`).
+- **`windhawk-ctl.ps1`** gerencia qualquer mod não-crítico sem UAC (`list`, `get`, `enable`, `disable`, `set-setting`, `delete-setting`, `set-mod-filter`, `get-engine-exclude`, `set-engine-exclude`, `rollback`, `export-backup`), com snapshot JSON automático, `-DryRun`, `-Canary` (watchdog + rollback automático) e bloqueio *fail-closed* contra `LibraryFileName`, `Engine\Settings\Include`, `InjectIntoCriticalProcesses` e processos críticos (`winlogon`, `logonui`, `LockApp`, `dwm`, `csrss`, `lsass`).
+- **`apply-hyprland-mod-profile.ps1`** e **`apply-performance-exclusions.ps1 -SkipDefender`** também rodam sem UAC.
 
-5. **(Opcional — Perfil Hyprland, como Administrador)** Desative os 3 mods com estética macOS (`volu-macos-volume-hud`, `macos-minimize-animation`, `taskbar-dock-animation-plus`), preservando `alt-tab-flip-3d` e a Taskbar `WindowGlass`:
+> **Nota de segurança (workstation single-user):** A ACL aditiva concede apenas `QueryValues | SetValue | EnumerateSubKeys | CreateSubKey` (sem `Delete` de chave) exclusivamente em mods não-críticos e `Engine\Settings`, preservando integralmente `SYSTEM`, `Administrators`, `Users`, `Everyone`, `S-1-15-2-1` e `S-1-15-2-2`. Os 4 mods críticos (`uxtheme-hook`, `lock-screen-clock-styler`, `custom-corner-radius`, `wobbly-windows`), qualquer mod direcionado a processos críticos e a pasta de DLLs (`C:\ProgramData\Windhawk`) permanecem 100% Admin-only.
+
+5. **(Opcional — Perfil Hyprland, zero-UAC após passo 4)** Desative os 3 mods com estética macOS (`volu-macos-volume-hud`, `macos-minimize-animation`, `taskbar-dock-animation-plus`), preservando `alt-tab-flip-3d` e a Taskbar `WindowGlass`:
 
 ```powershell
 & ".\extras\windhawk\apply-hyprland-mod-profile.ps1"
 & ".\extras\windhawk\apply-hyprland-mod-profile.ps1" -VerifyOnly
 ```
 
+## Exemplos de uso do `windhawk-ctl.ps1` (sem UAC)
+
+```powershell
+& ".\extras\windhawk\windhawk-ctl.ps1" list
+& ".\extras\windhawk\windhawk-ctl.ps1" get -Mod alt-tab-flip-3d -Json
+& ".\extras\windhawk\windhawk-ctl.ps1" disable -Mod alt-tab-flip-3d -Canary
+& ".\extras\windhawk\windhawk-ctl.ps1" set-setting -Mod translucent-windows -Name ImmersiveDarkTitle -Value 1 -Canary
+& ".\extras\windhawk\windhawk-ctl.ps1" set-engine-exclude -Add "novo-cli.exe"
+& ".\extras\windhawk\windhawk-ctl.ps1" rollback -Mod alt-tab-flip-3d
+& ".\extras\windhawk\windhawk-ctl.ps1" export-backup
+```
+
 ## Como atualizar este backup no futuro
 
 ```powershell
-$chezmoi = chezmoi source-path
-Copy-Item "C:\ProgramData\Windhawk\userprofile.json" "$chezmoi\extras\windhawk\userprofile.json" -Force
-reg export "HKLM\SOFTWARE\Windhawk\Engine\Mods" "$chezmoi\extras\windhawk\mods-settings.reg" /y
+& ".\extras\windhawk\windhawk-ctl.ps1" export-backup
 ```
