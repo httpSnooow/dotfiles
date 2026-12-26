@@ -1233,6 +1233,9 @@ WINDHAWK_WHITELIST: tuple[str, ...] = (
     "windows-11-settings-styler",
     "windows-11-notification-center-styler",
     "windows-11-start-menu-styler",
+    "windows-11-taskbar-styler",
+    "taskbar-elastic-pill",
+    "winui-context-menu-animation",
     "icon-resource-redirect",
 )
 
@@ -1260,6 +1263,11 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
     is_square = corner_style == "square"
     r_tab = 0 if is_square else 8
     r_card = 0 if is_square else 10
+    r_tb = 0 if is_square else 12
+    r_tb_elem = 0 if is_square else 8
+    r_pill = "0" if is_square else "2"
+    r_ctx = 0 if is_square else 8
+    r_ctx_small = 0 if is_square else 4
     b = p["base"]
     a = p["accent"]
     vis = p.get("visual") if isinstance(p.get("visual"), dict) else {}
@@ -1334,22 +1342,32 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                 "backgroundTranslucentEffect": "none" if is_solid else "acrylic",
                 "backgroundTranslucentEffectRegion": "",
             },
-            "dwords": {},
+            "dwords": {
+                "explorerFrameContainerHeight": 87,
+            },
             "styleConstants": [
                 f"CommonBgBrush={common_bg_brush}",
             ],
             "controlStyles": [
                 {
-                    "target": "FileExplorerExtensions.CommandBarControl_Wave1 > Grid, Grid#CommandBarControlRootGrid",
+                    "target": "FileExplorerExtensions.CommandBarControl_Wave1, FileExplorerExtensions.CommandBarControl",
                     "styles": [
-                        "BorderThickness=0,0,0,1",
-                        f"BorderBrush={sep_col}",
+                        "Visibility=Collapsed",
                     ],
                 },
                 {
                     "target": "TabViewItem > Grid#LayoutRoot",
                     "styles": [
                         f"CornerRadius={r_tab}",
+                    ],
+                },
+                {
+                    "target": "FileExplorerExtensions.NavigationBarControl",
+                    "styles": [
+                        "Grid.RowSpan=2",
+                        "Margin=0,0,0,1",
+                        "BorderThickness=0,0,0,1",
+                        f"BorderBrush={sep_col}",
                     ],
                 },
             ],
@@ -1455,6 +1473,40 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                 if is_solid
                 else []
             ),
+        },
+        "windows-11-taskbar-styler": {
+            "strings": {
+                "theme": "WindowGlass",
+            },
+            "dwords": {},
+            "styleConstants": [
+                f"Background={common_bg_brush}",
+                f'BorderBrush=<SolidColorBrush Color="{border_col}"/>',
+                f"CornerRadius={r_tb}",
+                f"ElementCornerRadius={r_tb_elem}",
+            ],
+            "controlStyles": [],
+            "themeResourceVariables": [],
+        },
+        "taskbar-elastic-pill": {
+            "strings": {
+                "Pill.PillRadius": r_pill,
+            },
+            "dwords": {},
+            "styleConstants": [],
+            "controlStyles": [],
+            "themeResourceVariables": [],
+        },
+        "winui-context-menu-animation": {
+            "strings": {},
+            "dwords": {
+                "cornerRadius.enabled": 1,
+                "cornerRadius.radius": r_ctx,
+                "cornerRadius.smallRadius": r_ctx_small,
+            },
+            "styleConstants": [],
+            "controlStyles": [],
+            "themeResourceVariables": [],
         },
         "icon-resource-redirect": {
             "strings": {

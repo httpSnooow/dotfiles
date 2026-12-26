@@ -9,6 +9,9 @@
     "windows-11-settings-styler",
     "windows-11-notification-center-styler",
     "windows-11-start-menu-styler",
+    "windows-11-taskbar-styler",
+    "taskbar-elastic-pill",
+    "winui-context-menu-animation",
     "icon-resource-redirect"
   ],
   "mods": {
@@ -43,22 +46,32 @@
         "backgroundTranslucentEffect": "acrylic",
         "backgroundTranslucentEffectRegion": ""
       },
-      "dwords": {},
+      "dwords": {
+        "explorerFrameContainerHeight": 87
+      },
       "styleConstants": [
         "CommonBgBrush=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC1D2021\"/>"
       ],
       "controlStyles": [
         {
-          "target": "FileExplorerExtensions.CommandBarControl_Wave1 > Grid, Grid#CommandBarControlRootGrid",
+          "target": "FileExplorerExtensions.CommandBarControl_Wave1, FileExplorerExtensions.CommandBarControl",
           "styles": [
-            "BorderThickness=0,0,0,1",
-            "BorderBrush=#663C3836"
+            "Visibility=Collapsed"
           ]
         },
         {
           "target": "TabViewItem > Grid#LayoutRoot",
           "styles": [
             "CornerRadius=8"
+          ]
+        },
+        {
+          "target": "FileExplorerExtensions.NavigationBarControl",
+          "styles": [
+            "Grid.RowSpan=2",
+            "Margin=0,0,0,1",
+            "BorderThickness=0,0,0,1",
+            "BorderBrush=#663C3836"
           ]
         }
       ],
@@ -176,6 +189,40 @@
           ]
         }
       ],
+      "themeResourceVariables": []
+    },
+    "windows-11-taskbar-styler": {
+      "strings": {
+        "theme": "WindowGlass"
+      },
+      "dwords": {},
+      "styleConstants": [
+        "Background=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC1D2021\"/>",
+        "BorderBrush=<SolidColorBrush Color=\"#883C3836\"/>",
+        "CornerRadius=12",
+        "ElementCornerRadius=8"
+      ],
+      "controlStyles": [],
+      "themeResourceVariables": []
+    },
+    "taskbar-elastic-pill": {
+      "strings": {
+        "Pill.PillRadius": "2"
+      },
+      "dwords": {},
+      "styleConstants": [],
+      "controlStyles": [],
+      "themeResourceVariables": []
+    },
+    "winui-context-menu-animation": {
+      "strings": {},
+      "dwords": {
+        "cornerRadius.enabled": 1,
+        "cornerRadius.radius": 8,
+        "cornerRadius.smallRadius": 4
+      },
+      "styleConstants": [],
+      "controlStyles": [],
       "themeResourceVariables": []
     },
     "icon-resource-redirect": {

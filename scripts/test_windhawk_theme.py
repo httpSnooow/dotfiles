@@ -32,6 +32,9 @@ EXPECTED_MODS = (
     "windows-11-settings-styler",
     "windows-11-notification-center-styler",
     "windows-11-start-menu-styler",
+    "windows-11-taskbar-styler",
+    "taskbar-elastic-pill",
+    "winui-context-menu-animation",
     "icon-resource-redirect",
 )
 
@@ -50,7 +53,6 @@ def test_windhawk_theme_schema_all_presets(preset_path: Path):
     assert list(cfg["mods"].keys()) == list(EXPECTED_MODS)
     assert "lock-screen-clock-styler" not in cfg["mods"]
     assert "uxtheme-hook" not in cfg["mods"]
-    assert "windows-11-taskbar-styler" not in cfg["mods"]
 
     is_solid = p["surface_style"] == "solid"
     is_light = p["appearance"] == "light"
@@ -72,7 +74,10 @@ def test_windhawk_theme_schema_all_presets(preset_path: Path):
     fe = cfg["mods"]["windows-11-file-explorer-styler"]
     assert fe["strings"]["theme"] == "TintedGlass"
     assert fe["strings"]["backgroundTranslucentEffect"] == ("none" if is_solid else "acrylic")
+    assert fe["dwords"]["explorerFrameContainerHeight"] == 87
     assert any(s.startswith("CommonBgBrush=") for s in fe["styleConstants"])
+    assert fe["controlStyles"][0]["styles"] == ["Visibility=Collapsed"]
+    assert len(fe["controlStyles"]) == 3
 
     ss = cfg["mods"]["windows-11-settings-styler"]
     assert ss["strings"]["theme"] == ""
@@ -84,6 +89,7 @@ def test_windhawk_theme_schema_all_presets(preset_path: Path):
         "windows-11-settings-styler",
         "windows-11-notification-center-styler",
         "windows-11-start-menu-styler",
+        "windows-11-taskbar-styler",
     ):
         for var in cfg["mods"][mod]["themeResourceVariables"]:
             assert "@Dark" not in var and "@Light" not in var, f"Built-in themeResourceVariable must not use @Dark/@Light: {var}"
@@ -97,6 +103,21 @@ def test_windhawk_theme_schema_all_presets(preset_path: Path):
     assert sm["strings"]["theme"] == ("" if is_solid else "TintedGlass")
     assert sm["strings"]["disableNewStartMenuLayout"] == "1"
     assert "disableNewStartMenuLayout" not in sm.get("dwords", {})
+
+    tb = cfg["mods"]["windows-11-taskbar-styler"]
+    assert tb["strings"]["theme"] == "WindowGlass"
+    assert any(s.startswith("Background=") for s in tb["styleConstants"])
+    assert any(s.startswith("BorderBrush=") for s in tb["styleConstants"])
+    assert "CornerRadius=12" in tb["styleConstants"]
+    assert "ElementCornerRadius=8" in tb["styleConstants"]
+
+    ep = cfg["mods"]["taskbar-elastic-pill"]
+    assert ep["strings"]["Pill.PillRadius"] == "2"
+
+    cm = cfg["mods"]["winui-context-menu-animation"]
+    assert cm["dwords"]["cornerRadius.enabled"] == 1
+    assert cm["dwords"]["cornerRadius.radius"] == 8
+    assert cm["dwords"]["cornerRadius.smallRadius"] == 4
 
     ir = cfg["mods"]["icon-resource-redirect"]
     assert "|themes/icons/" in ir["strings"]["iconTheme"]
@@ -130,6 +151,7 @@ def test_windhawk_theme_matches_installed_wh_cpp_options(preset_path: Path):
         "windows-11-settings-styler",
         "windows-11-notification-center-styler",
         "windows-11-start-menu-styler",
+        "windows-11-taskbar-styler",
     ):
         theme_val = cfg["mods"][mod]["strings"]["theme"]
         if theme_val:
@@ -215,7 +237,7 @@ $root = 'HKCU:\Software\chezmoi-test-windhawk-types'
 $subRoot = 'Software\chezmoi-test-windhawk-types'
 Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 try {
-    foreach ($m in @('translucent-windows','windows-11-file-explorer-styler','windows-11-settings-styler','windows-11-notification-center-styler','windows-11-start-menu-styler','icon-resource-redirect')) {
+    foreach ($m in @('translucent-windows','windows-11-file-explorer-styler','windows-11-settings-styler','windows-11-notification-center-styler','windows-11-start-menu-styler','windows-11-taskbar-styler','taskbar-elastic-pill','winui-context-menu-animation','icon-resource-redirect')) {
         New-Item "$root\$m\Settings" -Force | Out-Null
         Set-ItemProperty "$root\$m" -Name Disabled -Value 0 -Type DWord
         Set-ItemProperty "$root\$m" -Name SettingsChangeTime -Value 100 -Type DWord
@@ -236,9 +258,24 @@ try {
 
     $fe = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\windows-11-file-explorer-styler\Settings", $false)
     if ($fe.GetValue('styleConstants[0]') -notlike 'CommonBgBrush=*1D2021*') { throw "missing CommonBgBrush" }
+    if ($fe.GetValue('explorerFrameContainerHeight') -ne 87) { throw "missing explorerFrameContainerHeight=87" }
     if ($fe.GetValue('controlStyles[0].target') -notlike '*CommandBarControl*') { throw "missing controlStyles[0].target" }
     if ($fe.GetValue('themeResourceVariables[0]') -notlike 'SolidBackgroundFillColorBase=#FF1D2021') { throw "missing themeResourceVariables[0]" }
     $fe.Close()
+
+    $tb = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\windows-11-taskbar-styler\Settings", $false)
+    if ($tb.GetValue('theme') -ne 'WindowGlass') { throw "taskbar theme != WindowGlass" }
+    if ($tb.GetValue('styleConstants[0]') -notlike 'Background=*1D2021*') { throw "taskbar missing palette Background" }
+    if ($tb.GetValue('styleConstants[2]') -ne 'CornerRadius=12') { throw "taskbar missing CornerRadius=12" }
+    $tb.Close()
+
+    $ep = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\taskbar-elastic-pill\Settings", $false)
+    if ($ep.GetValue('Pill.PillRadius') -ne '2') { throw "elastic-pill PillRadius != '2'" }
+    $ep.Close()
+
+    $cm = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\winui-context-menu-animation\Settings", $false)
+    if ($cm.GetValue('cornerRadius.radius') -ne 8) { throw "context-menu cornerRadius.radius != 8" }
+    $cm.Close()
 
     $feMod = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\windows-11-file-explorer-styler", $false)
     if ([int64]$feMod.GetValue('SettingsChangeTime') -le 100) { throw "SettingsChangeTime not incremented" }

@@ -817,7 +817,11 @@ def test_apply_performance_exclusions_zero_uac_hkcu(hkcu_engine_writable):
     assert res.returncode == 0, res.stderr + res.stdout
     excl = _read_reg_value(rf"{sub}\Settings", "Exclude")[0]
     entries = excl.split("|")
-    for expected in ("glazewm-palette-switcher.exe", "mpv.exe", "sioyek.exe", "micro.exe", "pwsh.exe"):
+    for expected in (
+        "glazewm-palette-switcher.exe", "mpv.exe", "sioyek.exe", "micro.exe", "pwsh.exe",
+        "vgtray.exe", "cncmd.exe", "sihost.exe", "RuntimeBroker.exe",
+        "wallpaper64.exe", "Discord.exe", "chezmoi.exe",
+    ):
         assert expected in entries
     assert "zebar.exe" not in entries
     assert _read_reg_value(rf"{sub}\Mods\prevent-focus-stealing", "Include")[0] == "electron.exe|brave.exe|chrome.exe"

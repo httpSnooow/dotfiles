@@ -42,7 +42,8 @@
     },
     "macos-minimize-animation": {
       "version": "3.3.1",
-      "latestVersion": "3.3.1"
+      "latestVersion": "3.3.1",
+      "disabled": true
     },
     "overhaulded-alt-tab": {
       "disabled": true,
@@ -51,7 +52,8 @@
     },
     "prevent-focus-stealing": {
       "latestVersion": "1.0.2",
-      "version": "1.0.2"
+      "version": "1.0.2",
+      "disabled": true
     },
     "radial-window-switcher": {
       "latestVersion": "1.0.0",
@@ -78,7 +80,8 @@
     },
     "taskbar-dock-animation-plus": {
       "latestVersion": "2.0.1",
-      "version": "2.0.1"
+      "version": "2.0.1",
+      "disabled": true
     },
     "taskbar-elastic-pill": {
       "latestVersion": "2.0.1",
@@ -117,7 +120,8 @@
     },
     "volu-macos-volume-hud": {
       "latestVersion": "1.0.0",
-      "version": "1.0.0"
+      "version": "1.0.0",
+      "disabled": true
     },
     "windows-11-file-explorer-styler": {
       "latestVersion": "1.7.2",
@@ -199,6 +203,38 @@
       "version": "1.2.1",
       "disabled": true,
       "latestVersion": "1.2.1"
+    },
+    "explorer-hide-focus-border": {
+      "version": "1.0.0",
+      "latestVersion": "1.0.0"
+    },
+    "taskbar-auto-hide-keyboard-only": {
+      "version": "2.3.1",
+      "latestVersion": "2.3.1"
+    },
+    "no-focus-rectangle": {
+      "version": "1.0.2",
+      "latestVersion": "1.0.2"
+    },
+    "explorer-treeline-killer": {
+      "version": "1.0.1",
+      "latestVersion": "1.0.1"
+    },
+    "taskbar-thumbnails": {
+      "version": "1.2.1",
+      "latestVersion": "1.2.1"
+    },
+    "explorer-context-menu-classic": {
+      "version": "1.0.2",
+      "latestVersion": "1.0.2"
+    },
+    "file-explorer-content-animation": {
+      "version": "1.0.4",
+      "latestVersion": "1.0.4"
+    },
+    "taskbar-button-click": {
+      "version": "1.0.9",
+      "latestVersion": "1.0.9"
     }
   },
   "os": "10.0.26200"

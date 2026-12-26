@@ -6,51 +6,60 @@ O Windhawk armazena:
 
 Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 
-## Mods salvos (45 mods — 22 ativos, 23 desativados)
-- `alt-tab-flip-3d`
+## Mods salvos (53 mods — 29 ativos, 24 desativados)
+- `alt-tab-flip-3d` *(snappy: `showDelay=0`, `animationDuration=200`, `blurAmount=18`)*
 - `cursor-motion-blur` *(desativado)*
 - `custom-corner-radius` *(desativado)*
 - `dark-menus` *(desativado)*
 - `desktop-snowfall` *(desativado)*
-- `explorer-details-better-file-sizes`
+- `explorer-context-menu-classic` *(menu clássico direto, `Ctrl` para Win11)*
+- `explorer-details-better-file-sizes` *(`everything` + IEC `KiB/MiB/GiB`)*
+- `explorer-hide-focus-border` *(remove borda de foco branca no Explorer)*
+- `explorer-treeline-killer` *(sidebar compacto sem linhas divisórias)*
+- `file-explorer-content-animation` *(transições de conteúdo no Explorer)*
 - `fix-explorer-white-flash`
 - `hide-start-button`
 - `hide-titlebar-elements`
-- `icon-resource-redirect` *(Catppuccin Blue)*
-- `invisible-borders`
-- `lock-screen-clock-styler`
+- `icon-resource-redirect` *(palette-synced)*
+- `invisible-borders` *(desativado)*
+- `local@komorebi-async-animations` *(desativado — legado Komorebi)*
+- `lock-screen-clock-styler` *(Admin-only)*
 - `macos-minimize-animation` *(desativado)*
 - `modern-run-dialog-ui` *(desativado)*
 - `modernize-folder-picker-dialog`
 - `mond-desktop-clock` *(desativado)*
+- `no-focus-rectangle` *(remove `DrawFocusRect` pontilhado)*
 - `overhaulded-alt-tab` *(desativado)*
-- `pointer-afterimage-motion-blur`
-- `prevent-focus-stealing`
+- `pointer-afterimage-motion-blur` *(desativado)*
+- `prevent-focus-stealing` *(desativado)*
 - `radial-window-switcher` *(desativado)*
 - `shell-flyout-positions`
 - `simple-window-switcher` *(desativado)*
-- `taskbar-autohide-instant-show`
+- `taskbar-auto-hide-keyboard-only` *(sem reveal acidental por hover — YASB como barra principal)*
+- `taskbar-autohide-instant-show` *(`showDuration=110`, `hideDuration=110`)*
+- `taskbar-button-click` *(middle-click para fechar na taskbar)*
 - `taskbar-dock-animation` *(desativado)*
 - `taskbar-dock-animation-plus` *(desativado)*
-- `taskbar-elastic-pill`
+- `taskbar-elastic-pill` *(corner-synced `PillRadius`)*
 - `taskbar-icon-size` *(desativado)*
 - `taskbar-start-button-position` *(desativado)*
-- `taskbar-tray-system-icon-tweaks`
+- `taskbar-thumbnails` *(desativa previews de hover na taskbar)*
+- `taskbar-tray-system-icon-tweaks` *(enxuto: oculta volume/bateria/idioma/recall/studio/geo)*
 - `taskbar-vertical` *(desativado)*
 - `translucent-taskmgr`
-- `translucent-windows`
-- `uxtheme-hook`
+- `translucent-windows` *(palette-synced)*
+- `uxtheme-hook` *(Admin-only)*
 - `volu-macos-volume-hud` *(desativado)*
-- `win11-accent-border`
-- `windows-11-file-explorer-styler`
-- `windows-11-notification-center-styler`
-- `windows-11-settings-styler`
+- `win11-accent-border` *(desativado)*
+- `windows-11-file-explorer-styler` *(palette + corner-synced `TintedGlass` + `NoCommandBar`)*
+- `windows-11-notification-center-styler` *(palette + corner-synced `TintedGlass`)*
+- `windows-11-settings-styler` *(palette + corner-synced)*
 - `windows-11-start-menu-buttons` *(desativado)*
-- `windows-11-start-menu-styler`
-- `windows-11-taskbar-styler` *(WindowGlass)*
+- `windows-11-start-menu-styler` *(palette + corner-synced `TintedGlass`)*
+- `windows-11-taskbar-styler` *(palette + corner-synced `WindowGlass`)*
 - `windows-animations` *(desativado)*
-- `winui-context-menu-animation`
-- `wobbly-windows`
+- `winui-context-menu-animation` *(`167ms` + ComboBox + corner-synced)*
+- `wobbly-windows` *(desativado — Admin-only)*
 
 ## Como restaurar em uma nova máquina
 
@@ -65,19 +74,19 @@ Copy-Item ".\extras\windhawk\userprofile.json" "C:\ProgramData\Windhawk\userprof
 reg import ".\extras\windhawk\mods-settings.reg"
 ```
 
-3. Reinicie o Windhawk — todos os 44 mods e suas configurações/temas serão restaurados.
+3. Reinicie o Windhawk — todos os 53 mods e suas configurações/temas serão restaurados.
 
-4. **(One-time como Administrador — Recomendado)** Habilite o controle completo sem UAC (`windhawk-ctl.ps1`) para todos os mods **não-críticos** instalados + `Engine\Settings\Exclude` (também cobre os 6 mods visuais da sincronia de paletas `Alt+Shift+T`, mantendo `uxtheme-hook`, `lock-screen-clock-styler`, `custom-corner-radius`, `wobbly-windows` e `C:\ProgramData\Windhawk` blindados como Admin-only):
+4. **(One-time como Administrador — Recomendado)** Habilite o controle completo sem UAC (`windhawk-ctl.ps1`) para todos os mods **não-críticos** instalados + `Engine\Settings\Exclude` (também cobre os 9 mods visuais da sincronia de paletas/cantos `Alt+Shift+T` / `Ctrl+B`, mantendo `uxtheme-hook`, `lock-screen-clock-styler`, `custom-corner-radius`, `wobbly-windows` e `C:\ProgramData\Windhawk` blindados como Admin-only):
 
 ```powershell
 & ".\extras\windhawk\setup-windhawk-ctl-acl.ps1"
 & ".\extras\windhawk\setup-windhawk-ctl-acl.ps1" -VerifyOnly
 ```
 
-*(Perfil mínimo alternativo: se quiser liberar escrita apenas nos 6 mods visuais do `Alt+Shift+T`, use `.\extras\windhawk\setup-palette-sync-acl.ps1`. Para revogar a ACL expandida preservando os 6 mods de paleta, rode `.\extras\windhawk\setup-windhawk-ctl-acl.ps1 -Revoke` como Admin.)*
+*(Perfil mínimo alternativo: se quiser liberar escrita apenas nos 9 mods visuais do `Alt+Shift+T`, use `.\extras\windhawk\setup-palette-sync-acl.ps1`. Para revogar a ACL expandida preservando os 9 mods de paleta, rode `.\extras\windhawk\setup-windhawk-ctl-acl.ps1 -Revoke` como Admin.)*
 
 Depois disso:
-- **`apply-windhawk-theme.ps1`** (acionado automaticamente pelo `switch_palette.ps1` / `chezmoi apply`) aplica `windhawk-theme.json` nos 6 mods visuais sem UAC (`windows-11-taskbar-styler` permanece em `WindowGlass`).
+- **`apply-windhawk-theme.ps1`** (acionado automaticamente pelo `switch_palette.ps1` / `chezmoi apply` / `sync_corners.py`) aplica `windhawk-theme.json` nos 9 mods visuais sem UAC (incluindo `WindowGlass` taskbar, `NoCommandBar` no Explorer, `taskbar-elastic-pill` e `winui-context-menu-animation`).
 - **`windhawk-ctl.ps1`** gerencia qualquer mod não-crítico sem UAC (`list`, `get`, `enable`, `disable`, `set-setting`, `delete-setting`, `set-mod-filter`, `get-engine-exclude`, `set-engine-exclude`, `rollback`, `export-backup`), com snapshot JSON automático, `-DryRun`, `-Canary` (watchdog + rollback automático) e bloqueio *fail-closed* contra `LibraryFileName`, `Engine\Settings\Include`, `InjectIntoCriticalProcesses` e processos críticos (`winlogon`, `logonui`, `LockApp`, `dwm`, `csrss`, `lsass`).
 - **`apply-hyprland-mod-profile.ps1`** e **`apply-performance-exclusions.ps1 -SkipDefender`** também rodam sem UAC.
 

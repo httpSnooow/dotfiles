@@ -115,6 +115,11 @@ def test_runtime_overlay_never_dirties_repo_and_roundtrips_byte_for_byte(tmp_pat
     assert "Radius=0" in wh["mods"]["windows-11-notification-center-styler"]["styleConstants"]
     assert "CornerRadius=0" in wh["mods"]["windows-11-start-menu-styler"]["controlStyles"][0]["styles"]
     assert "CornerRadius=0" in wh["mods"]["windows-11-file-explorer-styler"]["controlStyles"][1]["styles"]
+    assert "CornerRadius=0" in wh["mods"]["windows-11-taskbar-styler"]["styleConstants"]
+    assert "ElementCornerRadius=0" in wh["mods"]["windows-11-taskbar-styler"]["styleConstants"]
+    assert wh["mods"]["taskbar-elastic-pill"]["strings"]["Pill.PillRadius"] == "0"
+    assert wh["mods"]["winui-context-menu-animation"]["dwords"]["cornerRadius.radius"] == 0
+    assert wh["mods"]["winui-context-menu-animation"]["dwords"]["cornerRadius.smallRadius"] == 0
 
     assert "--rp-radius-scale: 0;" in runtime_paths["vencord"].read_text(encoding="utf-8")
     assert "--rp-radius-scale: 0;" in runtime_paths["vscode"].read_text(encoding="utf-8")
@@ -161,6 +166,14 @@ def test_windhawk_renderer_respects_square_and_rounded():
     assert "Radius=10" in rd["mods"]["windows-11-notification-center-styler"]["styleConstants"]
     assert "CornerRadius=0" in sq["mods"]["windows-11-file-explorer-styler"]["controlStyles"][1]["styles"]
     assert "CornerRadius=8" in rd["mods"]["windows-11-file-explorer-styler"]["controlStyles"][1]["styles"]
+    assert "CornerRadius=0" in sq["mods"]["windows-11-taskbar-styler"]["styleConstants"]
+    assert "CornerRadius=12" in rd["mods"]["windows-11-taskbar-styler"]["styleConstants"]
+    assert "ElementCornerRadius=0" in sq["mods"]["windows-11-taskbar-styler"]["styleConstants"]
+    assert "ElementCornerRadius=8" in rd["mods"]["windows-11-taskbar-styler"]["styleConstants"]
+    assert sq["mods"]["taskbar-elastic-pill"]["strings"]["Pill.PillRadius"] == "0"
+    assert rd["mods"]["taskbar-elastic-pill"]["strings"]["Pill.PillRadius"] == "2"
+    assert sq["mods"]["winui-context-menu-animation"]["dwords"]["cornerRadius.radius"] == 0
+    assert rd["mods"]["winui-context-menu-animation"]["dwords"]["cornerRadius.radius"] == 8
 
 
 def test_palette_switcher_and_native_helpers_wired_to_local_state():
