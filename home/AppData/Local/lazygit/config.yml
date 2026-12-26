@@ -10,31 +10,31 @@ gui:
   showBottomLine: true
   theme:
     activeBorderColor:
-      - "#83c092"
+      - "#fe8019"
       - bold
     inactiveBorderColor:
-      - "#374145"
+      - "#3c3836"
     searchingActiveBorderColor:
-      - "#dbbc7f"
+      - "#fabd2f"
       - bold
     optionsTextColor:
-      - "#7fbbb3"
+      - "#83a598"
     selectedLineBgColor:
-      - "#374145"
+      - "#3c3836"
     inactiveViewSelectedLineBgColor:
-      - "#2e383c"
+      - "#282828"
     cherryPickedCommitFgColor:
-      - "#272e33"
+      - "#1d2021"
     cherryPickedCommitBgColor:
-      - "#d699b6"
+      - "#d3869b"
     markedBaseCommitFgColor:
-      - "#272e33"
+      - "#1d2021"
     markedBaseCommitBgColor:
-      - "#dbbc7f"
+      - "#fabd2f"
     unstagedChangesColor:
-      - "#e67e80"
+      - "#fb4934"
     defaultFgColor:
-      - "#d3c6aa"
+      - "#ebdbb2"
 git:
   diffRenderers:
     - colorArg: always
