@@ -35,7 +35,6 @@ $Whitelist = @(
     "windows-11-settings-styler",
     "windows-11-notification-center-styler",
     "windows-11-start-menu-styler",
-    "windows-11-taskbar-styler",
     "icon-resource-redirect"
 )
 
@@ -43,8 +42,7 @@ $XamlStylers = @(
     "windows-11-file-explorer-styler",
     "windows-11-settings-styler",
     "windows-11-notification-center-styler",
-    "windows-11-start-menu-styler",
-    "windows-11-taskbar-styler"
+    "windows-11-start-menu-styler"
 )
 
 if (-not $ConfigPath) {

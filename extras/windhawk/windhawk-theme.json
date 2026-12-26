@@ -9,7 +9,6 @@
     "windows-11-settings-styler",
     "windows-11-notification-center-styler",
     "windows-11-start-menu-styler",
-    "windows-11-taskbar-styler",
     "icon-resource-redirect"
   ],
   "mods": {
@@ -170,40 +169,6 @@
       "controlStyles": [
         {
           "target": "Border#AcrylicBorder",
-          "styles": [
-            "CornerRadius=10",
-            "BorderThickness=1",
-            "BorderBrush=#883C3836"
-          ]
-        }
-      ],
-      "themeResourceVariables": []
-    },
-    "windows-11-taskbar-styler": {
-      "strings": {
-        "theme": "TintedGlass"
-      },
-      "dwords": {},
-      "styleConstants": [
-        "CommonBgBrush=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC1D2021\"/>"
-      ],
-      "controlStyles": [
-        {
-          "target": "Rectangle#BackgroundStroke",
-          "styles": [
-            "Fill=#883C3836"
-          ]
-        },
-        {
-          "target": "MenuFlyoutPresenter > Border",
-          "styles": [
-            "CornerRadius=10",
-            "BorderThickness=1",
-            "BorderBrush=#883C3836"
-          ]
-        },
-        {
-          "target": "Border#OverflowFlyoutBackgroundBorder",
           "styles": [
             "CornerRadius=10",
             "BorderThickness=1",

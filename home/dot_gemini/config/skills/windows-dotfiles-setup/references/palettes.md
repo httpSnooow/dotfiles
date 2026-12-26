@@ -92,7 +92,7 @@ Substituição posicional por regex preservando alpha e caixa (`hex6`, `argb` WP
 - `extras/sioyek/prefs_user.config` (bloco cercado por `@palette:start` / `@palette:end`, RGB normalizado `0..1`)
 - `extras/windows-themes/windows-theme.json` (gerado do zero — contrato completo de tema nativo Windows: `AccentPalette` 32 bytes RGB, `DWM\AccentColor` ABGR, `ColorizationColor` ARGB, Dark/Light, `EnableTransparency`, `msstyles_active`, `msstyles_recolor` com `cache_key` e `output_path` em `%ProgramData%\chezmoi-theme-sync\msstyles\`, cursor `Bibata-Modern-Ice`/`Classic`, 31 cores Win32 e `WindowMetrics`)
 - `extras/windows-themes/Custom.theme` (gerado do zero — `.theme` sincronizado com visual style buttonless `AYU NA` Dark/Light, cursores e cores Win32)
-- `extras/windhawk/windhawk-theme.json` (gerado do zero — contrato declarativo dos 7 mods visuais do Windhawk: `translucent-windows`, 5 `windows-11-*-styler` XAML com `glass`/`solid` e `dark`/`light`, e `icon-resource-redirect` por paleta via `visual.icon_theme`, aplicado sem UAC por `apply-windhawk-theme.ps1`)
+- `extras/windhawk/windhawk-theme.json` (gerado do zero — contrato declarativo dos 6 mods visuais do Windhawk: `translucent-windows`, 4 `windows-11-*-styler` XAML com `glass`/`solid` e `dark`/`light`, e `icon-resource-redirect` por paleta via `visual.icon_theme`, aplicado sem UAC por `apply-windhawk-theme.ps1`)
 
 ### C. Assets Visuais Gerados + Hook Machine-Local
 - **13 SVGs:** `assets/hero-{dark,light}.svg`, `assets/palette-{dark,light}.svg`, `assets/layers/{terminal-shell,editors-ai,wm-desktop,browser-chat}-{dark,light}.svg`, `.github/assets/social-preview.svg`.

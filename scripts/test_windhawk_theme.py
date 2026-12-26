@@ -32,7 +32,6 @@ EXPECTED_MODS = (
     "windows-11-settings-styler",
     "windows-11-notification-center-styler",
     "windows-11-start-menu-styler",
-    "windows-11-taskbar-styler",
     "icon-resource-redirect",
 )
 
@@ -51,6 +50,7 @@ def test_windhawk_theme_schema_all_presets(preset_path: Path):
     assert list(cfg["mods"].keys()) == list(EXPECTED_MODS)
     assert "lock-screen-clock-styler" not in cfg["mods"]
     assert "uxtheme-hook" not in cfg["mods"]
+    assert "windows-11-taskbar-styler" not in cfg["mods"]
 
     is_solid = p["surface_style"] == "solid"
     is_light = p["appearance"] == "light"
@@ -84,7 +84,6 @@ def test_windhawk_theme_schema_all_presets(preset_path: Path):
         "windows-11-settings-styler",
         "windows-11-notification-center-styler",
         "windows-11-start-menu-styler",
-        "windows-11-taskbar-styler",
     ):
         for var in cfg["mods"][mod]["themeResourceVariables"]:
             assert "@Dark" not in var and "@Light" not in var, f"Built-in themeResourceVariable must not use @Dark/@Light: {var}"
@@ -98,10 +97,6 @@ def test_windhawk_theme_schema_all_presets(preset_path: Path):
     assert sm["strings"]["theme"] == ("" if is_solid else "TintedGlass")
     assert sm["strings"]["disableNewStartMenuLayout"] == "1"
     assert "disableNewStartMenuLayout" not in sm.get("dwords", {})
-
-    tb = cfg["mods"]["windows-11-taskbar-styler"]
-    assert tb["strings"]["theme"] == "TintedGlass"
-    assert len(tb["controlStyles"]) == 3
 
     ir = cfg["mods"]["icon-resource-redirect"]
     assert "|themes/icons/" in ir["strings"]["iconTheme"]
@@ -135,7 +130,6 @@ def test_windhawk_theme_matches_installed_wh_cpp_options(preset_path: Path):
         "windows-11-settings-styler",
         "windows-11-notification-center-styler",
         "windows-11-start-menu-styler",
-        "windows-11-taskbar-styler",
     ):
         theme_val = cfg["mods"][mod]["strings"]["theme"]
         if theme_val:
@@ -221,7 +215,7 @@ $root = 'HKCU:\Software\chezmoi-test-windhawk-types'
 $subRoot = 'Software\chezmoi-test-windhawk-types'
 Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 try {
-    foreach ($m in @('translucent-windows','windows-11-file-explorer-styler','windows-11-settings-styler','windows-11-notification-center-styler','windows-11-start-menu-styler','windows-11-taskbar-styler','icon-resource-redirect')) {
+    foreach ($m in @('translucent-windows','windows-11-file-explorer-styler','windows-11-settings-styler','windows-11-notification-center-styler','windows-11-start-menu-styler','icon-resource-redirect')) {
         New-Item "$root\$m\Settings" -Force | Out-Null
         Set-ItemProperty "$root\$m" -Name Disabled -Value 0 -Type DWord
         Set-ItemProperty "$root\$m" -Name SettingsChangeTime -Value 100 -Type DWord
@@ -328,17 +322,17 @@ def test_apply_is_idempotent_without_force(tmp_path: Path):
 $root = 'HKCU:\Software\chezmoi-test-windhawk-idem'
 Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 try {
-    New-Item "$root\windows-11-taskbar-styler\Settings" -Force | Out-Null
-    Set-ItemProperty "$root\windows-11-taskbar-styler" -Name Disabled -Value 0 -Type DWord
-    Set-ItemProperty "$root\windows-11-taskbar-styler" -Name SettingsChangeTime -Value 100 -Type DWord
+    New-Item "$root\windows-11-notification-center-styler\Settings" -Force | Out-Null
+    Set-ItemProperty "$root\windows-11-notification-center-styler" -Name Disabled -Value 0 -Type DWord
+    Set-ItemProperty "$root\windows-11-notification-center-styler" -Name SettingsChangeTime -Value 100 -Type DWord
 
-    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-taskbar-styler
-    $t1 = (Get-ItemProperty "$root\windows-11-taskbar-styler").SettingsChangeTime
-    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-taskbar-styler
-    $t2 = (Get-ItemProperty "$root\windows-11-taskbar-styler").SettingsChangeTime
+    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-notification-center-styler
+    $t1 = (Get-ItemProperty "$root\windows-11-notification-center-styler").SettingsChangeTime
+    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-notification-center-styler
+    $t2 = (Get-ItemProperty "$root\windows-11-notification-center-styler").SettingsChangeTime
     if ($t2 -ne $t1) { throw "Second apply bumped SettingsChangeTime: $t1 -> $t2" }
-    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-taskbar-styler -Force
-    $t3 = (Get-ItemProperty "$root\windows-11-taskbar-styler").SettingsChangeTime
+    & '__SCRIPT__' -ConfigPath '__CFG__' -RegistryRoot $root -SnapshotDir '__SNAP__' -Mod windows-11-notification-center-styler -Force
+    $t3 = (Get-ItemProperty "$root\windows-11-notification-center-styler").SettingsChangeTime
     if ($t3 -le $t2) { throw "Forced apply did not bump SettingsChangeTime: $t2 -> $t3" }
     exit 0
 } finally {
