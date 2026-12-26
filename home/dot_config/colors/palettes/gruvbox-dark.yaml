@@ -23,6 +23,9 @@ meta:
 wallpaper:
   profile: "gruvbox-dark"
 
+visual:
+  icon_theme: "Gruvbox|themes/icons/niivu/Gruvbox.zip"
+
 chrome_style: mono
 
 # ---------------------------------------------------------------------------

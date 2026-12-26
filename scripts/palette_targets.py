@@ -1226,6 +1226,291 @@ def render_windows_theme_json(_text: str, p: dict[str, Any]) -> str:
     return json.dumps(_windows_theme_data(p), indent=2, ensure_ascii=False) + "\n"
 
 
+WINDHAWK_WHITELIST: tuple[str, ...] = (
+    "translucent-windows",
+    "windows-11-file-explorer-styler",
+    "windows-11-settings-styler",
+    "windows-11-notification-center-styler",
+    "windows-11-start-menu-styler",
+    "windows-11-taskbar-styler",
+    "icon-resource-redirect",
+)
+
+WINDHAWK_ICON_DEFAULTS: dict[str, str] = {
+    "gruvbox-dark": "Gruvbox|themes/icons/niivu/Gruvbox.zip",
+    "everforest-dark": "Everforest|themes/icons/niivu/everforest.zip",
+    "rose-pine-nebula": "Rose Pine|themes/icons/niivu/Rose%20Pine.zip",
+    "catppuccin-mocha": "Catppuccin Lavender|themes/icons/niivu/Catppuccin%20lavender.zip",
+    "nord": "Nord Papirus|themes/icons/niivu/Nord%20Papirus.zip",
+    "tokyo-night": "Tokyo Night Papirus|themes/icons/niivu/Tokyo%20Night%20Papirus.zip",
+    "kanagawa-wave": "Catppuccin Blue|themes/icons/niivu/Catppuccin%20blue.zip",
+    "coastal-meadow": "Catppuccin Sky|themes/icons/niivu/Catppuccin%20sky.zip",
+    "paper-minimal": "Blanked LightMode|themes/icons/niivu/blanked%20light%20mode.zip",
+}
+
+_WINDHAWK_ICON_FALLBACK_DARK = "Pure Dark|themes/icons/niivu/Pure%20for%20dark%20or%20dark%20side%20panel%20themes.zip"
+_WINDHAWK_ICON_FALLBACK_LIGHT = "Pure Light|themes/icons/niivu/Pure%20for%20light%20themes.zip"
+
+
+def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
+    appearance = p.get("appearance", "dark")
+    surface_style = p.get("surface_style", "glass")
+    is_light = appearance == "light"
+    is_solid = surface_style == "solid"
+    b = p["base"]
+    a = p["accent"]
+    vis = p.get("visual") if isinstance(p.get("visual"), dict) else {}
+    meta = p.get("meta") if isinstance(p.get("meta"), dict) else {}
+    palette_name = str(meta.get("name") or "Custom Palette")
+    slug = _slugify_palette_name(palette_name)
+
+    bg = b["background"][1:].upper()
+    surface = b["surface"][1:].upper()
+    overlay = b["overlay"][1:].upper()
+    rose = a["rose"][1:].upper()
+
+    blur_hex = f"FF{bg}" if is_solid else f"A8{bg}"
+    common_bg_brush = (
+        f'<SolidColorBrush Color="#FF{bg}"/>'
+        if is_solid
+        else f'<WindhawkBlur BlurAmount="18" TintColor="#CC{bg}"/>'
+    )
+    overlay_brush = (
+        f'<SolidColorBrush Color="#FF{surface}"/>'
+        if is_solid
+        else f'<WindhawkBlur BlurAmount="18" TintColor="#D9{surface}"/>'
+    )
+    border_col = f"#88{overlay}"
+    sep_col = f"#66{overlay}"
+
+    explicit_icon = vis.get("icon_theme")
+    if isinstance(explicit_icon, str) and explicit_icon.strip():
+        icon_theme = explicit_icon.strip()
+    elif slug in WINDHAWK_ICON_DEFAULTS:
+        icon_theme = WINDHAWK_ICON_DEFAULTS[slug]
+    else:
+        icon_theme = _WINDHAWK_ICON_FALLBACK_LIGHT if is_light else _WINDHAWK_ICON_FALLBACK_DARK
+
+    start_border_styles = [
+        "CornerRadius=10",
+        "BorderThickness=1",
+        f"BorderBrush={border_col}",
+    ]
+    if is_solid:
+        start_border_styles.append(f'Background:=<SolidColorBrush Color="#FF{bg}"/>')
+
+    mods: dict[str, Any] = {
+        "translucent-windows": {
+            "strings": {
+                "BackgroundEffects.type": "none" if is_solid else "acrylicblur",
+                "BackgroundEffects.AccentBlurBehind": blur_hex,
+                "AccentBlurBehind": blur_hex,
+                "RuledPrograms[0].target": "yasb.exe",
+                "RuledPrograms[0].type": "none",
+                "RuledPrograms[0].BackgroundEffects.type": "none",
+                "RuledPrograms[0].BackgroundEffects.AccentBlurBehind": "00000000",
+            },
+            "dwords": {
+                "RenderingMod.ThemeBackground": 0 if is_solid else 1,
+                "RenderingMod.SysColors": 0,
+                "RenderingMod.AccentColorControls": 1,
+                "FlyoutsEffects": 0 if is_solid else 1,
+                "ImmersiveDarkTitle": 0 if is_light else 1,
+                "RuledPrograms[0].RenderingMod.ThemeBackground": 0,
+                "RuledPrograms[0].RenderingMod.AccentColorControls": 0,
+                "RuledPrograms[0].ImmersiveDarkTitle": 0,
+                "RuledPrograms[0].ExtendFrame": 0,
+            },
+            "styleConstants": [],
+            "controlStyles": [],
+            "themeResourceVariables": [],
+        },
+        "windows-11-file-explorer-styler": {
+            "strings": {
+                "theme": "TintedGlass",
+                "backgroundTranslucentEffect": "none" if is_solid else "acrylic",
+                "backgroundTranslucentEffectRegion": "entireWindow",
+            },
+            "dwords": {},
+            "styleConstants": [
+                f"CommonBgBrush={common_bg_brush}",
+            ],
+            "controlStyles": [
+                {
+                    "target": "FileExplorerExtensions.CommandBarControl_Wave1 > Grid, Grid#CommandBarControlRootGrid",
+                    "styles": [
+                        "BorderThickness=0,0,0,1",
+                        f"BorderBrush={sep_col}",
+                    ],
+                },
+                {
+                    "target": "TabViewItem > Grid#LayoutRoot",
+                    "styles": [
+                        "CornerRadius=8",
+                    ],
+                },
+            ],
+            "themeResourceVariables": [
+                f"SolidBackgroundFillColorBase@Dark=#FF{bg}",
+                f"SolidBackgroundFillColorBase@Light=#FF{bg}",
+                f"LayerFillColorDefault@Dark=#B8{surface}",
+                f"LayerFillColorDefault@Light=#FF{surface}",
+                f"CardStrokeColorDefault@Dark={border_col}",
+                f"CardStrokeColorDefault@Light={border_col}",
+            ],
+        },
+        "windows-11-settings-styler": {
+            "strings": {
+                "theme": "",
+            },
+            "dwords": {},
+            "styleConstants": [],
+            "controlStyles": [
+                {
+                    "target": "SystemSettings.View.RootPage > Grid#RootPageGrid",
+                    "styles": [
+                        f"Background:={common_bg_brush}",
+                    ],
+                },
+                {
+                    "target": "SystemSettings.View.SettingsExpander > Grid > SystemSettings.View.ExpanderToggleButton#ContainerButton > ContentPresenter#ContentPresenter",
+                    "styles": [
+                        "CornerRadius=10",
+                        f"BorderBrush={border_col}",
+                        "BorderThickness=1",
+                    ],
+                },
+                {
+                    "target": "SystemSettings.View.SpacingStackPanel > ContentPresenter > SystemSettings.View.EntityItem > Grid",
+                    "styles": [
+                        "CornerRadius=10",
+                        f"BorderBrush={border_col}",
+                        "BorderThickness=1",
+                    ],
+                },
+            ],
+            "themeResourceVariables": [
+                f"SolidBackgroundFillColorBase@Dark=#FF{bg}",
+                f"SolidBackgroundFillColorBase@Light=#FF{bg}",
+                f"SolidBackgroundFillColorSecondary@Dark=#FF{surface}",
+                f"SolidBackgroundFillColorSecondary@Light=#FF{surface}",
+                f"LayerFillColorDefault@Dark=#B8{surface}",
+                f"LayerFillColorDefault@Light=#FF{surface}",
+                f"CardBackgroundFillColorDefault@Dark=#A8{surface}",
+                f"CardBackgroundFillColorDefault@Light=#FF{surface}",
+                f"CardStrokeColorDefault@Dark={border_col}",
+                f"CardStrokeColorDefault@Light={border_col}",
+                f"ApplicationPageBackgroundThemeBrush@Dark={'#FF' + bg if is_solid else '#00000000'}",
+                f"ApplicationPageBackgroundThemeBrush@Light=#FF{bg}",
+            ],
+        },
+        "windows-11-notification-center-styler": {
+            "strings": {
+                "theme": "TintedGlass",
+            },
+            "dwords": {},
+            "styleConstants": [
+                f"Base={common_bg_brush}",
+                f"Overlay={overlay_brush}",
+                "Radius=10",
+                f'Accent=<SolidColorBrush Color="#FF{rose}" Opacity="1"/>',
+            ],
+            "controlStyles": [
+                {
+                    "target": "Grid#NotificationCenterGrid",
+                    "styles": ["BorderThickness=1", f"BorderBrush={border_col}"],
+                },
+                {
+                    "target": "Grid#CalendarCenterGrid",
+                    "styles": ["BorderThickness=1", f"BorderBrush={border_col}"],
+                },
+                {
+                    "target": "Grid#ControlCenterRegion",
+                    "styles": ["BorderThickness=1", f"BorderBrush={border_col}"],
+                },
+                {
+                    "target": "Grid#MediaTransportControlsRegion",
+                    "styles": ["BorderThickness=1", f"BorderBrush={border_col}"],
+                },
+                {
+                    "target": "Border#ToastBackgroundBorder, Border#ToastBackgroundBorder2",
+                    "styles": ["BorderThickness=1", f"BorderBrush={border_col}"],
+                },
+            ],
+            "themeResourceVariables": [],
+        },
+        "windows-11-start-menu-styler": {
+            "strings": {
+                "theme": "" if is_solid else "TintedGlass",
+                "disableNewStartMenuLayout": "1",
+            },
+            "dwords": {},
+            "styleConstants": [] if is_solid else [f"CommonBgBrush={common_bg_brush}"],
+            "controlStyles": [
+                {
+                    "target": "Border#AcrylicBorder",
+                    "styles": start_border_styles,
+                },
+            ],
+            "themeResourceVariables": (
+                [
+                    f"SolidBackgroundFillColorBase@Light=#FF{bg}",
+                    f"LayerFillColorDefault@Light=#FF{surface}",
+                    f"CardStrokeColorDefault@Light={border_col}",
+                ]
+                if is_solid
+                else []
+            ),
+        },
+        "windows-11-taskbar-styler": {
+            "strings": {
+                "theme": "TintedGlass",
+            },
+            "dwords": {},
+            "styleConstants": [
+                f"CommonBgBrush={common_bg_brush}",
+            ],
+            "controlStyles": [
+                {
+                    "target": "Rectangle#BackgroundStroke",
+                    "styles": [f"Fill={border_col}"],
+                },
+                {
+                    "target": "MenuFlyoutPresenter > Border",
+                    "styles": ["CornerRadius=10", "BorderThickness=1", f"BorderBrush={border_col}"],
+                },
+                {
+                    "target": "Border#OverflowFlyoutBackgroundBorder",
+                    "styles": ["CornerRadius=10", "BorderThickness=1", f"BorderBrush={border_col}"],
+                },
+            ],
+            "themeResourceVariables": [],
+        },
+        "icon-resource-redirect": {
+            "strings": {
+                "iconTheme": icon_theme,
+            },
+            "dwords": {},
+            "styleConstants": [],
+            "controlStyles": [],
+            "themeResourceVariables": [],
+        },
+    }
+
+    return {
+        "schema_version": 1,
+        "palette_name": palette_name,
+        "appearance": appearance,
+        "surface_style": surface_style,
+        "apply_order": list(WINDHAWK_WHITELIST),
+        "mods": mods,
+    }
+
+
+def render_windhawk_theme_json(_text: str, p: dict[str, Any]) -> str:
+    return json.dumps(_windhawk_theme_data(p), indent=2, ensure_ascii=False) + "\n"
+
+
 def render_windows_custom_theme(_text: str, p: dict[str, Any]) -> str:
     cfg = _windows_theme_data(p)
     is_light = cfg["appearance"] == "light"
@@ -1314,6 +1599,7 @@ TARGETS.extend([
     Target("extras/sioyek/prefs_user.config", render_sioyek_prefs),
     Target("extras/windows-themes/windows-theme.json", render_windows_theme_json, create=True),
     Target("extras/windows-themes/Custom.theme", render_windows_custom_theme),
+    Target("extras/windhawk/windhawk-theme.json", render_windhawk_theme_json, create=True),
 ])
 
 
