@@ -107,20 +107,25 @@ if (-not $NoRestart) {
     $running = @(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue)
     if ($running.Count -gt 0) {
         $wasRunning = $true
-        # Graceful WM_CLOSE shutdown (no forced termination) so Wallpaper Engine
-        # writes clean shutdown state and never shows the crash-recovery dialog on restart.
+        # Official developer-recommended graceful shutdown: post WM_CLOSE/WM_QUIT to
+        # Wallpaper Engine's hidden WPEEventWindow so it writes clean shutdown state
+        # and never triggers the crash-recovery popup on restart.
+        $gracefulPy = @"
+import ctypes
+user32 = ctypes.windll.user32
+hwnd = user32.FindWindowW("WPEEventWindow", None)
+if hwnd:
+    user32.PostMessageW(hwnd, 0x0010, 0, 0)  # WM_CLOSE
+    user32.PostMessageW(hwnd, 0x0012, 0, 0)  # WM_QUIT
+"@
         $prevEap = $ErrorActionPreference
         $ErrorActionPreference = "Continue"
         try {
-            foreach ($procBase in @("ui32", "wallpaper64", "wallpaper32")) {
-                if (@(Get-Process -Name $procBase -ErrorAction SilentlyContinue).Count -gt 0) {
-                    $null = & taskkill /IM "$procBase.exe" 2>&1
-                }
-            }
+            $null = & python -c $gracefulPy 2>&1
         } finally {
             $ErrorActionPreference = $prevEap
         }
-        $deadline = (Get-Date).AddSeconds(6)
+        $deadline = (Get-Date).AddSeconds(8)
         while ((Get-Date) -lt $deadline) {
             if (@(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue).Count -eq 0) {
                 break
@@ -128,8 +133,8 @@ if (-not $NoRestart) {
             Start-Sleep -Milliseconds 200
         }
         if (@(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue).Count -gt 0) {
-            Write-Warning "Wallpaper Engine did not exit cleanly within 6s — skipping config.json write to avoid crash dialog."
-            exit 0
+            Write-Warning "Wallpaper Engine did not exit cleanly within 8s — skipping config.json write to avoid crash dialog."
+            exit 1
         }
         Start-Sleep -Milliseconds 300
     }
@@ -151,5 +156,6 @@ try {
 } finally {
     if ($wasRunning -and (Test-Path -LiteralPath $weExe)) {
         Start-Process -FilePath $weExe -WorkingDirectory $weDir -WindowStyle Hidden
+        Start-Sleep -Milliseconds 2000
     }
 }
