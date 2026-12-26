@@ -46,6 +46,8 @@
 }
 
 /* Espaçamento modular de 8px entre pílulas da direita */
+.wifi-widget .widget-container,
+.volume-widget .widget-container,
 .memory-widget .widget-container,
 .cpu-widget .widget-container,
 .battery-widget .widget-container,
@@ -221,15 +223,20 @@
   font-weight: 700;
 }
 
-/* Media (center pill, hidden when idle) & Volume (right pill) */
+/* Media (center pill, hidden when idle), Wi-Fi/Ethernet, Systray & Volume */
 .media-widget .widget-container {
   margin-left: 8px;
 }
 
 .media-widget .icon,
-.volume-widget .icon {
+.volume-widget .icon,
+.wifi-widget .icon {
   color: #fe8019;
   font-size: 14px;
+}
+
+.wifi-widget .icon {
+  padding-right: 0;
 }
 
 .volume-widget .label.muted,
@@ -237,8 +244,32 @@
   color: #928374;
 }
 
+.systray .unpinned-visibility-btn {
+  color: #bdae93;
+  background-color: transparent;
+  border: none;
+  padding: 0 2px;
+  font-size: 13px;
+}
+
+.systray .unpinned-visibility-btn:hover {
+  color: #ebdbb2;
+}
+
+.systray .button {
+  padding: 0 4px;
+  border-radius: 6px;
+  background-color: transparent;
+}
+
+.systray .button:hover {
+  background-color: rgba(60, 56, 54, 0.75);
+}
+
 .audio-menu,
-.media-menu {
+.media-menu,
+.wifi-menu,
+.systray-popup {
   background-color: rgba(40, 40, 40, 0.92);
   border: 1px solid rgba(254, 128, 25, 0.20);
   border-radius: 10px;

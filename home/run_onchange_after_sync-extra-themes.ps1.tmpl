@@ -25,6 +25,7 @@
 #   codex:      {{ include "dot_config/colors/palette.yaml" | sha256sum }}
 #   wintheme:   {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/windows-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/Custom.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-windows-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "scripts/msstyles_recolor.py") | sha256sum }}
 #   windhawktheme: {{ include (joinPath .chezmoi.workingTree "extras/windhawk/windhawk-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-windhawk-theme.ps1") | sha256sum }}
+#   windhawkexcl:  {{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-performance-exclusions.ps1") | sha256sum }}
 #   wallpapers: {{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}
 
 $ErrorActionPreference = "Stop"
@@ -72,6 +73,7 @@ $hashes = @{
     codex      = {{ include "dot_config/colors/palette.yaml" | sha256sum | quote }}
     wintheme   = "{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/windows-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/Custom.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-windows-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "scripts/msstyles_recolor.py") | sha256sum }}"
     windhawktheme = "{{ include (joinPath .chezmoi.workingTree "extras/windhawk/windhawk-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-windhawk-theme.ps1") | sha256sum }}"
+    windhawkexcl  = {{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-performance-exclusions.ps1") | sha256sum | quote }}
     wallpapers = "{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}"
 }
 
@@ -489,6 +491,29 @@ if ($env:DOTFILES_SKIP_WINDHAWK_THEME -eq "1") {
             }
         } catch {
             Write-Warning "Windhawk theme sync failed: $($_.Exception.Message)"
+        }
+    }
+}
+
+# 16c. Windhawk performance exclusions (zero-UAC with -SkipDefender after setup-windhawk-ctl-acl.ps1)
+if ($env:DOTFILES_SKIP_WINDHAWK_EXCL -ne "1") {
+    $whExclScript = Join-Path $extrasRoot "windhawk\apply-performance-exclusions.ps1"
+    if ((Test-Path $whExclScript) -and (Test-ComponentChanged "windhawkexcl")) {
+        try {
+            $global:LASTEXITCODE = 0
+            $whExclOut = & $whExclScript -SkipDefender 2>&1
+            $whExclCode = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
+            $whExclText = (@($whExclOut) | ForEach-Object { "$_" }) -join "`n"
+            $aclMissing = $whExclText -match "Permission denied|setup-windhawk-ctl-acl"
+            if ($whExclCode -eq 0 -and -not $aclMissing) {
+                $state["windhawkexcl"] = $hashes["windhawkexcl"]
+            } elseif ($aclMissing) {
+                Write-Warning "Windhawk exclusions sync skipped (ACL not configured yet; run extras\windhawk\setup-windhawk-ctl-acl.ps1 as Admin once)."
+            } else {
+                Write-Warning "Windhawk exclusions sync exited with code ${whExclCode}: $whExclText"
+            }
+        } catch {
+            Write-Warning "Windhawk exclusions sync failed: $($_.Exception.Message)"
         }
     }
 }

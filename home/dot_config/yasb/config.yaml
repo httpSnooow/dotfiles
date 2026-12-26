@@ -43,6 +43,8 @@ bars:
         - "clock"
         - "media"
       right:
+        - "systray"
+        - "wifi"
         - "volume"
         - "memory"
         - "cpu"
@@ -106,6 +108,57 @@ widgets:
       callbacks:
         on_left: "toggle_media_menu"
         on_middle: "do_nothing"
+        on_right: "toggle_label"
+
+  systray:
+    type: "yasb.systray.SystrayWidget"
+    options:
+      class_name: "systray"
+      label_collapsed: "\uf47b"
+      label_expanded: "\uf47c"
+      label_position: "left"
+      icon_size: 16
+      pin_click_modifier: "alt"
+      show_unpinned: false
+      show_unpinned_button: true
+      show_in_popup: true
+      icons_per_row: 5
+      popup:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+        offset_top: 6
+        offset_left: 0
+
+  wifi:
+    type: "yasb.wifi.WifiWidget"
+    options:
+      label: "<span class='icon'>{wifi_icon}</span>"
+      label_alt: "<span class='icon'>{wifi_icon}</span> {wifi_name}"
+      ethernet_icon: "\udb80\ude00"
+      ethernet_label: "<span class='icon'>{wifi_icon}</span>"
+      ethernet_label_alt: "<span class='icon'>{wifi_icon}</span> {ip_addr}"
+      hide_if_ethernet: false
+      update_interval: 5000
+      wifi_icons:
+        - "\udb82\udd2e"
+        - "\udb82\udd1f"
+        - "\udb82\udd22"
+        - "\udb82\udd25"
+        - "\udb82\udd28"
+      menu_config:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+      callbacks:
+        on_left: "toggle_menu"
+        on_middle: "exec cmd.exe /c start ms-settings:network"
         on_right: "toggle_label"
 
   volume:
