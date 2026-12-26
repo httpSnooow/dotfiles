@@ -135,13 +135,13 @@ namespace GlazeOsd
                 try
                 {
                     IMMDevice dev;
-                    int hr = _enumerator.GetDefaultAudioEndpoint(ERender, ERoleMultimedia, out dev);
-                    if (hr != 0 || dev == null) return;
+                    _enumerator.GetDefaultAudioEndpoint(ERender, ERoleMultimedia, out dev);
+                    if (dev == null) return;
                     _device = dev;
                     object obj;
                     Guid iid = IidAudioEndpointVolume;
-                    hr = _device.Activate(ref iid, ClsctxAll, IntPtr.Zero, out obj);
-                    if (hr != 0 || obj == null) return;
+                    _device.Activate(ref iid, ClsctxAll, IntPtr.Zero, out obj);
+                    if (obj == null) return;
                     _endpoint = (IAudioEndpointVolume)obj;
                     _volCallback = new EndpointVolumeCallback(this);
                     _endpoint.RegisterControlChangeNotify(_volCallback);
@@ -218,9 +218,9 @@ namespace GlazeOsd
             private readonly AudioController _owner;
             public EndpointVolumeCallback(AudioController owner) { _owner = owner; }
 
-            public int OnNotify(IntPtr notifyDataPtr)
+            public void OnNotify(IntPtr notifyDataPtr)
             {
-                if (notifyDataPtr == IntPtr.Zero) return 0;
+                if (notifyDataPtr == IntPtr.Zero) return;
                 try
                 {
                     AudioVolumeNotificationData data = (AudioVolumeNotificationData)Marshal.PtrToStructure(
@@ -231,7 +231,6 @@ namespace GlazeOsd
                 catch
                 {
                 }
-                return 0;
             }
         }
 
@@ -277,11 +276,11 @@ namespace GlazeOsd
         [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IMMDeviceEnumerator
         {
-            int EnumAudioEndpoints(int dataFlow, int dwStateMask, out IntPtr ppDevices);
-            int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppEndpoint);
-            int GetDevice(string pwstrId, out IMMDevice ppDevice);
-            int RegisterEndpointNotificationCallback(IMMNotificationClient pClient);
-            int UnregisterEndpointNotificationCallback(IMMNotificationClient pClient);
+            void EnumAudioEndpoints(int dataFlow, int dwStateMask, out IntPtr ppDevices);
+            void GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppEndpoint);
+            void GetDevice(string pwstrId, out IMMDevice ppDevice);
+            void RegisterEndpointNotificationCallback(IMMNotificationClient pClient);
+            void UnregisterEndpointNotificationCallback(IMMNotificationClient pClient);
         }
 
         [Guid("7991EEC9-7E89-4D85-8390-6C703CEC60C0")]
@@ -299,33 +298,33 @@ namespace GlazeOsd
         [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IMMDevice
         {
-            int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface);
+            void Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface);
         }
 
         [Guid("657804FA-D6AD-4496-8A60-352752AF4F89")]
         [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IAudioEndpointVolumeCallback
         {
-            int OnNotify(IntPtr pNotify);
+            void OnNotify(IntPtr pNotify);
         }
 
         [Guid("5CDF2C82-841E-4546-9722-0CF74078229A")]
         [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IAudioEndpointVolume
         {
-            int RegisterControlChangeNotify(IAudioEndpointVolumeCallback pNotify);
-            int UnregisterControlChangeNotify(IAudioEndpointVolumeCallback pNotify);
-            int GetChannelCount(out uint pnChannelCount);
-            int SetMasterVolumeLevel(float fLevelDB, ref Guid pguidEventContext);
-            int SetMasterVolumeLevelScalar(float fLevel, ref Guid pguidEventContext);
-            int GetMasterVolumeLevel(out float pfLevelDB);
-            int GetMasterVolumeLevelScalar(out float pfLevel);
-            int SetChannelVolumeLevel(uint nChannel, float fLevelDB, ref Guid pguidEventContext);
-            int SetChannelVolumeLevelScalar(uint nChannel, float fLevel, ref Guid pguidEventContext);
-            int GetChannelVolumeLevel(uint nChannel, out float pfLevelDB);
-            int GetChannelVolumeLevelScalar(uint nChannel, out float pfLevel);
-            int SetMute([MarshalAs(UnmanagedType.Bool)] bool bMute, ref Guid pguidEventContext);
-            int GetMute([MarshalAs(UnmanagedType.Bool)] out bool pbMute);
+            void RegisterControlChangeNotify(IAudioEndpointVolumeCallback pNotify);
+            void UnregisterControlChangeNotify(IAudioEndpointVolumeCallback pNotify);
+            void GetChannelCount(out uint pnChannelCount);
+            void SetMasterVolumeLevel(float fLevelDB, ref Guid pguidEventContext);
+            void SetMasterVolumeLevelScalar(float fLevel, ref Guid pguidEventContext);
+            void GetMasterVolumeLevel(out float pfLevelDB);
+            void GetMasterVolumeLevelScalar(out float pfLevel);
+            void SetChannelVolumeLevel(uint nChannel, float fLevelDB, ref Guid pguidEventContext);
+            void SetChannelVolumeLevelScalar(uint nChannel, float fLevel, ref Guid pguidEventContext);
+            void GetChannelVolumeLevel(uint nChannel, out float pfLevelDB);
+            void GetChannelVolumeLevelScalar(uint nChannel, out float pfLevel);
+            void SetMute([MarshalAs(UnmanagedType.Bool)] bool bMute, ref Guid pguidEventContext);
+            void GetMute([MarshalAs(UnmanagedType.Bool)] out bool pbMute);
         }
     }
 }
