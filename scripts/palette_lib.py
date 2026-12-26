@@ -340,6 +340,8 @@ def _resolve_visual(raw: Any, appearance: str, surface_style: str) -> dict[str, 
     if prompt_style not in PROMPT_STYLES:
         raise PaletteError(f"visual.prompt_style must be one of {PROMPT_STYLES}, got {prompt_style!r}")
 
+    icon_theme = _clean_opt_str(vis.get("icon_theme"))
+
     return {
         "wezterm_opacity": wezterm_opacity,
         "wt_opacity": wt_opacity,
@@ -348,6 +350,7 @@ def _resolve_visual(raw: Any, appearance: str, surface_style: str) -> dict[str, 
         "ide_icon_theme": ide_icon_theme,
         "ide_glassit_alpha": ide_glassit_alpha,
         "prompt_style": prompt_style,
+        "icon_theme": icon_theme,
     }
 
 

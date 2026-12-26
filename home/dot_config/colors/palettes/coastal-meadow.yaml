@@ -22,6 +22,9 @@ meta:
 wallpaper:
   profile: "coastal-meadow"
 
+visual:
+  icon_theme: "Catppuccin Sky|themes/icons/niivu/Catppuccin%20sky.zip"
+
 # ---------------------------------------------------------------------------
 # MODO DE DERIVAÇÃO
 #   auto — deriva glass, brights e diffs automaticamente de base + accent

@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "palette_name": "Gruvbox Dark",
+  "appearance": "dark",
+  "surface_style": "glass",
+  "apply_order": [
+    "translucent-windows",
+    "windows-11-file-explorer-styler",
+    "windows-11-settings-styler",
+    "windows-11-notification-center-styler",
+    "windows-11-start-menu-styler",
+    "icon-resource-redirect"
+  ],
+  "mods": {
+    "translucent-windows": {
+      "strings": {
+        "BackgroundEffects.type": "acrylicblur",
+        "BackgroundEffects.AccentBlurBehind": "A81D2021",
+        "AccentBlurBehind": "A81D2021",
+        "RuledPrograms[0].target": "yasb.exe",
+        "RuledPrograms[0].type": "none",
+        "RuledPrograms[0].BackgroundEffects.type": "none",
+        "RuledPrograms[0].BackgroundEffects.AccentBlurBehind": "00000000"
+      },
+      "dwords": {
+        "RenderingMod.ThemeBackground": 1,
+        "RenderingMod.SysColors": 0,
+        "RenderingMod.AccentColorControls": 1,
+        "FlyoutsEffects": 1,
+        "ImmersiveDarkTitle": 1,
+        "RuledPrograms[0].RenderingMod.ThemeBackground": 0,
+        "RuledPrograms[0].RenderingMod.AccentColorControls": 0,
+        "RuledPrograms[0].ImmersiveDarkTitle": 0,
+        "RuledPrograms[0].ExtendFrame": 0
+      },
+      "styleConstants": [],
+      "controlStyles": [],
+      "themeResourceVariables": []
+    },
+    "windows-11-file-explorer-styler": {
+      "strings": {
+        "theme": "TintedGlass",
+        "backgroundTranslucentEffect": "acrylic",
+        "backgroundTranslucentEffectRegion": ""
+      },
+      "dwords": {},
+      "styleConstants": [
+        "CommonBgBrush=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC1D2021\"/>"
+      ],
+      "controlStyles": [
+        {
+          "target": "FileExplorerExtensions.CommandBarControl_Wave1 > Grid, Grid#CommandBarControlRootGrid",
+          "styles": [
+            "BorderThickness=0,0,0,1",
+            "BorderBrush=#663C3836"
+          ]
+        },
+        {
+          "target": "TabViewItem > Grid#LayoutRoot",
+          "styles": [
+            "CornerRadius=8"
+          ]
+        }
+      ],
+      "themeResourceVariables": [
+        "SolidBackgroundFillColorBase=#FF1D2021",
+        "LayerFillColorDefault=#B8282828",
+        "CardStrokeColorDefault=#883C3836"
+      ]
+    },
+    "windows-11-settings-styler": {
+      "strings": {
+        "theme": ""
+      },
+      "dwords": {},
+      "styleConstants": [],
+      "controlStyles": [
+        {
+          "target": "SystemSettings.View.RootPage > Grid#RootPageGrid",
+          "styles": [
+            "Background:=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC1D2021\"/>"
+          ]
+        },
+        {
+          "target": "SystemSettings.View.SettingsExpander > Grid > SystemSettings.View.ExpanderToggleButton#ContainerButton > ContentPresenter#ContentPresenter",
+          "styles": [
+            "CornerRadius=10",
+            "BorderBrush=#883C3836",
+            "BorderThickness=1"
+          ]
+        },
+        {
+          "target": "SystemSettings.View.SpacingStackPanel > ContentPresenter > SystemSettings.View.EntityItem > Grid",
+          "styles": [
+            "CornerRadius=10",
+            "BorderBrush=#883C3836",
+            "BorderThickness=1"
+          ]
+        }
+      ],
+      "themeResourceVariables": [
+        "SolidBackgroundFillColorBase=#FF1D2021",
+        "SolidBackgroundFillColorSecondary=#FF282828",
+        "LayerFillColorDefault=#B8282828",
+        "CardBackgroundFillColorDefault=#A8282828",
+        "CardStrokeColorDefault=#883C3836",
+        "ApplicationPageBackgroundThemeBrush=#00000000"
+      ]
+    },
+    "windows-11-notification-center-styler": {
+      "strings": {
+        "theme": "TintedGlass"
+      },
+      "dwords": {},
+      "styleConstants": [
+        "Base=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC1D2021\"/>",
+        "Overlay=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#D9282828\"/>",
+        "Radius=10",
+        "Accent=<SolidColorBrush Color=\"#FFFE8019\" Opacity=\"1\"/>"
+      ],
+      "controlStyles": [
+        {
+          "target": "Grid#NotificationCenterGrid",
+          "styles": [
+            "BorderThickness=1",
+            "BorderBrush=#883C3836"
+          ]
+        },
+        {
+          "target": "Grid#CalendarCenterGrid",
+          "styles": [
+            "BorderThickness=1",
+            "BorderBrush=#883C3836"
+          ]
+        },
+        {
+          "target": "Grid#ControlCenterRegion",
+          "styles": [
+            "BorderThickness=1",
+            "BorderBrush=#883C3836"
+          ]
+        },
+        {
+          "target": "Grid#MediaTransportControlsRegion",
+          "styles": [
+            "BorderThickness=1",
+            "BorderBrush=#883C3836"
+          ]
+        },
+        {
+          "target": "Border#ToastBackgroundBorder, Border#ToastBackgroundBorder2",
+          "styles": [
+            "BorderThickness=1",
+            "BorderBrush=#883C3836"
+          ]
+        }
+      ],
+      "themeResourceVariables": []
+    },
+    "windows-11-start-menu-styler": {
+      "strings": {
+        "theme": "TintedGlass",
+        "disableNewStartMenuLayout": "1"
+      },
+      "dwords": {},
+      "styleConstants": [
+        "CommonBgBrush=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC1D2021\"/>"
+      ],
+      "controlStyles": [
+        {
+          "target": "Border#AcrylicBorder",
+          "styles": [
+            "CornerRadius=10",
+            "BorderThickness=1",
+            "BorderBrush=#883C3836"
+          ]
+        }
+      ],
+      "themeResourceVariables": []
+    },
+    "icon-resource-redirect": {
+      "strings": {
+        "iconTheme": "Gruvbox|themes/icons/niivu/Gruvbox.zip"
+      },
+      "dwords": {},
+      "styleConstants": [],
+      "controlStyles": [],
+      "themeResourceVariables": []
+    }
+  }
+}

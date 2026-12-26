@@ -36,6 +36,7 @@ visual:
   ide_icon_theme: "none"
   ide_glassit_alpha: 255
   prompt_style: minimal
+  icon_theme: "Blanked LightMode|themes/icons/niivu/blanked%20light%20mode.zip"
 
 # ---------------------------------------------------------------------------
 # MODO DE DERIVAÇÃO

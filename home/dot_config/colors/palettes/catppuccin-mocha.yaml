@@ -18,6 +18,9 @@ meta:
 wallpaper:
   profile: "catppuccin-mocha"
 
+visual:
+  icon_theme: "Catppuccin Lavender|themes/icons/niivu/Catppuccin%20lavender.zip"
+
 derived_mode: auto
 
 # ---------------------------------------------------------------------------
