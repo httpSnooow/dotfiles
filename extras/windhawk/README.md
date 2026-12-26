@@ -6,7 +6,7 @@ O Windhawk armazena:
 
 Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 
-## Mods salvos (44 mods — 29 ativos, 15 desativados)
+## Mods salvos (45 mods — 22 ativos, 23 desativados)
 - `alt-tab-flip-3d`
 - `cursor-motion-blur` *(desativado)*
 - `custom-corner-radius` *(desativado)*
@@ -19,7 +19,7 @@ Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 - `icon-resource-redirect` *(Catppuccin Blue)*
 - `invisible-borders`
 - `lock-screen-clock-styler`
-- `macos-minimize-animation`
+- `macos-minimize-animation` *(desativado)*
 - `modern-run-dialog-ui` *(desativado)*
 - `modernize-folder-picker-dialog`
 - `mond-desktop-clock` *(desativado)*
@@ -31,7 +31,7 @@ Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 - `simple-window-switcher` *(desativado)*
 - `taskbar-autohide-instant-show`
 - `taskbar-dock-animation` *(desativado)*
-- `taskbar-dock-animation-plus`
+- `taskbar-dock-animation-plus` *(desativado)*
 - `taskbar-elastic-pill`
 - `taskbar-icon-size` *(desativado)*
 - `taskbar-start-button-position` *(desativado)*
@@ -40,7 +40,7 @@ Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 - `translucent-taskmgr`
 - `translucent-windows`
 - `uxtheme-hook`
-- `volu-macos-volume-hud`
+- `volu-macos-volume-hud` *(desativado)*
 - `win11-accent-border`
 - `windows-11-file-explorer-styler`
 - `windows-11-notification-center-styler`

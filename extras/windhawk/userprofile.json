@@ -37,7 +37,8 @@
     },
     "invisible-borders": {
       "latestVersion": "1.0.0",
-      "version": "1.0.0"
+      "version": "1.0.0",
+      "disabled": true
     },
     "macos-minimize-animation": {
       "version": "3.3.1",
@@ -166,15 +167,18 @@
     },
     "pointer-afterimage-motion-blur": {
       "version": "1.2",
-      "latestVersion": "1.2"
+      "latestVersion": "1.2",
+      "disabled": true
     },
     "win11-accent-border": {
       "version": "1.0.5",
-      "latestVersion": "1.0.5"
+      "latestVersion": "1.0.5",
+      "disabled": true
     },
     "wobbly-windows": {
       "version": "0.115.4",
-      "latestVersion": "0.115.4"
+      "latestVersion": "0.115.4",
+      "disabled": true
     },
     "mond-desktop-clock": {
       "version": "5.1",
