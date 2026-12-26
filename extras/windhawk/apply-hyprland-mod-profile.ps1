@@ -82,9 +82,8 @@ if ($VerifyOnly) {
     if ($allOk) { exit 0 } else { exit 1 }
 }
 
-if ($isHklm -and -not (Test-IsAdministrator)) {
-    throw "apply-hyprland-mod-profile.ps1 must be run as Administrator when modifying HKLM."
-}
+$rwValueRights = [System.Security.AccessControl.RegistryRights]::QueryValues `
+    -bor [System.Security.AccessControl.RegistryRights]::SetValue
 
 if ($isHklm -and -not $SkipBackup) {
     $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
@@ -100,21 +99,32 @@ if ($isHklm -and -not $SkipBackup) {
 
 foreach ($m in $ModsToDisable) {
     $sub = "$($rootInfo.SubPath)\$m"
-    $k = $rootInfo.Hive.OpenSubKey($sub, $true)
-    if ($null -eq $k) {
+    $ro = $rootInfo.Hive.OpenSubKey($sub, $false)
+    if ($null -eq $ro) {
         Write-Output "SKIP: $m (not installed)"
         continue
     }
+    $cur = $ro.GetValue("Disabled", 0)
+    $ro.Close()
+    if ([int]$cur -eq 1) {
+        Write-Output "SKIP: $m (already disabled)"
+        continue
+    }
+    $k = $null
     try {
-        $cur = $k.GetValue("Disabled", 0)
-        if ([int]$cur -eq 1) {
-            Write-Output "SKIP: $m (already disabled)"
-        } else {
-            $k.SetValue("Disabled", 1, [Microsoft.Win32.RegistryValueKind]::DWord)
-            Write-Output "OK: Disabled $m"
+        try {
+            $k = $rootInfo.Hive.OpenSubKey(
+                $sub,
+                [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+                $rwValueRights
+            )
+        } catch [System.UnauthorizedAccessException], [System.Security.SecurityException] {
+            throw "Permission denied modifying '$sub'. Run extras\windhawk\setup-windhawk-ctl-acl.ps1 as Admin once (or run this script elevated)."
         }
+        $k.SetValue("Disabled", 1, [Microsoft.Win32.RegistryValueKind]::DWord)
+        Write-Output "OK: Disabled $m"
     } finally {
-        $k.Close()
+        if ($k) { $k.Close() }
     }
 }
 
