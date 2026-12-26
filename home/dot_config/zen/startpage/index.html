@@ -12,24 +12,24 @@
        * Zero external dependencies · Zero emojis · Keyboard-first
        * ===================================================================== */
       :root {
-        --base: #272e33;
-        --surface: #2e383c;
-        --overlay: #374145;
-        --muted: #859289;
-        --subtle: #9da9a0;
-        --text: #d3c6aa;
+        --base: #1d2021;
+        --surface: #282828;
+        --overlay: #3c3836;
+        --muted: #928374;
+        --subtle: #bdae93;
+        --text: #ebdbb2;
 
-        --love: #e67e80;
-        --gold: #dbbc7f;
-        --rose: #83c092;
-        --pine: #a7c080;
-        --foam: #7fbbb3;
-        --iris: #d699b6;
+        --love: #fb4934;
+        --gold: #fabd2f;
+        --rose: #fe8019;
+        --pine: #b8bb26;
+        --foam: #83a598;
+        --iris: #d3869b;
 
-        --line: rgba(211, 198, 170, 0.08);
-        --line-strong: rgba(211, 198, 170, 0.14);
-        --line-focus: rgba(131, 192, 146, 0.42);
-        --glass: rgba(46, 56, 60, 0.82);
+        --line: rgba(235, 219, 178, 0.08);
+        --line-strong: rgba(235, 219, 178, 0.14);
+        --line-focus: rgba(254, 128, 25, 0.42);
+        --glass: rgba(40, 40, 40, 0.82);
 
         --font-sans: "Inter Variable", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
         --font-mono: "JetBrainsMono NF", "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, monospace;
@@ -57,8 +57,8 @@
         justify-content: center;
         padding: 36px 24px;
         background-image:
-          radial-gradient(640px circle at 18% 14%, rgba(214, 153, 182, 0.05), transparent 65%),
-          radial-gradient(560px circle at 84% 86%, rgba(127, 187, 179, 0.04), transparent 65%);
+          radial-gradient(640px circle at 18% 14%, rgba(211, 134, 155, 0.05), transparent 65%),
+          radial-gradient(560px circle at 84% 86%, rgba(131, 165, 152, 0.04), transparent 65%);
       }
 
       .shell {
@@ -236,7 +236,7 @@
         border-color: var(--line-focus);
         box-shadow:
           0 22px 54px rgba(0, 0, 0, 0.65),
-          0 0 0 1px rgba(131, 192, 146, 0.12);
+          0 0 0 1px rgba(254, 128, 25, 0.12);
       }
 
       .cmd-prefix {
@@ -282,7 +282,7 @@
 
       .sheen-divider {
         height: 1px;
-        background: linear-gradient(90deg, transparent, rgba(131, 192, 146, 0.22), transparent);
+        background: linear-gradient(90deg, transparent, rgba(254, 128, 25, 0.22), transparent);
       }
 
       /* --- 4-column Space-aligned links grid --- */
@@ -416,7 +416,7 @@
         <div class="status-pill">
           <span id="date-label">---</span>
           <span class="status-clock"><span class="status-dot"></span><span id="clock-label">--:--</span></span>
-          <span id="palette-label">everforest · dark</span>
+          <span id="palette-label">gruvbox · dark</span>
         </div>
       </header>
 

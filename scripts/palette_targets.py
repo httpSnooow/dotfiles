@@ -9,12 +9,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import colorsys
+import functools
+import hashlib
 import html
 import json
 from pathlib import Path
 import re
 import sys
 from typing import Any, Callable
+import unicodedata
 
 import generate_assets as ga
 from palette_lib import PaletteError, fmt_argb_obj, mix, parse_hex, to_hex
@@ -1000,6 +1003,23 @@ def render_sioyek_prefs(text: str, p: dict[str, Any]) -> str:
 
 _WINDOWS_MSSTYLES_DARK = r"%SystemRoot%\Resources\Themes\AYU\AYU - Dark (Night) NA.msstyles"
 _WINDOWS_MSSTYLES_LIGHT = r"%SystemRoot%\Resources\Themes\AYU\AYU - Light NA.msstyles"
+_WINDOWS_MSSTYLES_DARK_REL = "extras/windows-themes/AYU/AYU - Dark (Night) NA.msstyles"
+_WINDOWS_MSSTYLES_LIGHT_REL = "extras/windows-themes/AYU/AYU - Light NA.msstyles"
+RECOLOR_ALGORITHM_VERSION = 1
+
+
+def _slugify_palette_name(name: str) -> str:
+    ascii_text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii").lower()
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_text).strip("-")
+    return slug or "custom-palette"
+
+
+@functools.lru_cache(maxsize=8)
+def _repo_file_sha256(rel_path: str) -> str:
+    full = REPO_ROOT / rel_path
+    if not full.is_file():
+        return "missing"
+    return hashlib.sha256(full.read_bytes()).hexdigest()
 _WINDOWS_CURSOR_ROLES: tuple[tuple[str, str], ...] = (
     ("AppStarting", "Work.ani"),
     ("Arrow", "Pointer.cur"),
@@ -1141,6 +1161,26 @@ def _windows_theme_data(p: dict[str, Any]) -> dict[str, Any]:
 
     meta = p.get("meta") if isinstance(p.get("meta"), dict) else {}
     palette_name = str(meta.get("name") or "Custom Palette")
+    slug = _slugify_palette_name(palette_name)
+    base_repo_rel = _WINDOWS_MSSTYLES_LIGHT_REL if is_light else _WINDOWS_MSSTYLES_DARK_REL
+    recolor_palette = {
+        "appearance": appearance,
+        "base": {k: b[k].lower() for k in ("background", "surface", "overlay", "muted", "subtle", "text")},
+        "accent": {k: a[k].lower() for k in ("love", "gold", "rose", "pine", "foam", "iris")},
+        "extra": {"border_inactive": border_inactive.lower()},
+    }
+    hash_input = json.dumps(
+        {
+            "alg": RECOLOR_ALGORITHM_VERSION,
+            "base_sha256": _repo_file_sha256(base_repo_rel),
+            "palette": recolor_palette,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    cache_key = f"{slug}-{hashlib.sha256(hash_input).hexdigest()[:8]}"
+    # MUST live in %ProgramData% (NOT %LOCALAPPDATA%) so Window Manager\DWM-1 can read it without 0x80070005.
+    recolor_output_path = rf"%ProgramData%\chezmoi-theme-sync\msstyles\{cache_key}.msstyles"
 
     return {
         "schema_version": 1,
@@ -1154,6 +1194,14 @@ def _windows_theme_data(p: dict[str, Any]) -> dict[str, Any]:
         "msstyles_dark": _WINDOWS_MSSTYLES_DARK,
         "msstyles_light": _WINDOWS_MSSTYLES_LIGHT,
         "msstyles_active": _WINDOWS_MSSTYLES_LIGHT if is_light else _WINDOWS_MSSTYLES_DARK,
+        "msstyles_recolor": {
+            "algorithm_version": RECOLOR_ALGORITHM_VERSION,
+            "slug": slug,
+            "cache_key": cache_key,
+            "base_repo_rel": base_repo_rel,
+            "output_path": recolor_output_path,
+            "palette": recolor_palette,
+        },
         "cursor_theme": "Bibata-Modern-Classic" if is_light else "Bibata-Modern-Ice",
         "cursor_variant": "Regular",
         "accent": {

@@ -16,8 +16,10 @@
 param(
     [string]$ConfigPath = "",
     [string]$ThemePath = "",
+    [string]$RepoRoot = "",
     [switch]$DryRun,
     [switch]$ForceVisualStyle,
+    [switch]$UseBaseVisualStyle,
     [switch]$SkipVisualStyle,
     [switch]$SkipCursor,
     [switch]$SkipMetrics
@@ -30,6 +32,9 @@ if (-not $ConfigPath) {
 }
 if (-not $ThemePath) {
     $ThemePath = Join-Path $PSScriptRoot "Custom.theme"
+}
+if (-not $RepoRoot) {
+    $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 }
 
 if (-not (Test-Path -LiteralPath $ConfigPath)) {
@@ -64,6 +69,38 @@ function Normalize-PathSafe {
         return [System.IO.Path]::GetFullPath($expanded)
     } catch {
         return $expanded
+    }
+}
+
+function Test-DwmReadableVisualStyle {
+    <#
+    .SYNOPSIS
+        Hard safety guard: verifies a .msstyles path is outside %USERPROFILE% and grants
+        ReadAndExecute to Everyone (S-1-1-0 / DWM-1) and ALL APPLICATION PACKAGES (S-1-15-2-1).
+        Prevents dwm.exe 0x80070005 (E_ACCESSDENIED) black-screen / logon crash loops.
+    #>
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $norm = Normalize-PathSafe $Path
+    $userProfileNorm = Normalize-PathSafe $env:USERPROFILE
+    if ($userProfileNorm -and ($norm.Equals($userProfileNorm, [System.StringComparison]::OrdinalIgnoreCase) -or $norm.StartsWith("$userProfileNorm\", [System.StringComparison]::OrdinalIgnoreCase))) {
+        return $false
+    }
+    $probePath = if (Test-Path -LiteralPath $norm) { $norm } else { Split-Path -Parent $norm }
+    if (-not $probePath -or -not (Test-Path -LiteralPath $probePath)) {
+        return $false
+    }
+    try {
+        $acl = Get-Acl -LiteralPath $probePath
+        $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
+        $rxMask = [System.Security.AccessControl.FileSystemRights]::ReadAndExecute
+        $rxSids = @(
+            $rules |
+                Where-Object { $_.AccessControlType -eq "Allow" -and (($_.FileSystemRights -band $rxMask) -eq $rxMask) } |
+                ForEach-Object { $_.IdentityReference.Value }
+        )
+        return (($rxSids -contains "S-1-1-0") -and ($rxSids -contains "S-1-15-2-1"))
+    } catch {
+        return $false
     }
 }
 
@@ -130,7 +167,54 @@ public static class WinThemeNative {
 # 1. Silent Visual Style (.msstyles) switch via uxtheme.dll #65 (only when DllName changes)
 # Runs FIRST because SetSystemVisualStyle resets DWM\ColorizationColor and Win32 colors.
 if (-not $SkipVisualStyle -and $cfg.msstyles_active) {
-    $targetMsstyles = Normalize-PathSafe ([string]$cfg.msstyles_active)
+    $baseMsstyles = Normalize-PathSafe ([string]$cfg.msstyles_active)
+    $targetMsstyles = $baseMsstyles
+    $recolorPendingDryRun = $false
+
+    if (-not $UseBaseVisualStyle -and $cfg.msstyles_recolor -and $cfg.msstyles_recolor.output_path) {
+        $recolorOut = Normalize-PathSafe ([string]$cfg.msstyles_recolor.output_path)
+        $recolorDir = Split-Path -Parent $recolorOut
+        if (-not (Test-DwmReadableVisualStyle $recolorOut)) {
+            Write-Output "WARN: Recolored msstyles location '$recolorDir' is missing DWM-1 ReadAndExecute ACL (S-1-1-0 + S-1-15-2-1) or is inside USERPROFILE; falling back to base visual style"
+        } elseif (Test-Path -LiteralPath $recolorOut) {
+            # Cache hit: zero Python spawn
+            $targetMsstyles = $recolorOut
+        } else {
+            $recolorScript = Join-Path $RepoRoot "scripts\msstyles_recolor.py"
+            if (-not (Test-Path -LiteralPath $recolorScript)) {
+                Write-Output "WARN: msstyles_recolor.py not found at $recolorScript; falling back to base visual style"
+            } elseif ($DryRun) {
+                Write-Output "DRY-RUN RECOLOR: python `"$recolorScript`" --config `"$ConfigPath`" --repo-root `"$RepoRoot`""
+                $targetMsstyles = $recolorOut
+                $recolorPendingDryRun = $true
+            } else {
+                try {
+                    $pyCmd = Get-Command python -ErrorAction SilentlyContinue
+                    if (-not $pyCmd) {
+                        Write-Output "WARN: python not found on PATH; falling back to base visual style"
+                    } else {
+                        $prevErr = $ErrorActionPreference
+                        $ErrorActionPreference = "Continue"
+                        try {
+                            $recOut = & $pyCmd.Source $recolorScript --config $ConfigPath --repo-root $RepoRoot 2>&1
+                            $recCode = $LASTEXITCODE
+                        } finally {
+                            $ErrorActionPreference = $prevErr
+                        }
+                        if ($recCode -eq 0 -and (Test-Path -LiteralPath $recolorOut) -and (Test-DwmReadableVisualStyle $recolorOut)) {
+                            $targetMsstyles = $recolorOut
+                        } else {
+                            $recDetail = ((@($recOut) | ForEach-Object { "$_" }) -join " ").Trim()
+                            Write-Output "WARN: msstyles recolor failed or failed ACL check (exit $recCode): $recDetail; falling back to base visual style"
+                        }
+                    }
+                } catch {
+                    Write-Output "WARN: msstyles recolor failed: $($_.Exception.Message); falling back to base visual style"
+                }
+            }
+        }
+    }
+
     $currentDll = ""
     try {
         $tm = Get-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\ThemeManager" -Name "DllName" -ErrorAction SilentlyContinue
@@ -145,7 +229,7 @@ if (-not $SkipVisualStyle -and $cfg.msstyles_active) {
         if ($DryRun) {
             Write-Output "SKIP VISUALSTYLE: $targetMsstyles (already active)"
         }
-    } elseif (-not (Test-Path -LiteralPath $targetMsstyles)) {
+    } elseif (-not $recolorPendingDryRun -and -not (Test-Path -LiteralPath $targetMsstyles)) {
         Write-Output "WARN: Visual style not found: $targetMsstyles"
     } elseif ($DryRun) {
         Write-Output "DRY-RUN VISUALSTYLE: $targetMsstyles"
