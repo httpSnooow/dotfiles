@@ -13,6 +13,7 @@ param(
     [switch]$Force,
     [switch]$SkipWallpaper,
     [switch]$SkipFlowRestart,
+    [switch]$SkipWindowsTheme,
     [switch]$DryRun
 )
 
@@ -234,12 +235,18 @@ try {
         }
     }
 
-    # Step 4: chezmoi apply
+    # Step 4: chezmoi apply (suppress wintheme hook here; Step 8b owns execution during palette switches)
     $applyFlag = if ($Force) { "--force" } else { "--no-tty" }
     if ($DryRun) {
         Write-Output "DRY-RUN APPLY: chezmoi apply $applyFlag"
     } else {
-        $applyRes = Invoke-Native -Exe "chezmoi" -Arguments @("apply", $applyFlag)
+        $prevSkipWT = $env:DOTFILES_SKIP_WINTHEME
+        try {
+            $env:DOTFILES_SKIP_WINTHEME = "1"
+            $applyRes = Invoke-Native -Exe "chezmoi" -Arguments @("apply", $applyFlag)
+        } finally {
+            if ($null -eq $prevSkipWT) { Remove-Item Env:DOTFILES_SKIP_WINTHEME -ErrorAction SilentlyContinue } else { $env:DOTFILES_SKIP_WINTHEME = $prevSkipWT }
+        }
         if ($applyRes.ExitCode -ne 0) {
             [Console]::Error.WriteLine("chezmoi apply failed:`n$($applyRes.Output)")
             exit 1
@@ -304,6 +311,41 @@ try {
                 Start-Process -FilePath $flowExe -WindowStyle Minimized
             } catch {
                 Write-Output "WARN: Flow.Launcher restart failed: $($_.Exception.Message)"
+            }
+        }
+    }
+
+    # Step 8b: Native Windows theme sync (Accent, Dark/Light, Transparency, Win32 colors, silent .msstyles, Bibata cursor)
+    if (-not $SkipWindowsTheme) {
+        $wtScript = Join-Path $RepoRoot "extras\windows-themes\apply-windows-theme.ps1"
+        $wtCfg = Join-Path $RepoRoot "extras\windows-themes\windows-theme.json"
+        $wtTheme = Join-Path $RepoRoot "extras\windows-themes\Custom.theme"
+        if ($DryRun) {
+            Write-Output "DRY-RUN WINTHEME: apply-windows-theme.ps1"
+        } elseif (-not (Test-Path -LiteralPath $wtScript)) {
+            Write-Output "WARN: Windows theme applier not found: $wtScript"
+        } elseif (-not (Test-Path -LiteralPath $wtCfg)) {
+            Write-Output "WARN: Windows theme config not found: $wtCfg"
+        } else {
+            try {
+                $global:LASTEXITCODE = 0
+                $wtRecords = & $wtScript -ConfigPath $wtCfg -ThemePath $wtTheme *>&1
+                $wtCode = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
+                foreach ($rec in @($wtRecords)) {
+                    if ($rec -is [System.Management.Automation.ErrorRecord]) {
+                        Write-Output "WARN: Windows theme error: $($rec.Exception.Message)"
+                    } elseif ($rec -is [System.Management.Automation.WarningRecord]) {
+                        Write-Output "WARN: $($rec.Message)"
+                    } else {
+                        $s = "$rec"
+                        if ($s -like "WARN:*") { Write-Output $s }
+                    }
+                }
+                if ($wtCode -ne 0) {
+                    Write-Output "WARN: apply-windows-theme.ps1 exited with code $wtCode (re-run: & `"$wtScript`")"
+                }
+            } catch {
+                Write-Output "WARN: Windows theme apply failed: $($_.Exception.Message) (re-run: & `"$wtScript`")"
             }
         }
     }

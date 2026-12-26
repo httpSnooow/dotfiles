@@ -1,23 +1,32 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    Baixa (se necessário), registra e aplica o pacote de cursores Bibata-Modern-Ice no Windows.
+    Baixa (se necessário), registra e aplica o pacote de cursores Bibata-Modern (Ice ou Classic) no Windows.
 .DESCRIPTION
     Script PowerShell puro (sem dependências externas e sem exigir elevação de privilégios).
-    Instala os cursores em $HOME\.local\share\cursors\Bibata-Modern-Ice, registra os três
+    Instala os cursores em $HOME\.local\share\cursors\$Theme, registra os três
     tamanhos (Regular, Large, Extra-Large) em HKCU:\Control Panel\Cursors\Schemes, aplica o
     esquema selecionado e recarrega o ponteiro imediatamente via SPI_SETCURSORS.
+    Se o esquema solicitado já estiver ativo e o arquivo Pointer.cur existir, pula a reaplicação
+    sem flicker (a menos que -Force seja passado).
 #>
 param(
+    [ValidateSet("Bibata-Modern-Ice", "Bibata-Modern-Classic")]
+    [string]$Theme = "Bibata-Modern-Ice",
     [ValidateSet("Regular", "Large", "Extra-Large")]
     [string]$Variant = "Regular",
     [string]$Version = "v2.0.7",
-    [string]$InstallDir = (Join-Path $env:USERPROFILE ".local\share\cursors\Bibata-Modern-Ice"),
+    [string]$InstallDir = "",
     [switch]$SkipDownload,
-    [switch]$NoRefresh
+    [switch]$NoRefresh,
+    [switch]$Force
 )
 
 $ErrorActionPreference = "Stop"
+
+if (-not $InstallDir) {
+    $InstallDir = Join-Path $env:USERPROFILE ".local\share\cursors\$Theme"
+}
 
 $variants = @("Regular", "Large", "Extra-Large")
 $cursorMap = [ordered]@{
@@ -40,17 +49,28 @@ $cursorMap = [ordered]@{
     "Person"      = "Person.cur"
 }
 
-$activeDir = Join-Path $InstallDir "Bibata-Modern-Ice-$Variant-Windows"
+$activeDir = Join-Path $InstallDir "$Theme-$Variant-Windows"
 $pointerPath = Join-Path $activeDir "Pointer.cur"
+$cursorsPath = "HKCU:\Control Panel\Cursors"
+$schemesPath = "HKCU:\Control Panel\Cursors\Schemes"
+$schemeName = "$Theme $Variant"
 
-if (-not (Test-Path $pointerPath)) {
+# Idempotency fast-path: skip redundant writes/refresh if already active and installed
+if (-not $Force -and (Test-Path -LiteralPath $pointerPath)) {
+    $curProps = Get-ItemProperty -Path $cursorsPath -ErrorAction SilentlyContinue
+    if ($curProps -and $curProps.'(default)' -eq $schemeName -and $curProps.Arrow -eq $pointerPath) {
+        return
+    }
+}
+
+if (-not (Test-Path -LiteralPath $pointerPath)) {
     if ($SkipDownload) {
-        throw "Bibata-Modern-Ice ($Variant) não encontrado em '$activeDir' e -SkipDownload foi especificado."
+        throw "$Theme ($Variant) não encontrado em '$activeDir' e -SkipDownload foi especificado."
     }
 
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-    $zipUrl = "https://github.com/ful1e5/Bibata_Cursor/releases/download/$Version/Bibata-Modern-Ice-Windows.zip"
-    $tempZip = Join-Path $env:TEMP ("Bibata-Modern-Ice-Windows-" + [Guid]::NewGuid().ToString("N") + ".zip")
+    $zipUrl = "https://github.com/ful1e5/Bibata_Cursor/releases/download/$Version/$Theme-Windows.zip"
+    $tempZip = Join-Path $env:TEMP ("$Theme-Windows-" + [Guid]::NewGuid().ToString("N") + ".zip")
 
     try {
         try {
@@ -61,7 +81,7 @@ if (-not (Test-Path $pointerPath)) {
         Invoke-WebRequest -Uri $zipUrl -OutFile $tempZip
         Expand-Archive -Path $tempZip -DestinationPath $InstallDir -Force
     } finally {
-        if (Test-Path $tempZip) {
+        if (Test-Path -LiteralPath $tempZip) {
             Remove-Item -Path $tempZip -Force -ErrorAction SilentlyContinue
         }
     }
@@ -69,13 +89,10 @@ if (-not (Test-Path $pointerPath)) {
 
 foreach ($entry in $cursorMap.GetEnumerator()) {
     $filePath = Join-Path $activeDir $entry.Value
-    if (-not (Test-Path $filePath)) {
+    if (-not (Test-Path -LiteralPath $filePath)) {
         throw "Arquivo de cursor ausente: $filePath"
     }
 }
-
-$cursorsPath = "HKCU:\Control Panel\Cursors"
-$schemesPath = "HKCU:\Control Panel\Cursors\Schemes"
 
 if (-not (Test-Path $cursorsPath)) {
     New-Item -Path $cursorsPath -Force | Out-Null
@@ -85,14 +102,13 @@ if (-not (Test-Path $schemesPath)) {
 }
 
 foreach ($v in $variants) {
-    $vDir = Join-Path $InstallDir "Bibata-Modern-Ice-$v-Windows"
-    if (Test-Path (Join-Path $vDir "Pointer.cur")) {
+    $vDir = Join-Path $InstallDir "$Theme-$v-Windows"
+    if (Test-Path -LiteralPath (Join-Path $vDir "Pointer.cur")) {
         $schemeValue = ($cursorMap.Values | ForEach-Object { Join-Path $vDir $_ }) -join ","
-        Set-ItemProperty -Path $schemesPath -Name "Bibata-Modern-Ice $v" -Value $schemeValue
+        Set-ItemProperty -Path $schemesPath -Name "$Theme $v" -Value $schemeValue
     }
 }
 
-$schemeName = "Bibata-Modern-Ice $Variant"
 Set-ItemProperty -Path $cursorsPath -Name "(default)" -Value $schemeName
 foreach ($entry in $cursorMap.GetEnumerator()) {
     Set-ItemProperty -Path $cursorsPath -Name $entry.Key -Value (Join-Path $activeDir $entry.Value)

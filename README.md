@@ -122,7 +122,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **Launcher** | Flow Launcher | [`extras/flow-launcher/`](./extras/flow-launcher/) (`Rose Pine Nebula.xaml`, `Alt+Space`, `Ctrl+J`/`Ctrl+K`, `Everything` engine, custom `KeybindCheatsheet` `kb` plugin) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **System** | PowerToys | [`extras/powertoys/`](./extras/powertoys/) (`settings.json`, `CmdPal`, `ColorPicker`, `TextExtractor`, `Keyboard Manager`, `FancyZones`) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **System** | Windhawk | [`extras/windhawk/`](./extras/windhawk/) (`userprofile.json` + `mods-settings.reg` — 44 mods: 29 active, 15 disabled + `apply-performance-exclusions.ps1`) *(manual restore)* |
-| **System** | Windows Themes &amp; Cursors | [`extras/windows-themes/`](./extras/windows-themes/) — **Bibata-Modern-Ice** cursor *(automated via `apply-bibata-cursor.ps1`)* + Niivu **AYU Dark (Night) mac NA** visual style *(manual restore)* |
+| **System** | Windows Themes &amp; Cursors | [`extras/windows-themes/`](./extras/windows-themes/) — palette-synced native Windows theme (`apply-windows-theme.ps1`: Accent, Dark/Light, Transparency, Win32 colors, `WindowMetrics`, adaptive **Bibata-Modern-Ice/Classic** cursor) + buttonless Niivu **AYU NA** Dark/Light visual styles |
 | **System** | Docker &amp; OBS Studio | `home/dot_docker/daemon.json`, [`extras/obs/`](./extras/obs/) *(manual restore)* |
 | **Packages** | Scoop | [`home/dot_config/scoop/packages.json`](./home/dot_config/scoop/packages.json) (36 packages) |
 | **Colors** | Global Palette | [`home/dot_config/colors/palette.yaml`](./home/dot_config/colors/palette.yaml) + [`home/dot_config/colors/palettes/`](./home/dot_config/colors/palettes/) |
@@ -216,7 +216,7 @@ reg import ".\extras\windhawk\mods-settings.reg"
 Restart Windhawk to reload all 44 mods (full list and CLI performance exclusions script documented in [`extras/windhawk/README.md`](./extras/windhawk/README.md)).
 
 #### Windows Themes &amp; Cursors
-The **Bibata-Modern-Ice** cursor theme (`v2.0.7`, Regular / Large / Extra-Large) is installed and applied automatically via [`extras/windows-themes/apply-bibata-cursor.ps1`](./extras/windows-themes/apply-bibata-cursor.ps1) during `bootstrap.ps1` and `chezmoi apply`. The active visual style **Niivu AYU — Dark (Night) mac NA** lives in [`extras/windows-themes/`](./extras/windows-themes/) (requires Windhawk with `uxtheme-hook`). Full restore commands are documented in [`extras/windows-themes/README.md`](./extras/windows-themes/README.md).
+Native Windows theming is synchronized automatically from `palette.yaml` via [`extras/windows-themes/apply-windows-theme.ps1`](./extras/windows-themes/apply-windows-theme.ps1) during `switch_palette.ps1` (`Alt+Shift+T`) and `chezmoi apply` (zero UAC): live 8-stop `AccentPalette` + DWM accent, `AppsUseLightTheme`/`SystemUsesLightTheme` + `EnableTransparency`, Win32 colors + `Custom.theme`, slim `WindowMetrics`, silent Dark/Light visual style switching between buttonless **Niivu AYU — Dark (Night) NA** and **AYU — Light NA** (requires Windhawk `uxtheme-hook`), and adaptive **Bibata-Modern-Ice** (dark) / **Bibata-Modern-Classic** (light) cursor (`v2.0.7`) via [`apply-bibata-cursor.ps1`](./extras/windows-themes/apply-bibata-cursor.ps1). Full restore commands are documented in [`extras/windows-themes/README.md`](./extras/windows-themes/README.md).
 
 #### Discord (Vencord)
 If Discord is installed after running `bootstrap.ps1`, close Discord and run:

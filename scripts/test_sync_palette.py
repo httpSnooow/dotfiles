@@ -719,8 +719,10 @@ def test_all_expected_targets_registered():
     assert "extras/sioyek/prefs_user.config" in rels
     assert "home/dot_config/micro/colorschemes/rose-pine-nebula.micro" in rels
     assert "home/dot_gemini/antigravity-cli/themes/palette-sync.json" in rels
-    # 32 spec files + 4 generated (palette.lua, theme.json, micro, agy cli theme) + 9 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 13 SVGs + 1 ghost-halfblock = 62
-    assert len(rels) == 62
+    assert "extras/windows-themes/windows-theme.json" in rels
+    assert "extras/windows-themes/Custom.theme" in rels
+    # 32 spec files + 4 generated (palette.lua, theme.json, micro, agy cli theme) + 9 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 2 Windows theme files + 13 SVGs + 1 ghost-halfblock = 64
+    assert len(rels) == 64
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):
