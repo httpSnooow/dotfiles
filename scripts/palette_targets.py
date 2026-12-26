@@ -8,6 +8,7 @@ resolved palette, and return the new text. BOM / EOL are re-applied on write.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import colorsys
 import html
 import json
 from pathlib import Path
@@ -16,7 +17,7 @@ import sys
 from typing import Any, Callable
 
 import generate_assets as ga
-from palette_lib import PaletteError, fmt_argb_obj, mix
+from palette_lib import PaletteError, fmt_argb_obj, mix, parse_hex, to_hex
 
 
 class JsonSpanError(PaletteError):
@@ -997,6 +998,260 @@ def render_sioyek_prefs(text: str, p: dict[str, Any]) -> str:
     return replace_fenced(text, "@palette:start", "@palette:end", body)
 
 
+_WINDOWS_MSSTYLES_DARK = r"%SystemRoot%\Resources\Themes\AYU\AYU - Dark (Night) NA.msstyles"
+_WINDOWS_MSSTYLES_LIGHT = r"%SystemRoot%\Resources\Themes\AYU\AYU - Light NA.msstyles"
+_WINDOWS_CURSOR_ROLES: tuple[tuple[str, str], ...] = (
+    ("AppStarting", "Work.ani"),
+    ("Arrow", "Pointer.cur"),
+    ("Crosshair", "Cross.cur"),
+    ("Hand", "Link.cur"),
+    ("Help", "Help.cur"),
+    ("IBeam", "Text.cur"),
+    ("No", "Unavailable.cur"),
+    ("NWPen", "Handwriting.cur"),
+    ("Person", "Person.cur"),
+    ("Pin", "Pin.cur"),
+    ("SizeAll", "Move.cur"),
+    ("SizeNESW", "Dgn2.cur"),
+    ("SizeNS", "Vert.cur"),
+    ("SizeNWSE", "Dgn1.cur"),
+    ("SizeWE", "Horz.cur"),
+    ("UpArrow", "Alternate.cur"),
+    ("Wait", "Busy.ani"),
+)
+
+
+def _relative_luminance(hexcolor: str) -> float:
+    def lin(v: int) -> float:
+        c = v / 255.0
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (lin(x) for x in parse_hex(hexcolor))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _contrast_ratio(c1: str, c2: str) -> float:
+    l1 = _relative_luminance(c1)
+    l2 = _relative_luminance(c2)
+    hi, lo = max(l1, l2), min(l1, l2)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _pick_contrast_text(bg_hex: str, candidates: tuple[str, ...]) -> str:
+    return max(candidates, key=lambda c: _contrast_ratio(bg_hex, c))
+
+
+def _hex_to_rgb_space(hexcolor: str) -> str:
+    r, g, b = parse_hex(hexcolor)
+    return f"{r} {g} {b}"
+
+
+def _hex_to_abgr_uint32(hexcolor: str, alpha: int = 0xFF) -> int:
+    r, g, b = parse_hex(hexcolor)
+    return ((alpha & 0xFF) << 24) | (b << 16) | (g << 8) | r
+
+
+def _hex_to_argb_uint32(hexcolor: str, alpha: int = 0xC4) -> int:
+    r, g, b = parse_hex(hexcolor)
+    return ((alpha & 0xFF) << 24) | (r << 16) | (g << 8) | b
+
+
+def _hls_to_hex(h: float, l: float, s: float) -> str:
+    r, g, b = colorsys.hls_to_rgb(h, max(0.0, min(1.0, l)), max(0.0, min(1.0, s)))
+    return to_hex((int(r * 255 + 0.5), int(g * 255 + 0.5), int(b * 255 + 0.5)))
+
+
+def _build_windows_accent_ramp(accent_hex: str, secondary_hex: str) -> list[str]:
+    """Build 8-slot Windows AccentPalette hex ramp (Light3..Light1, Base, Dark1..Dark3, Secondary)."""
+    r, g, b = (v / 255.0 for v in parse_hex(accent_hex))
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+
+    # Interpolate upward toward 0.94 and downward toward 0.03 so even dark accents
+    # (e.g. #262626) maintain 7 strictly decreasing luminance stops.
+    up_span = max(0.0, 0.94 - l)
+    down_span = max(0.0, l - 0.03)
+    light_stops = [
+        _hls_to_hex(h, l + up_span * frac, s)
+        for frac in (0.72, 0.48, 0.24)
+    ]
+    dark_stops = [
+        _hls_to_hex(h, l - down_span * frac, s)
+        for frac in (0.24, 0.52, 0.80)
+    ]
+    return [*light_stops, accent_hex.lower(), *dark_stops, secondary_hex.lower()]
+
+
+def _windows_theme_data(p: dict[str, Any]) -> dict[str, Any]:
+    appearance = p.get("appearance", "dark")
+    surface_style = p.get("surface_style", "glass")
+    is_light = appearance == "light"
+    is_solid = surface_style == "solid"
+    b = p["base"]
+    a = p["accent"]
+    border_inactive = p["extra"]["border_inactive"]
+
+    accent_hex = a["rose"].lower()
+    ramp_hex = _build_windows_accent_ramp(accent_hex, a["pine"])
+    palette_bytes: list[int] = []
+    for slot_hex in ramp_hex:
+        r, g, bl = parse_hex(slot_hex)
+        palette_bytes.extend([r, g, bl, 0])
+
+    hilight_text = _pick_contrast_text(
+        accent_hex,
+        (b["background"], b["text"], "#ffffff", "#181818"),
+    )
+    win32_colors = {
+        "Scrollbar": _hex_to_rgb_space(b["surface"]),
+        "Background": _hex_to_rgb_space(b["background"]),
+        "ActiveTitle": _hex_to_rgb_space(b["surface"]),
+        "InactiveTitle": _hex_to_rgb_space(b["background"]),
+        "Menu": _hex_to_rgb_space(b["surface"]),
+        "Window": _hex_to_rgb_space(b["background"]),
+        "WindowFrame": _hex_to_rgb_space(border_inactive),
+        "MenuText": _hex_to_rgb_space(b["text"]),
+        "WindowText": _hex_to_rgb_space(b["text"]),
+        "TitleText": _hex_to_rgb_space(b["text"]),
+        "ActiveBorder": _hex_to_rgb_space(accent_hex),
+        "InactiveBorder": _hex_to_rgb_space(border_inactive),
+        "AppWorkspace": _hex_to_rgb_space(b["background"]),
+        "Hilight": _hex_to_rgb_space(accent_hex),
+        "HilightText": _hex_to_rgb_space(hilight_text),
+        "ButtonFace": _hex_to_rgb_space(b["surface"]),
+        "ButtonShadow": _hex_to_rgb_space(b["overlay"]),
+        "GrayText": _hex_to_rgb_space(b["muted"]),
+        "ButtonText": _hex_to_rgb_space(b["text"]),
+        "InactiveTitleText": _hex_to_rgb_space(b["muted"]),
+        "ButtonHilight": _hex_to_rgb_space(border_inactive),
+        "ButtonDkShadow": _hex_to_rgb_space(b["background"]),
+        "ButtonLight": _hex_to_rgb_space(b["overlay"]),
+        "InfoText": _hex_to_rgb_space(b["text"]),
+        "InfoWindow": _hex_to_rgb_space(b["surface"]),
+        "ButtonAlternateFace": _hex_to_rgb_space(b["surface"]),
+        "HotTrackingColor": _hex_to_rgb_space(accent_hex),
+        "GradientActiveTitle": _hex_to_rgb_space(b["surface"]),
+        "GradientInactiveTitle": _hex_to_rgb_space(b["background"]),
+        "MenuHilight": _hex_to_rgb_space(b["overlay"]),
+        "MenuBar": _hex_to_rgb_space(b["surface"]),
+    }
+
+    dwm_accent_abgr = _hex_to_abgr_uint32(accent_hex, 0xFF)
+    dwm_colorization_argb = _hex_to_argb_uint32(accent_hex, 0xC4)
+    start_color_abgr = _hex_to_abgr_uint32(ramp_hex[4], 0xFF)
+
+    meta = p.get("meta") if isinstance(p.get("meta"), dict) else {}
+    palette_name = str(meta.get("name") or "Custom Palette")
+
+    return {
+        "schema_version": 1,
+        "palette_name": palette_name,
+        "appearance": appearance,
+        "surface_style": surface_style,
+        "system_uses_light_theme": 1 if is_light else 0,
+        "apps_use_light_theme": 1 if is_light else 0,
+        "enable_transparency": 0 if is_solid else 1,
+        "color_prevalence": 0,
+        "msstyles_dark": _WINDOWS_MSSTYLES_DARK,
+        "msstyles_light": _WINDOWS_MSSTYLES_LIGHT,
+        "msstyles_active": _WINDOWS_MSSTYLES_LIGHT if is_light else _WINDOWS_MSSTYLES_DARK,
+        "cursor_theme": "Bibata-Modern-Classic" if is_light else "Bibata-Modern-Ice",
+        "cursor_variant": "Regular",
+        "accent": {
+            "hex": accent_hex,
+            "dwm_accent_abgr": dwm_accent_abgr,
+            "dwm_colorization_argb": dwm_colorization_argb,
+            "accent_color_menu_abgr": dwm_accent_abgr,
+            "start_color_menu_abgr": start_color_abgr,
+            "palette_hex": ramp_hex,
+            "palette_bytes": palette_bytes,
+        },
+        "win32_colors": win32_colors,
+        "window_metrics": {
+            "PaddedBorderWidth": "0",
+            "ScrollWidth": "-180",
+            "ScrollHeight": "-180",
+        },
+    }
+
+
+def render_windows_theme_json(_text: str, p: dict[str, Any]) -> str:
+    return json.dumps(_windows_theme_data(p), indent=2, ensure_ascii=False) + "\n"
+
+
+def render_windows_custom_theme(_text: str, p: dict[str, Any]) -> str:
+    cfg = _windows_theme_data(p)
+    is_light = cfg["appearance"] == "light"
+    mode_label = "Light" if is_light else "Dark"
+    icon_name = "AYU - Light.ico" if is_light else "AYU - Dark.ico"
+    cursor_theme = cfg["cursor_theme"]
+    cursor_variant = cfg["cursor_variant"]
+    cursor_dir = rf"%USERPROFILE%\.local\share\cursors\{cursor_theme}\{cursor_theme}-{cursor_variant}-Windows"
+    colorization_hex = f"0X{cfg['accent']['dwm_colorization_argb']:08X}"
+
+    cursor_lines = [f"{role}={cursor_dir}\\{filename}" for role, filename in _WINDOWS_CURSOR_ROLES]
+    color_lines = [f"{k}={v}" for k, v in cfg["win32_colors"].items()]
+
+    lines = [
+        f"; Auto-generated by scripts/sync_palette.py ({cfg['palette_name']})",
+        "",
+        "[Theme]",
+        f"DisplayName={cfg['palette_name']} (Hyprland NA)",
+        "ThemeId={AC30477F-9134-4035-A06A-EDBD1FE2746D}",
+        "",
+        "; Computer - SHIDI_SERVER",
+        r"[CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\DefaultIcon]",
+        rf"DefaultValue=%SystemRoot%\Resources\Themes\AYU\Icons\{icon_name}",
+        "",
+        "; UsersFiles - SHIDI_USERFILES",
+        r"[CLSID\{59031A47-3F72-44A7-89C5-5595FE6B30EE}\DefaultIcon]",
+        r"DefaultValue=%SystemRoot%\System32\imageres.dll,-123",
+        "",
+        "; Network - SHIDI_MYNETWORK",
+        r"[CLSID\{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}\DefaultIcon]",
+        r"DefaultValue=%SystemRoot%\System32\imageres.dll,-25",
+        "",
+        "; Recycle Bin - SHIDI_RECYCLERFULL SHIDI_RECYCLER",
+        r"[CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon]",
+        r"Full=%SystemRoot%\System32\imageres.dll,-54",
+        r"Empty=%SystemRoot%\System32\imageres.dll,-55",
+        "",
+        r"[Control Panel\Cursors]",
+        *cursor_lines,
+        f"DefaultValue={cursor_theme} {cursor_variant}",
+        "",
+        r"[Control Panel\Desktop]",
+        r"Wallpaper=%SystemRoot%\Resources\Themes\AYU\Wallpapers\steve-johnson-unsplash.jpg",
+        "Pattern=",
+        "MultimonBackgrounds=0",
+        "PicturePosition=4",
+        "",
+        "[VisualStyles]",
+        f"Path={cfg['msstyles_active']}",
+        "ColorStyle=NormalColor",
+        "Size=NormalSize",
+        "AutoColorization=0",
+        f"SystemMode={mode_label}",
+        f"AppMode={mode_label}",
+        f"ColorizationColor={colorization_hex}",
+        "VisualStyleVersion=10",
+        "",
+        "[boot]",
+        "SCRNSAVE.EXE=",
+        "",
+        "[MasterThemeSelector]",
+        "MTSM=RJSPBS",
+        "",
+        "[Sounds]",
+        "; IDS_SCHEME_DEFAULT",
+        "SchemeName=@mmres.dll,-800",
+        "",
+        r"[Control Panel\Colors]",
+        *color_lines,
+        "",
+    ]
+    return "\n".join(lines)
+
+
 for _ide in ("Code", "Antigravity IDE", "Cursor"):
     TARGETS.append(Target(f"home/AppData/Roaming/{_ide}/User/settings.json.tmpl", render_ide_settings))
 TARGETS.extend([
@@ -1009,6 +1264,8 @@ TARGETS.extend([
     Target("home/AppData/Roaming/flameshot/flameshot.ini.tmpl", render_flameshot_ini),
     Target("extras/mpv/mpv.conf", render_mpv_conf),
     Target("extras/sioyek/prefs_user.config", render_sioyek_prefs),
+    Target("extras/windows-themes/windows-theme.json", render_windows_theme_json, create=True),
+    Target("extras/windows-themes/Custom.theme", render_windows_custom_theme),
 ])
 
 
