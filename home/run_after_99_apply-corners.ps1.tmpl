@@ -1,0 +1,45 @@
+#Requires -Version 5.1
+# Re-applies local out-of-git corner preference (~/.config/colors/corners.local.json)
+# after manual `chezmoi apply` when the user is in `square` mode (no-op in <5ms when `rounded`).
+
+if ($env:DOTFILES_SKIP_CORNERS -eq "1") {
+    return
+}
+
+$localCornersPath = Join-Path $env:USERPROFILE ".config\colors\corners.local.json"
+if (-not (Test-Path -LiteralPath $localCornersPath)) {
+    return
+}
+
+$style = "rounded"
+try {
+    $parsed = Get-Content -LiteralPath $localCornersPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($parsed -and "$($parsed.style)".Trim().ToLowerInvariant() -eq "square") {
+        $style = "square"
+    }
+} catch {
+    return
+}
+
+if ($style -ne "square") {
+    return
+}
+
+$repoRoot = {{ .chezmoi.workingTree | quote }}
+$cornersScript = Join-Path $repoRoot "scripts\sync_corners.py"
+if (-not (Test-Path -LiteralPath $cornersScript)) {
+    return
+}
+
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+    & python $cornersScript --root $repoRoot --set square --apply --files-only 2>&1 | Out-Null
+    $whScript = Join-Path $repoRoot "extras\windhawk\apply-windhawk-theme.ps1"
+    $whRuntimeCfg = Join-Path $env:LOCALAPPDATA "chezmoi-theme-sync\windhawk-theme.runtime.json"
+    if (($env:DOTFILES_SKIP_WINDHAWK_THEME -ne "1") -and (Test-Path -LiteralPath $whScript) -and (Test-Path -LiteralPath $whRuntimeCfg)) {
+        & $whScript -ConfigPath $whRuntimeCfg 2>&1 | Out-Null
+    }
+} finally {
+    $ErrorActionPreference = $prevEap
+}

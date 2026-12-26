@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""Sync square / rounded corner style across the entire Windows 11 dotfiles setup.
+"""Out-of-git runtime corner overlay (rounded <-> square) for the Windows 11 dotfiles setup.
 
-    python scripts/sync_corners.py --status              # print current style (rounded|square)
-    python scripts/sync_corners.py --set square          # update repo files to square corners
-    python scripts/sync_corners.py --set rounded         # update repo files to rounded corners
-    python scripts/sync_corners.py --toggle              # flip rounded <-> square in repo
-    python scripts/sync_corners.py --toggle --apply      # flip + zero-drift deploy + two-phase hot-reload
-    python scripts/sync_corners.py --check               # exit 1 if any target drifted from corners.json
-    python scripts/sync_corners.py --diff                # preview unified diff against corners.json
+The git repository always stays clean on the ``rounded`` baseline. Active corner
+preference lives outside git in ``~/.config/colors/corners.local.json`` (matching
+``wallpapers.local.json``), and ``--apply`` patches runtime files in ``$HOME``,
+Scoop persist, and a runtime Windhawk JSON cache without dirtying ``git status``.
+
+    python scripts/sync_corners.py --status                      # print active style (rounded|square)
+    python scripts/sync_corners.py --set square --apply          # write local state + apply runtime + hot-reload
+    python scripts/sync_corners.py --set rounded --apply         # restore rounded runtime + hot-reload
+    python scripts/sync_corners.py --toggle --apply              # flip rounded <-> square at runtime
+    python scripts/sync_corners.py --apply --files-only          # re-apply active style to runtime files (no reloads)
+    python scripts/sync_corners.py --check                       # verify repo baseline files are clean rounded
+    python scripts/sync_corners.py --diff                        # preview diff without writing
+    python scripts/sync_corners.py --filter-non-corner-drift ... # print only genuine non-corner drift paths
 """
 
 from __future__ import annotations
@@ -29,7 +35,7 @@ from pathlib import Path
 from typing import Callable
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-STATE_REL = "home/dot_config/colors/corners.json"
+LOCAL_STATE_REL = Path(".config") / "colors" / "corners.local.json"
 VALID_STYLES = ("rounded", "square")
 
 CREATE_NO_WINDOW = 0x08000000
@@ -71,32 +77,45 @@ def write_text_preserve(path: Path, text: str, eol: str, bom: bool) -> None:
 
 
 # ---------------------------------------------------------------------------
-# State SSOT (home/dot_config/colors/corners.json)
+# Local out-of-git state (~/.config/colors/corners.local.json)
 # ---------------------------------------------------------------------------
 
-def load_corner_style(root: Path = REPO_ROOT) -> str:
-    state_path = Path(root) / STATE_REL
+def local_state_path(home_dir: Path | None = None) -> Path:
+    return (home_dir or Path.home()) / LOCAL_STATE_REL
+
+
+def windhawk_runtime_path(home_dir: Path | None = None) -> Path:
+    if home_dir is None:
+        local_app = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local")))
+    else:
+        local_app = home_dir / "AppData" / "Local"
+    return local_app / "chezmoi-theme-sync" / "windhawk-theme.runtime.json"
+
+
+def load_corner_style(home_dir: Path | None = None) -> str:
+    state_path = local_state_path(home_dir)
     if not state_path.is_file():
         return "rounded"
     try:
         data = json.loads(state_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise CornerSyncError(f"invalid {STATE_REL}: {exc}") from exc
+        raise CornerSyncError(f"invalid {state_path}: {exc}") from exc
     style = str(data.get("style", "rounded")).strip().lower()
     if style not in VALID_STYLES:
-        raise CornerSyncError(f"invalid corner style {style!r} in {STATE_REL} (expected {VALID_STYLES})")
+        raise CornerSyncError(f"invalid corner style {style!r} in {state_path} (expected {VALID_STYLES})")
     return style
 
 
-def write_corner_style(root: Path, style: str) -> None:
+def write_corner_style(style: str, home_dir: Path | None = None) -> Path:
     if style not in VALID_STYLES:
         raise CornerSyncError(f"invalid corner style {style!r}")
-    state_path = Path(root) / STATE_REL
+    state_path = local_state_path(home_dir)
     eol, bom = "\n", False
     if state_path.is_file():
         _, eol, bom = read_text_preserve(state_path)
     payload = json.dumps({"style": style}, indent=2) + "\n"
     write_text_preserve(state_path, payload, eol, bom)
+    return state_path
 
 
 # ---------------------------------------------------------------------------
@@ -373,10 +392,10 @@ TARGETS: tuple[CornerTarget, ...] = (
 
 
 # ---------------------------------------------------------------------------
-# Zero-drift live deployment + two-phase hot-reload
+# Runtime-only deployment (never modifies git working tree)
 # ---------------------------------------------------------------------------
 
-def _home_target_path(rel: str, home_dir: Path) -> Path | None:
+def _home_relative_path(rel: str) -> str | None:
     if not rel.startswith("home/"):
         return None
     parts = list(Path(rel).parts[1:])
@@ -387,45 +406,81 @@ def _home_target_path(rel: str, home_dir: Path) -> Path | None:
         if part.endswith(".tmpl"):
             part = part[:-5]
         mapped.append(part)
-    return home_dir.joinpath(*mapped)
+    return "/".join(mapped)
 
 
-def _deploy_target(root: Path, target: CornerTarget, style: str, home_dir: Path) -> None:
+def _home_target_path(rel: str, home_dir: Path) -> Path | None:
+    rel_home = _home_relative_path(rel)
+    if rel_home is None:
+        return None
+    return home_dir.joinpath(*rel_home.split("/"))
+
+
+def _apply_runtime_target(
+    root: Path,
+    target: CornerTarget,
+    style: str,
+    home_dir: Path,
+    wh_runtime: Path,
+) -> bool:
+    """Render target from repo source (or live rendered template) directly to runtime destination(s).
+
+    Returns True if any runtime file was updated. Never writes inside ``root``.
+    """
     src = root / target.rel
     if not src.is_file():
-        return
+        raise CornerSyncError(f"missing source target: {target.rel}")
 
-    # GlazeWM config is a .tmpl — patch the deployed rendered file in-place so chezmoi template vars stay intact
+    changed = False
+
+    # GlazeWM config is a .tmpl — patch the deployed rendered file in-place so template vars stay intact
     if target.rel == "home/dot_glzr/glazewm/config.yaml.tmpl":
         dst = home_dir / ".glzr" / "glazewm" / "config.yaml"
         if dst.is_file():
             cur, eol, bom = read_text_preserve(dst)
-            updated = render_glazewm(cur, style)
+            updated = target.render(cur, style)
             if updated != cur:
                 write_text_preserve(dst, updated, eol, bom)
-        return
+                changed = True
+        return changed
+
+    src_text, eol, bom = read_text_preserve(src)
+    rendered = target.render(src_text, style)
 
     if target.rel == "extras/flow-launcher/Themes/Rose Pine Nebula.xaml":
-        scoop = Path(os.environ.get("SCOOP", str(home_dir / "scoop")))
+        scoop = Path(os.environ.get("SCOOP", str(home_dir / "scoop"))) if home_dir == Path.home() else (home_dir / "scoop")
         dst = scoop / "persist" / "flow-launcher" / "UserData" / "Themes" / "Rose Pine Nebula.xaml"
         if dst.parent.is_dir():
-            shutil.copyfile(src, dst)
-        return
+            cur = read_text_preserve(dst)[0] if dst.is_file() else None
+            if cur != rendered:
+                write_text_preserve(dst, rendered, eol, bom)
+                changed = True
+        return changed
 
     if target.rel == "extras/windhawk/windhawk-theme.json":
-        return  # Applied to HKLM registry via apply-windhawk-theme.ps1
+        cur = read_text_preserve(wh_runtime)[0] if wh_runtime.is_file() else None
+        if cur != rendered:
+            write_text_preserve(wh_runtime, rendered, eol, bom)
+            changed = True
+        return changed
 
     dst = _home_target_path(target.rel, home_dir)
     if dst is not None:
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
+        cur = read_text_preserve(dst)[0] if dst.is_file() else None
+        if cur != rendered:
+            write_text_preserve(dst, rendered, eol, bom)
+            changed = True
 
     # Mirror CopyQ items stylesheet into Scoop runtime themes directory
     if target.rel == "home/dot_config/copyq/nebula-items.css":
-        scoop = Path(os.environ.get("SCOOP", str(home_dir / "scoop")))
+        scoop = Path(os.environ.get("SCOOP", str(home_dir / "scoop"))) if home_dir == Path.home() else (home_dir / "scoop")
         copyq_themes = scoop / "apps" / "copyq" / "current" / "config" / "copyq" / "themes"
         if copyq_themes.is_dir():
-            shutil.copyfile(src, copyq_themes / "nebula-items.css")
+            copyq_dst = copyq_themes / "nebula-items.css"
+            cur = read_text_preserve(copyq_dst)[0] if copyq_dst.is_file() else None
+            if cur != rendered:
+                write_text_preserve(copyq_dst, rendered, eol, bom)
+                changed = True
 
     # Mirror Zen Browser rose-pine-nebula.css across all *.Default* profiles
     if target.rel.endswith("/chrome/rose-pine-nebula.css"):
@@ -434,8 +489,90 @@ def _deploy_target(root: Path, target: CornerTarget, style: str, home_dir: Path)
             for prof in zen_profiles.glob("*.Default*"):
                 chrome_dir = prof / "chrome"
                 if chrome_dir.is_dir():
-                    shutil.copyfile(src, chrome_dir / "rose-pine-nebula.css")
+                    zen_dst = chrome_dir / "rose-pine-nebula.css"
+                    cur = read_text_preserve(zen_dst)[0] if zen_dst.is_file() else None
+                    if cur != rendered:
+                        write_text_preserve(zen_dst, rendered, eol, bom)
+                        changed = True
 
+    return changed
+
+
+# ---------------------------------------------------------------------------
+# Safe-mode drift filter for switch_palette.ps1 (ignores pure corner-only diffs)
+# ---------------------------------------------------------------------------
+
+def _render_expected_baseline(root: Path, target: CornerTarget, home_dir: Path) -> str | None:
+    src = root / target.rel
+    if not src.is_file():
+        return None
+    text, _, _ = read_text_preserve(src)
+    if target.rel.endswith(".tmpl"):
+        # Prefer chezmoi cat when operating on real $HOME; fall back to template token substitution
+        home_str = str(home_dir).replace("\\", "/")
+        repo_str = str(root).replace("\\", "/")
+        rendered = (
+            text.replace("{{ .chezmoi.homeDir }}", home_str)
+            .replace("{{ .chezmoi.workingTree }}", repo_str)
+        )
+        if "{{" in rendered:
+            chezmoi_exe = shutil.which("chezmoi")
+            dst = _home_target_path(target.rel, home_dir)
+            if chezmoi_exe and dst is not None:
+                res = subprocess.run(
+                    [chezmoi_exe, "cat", str(dst)],
+                    capture_output=True,
+                    creationflags=CREATE_NO_WINDOW,
+                    check=False,
+                )
+                if res.returncode == 0 and res.stdout:
+                    return res.stdout.decode("utf-8", errors="replace").replace("\r\n", "\n")
+        return rendered
+    return text
+
+
+def filter_non_corner_drift(root: Path, home_dir: Path, drifted_paths: list[str]) -> list[str]:
+    """Return only paths whose diff from chezmoi source is NOT solely caused by corner styling."""
+    by_home_rel: dict[str, CornerTarget] = {}
+    for target in TARGETS:
+        hr = _home_relative_path(target.rel)
+        if hr is not None:
+            by_home_rel[hr.lower()] = target
+
+    genuine: list[str] = []
+    for raw in drifted_paths:
+        norm = raw.strip().replace("\\", "/")
+        if norm.startswith("./"):
+            norm = norm[2:]
+        norm = norm.lstrip("/")
+        if not norm:
+            continue
+        target = by_home_rel.get(norm.lower())
+        if target is None:
+            genuine.append(raw.strip())
+            continue
+        disk_path = home_dir.joinpath(*norm.split("/"))
+        if not disk_path.is_file():
+            genuine.append(raw.strip())
+            continue
+        expected = _render_expected_baseline(root, target, home_dir)
+        if expected is None:
+            genuine.append(raw.strip())
+            continue
+        try:
+            disk_text, _, _ = read_text_preserve(disk_path)
+            normalized = target.render(disk_text, "rounded")
+        except (OSError, CornerSyncError, json.JSONDecodeError):
+            genuine.append(raw.strip())
+            continue
+        if normalized != expected:
+            genuine.append(raw.strip())
+    return genuine
+
+
+# ---------------------------------------------------------------------------
+# Process inspection & two-phase hot-reload
+# ---------------------------------------------------------------------------
 
 class _PROCESSENTRY32W(ctypes.Structure):
     _fields_ = [
@@ -614,9 +751,9 @@ def _reload_copyq(home_dir: Path) -> None:
                 pass
 
 
-def _reload_windhawk(root: Path) -> None:
+def _reload_windhawk(root: Path, wh_runtime: Path) -> None:
     wh_script = root / "extras" / "windhawk" / "apply-windhawk-theme.ps1"
-    wh_cfg = root / "extras" / "windhawk" / "windhawk-theme.json"
+    wh_cfg = wh_runtime if wh_runtime.is_file() else (root / "extras" / "windhawk" / "windhawk-theme.json")
     if not wh_script.is_file() or not wh_cfg.is_file():
         return
     pwsh = shutil.which("powershell.exe") or shutil.which("pwsh")
@@ -639,12 +776,12 @@ def _reload_windhawk(root: Path) -> None:
             pass
 
 
-def _reload_phase2(root: Path, home_dir: Path) -> None:
+def _reload_phase2(root: Path, home_dir: Path, wh_runtime: Path) -> None:
     tasks = [
         lambda: _reload_window_animations(home_dir),
         lambda: _reload_flow_launcher(home_dir),
         lambda: _reload_copyq(home_dir),
-        lambda: _reload_windhawk(root),
+        lambda: _reload_windhawk(root, wh_runtime),
     ]
     with ThreadPoolExecutor(max_workers=len(tasks)) as pool:
         futs = [pool.submit(fn) for fn in tasks]
@@ -656,7 +793,7 @@ def _reload_phase2(root: Path, home_dir: Path) -> None:
 
 
 class _WinMutex:
-    """Process-wide named mutex on Windows to serialize rapid Ctrl+Alt+T presses."""
+    """Process-wide named mutex on Windows to serialize concurrent corner toggles."""
 
     def __init__(self, name: str, timeout_ms: int = 8000) -> None:
         self._name = name
@@ -689,107 +826,150 @@ class _WinMutex:
 
 
 # ---------------------------------------------------------------------------
-# CLI
+# CLI orchestration
 # ---------------------------------------------------------------------------
 
-def sync_all(
+def check_repo_baseline(root: Path, targets: tuple[CornerTarget, ...] = TARGETS) -> int:
+    """Verify all tracked repo source files remain on the clean ``rounded`` baseline."""
+    drifted: list[str] = []
+    errors = 0
+    for target in targets:
+        path = root / target.rel
+        if not path.is_file():
+            print(f"MISSING  {target.rel}", file=sys.stderr)
+            errors += 1
+            continue
+        current, _, _ = read_text_preserve(path)
+        try:
+            expected = target.render(current, "rounded")
+        except (CornerSyncError, json.JSONDecodeError) as exc:
+            print(f"ERROR    {target.rel}: {exc}", file=sys.stderr)
+            errors += 1
+            continue
+        if expected != current:
+            drifted.append(target.rel)
+            print(f"DRIFT    {target.rel}")
+    return 1 if (drifted or errors) else 0
+
+
+def diff_against_repo(root: Path, style: str, targets: tuple[CornerTarget, ...] = TARGETS) -> int:
+    errors = 0
+    for target in targets:
+        path = root / target.rel
+        if not path.is_file():
+            print(f"MISSING  {target.rel}", file=sys.stderr)
+            errors += 1
+            continue
+        current, _, _ = read_text_preserve(path)
+        try:
+            new = target.render(current, style)
+        except (CornerSyncError, json.JSONDecodeError) as exc:
+            print(f"ERROR    {target.rel}: {exc}", file=sys.stderr)
+            errors += 1
+            continue
+        if new != current:
+            sys.stdout.writelines(
+                difflib.unified_diff(
+                    current.splitlines(True),
+                    new.splitlines(True),
+                    f"a/{target.rel}",
+                    f"b/{target.rel}",
+                )
+            )
+    return 1 if errors else 0
+
+
+def apply_runtime(
     root: Path,
     style: str,
     *,
-    check: bool = False,
-    diff: bool = False,
-    apply_live: bool = False,
     home_dir: Path | None = None,
+    files_only: bool = False,
+    write_state: bool = True,
     targets: tuple[CornerTarget, ...] = TARGETS,
 ) -> int:
-    writing = not (check or diff)
     home = home_dir or Path.home()
-    drifted: list[str] = []
+    wh_runtime = windhawk_runtime_path(home_dir)
     errors = 0
 
-    def _process_phase(phase_num: int) -> None:
+    if write_state:
+        write_corner_style(style, home)
+
+    def _run_phase(phase_num: int) -> None:
         nonlocal errors
         for target in targets:
             if target.phase != phase_num:
                 continue
-            path = root / target.rel
-            if not path.is_file():
-                print(f"MISSING  {target.rel}", file=sys.stderr)
-                errors += 1
-                continue
-            current, eol, bom = read_text_preserve(path)
             try:
-                new = target.render(current, style)
-            except (CornerSyncError, json.JSONDecodeError) as exc:
+                changed = _apply_runtime_target(root, target, style, home, wh_runtime)
+                if changed:
+                    print(f"RUNTIME  {target.rel}")
+            except (OSError, CornerSyncError, json.JSONDecodeError) as exc:
                 print(f"ERROR    {target.rel}: {exc}", file=sys.stderr)
                 errors += 1
-                continue
-            if new != current:
-                drifted.append(target.rel)
-                if diff:
-                    sys.stdout.writelines(
-                        difflib.unified_diff(
-                            current.splitlines(True),
-                            new.splitlines(True),
-                            f"a/{target.rel}",
-                            f"b/{target.rel}",
-                        )
-                    )
-                elif check:
-                    print(f"DRIFT    {target.rel}")
-                else:
-                    write_text_preserve(path, new, eol, bom)
-                    print(f"UPDATED  {target.rel}")
-            if writing and apply_live:
-                _deploy_target(root, target, style, home)
 
-    if writing:
-        write_corner_style(root, style)
-        if apply_live:
-            dst_state = _home_target_path(STATE_REL, home)
-            if dst_state is not None:
-                dst_state.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(root / STATE_REL, dst_state)
-
-    _process_phase(1)
-    if writing and apply_live and errors == 0:
+    _run_phase(1)
+    if not files_only and errors == 0:
         _reload_phase1(home)
 
-    _process_phase(2)
-    if writing and apply_live and errors == 0:
-        _reload_phase2(root, home)
+    _run_phase(2)
+    if not files_only and errors == 0:
+        _reload_phase2(root, home, wh_runtime)
 
-    if check:
-        return 1 if (drifted or errors) else 0
     return 1 if errors else 0
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", type=Path, default=REPO_ROOT)
-    ap.add_argument("--home", type=Path, default=None, help="override $HOME for --apply deployments")
+    ap.add_argument("--home", type=Path, default=None, help="override $HOME for runtime deployments and local state")
     mode = ap.add_mutually_exclusive_group()
-    mode.add_argument("--status", action="store_true", help="print active corner style and exit")
-    mode.add_argument("--set", dest="set_style", choices=VALID_STYLES, help="set explicit corner style")
-    mode.add_argument("--toggle", action="store_true", help="flip rounded <-> square")
-    mode.add_argument("--check", action="store_true", help="exit 1 if any target drifted from corners.json")
-    mode.add_argument("--diff", action="store_true", help="show unified diff, write nothing")
-    ap.add_argument("--apply", action="store_true", help="deploy zero-drift targets to $HOME and hot-reload live apps")
+    mode.add_argument("--status", action="store_true", help="print active local corner style and exit")
+    mode.add_argument("--set", dest="set_style", choices=VALID_STYLES, help="set explicit local corner style")
+    mode.add_argument("--toggle", action="store_true", help="flip local rounded <-> square")
+    mode.add_argument("--check", action="store_true", help="verify repo baseline targets are clean rounded")
+    mode.add_argument("--diff", action="store_true", help="show unified diff against repo baseline, write nothing")
+    mode.add_argument(
+        "--filter-non-corner-drift",
+        nargs="*",
+        metavar="PATH",
+        help="print only $HOME-relative paths whose drift is NOT purely corner styling",
+    )
+    ap.add_argument("--apply", action="store_true", help="apply active/requested style to runtime files (+ hot-reload)")
+    ap.add_argument("--files-only", action="store_true", help="with --apply: patch runtime files only, skip process reloads")
     args = ap.parse_args(argv)
 
     root: Path = args.root
+    home_override: Path | None = args.home
+
     if args.status:
-        print(load_corner_style(root))
+        print(load_corner_style(home_override))
         return 0
 
-    lock = _WinMutex("Local\\GlazeWMCornerToggle_Lock") if args.apply else None
+    if args.check:
+        return check_repo_baseline(root)
+
+    if args.filter_non_corner_drift is not None:
+        raw_paths = list(args.filter_non_corner_drift)
+        if not raw_paths and not sys.stdin.isatty():
+            raw_paths = [line.strip() for line in sys.stdin if line.strip()]
+        for p in filter_non_corner_drift(root, home_override or Path.home(), raw_paths):
+            print(p)
+        return 0
+
+    if args.diff:
+        current = load_corner_style(home_override)
+        preview = args.set_style or ("square" if current == "rounded" else "rounded")
+        return diff_against_repo(root, preview)
+
+    needs_lock = args.apply and not args.files_only and home_override is None
+    lock = _WinMutex("Local\\GlazeWMCornerToggle_Lock") if needs_lock else None
     if lock is not None:
-        acquired = lock.__enter__()
-        if not acquired:
+        if not lock.__enter__():
             print("ERROR: another corner toggle is already in progress", file=sys.stderr)
             return 1
     try:
-        current_style = load_corner_style(root)
+        current_style = load_corner_style(home_override)
         if args.set_style:
             target_style = args.set_style
         elif args.toggle:
@@ -797,15 +977,19 @@ def main(argv: list[str] | None = None) -> int:
         else:
             target_style = current_style
 
-        rc = sync_all(
-            root,
-            target_style,
-            check=args.check,
-            diff=args.diff,
-            apply_live=args.apply,
-            home_dir=args.home,
-        )
-        if rc == 0 and not (args.check or args.diff):
+        if args.apply:
+            rc = apply_runtime(
+                root,
+                target_style,
+                home_dir=home_override,
+                files_only=args.files_only,
+                write_state=bool(args.set_style or args.toggle or not local_state_path(home_override).is_file()),
+            )
+        else:
+            write_corner_style(target_style, home_override)
+            rc = 0
+
+        if rc == 0:
             print(f"OK: corners={target_style}")
         return rc
     finally:

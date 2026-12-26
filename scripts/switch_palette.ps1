@@ -195,6 +195,22 @@ try {
         exit 1
     }
 
+    # Detect local out-of-git corner preference (~/.config/colors/corners.local.json)
+    $cornersScript = Join-Path $RepoRoot "scripts\sync_corners.py"
+    $localCornersPath = Join-Path $env:USERPROFILE ".config\colors\corners.local.json"
+    $activeCornerStyle = "rounded"
+    if (Test-Path -LiteralPath $localCornersPath) {
+        try {
+            $cObj = Get-Content -LiteralPath $localCornersPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($cObj -and "$($cObj.style)".Trim().ToLowerInvariant() -eq "square") {
+                $activeCornerStyle = "square"
+            }
+        } catch {
+            $activeCornerStyle = "rounded"
+        }
+    }
+    $hasCornerOnlyDrift = $false
+
     # Step 2: Safe-mode pre-flight drift check (column 0 of chezmoi status)
     if (-not $Force) {
         if ($DryRun) {
@@ -217,6 +233,20 @@ try {
                 $drifted.Add($line.Substring(2).Trim())
             }
         }
+        if ($drifted.Count -gt 0 -and $activeCornerStyle -eq "square" -and (Test-Path -LiteralPath $cornersScript)) {
+            $filterArgs = @($cornersScript, "--root", $RepoRoot, "--filter-non-corner-drift") + $drifted.ToArray()
+            $filterRes = Invoke-NativeSeparate -Exe "python" -Arguments $filterArgs
+            if ($filterRes.ExitCode -eq 0) {
+                $filtered = New-Object System.Collections.Generic.List[string]
+                foreach ($p in $filterRes.StdoutLines) {
+                    if ($p.Trim()) { $filtered.Add($p.Trim()) }
+                }
+                if ($filtered.Count -eq 0) {
+                    $hasCornerOnlyDrift = $true
+                }
+                $drifted = $filtered
+            }
+        }
         if ($drifted.Count -gt 0) {
             $sample = ($drifted | Select-Object -First 5) -join ", "
             $extra = if ($drifted.Count -gt 5) { " (+$($drifted.Count - 5) more)" } else { "" }
@@ -237,17 +267,19 @@ try {
         }
     }
 
-    # Step 4: chezmoi apply (suppress wintheme & windhawktheme hooks here; Steps 8b/8c own execution during palette switches)
-    $applyFlag = if ($Force) { "--force" } else { "--no-tty" }
+    # Step 4: chezmoi apply (suppress wintheme, windhawktheme & corners hooks here; later steps own execution)
+    $applyFlag = if ($Force -or $hasCornerOnlyDrift) { "--force" } else { "--no-tty" }
     if ($DryRun) {
         Write-Output "DRY-RUN APPLY: chezmoi apply $applyFlag"
     } else {
         $prevSkipWT = $env:DOTFILES_SKIP_WINTHEME
         $prevSkipWH = $env:DOTFILES_SKIP_WINDHAWK_THEME
         $prevManagedWH = $env:DOTFILES_WINDHAWK_THEME_MANAGED
+        $prevSkipCorners = $env:DOTFILES_SKIP_CORNERS
         try {
             $env:DOTFILES_SKIP_WINTHEME = "1"
             $env:DOTFILES_SKIP_WINDHAWK_THEME = "1"
+            $env:DOTFILES_SKIP_CORNERS = "1"
             if (-not $SkipWindhawkTheme) {
                 $env:DOTFILES_WINDHAWK_THEME_MANAGED = "1"
             } else {
@@ -258,10 +290,18 @@ try {
             if ($null -eq $prevSkipWT) { Remove-Item Env:DOTFILES_SKIP_WINTHEME -ErrorAction SilentlyContinue } else { $env:DOTFILES_SKIP_WINTHEME = $prevSkipWT }
             if ($null -eq $prevSkipWH) { Remove-Item Env:DOTFILES_SKIP_WINDHAWK_THEME -ErrorAction SilentlyContinue } else { $env:DOTFILES_SKIP_WINDHAWK_THEME = $prevSkipWH }
             if ($null -eq $prevManagedWH) { Remove-Item Env:DOTFILES_WINDHAWK_THEME_MANAGED -ErrorAction SilentlyContinue } else { $env:DOTFILES_WINDHAWK_THEME_MANAGED = $prevManagedWH }
+            if ($null -eq $prevSkipCorners) { Remove-Item Env:DOTFILES_SKIP_CORNERS -ErrorAction SilentlyContinue } else { $env:DOTFILES_SKIP_CORNERS = $prevSkipCorners }
         }
         if ($applyRes.ExitCode -ne 0) {
             [Console]::Error.WriteLine("chezmoi apply failed:`n$($applyRes.Output)")
             exit 1
+        }
+        # Step 4b: Re-apply local corner overlay to runtime files before Steps 5-8c reload apps once
+        if ($activeCornerStyle -eq "square" -and (Test-Path -LiteralPath $cornersScript)) {
+            $cRes = Invoke-Native -Exe "python" -Arguments @($cornersScript, "--root", $RepoRoot, "--set", "square", "--apply", "--files-only")
+            if ($cRes.ExitCode -ne 0) {
+                Write-Output "WARN: sync_corners.py runtime overlay failed: $($cRes.Output)"
+            }
         }
     }
 
@@ -374,6 +414,12 @@ try {
     if (-not $SkipWindhawkTheme) {
         $whScript = Join-Path $RepoRoot "extras\windhawk\apply-windhawk-theme.ps1"
         $whCfg = Join-Path $RepoRoot "extras\windhawk\windhawk-theme.json"
+        if ($activeCornerStyle -eq "square") {
+            $whRuntimeCfg = Join-Path $env:LOCALAPPDATA "chezmoi-theme-sync\windhawk-theme.runtime.json"
+            if (Test-Path -LiteralPath $whRuntimeCfg) {
+                $whCfg = $whRuntimeCfg
+            }
+        }
         if ($DryRun) {
             Write-Output "DRY-RUN WINDHAWK: apply-windhawk-theme.ps1"
         } elseif (-not (Test-Path -LiteralPath $whScript)) {
