@@ -665,7 +665,9 @@ function Show-ManualChecklist {
     Write-Host "      2. Feche o Windhawk e execute como Admin na pasta do repo chezmoi:" -ForegroundColor DarkGray
     Write-Host "         Copy-Item '.\extras\windhawk\userprofile.json' 'C:\ProgramData\Windhawk\userprofile.json' -Force" -ForegroundColor DarkGray
     Write-Host "         reg import '.\extras\windhawk\mods-settings.reg'" -ForegroundColor DarkGray
-    Write-Host "      3. Reinicie o Windhawk para reimportar os 44 mods + temas (WindowGlass, Catppuccin Blue, etc.)" -ForegroundColor DarkGray
+    Write-Host "      3. Reinicie o Windhawk para reimportar os 44 mods + temas" -ForegroundColor DarkGray
+    Write-Host "      4. Habilite a sincronia de paletas WinUI/XAML + DWM Tint + Ícones sem UAC (1x como Admin):" -ForegroundColor DarkGray
+    Write-Host "         & '.\extras\windhawk\setup-palette-sync-acl.ps1'" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] Windows Themes (Niivu AYU NA buttonless Dark/Light — Accent, Dark/Light e cursor Bibata já sincronizam automaticamente):" -ForegroundColor White
     Write-Host "      (Com Windhawk + uxtheme-hook já ativos) execute como Admin na pasta do repo chezmoi:" -ForegroundColor DarkGray

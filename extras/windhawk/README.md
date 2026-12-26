@@ -67,6 +67,15 @@ reg import ".\extras\windhawk\mods-settings.reg"
 
 3. Reinicie o Windhawk — todos os 44 mods e suas configurações/temas serão restaurados.
 
+4. **(One-time como Administrador)** Habilite a sincronia de paletas sem UAC (`Alt+Shift+T`) para os 7 mods visuais (`translucent-windows`, os 5 `windows-11-*-styler` e `icon-resource-redirect`):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\extras\windhawk\setup-palette-sync-acl.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\extras\windhawk\setup-palette-sync-acl.ps1" -VerifyOnly
+```
+
+Depois disso, o `apply-windhawk-theme.ps1` (acionado automaticamente pelo `switch_palette.ps1` / `chezmoi apply`) aplica `windhawk-theme.json` sem UAC e suporta modo `-Canary` com rollback automático por mod.
+
 ## Como atualizar este backup no futuro
 
 ```powershell

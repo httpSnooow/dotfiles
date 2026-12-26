@@ -24,6 +24,7 @@
 #   copyq:      {{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}
 #   codex:      {{ include "dot_config/colors/palette.yaml" | sha256sum }}
 #   wintheme:   {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/windows-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/Custom.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-windows-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "scripts/msstyles_recolor.py") | sha256sum }}
+#   windhawktheme: {{ include (joinPath .chezmoi.workingTree "extras/windhawk/windhawk-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-windhawk-theme.ps1") | sha256sum }}
 #   wallpapers: {{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}
 
 $ErrorActionPreference = "Stop"
@@ -70,6 +71,7 @@ $hashes = @{
     copyq      = "{{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}"
     codex      = {{ include "dot_config/colors/palette.yaml" | sha256sum | quote }}
     wintheme   = "{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/windows-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/Custom.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-windows-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "scripts/msstyles_recolor.py") | sha256sum }}"
+    windhawktheme = "{{ include (joinPath .chezmoi.workingTree "extras/windhawk/windhawk-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-windhawk-theme.ps1") | sha256sum }}"
     wallpapers = "{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}"
 }
 
@@ -459,6 +461,20 @@ if ($env:DOTFILES_SKIP_WINTHEME -ne "1") {
             $state["wintheme"] = $hashes["wintheme"]
         } catch {
             Write-Warning "Windows theme sync failed: $($_.Exception.Message)"
+        }
+    }
+}
+
+# 16b. Windhawk WinUI 3 / XAML + DWM Tint + Icon Redirect (zero-UAC, synced with palette.yaml)
+if ($env:DOTFILES_SKIP_WINDHAWK_THEME -ne "1") {
+    $whThemeScript = Join-Path $extrasRoot "windhawk\apply-windhawk-theme.ps1"
+    $whThemeCfg = Join-Path $extrasRoot "windhawk\windhawk-theme.json"
+    if ((Test-Path $whThemeScript) -and (Test-Path $whThemeCfg) -and (Test-ComponentChanged "windhawktheme")) {
+        try {
+            & $whThemeScript -ConfigPath $whThemeCfg
+            $state["windhawktheme"] = $hashes["windhawktheme"]
+        } catch {
+            Write-Warning "Windhawk theme sync failed: $($_.Exception.Message)"
         }
     }
 }

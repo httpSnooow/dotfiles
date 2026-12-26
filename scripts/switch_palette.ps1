@@ -14,6 +14,7 @@ param(
     [switch]$SkipWallpaper,
     [switch]$SkipFlowRestart,
     [switch]$SkipWindowsTheme,
+    [switch]$SkipWindhawkTheme,
     [switch]$UseBaseVisualStyle,
     [switch]$DryRun
 )
@@ -236,17 +237,20 @@ try {
         }
     }
 
-    # Step 4: chezmoi apply (suppress wintheme hook here; Step 8b owns execution during palette switches)
+    # Step 4: chezmoi apply (suppress wintheme & windhawktheme hooks here; Steps 8b/8c own execution during palette switches)
     $applyFlag = if ($Force) { "--force" } else { "--no-tty" }
     if ($DryRun) {
         Write-Output "DRY-RUN APPLY: chezmoi apply $applyFlag"
     } else {
         $prevSkipWT = $env:DOTFILES_SKIP_WINTHEME
+        $prevSkipWH = $env:DOTFILES_SKIP_WINDHAWK_THEME
         try {
             $env:DOTFILES_SKIP_WINTHEME = "1"
+            $env:DOTFILES_SKIP_WINDHAWK_THEME = "1"
             $applyRes = Invoke-Native -Exe "chezmoi" -Arguments @("apply", $applyFlag)
         } finally {
             if ($null -eq $prevSkipWT) { Remove-Item Env:DOTFILES_SKIP_WINTHEME -ErrorAction SilentlyContinue } else { $env:DOTFILES_SKIP_WINTHEME = $prevSkipWT }
+            if ($null -eq $prevSkipWH) { Remove-Item Env:DOTFILES_SKIP_WINDHAWK_THEME -ErrorAction SilentlyContinue } else { $env:DOTFILES_SKIP_WINDHAWK_THEME = $prevSkipWH }
         }
         if ($applyRes.ExitCode -ne 0) {
             [Console]::Error.WriteLine("chezmoi apply failed:`n$($applyRes.Output)")
@@ -355,6 +359,40 @@ try {
                 }
             } catch {
                 Write-Output "WARN: Windows theme apply failed: $($_.Exception.Message) (re-run: & `"$wtScript`")"
+            }
+        }
+    }
+
+    # Step 8c: Windhawk WinUI 3 / XAML + DWM tint + Icon Redirect sync (zero-UAC)
+    if (-not $SkipWindhawkTheme) {
+        $whScript = Join-Path $RepoRoot "extras\windhawk\apply-windhawk-theme.ps1"
+        $whCfg = Join-Path $RepoRoot "extras\windhawk\windhawk-theme.json"
+        if ($DryRun) {
+            Write-Output "DRY-RUN WINDHAWK: apply-windhawk-theme.ps1"
+        } elseif (-not (Test-Path -LiteralPath $whScript)) {
+            Write-Output "WARN: Windhawk theme applier not found: $whScript"
+        } elseif (-not (Test-Path -LiteralPath $whCfg)) {
+            Write-Output "WARN: Windhawk theme config not found: $whCfg"
+        } else {
+            try {
+                $global:LASTEXITCODE = 0
+                $whRecords = & $whScript -ConfigPath $whCfg *>&1
+                $whCode = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
+                foreach ($rec in @($whRecords)) {
+                    if ($rec -is [System.Management.Automation.ErrorRecord]) {
+                        Write-Output "WARN: Windhawk theme error: $($rec.Exception.Message)"
+                    } elseif ($rec -is [System.Management.Automation.WarningRecord]) {
+                        Write-Output "WARN: $($rec.Message)"
+                    } else {
+                        $s = "$rec"
+                        if ($s -like "WARN:*") { Write-Output $s }
+                    }
+                }
+                if ($whCode -ne 0) {
+                    Write-Output "WARN: apply-windhawk-theme.ps1 exited with code $whCode (re-run: & `"$whScript`")"
+                }
+            } catch {
+                Write-Output "WARN: Windhawk theme apply failed: $($_.Exception.Message) (re-run: & `"$whScript`")"
             }
         }
     }
