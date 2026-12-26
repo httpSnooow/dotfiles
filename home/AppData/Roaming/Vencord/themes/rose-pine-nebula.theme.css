@@ -16,6 +16,7 @@
 :root {
   --rp-ultra-minimal: on;       /* on = sidebars retrateis no hover | off = fixo limpo */
   --rp-traffic-lights: on;      /* on = bolinhas macOS na esquerda (VS Code) | off = padrao */
+  --rp-radius-scale: 1;
 }
 
 /* ============================================================================
@@ -415,7 +416,7 @@ kbd {
 /* Linhas da sidebar (canais e DMs) com border-radius 6px + barra ativa #fe8019 */
 [class*="sidebarList_"] [class*="link_"],
 [class*="privateChannels_"] [class*="interactive_"] {
-  border-radius: 6px !important;
+  border-radius: calc(6px * var(--rp-radius-scale, 1)) !important;
   transition: background-color 0.1s ease, color 0.1s ease !important;
 }
 
@@ -441,7 +442,7 @@ kbd {
 [class*="channelTextArea_"] [class*="scrollableContainer_"] {
   background-color: var(--rp-surface) !important;
   border: 1px solid var(--rp-line) !important;
-  border-radius: 10px !important;
+  border-radius: calc(10px * var(--rp-radius-scale, 1)) !important;
   transition: border-color 0.14s ease !important;
 }
 
@@ -484,7 +485,7 @@ kbd {
 [class*="searchBar_"] {
   background-color: var(--rp-surface) !important;
   border: 1px solid var(--rp-line) !important;
-  border-radius: 7px !important;
+  border-radius: calc(7px * var(--rp-radius-scale, 1)) !important;
   transition: border-color 0.12s ease !important;
 }
 
@@ -506,7 +507,7 @@ kbd {
   background-color: var(--rp-surface-glass) !important;
   backdrop-filter: blur(18px) saturate(120%) !important;
   border: 1px solid var(--rp-line-strong) !important;
-  border-radius: 12px !important;
+  border-radius: calc(12px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-lg) !important;
   padding: 12px !important;
 }
@@ -514,7 +515,7 @@ kbd {
 [class*="quickswitcher_"] [class*="input_"] {
   background-color: rgba(29, 32, 33, 0.78) !important;
   border: 1px solid var(--rp-line) !important;
-  border-radius: 8px !important;
+  border-radius: calc(8px * var(--rp-radius-scale, 1)) !important;
   box-shadow: none !important;
   color: var(--rp-text) !important;
   transition: border-color 0.12s ease !important;
@@ -529,7 +530,7 @@ kbd {
 }
 
 [class*="quickswitcher_"] [class*="result_"] {
-  border-radius: 6px !important;
+  border-radius: calc(6px * var(--rp-radius-scale, 1)) !important;
   transition: background-color 0.1s ease !important;
 }
 
@@ -543,12 +544,12 @@ kbd {
   background-color: var(--rp-surface-glass) !important;
   backdrop-filter: blur(18px) saturate(120%) !important;
   border: 1px solid var(--rp-line-strong) !important;
-  border-radius: 10px !important;
+  border-radius: calc(10px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-lg) !important;
 }
 
 [class*="menu_"] [class*="item_"] {
-  border-radius: 6px !important;
+  border-radius: calc(6px * var(--rp-radius-scale, 1)) !important;
   transition: background-color 0.08s ease !important;
 }
 
@@ -561,7 +562,7 @@ kbd {
 [class*="popoverReactionHoverBar_"] {
   background-color: var(--rp-surface-solid) !important;
   border: 1px solid var(--rp-line-strong) !important;
-  border-radius: 8px !important;
+  border-radius: calc(8px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-md) !important;
 }
 
@@ -580,7 +581,7 @@ pre > code,
 .vc-shiki-root {
   background-color: var(--rp-surface) !important;
   border: 1px solid var(--rp-line) !important;
-  border-radius: 8px !important;
+  border-radius: calc(8px * var(--rp-radius-scale, 1)) !important;
 }
 
 .vc-shiki-root .vc-shiki-code {
@@ -590,7 +591,7 @@ pre > code,
 code.inline {
   background-color: var(--rp-surface) !important;
   border: 1px solid var(--rp-line) !important;
-  border-radius: 5px !important;
+  border-radius: calc(5px * var(--rp-radius-scale, 1)) !important;
   color: var(--rp-iris) !important;
   padding: 1px 5px !important;
 }

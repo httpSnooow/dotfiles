@@ -44,7 +44,7 @@ def test_windhawk_theme_target_registered_and_whitelisted():
 @pytest.mark.parametrize("preset_path", sorted(PALETTES_DIR.glob("*.yaml")), ids=lambda p: p.stem)
 def test_windhawk_theme_schema_all_presets(preset_path: Path):
     p = pl.load_palette(preset_path)
-    cfg = json.loads(pt.render_windhawk_theme_json("", p))
+    cfg = json.loads(pt.render_windhawk_theme_json("", p, corner_style="rounded"))
     assert cfg["schema_version"] == 1
     assert cfg["apply_order"] == list(EXPECTED_MODS)
     assert list(cfg["mods"].keys()) == list(EXPECTED_MODS)

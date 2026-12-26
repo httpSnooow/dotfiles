@@ -32,6 +32,7 @@ namespace GlazePaletteSwitcher
         private const uint MONITOR_DEFAULTTONEAREST = 2;
         private const int MDT_EFFECTIVE_DPI = 0;
         private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+        private const int DWMWCP_DONOTROUND = 1;
         private const int DWMWCP_ROUND = 2;
 
         // Cached fonts (zero per-frame HFONT allocations)
@@ -47,7 +48,13 @@ namespace GlazePaletteSwitcher
         private readonly Font _fontFooter;
         private readonly Font _fontFooterBold;
         private readonly Font _fontEmpty;
+        private bool _squareCorners;
         private bool _usingDwmRoundCorners;
+        private bool _hoveredCornerToggle;
+        private bool _applyingCorners;
+        private string _cornerStatusText;
+        private bool _cornerStatusIsError;
+        private int _cornerNoticeTicks;
 
         private readonly SwitcherController _controller;
         private readonly BorderPreviewClient _borderClient;
@@ -76,6 +83,7 @@ namespace GlazePaletteSwitcher
 
         // Cached layout rects (computed on resize / paint)
         private Rectangle _searchRect;
+        private Rectangle _cornerToggleRect;
         private Rectangle _listRect;
         private Rectangle _previewRect;
         private Rectangle _footerRect;
@@ -104,6 +112,7 @@ namespace GlazePaletteSwitcher
             Rectangle workArea = targetScreen.WorkingArea;
 
             _scale = ResolveMonitorScale(fgHwnd);
+            _squareCorners = IsSquareCornerMode();
             _fontFamilyName = ResolveFontFamilyName();
             _fontSearch = new Font(_fontFamilyName, 11f, FontStyle.Regular, GraphicsUnit.Point);
             _fontSearchPlaceholder = new Font(_fontFamilyName, 11f, FontStyle.Italic, GraphicsUnit.Point);
@@ -127,13 +136,23 @@ namespace GlazePaletteSwitcher
             _caretTimer.Tick += delegate
             {
                 _caretVisible = !_caretVisible;
-                if (_controller.Mode == SwitcherMode.Applying)
+                if (_controller.Mode == SwitcherMode.Applying || _applyingCorners)
                 {
                     _progressPhase = (_progressPhase + 0.12f) % 1.0f;
                     Invalidate(_footerRect);
                 }
                 else
                 {
+                    if (_cornerNoticeTicks > 0)
+                    {
+                        _cornerNoticeTicks--;
+                        if (_cornerNoticeTicks == 0)
+                        {
+                            _cornerStatusText = null;
+                            _cornerStatusIsError = false;
+                            Invalidate(_footerRect);
+                        }
+                    }
                     Invalidate(_searchRect);
                 }
             };
@@ -207,7 +226,7 @@ namespace GlazePaletteSwitcher
         protected override void OnDeactivate(EventArgs e)
         {
             base.OnDeactivate(e);
-            if (_shown && !_closing && _controller.Mode != SwitcherMode.Applying)
+            if (_shown && !_closing && _controller.Mode != SwitcherMode.Applying && !_applyingCorners)
                 CloseSafely();
         }
 
@@ -220,6 +239,14 @@ namespace GlazePaletteSwitcher
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (keyData == (Keys.Control | Keys.B))
+            {
+                if (_controller.Mode != SwitcherMode.Applying && !_applyingCorners)
+                    ToggleCornersAsync();
+                return true;
+            }
+            if (_applyingCorners)
+                return true;
             string keyName = MapKeyData(keyData);
             if (keyName != null)
             {
@@ -232,6 +259,11 @@ namespace GlazePaletteSwitcher
         protected override void OnKeyPress(KeyPressEventArgs e)
         {
             base.OnKeyPress(e);
+            if (_applyingCorners)
+            {
+                e.Handled = true;
+                return;
+            }
             if (!char.IsControl(e.KeyChar))
             {
                 HandleOutcome(_controller.HandleChar(e.KeyChar));
@@ -253,13 +285,17 @@ namespace GlazePaletteSwitcher
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            if (_controller.Mode == SwitcherMode.Applying)
+            if (_controller.Mode == SwitcherMode.Applying || _applyingCorners)
                 return;
-            int idx = HitTestRow(e.X, e.Y);
-            if (idx != _hoveredIndex)
+            bool overCorner = _cornerToggleRect.Contains(e.X, e.Y);
+            int idx = overCorner ? -1 : HitTestRow(e.X, e.Y);
+            bool cornerChanged = overCorner != _hoveredCornerToggle;
+            bool rowChanged = idx != _hoveredIndex;
+            if (cornerChanged || rowChanged)
             {
+                _hoveredCornerToggle = overCorner;
                 _hoveredIndex = idx;
-                Cursor = idx >= 0 ? Cursors.Hand : Cursors.Default;
+                Cursor = (overCorner || idx >= 0) ? Cursors.Hand : Cursors.Default;
                 if (idx >= 0)
                     HandleOutcome(_controller.SelectIndex(idx));
                 else
@@ -270,7 +306,7 @@ namespace GlazePaletteSwitcher
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            if (_controller.Mode == SwitcherMode.Applying)
+            if (_controller.Mode == SwitcherMode.Applying || _applyingCorners)
                 return;
             if (e.Button == MouseButtons.Right)
             {
@@ -279,6 +315,11 @@ namespace GlazePaletteSwitcher
             }
             if (e.Button == MouseButtons.Left)
             {
+                if (_cornerToggleRect.Contains(e.X, e.Y))
+                {
+                    ToggleCornersAsync();
+                    return;
+                }
                 int idx = HitTestRow(e.X, e.Y);
                 if (idx >= 0)
                     HandleOutcome(_controller.HandleClick(idx));
@@ -314,6 +355,152 @@ namespace GlazePaletteSwitcher
             {
                 StartApplyAsync(outcome.Preset);
             }
+        }
+
+        private void ToggleCornersAsync()
+        {
+            if (_applyingCorners || _controller.Mode == SwitcherMode.Applying)
+                return;
+
+            bool previousSquare = _squareCorners;
+            bool nextSquare = !previousSquare;
+            string targetStyle = nextSquare ? "square" : "rounded";
+
+            _squareCorners = nextSquare;
+            _applyingCorners = true;
+            _cornerStatusIsError = false;
+            _cornerNoticeTicks = 0;
+            _cornerStatusText = nextSquare ? "Aplicando bordas quadradas..." : "Aplicando bordas arredondadas...";
+            _caretTimer.Interval = 60;
+            ApplyRoundedRegion();
+            Invalidate();
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string errorText = null;
+                bool ok = false;
+                try
+                {
+                    string scriptPath = Path.Combine(_repoRoot, "scripts", "sync_corners.py");
+                    string pyExe = FindPythonExe();
+                    StringBuilder sb = new StringBuilder();
+                    sb.Append("\"");
+                    sb.Append(scriptPath);
+                    sb.Append("\" --root \"");
+                    sb.Append(_repoRoot);
+                    sb.Append("\" ");
+                    if (_options.DryRun)
+                        sb.Append("--diff");
+                    else
+                        sb.Append("--set " + targetStyle + " --apply");
+
+                    ProcessStartInfo psi = new ProcessStartInfo
+                    {
+                        FileName = pyExe,
+                        Arguments = sb.ToString(),
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        StandardOutputEncoding = Encoding.UTF8,
+                        StandardErrorEncoding = Encoding.UTF8,
+                        CreateNoWindow = true
+                    };
+
+                    using (Process proc = Process.Start(psi))
+                    {
+                        if (proc == null)
+                        {
+                            errorText = "Nao foi possivel iniciar Python.";
+                        }
+                        else
+                        {
+                            StringBuilder outBuf = new StringBuilder();
+                            StringBuilder errBuf = new StringBuilder();
+                            object bufGate = new object();
+                            proc.OutputDataReceived += delegate(object s, DataReceivedEventArgs ev)
+                            {
+                                if (ev.Data != null) { lock (bufGate) { outBuf.AppendLine(ev.Data); } }
+                            };
+                            proc.ErrorDataReceived += delegate(object s, DataReceivedEventArgs ev)
+                            {
+                                if (ev.Data != null) { lock (bufGate) { errBuf.AppendLine(ev.Data); } }
+                            };
+                            proc.BeginOutputReadLine();
+                            proc.BeginErrorReadLine();
+
+                            bool exited = proc.WaitForExit(20000);
+                            if (exited)
+                                Thread.Sleep(80);
+                            else
+                                try { proc.Kill(); } catch { }
+                            try { proc.CancelOutputRead(); } catch { }
+                            try { proc.CancelErrorRead(); } catch { }
+
+                            string stdout, stderr;
+                            lock (bufGate)
+                            {
+                                stdout = outBuf.ToString();
+                                stderr = errBuf.ToString();
+                            }
+
+                            if (!exited)
+                            {
+                                errorText = "Timeout ao alternar bordas (20s).";
+                                _log("Corner toggle timeout (" + targetStyle + ")");
+                            }
+                            else if (proc.ExitCode == 0)
+                            {
+                                ok = true;
+                            }
+                            else
+                            {
+                                string msg = !string.IsNullOrWhiteSpace(stderr) ? stderr.Trim() : stdout.Trim();
+                                if (string.IsNullOrWhiteSpace(msg))
+                                    msg = "sync_corners.py falhou (exit " + proc.ExitCode + ").";
+                                errorText = SwitcherController.FormatInlineError(msg);
+                                _log("Corner toggle failed (" + targetStyle + ", exit " + proc.ExitCode + "): " + msg);
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    errorText = ex.Message;
+                    _log("Corner toggle exception (" + targetStyle + "): " + ex);
+                }
+
+                if (!IsDisposed && IsHandleCreated)
+                {
+                    try
+                    {
+                        BeginInvoke((Action)delegate
+                        {
+                            _applyingCorners = false;
+                            _caretTimer.Interval = 500;
+                            if (ok)
+                            {
+                                _cornerStatusIsError = false;
+                                _cornerStatusText = nextSquare ? "Bordas quadradas aplicadas" : "Bordas arredondadas aplicadas";
+                                _cornerNoticeTicks = 5;
+                                // Re-assert foreground in case GlazeWM reload or Flow restart nudged focus
+                                try { Activate(); SetForegroundWindow(Handle); } catch { }
+                            }
+                            else
+                            {
+                                _squareCorners = previousSquare;
+                                ApplyRoundedRegion();
+                                _cornerStatusIsError = true;
+                                _cornerStatusText = errorText;
+                                _cornerNoticeTicks = 8;
+                            }
+                            Invalidate();
+                        });
+                    }
+                    catch
+                    {
+                    }
+                }
+            });
         }
 
         private void StartApplyAsync(PalettePreset preset)
@@ -569,7 +756,7 @@ namespace GlazePaletteSwitcher
             DrawFooter(g, theme);
 
             // Outer gradient border (Rose -> Iris) matching tacky-borders aesthetic
-            float borderRadius = _usingDwmRoundCorners ? S(8) : S(16);
+            float borderRadius = _squareCorners ? 0f : (_usingDwmRoundCorners ? S(8) : S(16));
             RectangleF borderRect = new RectangleF(1f, 1f, ClientSize.Width - 2.5f, ClientSize.Height - 2.5f);
             using (GraphicsPath borderPath = CreateRoundedRect(borderRect, borderRadius))
             using (LinearGradientBrush grad = new LinearGradientBrush(borderRect, theme.Rose, theme.Iris, 45f))
@@ -611,13 +798,14 @@ namespace GlazePaletteSwitcher
             int textStartX = _searchRect.Left + S(44);
             // Offset placeholder slightly right so blinking caret at textStartX never overlaps the first italic glyph
             int drawX = hasQuery ? textStartX : textStartX + S(6);
-            Rectangle textRect = new Rectangle(drawX, _searchRect.Top, _searchRect.Width - S(156) - (drawX - textStartX), _searchRect.Height);
+            int textWidth = Math.Max(S(120), _cornerToggleRect.Left - S(12) - drawX);
+            Rectangle textRect = new Rectangle(drawX, _searchRect.Top, textWidth, _searchRect.Height);
             using (SolidBrush tb = new SolidBrush(textColor))
             using (StringFormat sf = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 g.DrawString(display, searchFont, tb, textRect, sf);
 
-                if (_caretVisible && _controller.Mode == SwitcherMode.Browsing)
+                if (_caretVisible && _controller.Mode == SwitcherMode.Browsing && !_applyingCorners)
                 {
                     float caretX = textStartX;
                     if (hasQuery)
@@ -631,6 +819,56 @@ namespace GlazePaletteSwitcher
                         g.DrawLine(caretPen, caretX, _searchRect.Top + S(14), caretX, _searchRect.Bottom - S(14));
                     }
                 }
+            }
+
+            // Interactive corner-style toggle pill (clickable + Ctrl+B)
+            Color toggleBg = (_hoveredCornerToggle || _applyingCorners)
+                ? Color.FromArgb(42, t.Rose)
+                : t.Overlay;
+            Color toggleBorder = (_hoveredCornerToggle || _applyingCorners || _squareCorners)
+                ? Color.FromArgb(_hoveredCornerToggle ? 210 : 130, t.Rose)
+                : Color.FromArgb(90, t.Muted);
+            using (GraphicsPath tp = CreateRoundedRect(_cornerToggleRect, S(8)))
+            using (SolidBrush tbBg = new SolidBrush(toggleBg))
+            using (Pen tPen = new Pen(toggleBorder, 1f))
+            {
+                g.FillPath(tbBg, tp);
+                g.DrawPath(tPen, tp);
+            }
+
+            int sqSize = S(10);
+            RectangleF sqRect = new RectangleF(
+                _cornerToggleRect.Left + S(10),
+                _cornerToggleRect.Top + (_cornerToggleRect.Height - sqSize) * 0.5f,
+                sqSize,
+                sqSize);
+            using (GraphicsPath iconPath = CreateRoundedRect(sqRect, _squareCorners ? 0f : S(3)))
+            using (Pen iconPen = new Pen(t.Rose, Math.Max(1.4f, 1.5f * _scale)))
+            {
+                g.DrawPath(iconPen, iconPath);
+            }
+
+            string cornerLabel = _squareCorners ? "Quadradas" : "Arredondadas";
+            Rectangle labelRect = new Rectangle(
+                _cornerToggleRect.Left + S(25),
+                _cornerToggleRect.Top,
+                _cornerToggleRect.Width - S(52),
+                _cornerToggleRect.Height);
+            using (SolidBrush lblBrush = new SolidBrush((_hoveredCornerToggle || _squareCorners) ? t.Text : t.Subtle))
+            using (StringFormat lsf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString(cornerLabel, _fontBadge, lblBrush, labelRect, lsf);
+            }
+
+            Rectangle keyRect = new Rectangle(
+                _cornerToggleRect.Right - S(28),
+                _cornerToggleRect.Top,
+                S(22),
+                _cornerToggleRect.Height);
+            using (SolidBrush keyBrush = new SolidBrush(_hoveredCornerToggle ? t.Rose : t.Muted))
+            using (StringFormat ksf = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString("^B", _fontPill, keyBrush, keyRect, ksf);
             }
 
             // Count badge pill
@@ -978,7 +1216,7 @@ namespace GlazePaletteSwitcher
                 g.DrawLine(divPen, _footerRect.Left, _footerRect.Top, _footerRect.Right, _footerRect.Top);
             }
 
-            if (_controller.Mode == SwitcherMode.Applying)
+            if (_controller.Mode == SwitcherMode.Applying || _applyingCorners)
             {
                 // Animated progress bar along top edge of footer
                 int barW = Math.Max(S(80), _footerRect.Width / 3);
@@ -990,10 +1228,11 @@ namespace GlazePaletteSwitcher
                     g.FillRectangle(pb, Rectangle.Intersect(prog, _footerRect));
                 }
 
+                string statusMsg = _applyingCorners ? (_cornerStatusText ?? "Aplicando bordas...") : _controller.StatusMessage;
                 using (SolidBrush tb = new SolidBrush(t.Rose))
                 using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 {
-                    g.DrawString(_controller.StatusMessage, _fontFooterBold, tb, _footerRect, sf);
+                    g.DrawString(statusMsg, _fontFooterBold, tb, _footerRect, sf);
                 }
                 return;
             }
@@ -1010,7 +1249,19 @@ namespace GlazePaletteSwitcher
                 return;
             }
 
-            string hint = "\u2191\u2193 / Ctrl+J/K navegar  \u00b7  digitar filtrar  \u00b7  Enter aplicar  \u00b7  Esc sair";
+            if (!string.IsNullOrEmpty(_cornerStatusText))
+            {
+                Color statusCol = _cornerStatusIsError ? t.Love : t.Pine;
+                Rectangle padRect = new Rectangle(_footerRect.Left + S(14), _footerRect.Top, _footerRect.Width - S(28), _footerRect.Height);
+                using (SolidBrush sb = new SolidBrush(statusCol))
+                using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                {
+                    g.DrawString(_cornerStatusText, _fontFooterBold, sb, padRect, sf);
+                }
+                return;
+            }
+
+            string hint = "\u2191\u2193 / Ctrl+J/K navegar  \u00b7  Ctrl+B bordas  \u00b7  Enter aplicar  \u00b7  Esc sair";
             using (SolidBrush hb = new SolidBrush(t.Subtle))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
@@ -1029,6 +1280,9 @@ namespace GlazePaletteSwitcher
             int listW = (int)(w * 0.44);
 
             _searchRect = new Rectangle(0, 0, w, searchH);
+            int badgeLeft = _searchRect.Right - S(96);
+            int toggleW = S(162);
+            _cornerToggleRect = new Rectangle(badgeLeft - S(8) - toggleW, _searchRect.Top + S(13), toggleW, S(24));
             _listRect = new Rectangle(0, bodyTop, listW, bodyH);
             _previewRect = new Rectangle(listW, bodyTop, w - listW, bodyH);
             _footerRect = new Rectangle(0, h - footerH, w, footerH);
@@ -1038,6 +1292,26 @@ namespace GlazePaletteSwitcher
         {
             if (ClientSize.Width <= 0 || ClientSize.Height <= 0)
                 return;
+
+            if (_squareCorners)
+            {
+                _usingDwmRoundCorners = false;
+                try
+                {
+                    int pref = DWMWCP_DONOTROUND;
+                    DwmSetWindowAttribute(Handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref pref, sizeof(int));
+                }
+                catch
+                {
+                }
+                if (Region != null)
+                {
+                    Region old = Region;
+                    Region = null;
+                    old.Dispose();
+                }
+                return;
+            }
 
             // Prefer native Windows 11 DWM rounded corners (hardware-antialiased + native drop shadow)
             try
@@ -1131,6 +1405,30 @@ namespace GlazePaletteSwitcher
             return null;
         }
 
+        private static string FindPythonExe()
+        {
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string pyDir = Path.Combine(localApp, "Programs", "Python");
+            try
+            {
+                if (Directory.Exists(pyDir))
+                {
+                    string[] dirs = Directory.GetDirectories(pyDir, "Python3*");
+                    Array.Sort(dirs, StringComparer.OrdinalIgnoreCase);
+                    for (int i = dirs.Length - 1; i >= 0; i--)
+                    {
+                        string cand = Path.Combine(dirs[i], "python.exe");
+                        if (File.Exists(cand))
+                            return cand;
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return "python.exe";
+        }
+
         private static string FindPowerShellExe()
         {
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -1157,10 +1455,32 @@ namespace GlazePaletteSwitcher
             return text.Trim();
         }
 
-        private static GraphicsPath CreateRoundedRect(RectangleF r, float radius)
+        private static bool IsSquareCornerMode()
         {
-            float d = Math.Min(radius * 2f, Math.Min(r.Width, r.Height));
+            try
+            {
+                string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                string path = Path.Combine(home, ".config", "colors", "corners.json");
+                if (!File.Exists(path))
+                    return false;
+                string raw = File.ReadAllText(path);
+                return raw.IndexOf("\"square\"", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private GraphicsPath CreateRoundedRect(RectangleF r, float radius)
+        {
             GraphicsPath path = new GraphicsPath();
+            if (_squareCorners || radius <= 0.01f)
+            {
+                path.AddRectangle(r);
+                return path;
+            }
+            float d = Math.Min(radius * 2f, Math.Min(r.Width, r.Height));
             path.AddArc(r.X, r.Y, d, d, 180, 90);
             path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
             path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);

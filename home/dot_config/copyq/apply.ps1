@@ -80,7 +80,12 @@ internal static class Program {
                     GetClassName(h, sb, 64);
                     string cls = sb.ToString();
                     if (cls.Contains("QWindowTool") || cls.Contains("QWindowIcon")) {
-                        int r = 2; DwmSetWindowAttribute(h, 33, ref r, 4);
+                        int r = 2;
+                        try {
+                            string cp = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "colors", "corners.json");
+                            if (System.IO.File.Exists(cp) && System.IO.File.ReadAllText(cp).IndexOf("\"square\"", StringComparison.OrdinalIgnoreCase) >= 0) r = 1;
+                        } catch { }
+                        DwmSetWindowAttribute(h, 33, ref r, 4);
                         int bc = borderColor; DwmSetWindowAttribute(h, 34, ref bc, 4);
                     }
                 }

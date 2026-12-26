@@ -26,6 +26,7 @@
   --rp-divider: rgba(254, 128, 25, 0.1);
   --rp-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.72);
   --rp-shadow-md: 0 14px 36px rgba(0, 0, 0, 0.62);
+  --rp-radius-scale: 1;
 }
 
 /* ============================================================================
@@ -138,7 +139,7 @@
 
 .quick-input-widget {
   top: 18vh !important;
-  border-radius: 12px !important;
+  border-radius: calc(12px * var(--rp-radius-scale, 1)) !important;
   border: 1px solid var(--rp-border) !important;
   background-color: var(--rp-surface-glass) !important;
   backdrop-filter: blur(18px) saturate(120%) !important;
@@ -152,7 +153,7 @@
 }
 
 .quick-input-widget .quick-input-filter .monaco-inputbox {
-  border-radius: 8px !important;
+  border-radius: calc(8px * var(--rp-radius-scale, 1)) !important;
   padding: 4px 8px !important;
   background-color: rgba(29, 32, 33, 0.7) !important;
   border: 1px solid var(--rp-divider) !important;
@@ -165,7 +166,7 @@
 }
 
 .quick-input-widget .quick-input-list .monaco-list-row {
-  border-radius: 6px !important;
+  border-radius: calc(6px * var(--rp-radius-scale, 1)) !important;
   transition: background-color 0.1s ease !important;
 }
 
@@ -177,13 +178,13 @@
   background-color: var(--rp-surface-solid) !important;
   backdrop-filter: blur(16px) saturate(115%) !important;
   border: 1px solid var(--rp-border) !important;
-  border-radius: 10px !important;
+  border-radius: calc(10px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-md) !important;
   overflow: hidden !important;
 }
 
 .monaco-editor .suggest-widget .monaco-list .monaco-list-row {
-  border-radius: 6px !important;
+  border-radius: calc(6px * var(--rp-radius-scale, 1)) !important;
   transition: background-color 0.08s ease !important;
 }
 
@@ -196,7 +197,7 @@
   background-color: var(--rp-surface-solid) !important;
   backdrop-filter: blur(16px) saturate(115%) !important;
   border: 1px solid var(--rp-border) !important;
-  border-radius: 10px !important;
+  border-radius: calc(10px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-md) !important;
   overflow: hidden !important;
 }
@@ -205,7 +206,7 @@
   background-color: var(--rp-surface-solid) !important;
   backdrop-filter: blur(16px) saturate(115%) !important;
   border: 1px solid var(--rp-border) !important;
-  border-radius: 10px !important;
+  border-radius: calc(10px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-md) !important;
   overflow: hidden !important;
 }
@@ -219,7 +220,7 @@
   background-color: var(--rp-surface-solid) !important;
   backdrop-filter: blur(16px) saturate(115%) !important;
   border: 1px solid var(--rp-border) !important;
-  border-radius: 10px !important;
+  border-radius: calc(10px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-md) !important;
   outline: none !important;
 }
@@ -235,12 +236,12 @@
 .monaco-hover .hover-contents pre {
   background-color: rgba(29, 32, 33, 0.72) !important;
   border: 1px solid var(--rp-divider) !important;
-  border-radius: 6px !important;
+  border-radius: calc(6px * var(--rp-radius-scale, 1)) !important;
   padding: 6px 8px !important;
 }
 
 .monaco-hover .hover-contents code {
-  border-radius: 4px !important;
+  border-radius: calc(4px * var(--rp-radius-scale, 1)) !important;
 }
 
 /* ============================================================================
@@ -251,7 +252,7 @@
   background-color: var(--rp-surface-glass) !important;
   backdrop-filter: blur(16px) saturate(115%) !important;
   border: 1px solid var(--rp-border) !important;
-  border-radius: 10px !important;
+  border-radius: calc(10px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-md) !important;
   right: 16px !important;
   transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.14s ease !important;
@@ -262,7 +263,7 @@
 }
 
 .monaco-editor .find-widget .monaco-inputbox {
-  border-radius: 6px !important;
+  border-radius: calc(6px * var(--rp-radius-scale, 1)) !important;
   background-color: rgba(29, 32, 33, 0.7) !important;
   border: 1px solid var(--rp-divider) !important;
 }
@@ -274,7 +275,7 @@
 
 .monaco-editor .find-widget .monaco-custom-toggle,
 .monaco-editor .find-widget .button {
-  border-radius: 5px !important;
+  border-radius: calc(5px * var(--rp-radius-scale, 1)) !important;
 }
 
 /* ============================================================================
@@ -285,13 +286,13 @@
   background-color: var(--rp-surface-solid) !important;
   backdrop-filter: blur(16px) saturate(115%) !important;
   border: 1px solid var(--rp-border) !important;
-  border-radius: 10px !important;
+  border-radius: calc(10px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-md) !important;
   padding: 4px !important;
 }
 
 .monaco-menu .monaco-action-bar.vertical .action-menu-item {
-  border-radius: 6px !important;
+  border-radius: calc(6px * var(--rp-radius-scale, 1)) !important;
   transition: background-color 0.08s ease !important;
 }
 
@@ -302,14 +303,14 @@
 .monaco-select-box-dropdown-container {
   background-color: var(--rp-surface-solid) !important;
   border: 1px solid var(--rp-border) !important;
-  border-radius: 10px !important;
+  border-radius: calc(10px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-md) !important;
   overflow: hidden !important;
 }
 
 .monaco-editor .peekview-widget {
   border: 1px solid var(--rp-border) !important;
-  border-radius: 10px !important;
+  border-radius: calc(10px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-md) !important;
   overflow: hidden !important;
 }
@@ -324,7 +325,7 @@
   background-color: var(--rp-surface-solid) !important;
   backdrop-filter: blur(16px) saturate(115%) !important;
   border: 1px solid var(--rp-border) !important;
-  border-radius: 10px !important;
+  border-radius: calc(10px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-md) !important;
   overflow: hidden !important;
 }
@@ -332,13 +333,13 @@
 .monaco-dialog-box {
   background-color: var(--rp-surface-solid) !important;
   border: 1px solid var(--rp-border) !important;
-  border-radius: 12px !important;
+  border-radius: calc(12px * var(--rp-radius-scale, 1)) !important;
   box-shadow: var(--rp-shadow-lg) !important;
   overflow: hidden !important;
 }
 
 .monaco-text-button {
-  border-radius: 6px !important;
+  border-radius: calc(6px * var(--rp-radius-scale, 1)) !important;
   transition: background-color 0.12s ease, filter 0.12s ease !important;
 }
 
@@ -351,7 +352,7 @@
 }
 
 .part.sidebar .monaco-list-row {
-  border-radius: 6px !important;
+  border-radius: calc(6px * var(--rp-radius-scale, 1)) !important;
   transition: background-color 0.1s ease !important;
 }
 
@@ -360,7 +361,7 @@
  * ============================================================================ */
 
 .editor-instance .monaco-editor .cursors-layer > .cursor {
-  border-radius: 1px !important;
+  border-radius: calc(1px * var(--rp-radius-scale, 1)) !important;
   box-shadow: 0 0 4px rgba(254, 128, 25, 0.22) !important;
 }
 

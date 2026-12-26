@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
@@ -21,6 +22,7 @@ namespace GlazePowerMenu
         private readonly Color TextColor;
         private readonly Color SubtleColor;
         private readonly Color RoseAccent;
+        private readonly bool _squareCorners;
 
         private readonly PowerMenuController _controller;
         private readonly EventWaitHandle _closeSignal;
@@ -52,6 +54,7 @@ namespace GlazePowerMenu
             TextColor = t.Text;
             SubtleColor = t.Subtle;
             RoseAccent = t.Rose;
+            _squareCorners = IsSquareCornerMode();
 
             _controller = controller;
             _closeSignal = closeSignal;
@@ -262,7 +265,7 @@ namespace GlazePowerMenu
             {
                 int haloAlpha = isConfirming ? 72 : 38;
                 Rectangle haloRect = Rectangle.Inflate(rect, 4, 4);
-                using (GraphicsPath haloPath = CreateRoundedRect(haloRect, 20))
+                using (GraphicsPath haloPath = CreateRoundedRect(haloRect, _squareCorners ? 0f : 20f))
                 using (Pen haloPen = new Pen(Color.FromArgb(haloAlpha, accent), isConfirming ? 5f : 3f))
                 {
                     g.DrawPath(haloPen, haloPath);
@@ -273,7 +276,7 @@ namespace GlazePowerMenu
             Color borderColor = highlighted ? accent : Color.FromArgb(140, OverlayColor);
             float borderWidth = isConfirming ? 2.5f : (highlighted ? 1.8f : 1.2f);
 
-            using (GraphicsPath cardPath = CreateRoundedRect(rect, 16))
+            using (GraphicsPath cardPath = CreateRoundedRect(rect, _squareCorners ? 0f : 16f))
             using (SolidBrush fillBrush = new SolidBrush(fillColor))
             using (Pen borderPen = new Pen(borderColor, borderWidth))
             {
@@ -306,7 +309,7 @@ namespace GlazePowerMenu
             Color pillBorder = highlighted ? Color.FromArgb(160, accent) : Color.FromArgb(90, MutedColor);
             Color pillText = highlighted ? accent : MutedColor;
 
-            using (GraphicsPath pillPath = CreateRoundedRect(pillRect, 8))
+            using (GraphicsPath pillPath = CreateRoundedRect(pillRect, _squareCorners ? 0f : 8f))
             using (SolidBrush pillBrush = new SolidBrush(pillBg))
             using (Pen pillPen = new Pen(pillBorder, 1f))
             using (Font keyFont = CreateFont(9f, FontStyle.Bold))
@@ -418,10 +421,32 @@ namespace GlazePowerMenu
             }
         }
 
+        private static bool IsSquareCornerMode()
+        {
+            try
+            {
+                string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                string path = Path.Combine(home, ".config", "colors", "corners.json");
+                if (!File.Exists(path))
+                    return false;
+                string raw = File.ReadAllText(path);
+                return raw.IndexOf("\"square\"", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private static GraphicsPath CreateRoundedRect(RectangleF r, float radius)
         {
-            float d = Math.Min(radius * 2f, Math.Min(r.Width, r.Height));
             GraphicsPath path = new GraphicsPath();
+            if (radius <= 0.01f)
+            {
+                path.AddRectangle(r);
+                return path;
+            }
+            float d = Math.Min(radius * 2f, Math.Min(r.Width, r.Height));
             path.AddArc(r.X, r.Y, d, d, 180, 90);
             path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
             path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
