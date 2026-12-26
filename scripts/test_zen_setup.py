@@ -102,12 +102,13 @@ def test_zen_user_content_devtools_and_web_modules(palette):
         assert domain in web, f"Missing curated site domain in rose-pine-web.css: {domain}"
 
 
-def test_zen_user_js_fixes_bugs_and_sets_floating_urlbar():
+def test_zen_user_js_fixes_bugs_and_sets_floating_urlbar(palette):
     text = (ZEN_PROFILE / "user.js.tmpl").read_text(encoding="utf-8")
 
     # Regression: serif must NOT be forced to monospace
     assert 'font.name.serif.x-western", "JetBrainsMono NF"' not in text
 
+    expected_devtools = "light" if palette.get("appearance") == "light" else "dark"
     for expected in (
         'user_pref("extensions.activeThemeID", "default-theme@mozilla.org");',
         'user_pref("font.name.monospace.x-western", "JetBrainsMono NF");',
@@ -124,7 +125,7 @@ def test_zen_user_js_fixes_bugs_and_sets_floating_urlbar():
         'user_pref("network.http.speculative-parallel-limit", 6);',
         'user_pref("network.trr.mode", 2);',
         'user_pref("widget.non-native-theme.scrollbar.style", 5);',
-        'user_pref("devtools.theme", "dark");',
+        f'user_pref("devtools.theme", "{expected_devtools}");',
         'user_pref("browser.link.open_newwindow", 3);',
         'user_pref("browser.link.open_newwindow.override.external", 3);',
         'user_pref("widget.prefer_windows_on_current_virtual_desktop", false);',

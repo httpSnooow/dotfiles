@@ -204,7 +204,7 @@ SWAP_DISJOINT = {
 
 def _build_swapped_yaml_text(swap_map: dict[str, dict[str, str]] | None = None) -> str:
     target_map = swap_map or SWAP
-    src = (REPO_ROOT / "home/dot_config/colors/palette.yaml").read_text(encoding="utf-8")
+    src = (REPO_ROOT / "home/dot_config/colors/palettes/rose-pine-nebula.yaml").read_text(encoding="utf-8")
     # Strip preset-specific ansi block so ANSI 16 colors auto-derive from swapped core tokens
     src = re.sub(r"(?ms)^ansi:\n(?:[ \t]+[^\n]*\n|\n)*", "", src)
     lines = src.replace("derived_mode: explicit", "derived_mode: auto").split("\n")
@@ -285,7 +285,7 @@ def test_generated_antigravity_cli_theme_transparent_and_palette_synced(tmp_path
 
     assert data["name"] == "Palette Sync"
     assert data["base"] == "terminal"
-    assert data["light"] is False
+    assert data["light"] is (cur.get("appearance") == "light")
     assert data["paintScreen"] is False
     assert data["cursor"] == cur["extra"]["cursor"]
 
@@ -897,3 +897,100 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
             assert hx in pl_light, f"Swapped hex {hx} missing from assets/palette-light.svg"
     dawn_hexes = set(cur["dawn"].values())
     assert not {h for h in re.findall(r"#[0-9a-fA-F]{6}", pl_light) if h in (old_core - dawn_hexes)}
+
+
+def test_paper_minimal_light_solid_roundtrip_restores_dark_byte_for_byte(tmp_path):
+    """Switching dark -> paper-minimal -> dark must apply full light/solid visuals and restore dark byte-for-byte."""
+    colors_dir = tmp_path / "home" / "dot_config" / "colors"
+    shutil.copytree(REPO_ROOT / "home/dot_config/colors/palettes", colors_dir / "palettes")
+    shutil.copy2(colors_dir / "palettes/rose-pine-nebula.yaml", colors_dir / "palette.yaml")
+
+    for t in pt.TARGETS:
+        src_file = REPO_ROOT / t.rel
+        dst_file = tmp_path / t.rel
+        dst_file.parent.mkdir(parents=True, exist_ok=True)
+        if src_file.exists():
+            shutil.copy2(src_file, dst_file)
+    ghost_png = REPO_ROOT / "home/dot_config/fastfetch/images/ghost.png"
+    dst_png = tmp_path / "home/dot_config/fastfetch/images/ghost.png"
+    dst_png.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ghost_png, dst_png)
+
+    # Establish clean dark baseline in tmp_path
+    assert sp.main(["--root", str(tmp_path), "--use", "rose-pine-nebula"]) == 0
+    assert sp.main(["--root", str(tmp_path), "--check"]) == 0
+    dark_snapshot = {t.rel: (tmp_path / t.rel).read_bytes() for t in pt.TARGETS}
+
+    # Switch to paper-minimal (light + solid + minimal prompt + iconless Explorer)
+    assert sp.main(["--root", str(tmp_path), "--use", "paper-minimal"]) == 0
+    assert sp.main(["--root", str(tmp_path), "--check"]) == 0
+
+    wez = (tmp_path / "home/dot_wezterm.lua").read_text(encoding="utf-8")
+    assert "config.window_background_opacity = 1.0" in wez
+    assert 'background = "#ffffff"' in wez
+    assert 'foreground = "#181818"' in wez
+
+    wt = json.loads(_strip_jsonc((tmp_path / "extras/windows-terminal/settings.json").read_text(encoding="utf-8")))
+    assert wt["profiles"]["defaults"]["opacity"] == 100
+    assert wt["profiles"]["defaults"]["useAcrylic"] is False
+
+    for ide in ("Code", "Antigravity IDE", "Cursor"):
+        ide_cfg = json.loads(
+            _strip_jsonc((tmp_path / f"home/AppData/Roaming/{ide}/User/settings.json.tmpl").read_text(encoding="utf-8"))
+        )
+        assert ide_cfg["workbench.colorTheme"] == "Default Light Modern"
+        assert ide_cfg["workbench.iconTheme"] is None
+        assert ide_cfg["glassit.alpha"] == 255
+        assert ide_cfg["workbench.colorCustomizations"]["editor.background"] == "#ffffff"
+
+    vsc_css = (tmp_path / "home/dot_config/vscode/custom.css").read_text(encoding="utf-8")
+    assert "rgba(0, 0, 0, 0.14)" in vsc_css
+    assert "rgba(246, 246, 246, 0.98)" in vsc_css
+
+    yasb_css = (tmp_path / "home/dot_config/yasb/styles.css").read_text(encoding="utf-8")
+    assert "rgba(246, 246, 246, 0.98)" in yasb_css
+
+    starship = (tmp_path / "home/dot_config/starship.toml").read_text(encoding="utf-8")
+    assert 'format = """$directory$git_branch$git_status$cmd_duration$character"""' in starship
+    assert 'success_symbol = " [$](bold text) "' in starship
+
+    gitconfig = (tmp_path / "home/dot_gitconfig.tmpl").read_text(encoding="utf-8")
+    assert "\tlight = true" in gitconfig
+
+    lazygit = (tmp_path / "home/AppData/Local/lazygit/config.yml").read_text(encoding="utf-8")
+    assert "delta --light" in lazygit
+
+    posting = (tmp_path / "home/dot_local/share/posting/themes/rose-pine-nebula.yaml").read_text(encoding="utf-8")
+    assert "dark: false" in posting
+
+    flow = (tmp_path / "extras/flow-launcher/Themes/Rose Pine Nebula.xaml").read_text(encoding="utf-8")
+    assert "IsDark: False" in flow and "HasBlur: False" in flow
+    assert '<system:Boolean x:Key="ThemeBlurEnabled">False</system:Boolean>' in flow
+    assert '<system:String x:Key="SystemBG">Light</system:String>' in flow
+
+    zen_js = (tmp_path / "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl").read_text(encoding="utf-8")
+    assert 'user_pref("layout.css.prefers-color-scheme.content-override", 1);' in zen_js
+    assert 'user_pref("zen.theme.acrylic-sidebar", false);' in zen_js
+    assert 'user_pref("nebula.theme.force-dark-shadows", false);' in zen_js
+    assert 'user_pref("devtools.theme", "light");' in zen_js
+
+    lua_pal = (tmp_path / "home/AppData/Local/nvim/lua/palette.lua").read_text(encoding="utf-8")
+    assert 'appearance = "light"' in lua_pal and "transparent = false" in lua_pal
+
+    agy_cli = json.loads((tmp_path / "home/dot_gemini/antigravity-cli/themes/palette-sync.json").read_text(encoding="utf-8"))
+    assert agy_cli["light"] is True
+
+    startpage = (tmp_path / "home/dot_config/zen/startpage/index.html").read_text(encoding="utf-8")
+    assert '<span id="palette-label">paper · minimal</span>' in startpage
+
+    # Switch back to rose-pine-nebula: EVERY target must match the dark snapshot
+    # (normalizing hex literal case since all-digit hexes like #181818/#262626 carry no A-F case)
+    def _norm_hex_case(raw: bytes) -> bytes:
+        return re.sub(rb"#[0-9a-fA-F]{6,8}\b", lambda m: m.group(0).lower(), raw)
+
+    assert sp.main(["--root", str(tmp_path), "--use", "rose-pine-nebula"]) == 0
+    assert sp.main(["--root", str(tmp_path), "--check"]) == 0
+    for t in pt.TARGETS:
+        assert _norm_hex_case((tmp_path / t.rel).read_bytes()) == _norm_hex_case(dark_snapshot[t.rel]), (
+            f"Roundtrip drift on {t.rel}"
+        )

@@ -1,14 +1,14 @@
 {
-  "base": "#1d2021",
-  "surface": "#282828",
-  "overlay": "#3c3836",
-  "muted": "#928374",
-  "subtle": "#bdae93",
-  "text": "#ebdbb2",
-  "rose": "#fe8019",
-  "lock": "#83a598",
-  "sleep": "#d3869b",
-  "reboot": "#fabd2f",
-  "shutdown": "#fb4934",
-  "exitWm": "#fe8019"
+  "base": "#272e33",
+  "surface": "#2e383c",
+  "overlay": "#374145",
+  "muted": "#859289",
+  "subtle": "#9da9a0",
+  "text": "#d3c6aa",
+  "rose": "#83c092",
+  "lock": "#7fbbb3",
+  "sleep": "#d699b6",
+  "reboot": "#dbbc7f",
+  "shutdown": "#e67e80",
+  "exitWm": "#83c092"
 }

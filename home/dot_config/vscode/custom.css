@@ -5,25 +5,25 @@
  * ============================================================================ */
 
 :root {
-  --rp-base: #1d2021;
-  --rp-surface: #282828;
-  --rp-surface-glass: rgba(40, 40, 40, 0.88);
-  --rp-surface-solid: rgba(40, 40, 40, 0.95);
-  --rp-overlay: #3c3836;
-  --rp-muted: #928374;
-  --rp-subtle: #bdae93;
-  --rp-text: #ebdbb2;
+  --rp-base: #272e33;
+  --rp-surface: #2e383c;
+  --rp-surface-glass: rgba(46, 56, 60, 0.88);
+  --rp-surface-solid: rgba(46, 56, 60, 0.95);
+  --rp-overlay: #374145;
+  --rp-muted: #859289;
+  --rp-subtle: #9da9a0;
+  --rp-text: #d3c6aa;
 
-  --rp-love: #fb4934;
-  --rp-gold: #fabd2f;
-  --rp-rose: #fe8019;
-  --rp-pine: #b8bb26;
-  --rp-foam: #83a598;
-  --rp-iris: #d3869b;
+  --rp-love: #e67e80;
+  --rp-gold: #dbbc7f;
+  --rp-rose: #83c092;
+  --rp-pine: #a7c080;
+  --rp-foam: #7fbbb3;
+  --rp-iris: #d699b6;
 
-  --rp-border: rgba(254, 128, 25, 0.16);
-  --rp-border-focus: rgba(254, 128, 25, 0.36);
-  --rp-divider: rgba(254, 128, 25, 0.1);
+  --rp-border: rgba(131, 192, 146, 0.16);
+  --rp-border-focus: rgba(131, 192, 146, 0.36);
+  --rp-divider: rgba(131, 192, 146, 0.1);
   --rp-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.72);
   --rp-shadow-md: 0 14px 36px rgba(0, 0, 0, 0.62);
 }
@@ -123,7 +123,7 @@
   position: fixed !important;
   inset: 0 !important;
   z-index: 2540 !important;
-  background: rgba(29, 32, 33, 0.52) !important;
+  background: rgba(39, 46, 51, 0.52) !important;
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -154,7 +154,7 @@
 .quick-input-widget .quick-input-filter .monaco-inputbox {
   border-radius: 8px !important;
   padding: 4px 8px !important;
-  background-color: rgba(29, 32, 33, 0.7) !important;
+  background-color: rgba(39, 46, 51, 0.7) !important;
   border: 1px solid var(--rp-divider) !important;
   transition: border-color 0.12s ease !important;
 }
@@ -188,7 +188,7 @@
 }
 
 .monaco-editor .suggest-widget .suggest-status-bar {
-  background-color: rgba(29, 32, 33, 0.55) !important;
+  background-color: rgba(39, 46, 51, 0.55) !important;
   border-top: 1px solid var(--rp-divider) !important;
 }
 
@@ -229,11 +229,11 @@
 }
 
 .monaco-hover .hover-row.status-bar {
-  background-color: rgba(29, 32, 33, 0.55) !important;
+  background-color: rgba(39, 46, 51, 0.55) !important;
 }
 
 .monaco-hover .hover-contents pre {
-  background-color: rgba(29, 32, 33, 0.72) !important;
+  background-color: rgba(39, 46, 51, 0.72) !important;
   border: 1px solid var(--rp-divider) !important;
   border-radius: 6px !important;
   padding: 6px 8px !important;
@@ -263,7 +263,7 @@
 
 .monaco-editor .find-widget .monaco-inputbox {
   border-radius: 6px !important;
-  background-color: rgba(29, 32, 33, 0.7) !important;
+  background-color: rgba(39, 46, 51, 0.7) !important;
   border: 1px solid var(--rp-divider) !important;
 }
 
@@ -361,15 +361,15 @@
 
 .editor-instance .monaco-editor .cursors-layer > .cursor {
   border-radius: 1px !important;
-  box-shadow: 0 0 4px rgba(254, 128, 25, 0.22) !important;
+  box-shadow: 0 0 4px rgba(131, 192, 146, 0.22) !important;
 }
 
 .editor-instance .monaco-editor .cursors-layer.cursor-line-style > .cursor {
   background-color: var(--rp-foam) !important;
-  box-shadow: 0 0 4px rgba(131, 165, 152, 0.26) !important;
+  box-shadow: 0 0 4px rgba(127, 187, 179, 0.26) !important;
 }
 
 .editor-instance .monaco-editor .cursors-layer.cursor-underline-style > .cursor {
   border-bottom-color: var(--rp-love) !important;
-  box-shadow: 0 1px 4px rgba(251, 73, 52, 0.24) !important;
+  box-shadow: 0 1px 4px rgba(230, 126, 128, 0.24) !important;
 }

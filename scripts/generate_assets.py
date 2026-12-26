@@ -138,6 +138,7 @@ def _palette_identity(nebula: dict[str, dict[str, str]]) -> tuple[str, str, str]
         "#1f1f28": ("Kanagawa Wave", "kanagawa · wave", "kanagawa · lotus"),
         "#272e33": ("Everforest Dark", "everforest · dark", "everforest · light"),
         "#2e3440": ("Nord", "nord · polar", "nord · snow"),
+        "#ffffff": ("Paper Minimal", "paper · minimal", "paper · minimal"),
     }
     return identities.get(
         nebula["base"]["background"].lower(),

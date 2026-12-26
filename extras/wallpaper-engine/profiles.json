@@ -61,6 +61,15 @@
       }
     },
     {
+      "name": "paper-minimal",
+      "layout": 2,
+      "selectedwallpapers": {
+        "Monitor0": {
+          "file": "paper-minimal.png"
+        }
+      }
+    },
+    {
       "name": "rose-pine-nebula",
       "layout": 2,
       "selectedwallpapers": {

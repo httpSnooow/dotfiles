@@ -24,7 +24,9 @@ def test_flow_launcher_xaml_valid_and_strict_palette(palette, allowed_hexes):
     assert root.tag.endswith("ResourceDictionary")
 
     # Theme metadata header required by Flow Launcher 2.x
-    for header in ("Name: Rose Pine Nebula", "IsDark: True", "HasBlur: True"):
+    expected_dark = "IsDark: False" if palette.get("appearance") == "light" else "IsDark: True"
+    expected_blur = "HasBlur: False" if palette.get("surface_style") == "solid" else "HasBlur: True"
+    for header in ("Name: Rose Pine Nebula", expected_dark, expected_blur):
         assert header in text, f"Missing XAML theme header: {header}"
 
     # Every 6-digit RGB or 8-digit ARGB color's RGB suffix must come strictly from palette.yaml

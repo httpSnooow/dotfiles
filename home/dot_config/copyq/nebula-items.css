@@ -1,8 +1,8 @@
 ${css:items}
 
 QListView#ClipboardBrowser {
-    background: #1d2021;
-    alternate-background-color: #1d2021;
+    background: #272e33;
+    alternate-background-color: #272e33;
     border: none;
     outline: 0;
     margin: 0px;
@@ -10,9 +10,9 @@ QListView#ClipboardBrowser {
 }
 
 QListView#ClipboardBrowser::item {
-    background: #232425;
+    background: #2b3438;
     color: ${fg};
-    border: 1px solid rgba(60, 56, 54, 55%);
+    border: 1px solid rgba(55, 65, 69, 55%);
     border-left: 3px solid transparent;
     border-radius: 6px;
     padding: 0px;
@@ -22,11 +22,11 @@ QListView#ClipboardBrowser::item:hover:!selected {
     background: qlineargradient(
         x1: 0, y1: 0,
         x2: 1, y2: 0,
-        stop: 0 #282828,
-        stop: 1 #232425
+        stop: 0 #2e383c,
+        stop: 1 #2b3438
     );
-    border: 1px solid rgba(254, 128, 25, 18%);
-    border-left: 3px solid #928374;
+    border: 1px solid rgba(131, 192, 146, 18%);
+    border-left: 3px solid #859289;
 }
 
 QListView#ClipboardBrowser::item:selected,
@@ -35,13 +35,13 @@ QListView#ClipboardBrowser::item:selected:hover {
     background: qlineargradient(
         x1: 0, y1: 0,
         x2: 1, y2: 0,
-        stop: 0 #3c3836,
-        stop: 0.65 #282828,
-        stop: 1 #232425
+        stop: 0 #374145,
+        stop: 0.65 #2e383c,
+        stop: 1 #2b3438
     );
     color: ${sel_fg};
-    border: 1px solid rgba(254, 128, 25, 28%);
-    border-left: 3px solid #fe8019;
+    border: 1px solid rgba(131, 192, 146, 28%);
+    border-left: 3px solid #83c092;
 }
 
 #item,
@@ -62,22 +62,22 @@ QListView#ClipboardBrowser::item:selected:hover {
 
 /* Preview Dock (F8) — CopyQ applies items stylesheet directly to dockWidgetItemPreview */
 QDockWidget#dockWidgetItemPreview {
-    background: #232425;
-    color: #bdae93;
+    background: #2b3438;
+    color: #9da9a0;
     border: none;
-    border-left: 1px solid rgba(254, 128, 25, 18%);
+    border-left: 1px solid rgba(131, 192, 146, 18%);
     titlebar-close-icon: none;
     titlebar-normal-icon: none;
 }
 
 QDockWidget#dockWidgetItemPreview::title {
-    background: #232425;
-    color: #928374;
+    background: #2b3438;
+    color: #859289;
     font-family: "JetBrainsMono Nerd Font";
     font-size: 8pt;
     font-weight: 600;
     padding: 8px 14px 6px 14px;
-    border-bottom: 1px solid rgba(254, 128, 25, 12%);
+    border-bottom: 1px solid rgba(131, 192, 146, 12%);
     text-align: left;
 }
 
@@ -91,14 +91,14 @@ QDockWidget#dockWidgetItemPreview::float-button {
 }
 
 QScrollArea#ClipboardBrowser {
-    background: #232425;
+    background: #2b3438;
     border: none;
     margin: 0px;
     padding: 0px;
 }
 
 #item_preview {
-    background: #232425;
+    background: #2b3438;
     color: ${fg};
     padding: 12px 14px;
 }
@@ -120,13 +120,13 @@ QScrollArea#ClipboardBrowser {
 }
 
 #dockWidgetItemPreview QScrollBar::handle:vertical {
-    background: #3c3836;
+    background: #374145;
     border-radius: 2px;
     min-height: 24px;
 }
 
 #dockWidgetItemPreview QScrollBar::handle:vertical:hover {
-    background: #fe8019;
+    background: #83c092;
 }
 
 #dockWidgetItemPreview QScrollBar::add-line:vertical,
@@ -146,13 +146,13 @@ QScrollArea#ClipboardBrowser {
 }
 
 #dockWidgetItemPreview QScrollBar::handle:horizontal {
-    background: #3c3836;
+    background: #374145;
     border-radius: 2px;
     min-width: 24px;
 }
 
 #dockWidgetItemPreview QScrollBar::handle:horizontal:hover {
-    background: #fe8019;
+    background: #83c092;
 }
 
 #dockWidgetItemPreview QScrollBar::add-line:horizontal,
@@ -165,20 +165,20 @@ QScrollArea#ClipboardBrowser {
 }
 
 #item_notes {
-    color: #bdae93;
-    background: #282828;
+    color: #9da9a0;
+    background: #2e383c;
     border-radius: 4px;
     padding: 2px 6px;
 }
 
 #item_tags {
-    color: #d3869b;
-    background: #3c3836;
+    color: #d699b6;
+    background: #374145;
     border-radius: 4px;
     padding: 2px 6px;
 }
 
 ItemPinned {
-    qproperty-pinnedIndicatorColor: #fabd2f;
+    qproperty-pinnedIndicatorColor: #dbbc7f;
     qproperty-pinnedIndicatorWidth: 3;
 }
