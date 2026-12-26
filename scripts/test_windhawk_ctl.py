@@ -777,3 +777,56 @@ def test_ctl_export_backup(hkcu_engine_writable, tmp_path):
     assert r.returncode == 0 and "OK:" in r.stdout, r.stderr + r.stdout
     reg_file = out_dir / "mods-settings.reg"
     assert reg_file.is_file() and reg_file.stat().st_size > 100
+
+
+# ---------------------------------------------------------------------------
+# Task 3: Adapted zero-UAC scripts (apply-hyprland-mod-profile & apply-performance-exclusions)
+# ---------------------------------------------------------------------------
+
+def test_apply_hyprland_mod_profile_zero_uac_least_privilege(hkcu_engine_writable, hkcu_engine_locked):
+    src = HYPRLAND_PROFILE_SCRIPT.read_text(encoding="utf-8")
+    assert "must be run as Administrator" not in src
+    assert "setup-windhawk-ctl-acl.ps1" in src
+
+    reg_w, sub_w = hkcu_engine_writable
+    mods_root_w = f"{reg_w}\\Mods"
+    res = _run_pwsh(["-File", str(HYPRLAND_PROFILE_SCRIPT), "-RegistryRoot", mods_root_w, "-SkipBackup"])
+    assert res.returncode == 0, res.stderr + res.stdout
+    for m in ("volu-macos-volume-hud", "macos-minimize-animation", "taskbar-dock-animation-plus"):
+        assert _read_reg_value(rf"{sub_w}\Mods\{m}", "Disabled")[0] == 1
+    assert _read_reg_value(rf"{sub_w}\Mods\alt-tab-flip-3d", "Disabled")[0] == 0
+
+    ver = _run_pwsh(["-File", str(HYPRLAND_PROFILE_SCRIPT), "-RegistryRoot", mods_root_w, "-VerifyOnly"])
+    assert ver.returncode == 0, ver.stderr + ver.stdout
+
+    # Locked tree fails cleanly pointing to setup-windhawk-ctl-acl.ps1
+    reg_l, _ = hkcu_engine_locked
+    res_l = _run_pwsh(["-File", str(HYPRLAND_PROFILE_SCRIPT), "-RegistryRoot", f"{reg_l}\\Mods", "-SkipBackup"])
+    assert res_l.returncode != 0
+    assert "setup-windhawk-ctl-acl.ps1" in (res_l.stdout + res_l.stderr)
+
+
+def test_apply_performance_exclusions_zero_uac_hkcu(hkcu_engine_writable):
+    reg_root, sub = hkcu_engine_writable
+
+    dry = _run_pwsh(["-File", str(PERF_EXCLUSIONS_SCRIPT), "-RegistryRoot", reg_root, "-SkipDefender", "-DryRun"])
+    assert dry.returncode == 0 and "DRY-RUN" in dry.stdout, dry.stderr + dry.stdout
+    assert _read_reg_value(rf"{sub}\Settings", "Exclude")[0] == "pwsh.exe|git.exe"
+
+    res = _run_pwsh(["-File", str(PERF_EXCLUSIONS_SCRIPT), "-RegistryRoot", reg_root, "-SkipDefender"])
+    assert res.returncode == 0, res.stderr + res.stdout
+    excl = _read_reg_value(rf"{sub}\Settings", "Exclude")[0]
+    entries = excl.split("|")
+    for expected in ("glazewm-palette-switcher.exe", "mpv.exe", "sioyek.exe", "micro.exe", "pwsh.exe"):
+        assert expected in entries
+    assert "zebar.exe" not in entries
+    assert _read_reg_value(rf"{sub}\Mods\prevent-focus-stealing", "Include")[0] == "electron.exe|brave.exe|chrome.exe"
+
+
+def test_apply_performance_exclusions_warns_cleanly_on_defender_without_admin(hkcu_engine_writable):
+    reg_root, sub = hkcu_engine_writable
+    res = _run_pwsh(["-File", str(PERF_EXCLUSIONS_SCRIPT), "-RegistryRoot", reg_root])
+    assert res.returncode == 0, res.stderr + res.stdout
+    combined = res.stdout + res.stderr
+    assert "WARN:" in combined and "Defender" in combined
+    assert "glazewm-palette-switcher.exe" in _read_reg_value(rf"{sub}\Settings", "Exclude")[0]

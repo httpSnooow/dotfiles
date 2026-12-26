@@ -1,18 +1,23 @@
-﻿#Requires -RunAsAdministrator
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    Aplica exclusões globais de processos CLI/terminal/WM no Windhawk e exclusões opcionais no Windows Defender.
+    Aplica exclusões globais de processos CLI/terminal/WM no Windhawk (zero-UAC após
+    setup-windhawk-ctl-acl.ps1) e exclusões opcionais no Windows Defender (Admin).
 .DESCRIPTION
     Evita que mods GUI do Windhawk (Include="*") injetem 10+ DLLs em cada spawn de pwsh, starship, nvim,
-    git, zoxide, triggers C do GlazeWM, WezTerm, Zebar, mousemaster e tacky-borders.
+    git, zoxide, triggers C do GlazeWM, WezTerm, mousemaster e tacky-borders.
 #>
 param(
-    [switch]$SkipDefender
+    [switch]$SkipDefender,
+    [string]$RegistryRoot = "HKLM:\SOFTWARE\Windhawk\Engine",
+    [switch]$DryRun
 )
 
 $ErrorActionPreference = "Stop"
 
-$excludeList = @(
+. (Join-Path $PSScriptRoot "windhawk-common.ps1")
+
+$excludeArray = @(
     "pwsh.exe", "powershell.exe", "cmd.exe", "conhost.exe", "OpenConsole.exe", "chcp.com",
     "wezterm-gui.exe", "wezterm.exe", "nvim.exe", "git.exe", "git-remote-https.exe",
     "starship.exe", "zoxide.exe", "fzf.exe", "fd.exe", "rg.exe", "eza.exe", "bat.exe",
@@ -30,43 +35,87 @@ $excludeList = @(
     "Flow.Launcher.exe", "QuickLook.exe", "copyq.exe", "flameshot.exe",
     "RadeonSoftware.exe", "AMDRSSrcExt.exe", "AMDRSServ.exe",
     "PowerToys.exe", "PowerToys.QuickAccess.exe", "PowerToys.ColorPickerUI.exe", "PowerToys.PowerOCR.exe"
-) -join "|"
+)
+$excludeList = $excludeArray -join "|"
+$pfsInclude = "electron.exe|brave.exe|chrome.exe"
 
-$engineSettings = "HKLM:\SOFTWARE\Windhawk\Engine\Settings"
-if (Test-Path $engineSettings) {
-    Set-ItemProperty -Path $engineSettings -Name "Exclude" -Value $excludeList -Type String
-    Write-Host "[OK] Windhawk Engine\Settings\Exclude atualizado ($($excludeList.Split('|').Count) processos)." -ForegroundColor Green
-} else {
-    Write-Warning "Chave $engineSettings não encontrada."
+$rootInfo = Split-WindhawkRegistryPath $RegistryRoot
+$engineSettingsSub = "$($rootInfo.SubPath)\Settings"
+$pfsSub = "$($rootInfo.SubPath)\Mods\prevent-focus-stealing"
+$rwValueRights = [System.Security.AccessControl.RegistryRights]::QueryValues `
+    -bor [System.Security.AccessControl.RegistryRights]::SetValue
+
+if ($DryRun) {
+    Write-Output "DRY-RUN PERF-EXCLUSIONS: root=$RegistryRoot excludeCount=$($excludeArray.Count) pfsInclude=$pfsInclude"
+    exit 0
 }
 
-$pfsMod = "HKLM:\SOFTWARE\Windhawk\Engine\Mods\prevent-focus-stealing"
-if (Test-Path $pfsMod) {
-    Set-ItemProperty -Path $pfsMod -Name "Include" -Value "electron.exe|brave.exe|chrome.exe" -Type String
-    Write-Host "[OK] prevent-focus-stealing restringido a electron.exe|brave.exe|chrome.exe." -ForegroundColor Green
+if (Test-WindhawkSubKeyExists -RootInfo $rootInfo -SubPath $engineSettingsSub) {
+    $ek = $null
+    try {
+        try {
+            $ek = $rootInfo.Hive.OpenSubKey(
+                $engineSettingsSub,
+                [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+                $rwValueRights
+            )
+        } catch [System.UnauthorizedAccessException], [System.Security.SecurityException] {
+            throw "Permission denied updating '$engineSettingsSub'. Run extras\windhawk\setup-windhawk-ctl-acl.ps1 as Admin once (or run this script elevated)."
+        }
+        $ek.SetValue("Exclude", $excludeList, [Microsoft.Win32.RegistryValueKind]::String)
+        Write-Output "OK: Windhawk Engine\Settings\Exclude atualizado ($($excludeArray.Count) processos)."
+    } finally {
+        if ($ek) { $ek.Close() }
+    }
+} else {
+    Write-Output "WARN: Chave $RegistryRoot\Settings não encontrada."
+}
+
+if (Test-WindhawkSubKeyExists -RootInfo $rootInfo -SubPath $pfsSub) {
+    $pk = $null
+    try {
+        try {
+            $pk = $rootInfo.Hive.OpenSubKey(
+                $pfsSub,
+                [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+                $rwValueRights
+            )
+        } catch [System.UnauthorizedAccessException], [System.Security.SecurityException] {
+            throw "Permission denied updating '$pfsSub'. Run extras\windhawk\setup-windhawk-ctl-acl.ps1 as Admin once (or run this script elevated)."
+        }
+        $pk.SetValue("Include", $pfsInclude, [Microsoft.Win32.RegistryValueKind]::String)
+        Write-Output "OK: prevent-focus-stealing restringido a $pfsInclude."
+    } finally {
+        if ($pk) { $pk.Close() }
+    }
 }
 
 if (-not $SkipDefender) {
-    $defenderPaths = @(
-        "$env:USERPROFILE\.glzr",
-        "$env:USERPROFILE\scoop",
-        "$env:LOCALAPPDATA\nvim-data",
-        "$env:LOCALAPPDATA\pwsh-cache",
-        "$env:USERPROFILE\Documents\PowerShell",
-        "$env:USERPROFILE\Documents\WindowsPowerShell",
-        "$env:LOCALAPPDATA\Programs\WezTerm",
-        "$env:LOCALAPPDATA\Microsoft\WinGet\Packages",
-        "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
-    ) | Where-Object { Test-Path $_ }
+    if (-not (Test-WindhawkIsAdministrator)) {
+        Write-Output "WARN: Windows Defender exclusions skipped (requires Administrator; Windhawk exclusions already applied zero-UAC). Pass -SkipDefender to silence."
+    } else {
+        $defenderPaths = @(
+            "$env:USERPROFILE\.glzr",
+            "$env:USERPROFILE\scoop",
+            "$env:LOCALAPPDATA\nvim-data",
+            "$env:LOCALAPPDATA\pwsh-cache",
+            "$env:USERPROFILE\Documents\PowerShell",
+            "$env:USERPROFILE\Documents\WindowsPowerShell",
+            "$env:LOCALAPPDATA\Programs\WezTerm",
+            "$env:LOCALAPPDATA\Microsoft\WinGet\Packages",
+            "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+        ) | Where-Object { Test-Path $_ }
 
-    foreach ($p in $defenderPaths) {
-        try {
-            Add-MpPreference -ExclusionPath $p -ErrorAction Stop
-            Write-Host "[OK] Defender exclusion adicionada: $p" -ForegroundColor Green
-        } catch {
-            Write-Warning "Não foi possível adicionar exclusão no Defender para '$p': $($_.Exception.Message)"
+        foreach ($p in $defenderPaths) {
+            try {
+                Add-MpPreference -ExclusionPath $p -ErrorAction Stop
+                Write-Output "OK: Defender exclusion adicionada: $p"
+            } catch {
+                Write-Output "WARN: Não foi possível adicionar exclusão no Defender para '$p': $($_.Exception.Message)"
+            }
         }
     }
 }
 
-Write-Host "`nReinicie o Windhawk (ou faça logoff/restart do serviço Windhawk) para descarregar DLLs dos processos já abertos." -ForegroundColor Cyan
+Write-Output "INFO: Novos processos respeitam as exclusões imediatamente; reinicie o Windhawk se quiser descarregar DLLs de processos já abertos."
+exit 0
