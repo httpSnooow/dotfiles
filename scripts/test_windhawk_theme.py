@@ -375,3 +375,27 @@ try {
 """.replace("__SCRIPT__", str(APPLY_SCRIPT)).replace("__CFG__", str(cfg_path)).replace("__SNAP__", str(snap_dir))
     res = _run_pwsh(["-Command", probe])
     assert res.returncode == 0, res.stderr + res.stdout
+
+
+SWITCH_SCRIPT = REPO / "scripts" / "switch_palette.ps1"
+HOOK_TMPL = REPO / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl"
+
+
+def test_switch_palette_dry_run_includes_and_skips_windhawk_theme():
+    res_on = _run_pwsh(["-File", str(SWITCH_SCRIPT), "-Preset", "gruvbox-dark", "-Force", "-DryRun"])
+    assert res_on.returncode == 0, res_on.stderr + res_on.stdout
+    assert "DRY-RUN WINDHAWK: apply-windhawk-theme.ps1" in res_on.stdout
+
+    res_off = _run_pwsh(
+        ["-File", str(SWITCH_SCRIPT), "-Preset", "gruvbox-dark", "-Force", "-DryRun", "-SkipWindhawkTheme"]
+    )
+    assert res_off.returncode == 0, res_off.stderr + res_off.stdout
+    assert "DRY-RUN WINDHAWK:" not in res_off.stdout
+
+
+def test_run_onchange_tracks_windhawk_theme_hashes_and_guard():
+    text = HOOK_TMPL.read_text(encoding="utf-8")
+    assert "windhawktheme" in text
+    assert "extras/windhawk/windhawk-theme.json" in text
+    assert "extras/windhawk/apply-windhawk-theme.ps1" in text
+    assert "DOTFILES_SKIP_WINDHAWK_THEME" in text
