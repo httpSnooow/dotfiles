@@ -1232,7 +1232,6 @@ WINDHAWK_WHITELIST: tuple[str, ...] = (
     "windows-11-settings-styler",
     "windows-11-notification-center-styler",
     "windows-11-start-menu-styler",
-    "windows-11-taskbar-styler",
     "icon-resource-redirect",
 )
 
@@ -1452,30 +1451,6 @@ def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
                 if is_solid
                 else []
             ),
-        },
-        "windows-11-taskbar-styler": {
-            "strings": {
-                "theme": "TintedGlass",
-            },
-            "dwords": {},
-            "styleConstants": [
-                f"CommonBgBrush={common_bg_brush}",
-            ],
-            "controlStyles": [
-                {
-                    "target": "Rectangle#BackgroundStroke",
-                    "styles": [f"Fill={border_col}"],
-                },
-                {
-                    "target": "MenuFlyoutPresenter > Border",
-                    "styles": ["CornerRadius=10", "BorderThickness=1", f"BorderBrush={border_col}"],
-                },
-                {
-                    "target": "Border#OverflowFlyoutBackgroundBorder",
-                    "styles": ["CornerRadius=10", "BorderThickness=1", f"BorderBrush={border_col}"],
-                },
-            ],
-            "themeResourceVariables": [],
         },
         "icon-resource-redirect": {
             "strings": {

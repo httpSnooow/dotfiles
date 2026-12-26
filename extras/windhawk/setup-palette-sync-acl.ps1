@@ -29,7 +29,6 @@ $Whitelist = @(
     "windows-11-settings-styler",
     "windows-11-notification-center-styler",
     "windows-11-start-menu-styler",
-    "windows-11-taskbar-styler",
     "icon-resource-redirect"
 )
 
