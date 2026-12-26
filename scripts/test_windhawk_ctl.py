@@ -410,3 +410,370 @@ Write-Output $hit
     ])
     assert rev2.returncode == 0, rev2.stderr + rev2.stdout
     assert has_write(r"Mods\translucent-windows") is False
+
+
+# ---------------------------------------------------------------------------
+# Task 2: windhawk-ctl.ps1
+# ---------------------------------------------------------------------------
+
+def _read_reg_value(subpath: str, name: str):
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, subpath, 0, winreg.KEY_READ) as k:
+        return winreg.QueryValueEx(k, name)
+
+
+def test_ctl_list_and_get_json_and_local_at_mod(hkcu_engine_writable):
+    reg_root, _ = hkcu_engine_writable
+    res = _run_pwsh(["-File", str(CTL_SCRIPT), "list", "-RegistryRoot", reg_root, "-Json"])
+    assert res.returncode == 0, res.stderr + res.stdout
+    items = json.loads(res.stdout)
+    by_name = {item["Mod"]: item for item in items}
+
+    assert "local@custom-mod" in by_name
+    assert by_name["local@custom-mod"]["Critical"] is False
+    assert by_name["local@custom-mod"]["Writable"] is True
+    assert by_name["local@custom-mod"]["Disabled"] == 1
+
+    assert by_name["uxtheme-hook"]["Critical"] is True
+    assert by_name["uxtheme-hook"]["Writable"] is False
+    assert by_name["synth-dwm-upper"]["Critical"] is True
+    assert by_name["synth-lockapp-custom"]["Critical"] is True
+    assert by_name["alt-tab-flip-3d"]["Critical"] is False
+    assert by_name["alt-tab-flip-3d"]["Writable"] is True
+
+    active_res = _run_pwsh(["-File", str(CTL_SCRIPT), "list", "-ActiveOnly", "-RegistryRoot", reg_root, "-Json"])
+    assert active_res.returncode == 0, active_res.stderr + active_res.stdout
+    active_items = json.loads(active_res.stdout)
+    assert all(i["Disabled"] == 0 for i in active_items)
+    assert not any(i["Mod"] == "local@custom-mod" for i in active_items)
+
+    # Read-only get must work even on critical mods
+    get_crit = _run_pwsh(["-File", str(CTL_SCRIPT), "get", "-Mod", "uxtheme-hook", "-RegistryRoot", reg_root, "-Json"])
+    assert get_crit.returncode == 0, get_crit.stderr + get_crit.stdout
+    crit_obj = json.loads(get_crit.stdout)
+    assert crit_obj["Mod"] == "uxtheme-hook"
+    assert crit_obj["Critical"] is True
+    assert any(s["Name"] == "foo" and s["Value"] == "bar" for s in crit_obj["Settings"])
+
+    get_mod = _run_pwsh(["-File", str(CTL_SCRIPT), "get", "-Mod", "alt-tab-flip-3d", "-RegistryRoot", reg_root, "-Json"])
+    assert get_mod.returncode == 0, get_mod.stderr + get_mod.stdout
+    mod_obj = json.loads(get_mod.stdout)
+    assert mod_obj["Disabled"] == 0
+    assert mod_obj["Version"] == "1.8.0"
+    assert any(s["Name"] == "angle" and s["Value"] == 35 for s in mod_obj["Settings"])
+
+
+def test_ctl_rejects_path_traversal_and_critical_mods(hkcu_engine_writable, tmp_path):
+    reg_root, sub = hkcu_engine_writable
+    snap_dir = str(tmp_path / "snaps")
+
+    for bad_mod in (r"..\Settings", "foo/bar", "a\\b", ".."):
+        r = _run_pwsh(["-File", str(CTL_SCRIPT), "disable", "-Mod", bad_mod, "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir])
+        assert r.returncode != 0 and "Invalid mod name" in (r.stdout + r.stderr), f"Expected guardrail failure for bad mod {bad_mod}: {r.stdout}\n{r.stderr}"
+
+    for crit in ("uxtheme-hook", "custom-corner-radius", "synth-dwm-upper", "synth-lockapp-custom"):
+        for args in (
+            ["enable", "-Mod", crit],
+            ["disable", "-Mod", crit],
+            ["set-setting", "-Mod", crit, "-Name", "k", "-Value", "v"],
+            ["delete-setting", "-Mod", crit, "-Name", "foo"],
+            ["set-mod-filter", "-Mod", crit, "-ExcludeCustom", "foo.exe"],
+            ["rollback", "-Mod", crit],
+        ):
+            r = _run_pwsh(["-File", str(CTL_SCRIPT), *args, "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir])
+            assert r.returncode != 0 and "critical" in (r.stdout + r.stderr).lower(), f"Expected critical rejection for {args} on {crit}: {r.stdout}\n{r.stderr}"
+
+    # Verify uxtheme-hook was untouched
+    val, _ = _read_reg_value(rf"{sub}\Mods\uxtheme-hook", "Disabled")
+    assert val == 0
+
+
+def test_ctl_enable_disable_idempotent_and_rollback(hkcu_engine_writable, tmp_path):
+    reg_root, sub = hkcu_engine_writable
+    snap_dir = str(tmp_path / "snaps")
+
+    r1 = _run_pwsh(["-File", str(CTL_SCRIPT), "disable", "-Mod", "alt-tab-flip-3d", "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir])
+    assert r1.returncode == 0 and "OK:" in r1.stdout, r1.stderr + r1.stdout
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d", "Disabled")[0] == 1
+
+    # Second disable is idempotent
+    r2 = _run_pwsh(["-File", str(CTL_SCRIPT), "disable", "-Mod", "alt-tab-flip-3d", "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir])
+    assert r2.returncode == 0 and "SKIP:" in r2.stdout, r2.stderr + r2.stdout
+
+    # Rollback restores Disabled=0
+    rb = _run_pwsh(["-File", str(CTL_SCRIPT), "rollback", "-Mod", "alt-tab-flip-3d", "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir])
+    assert rb.returncode == 0 and "OK:" in rb.stdout, rb.stderr + rb.stdout
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d", "Disabled")[0] == 0
+
+    # Enable when already 0 is idempotent
+    r3 = _run_pwsh(["-File", str(CTL_SCRIPT), "enable", "-Mod", "alt-tab-flip-3d", "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir])
+    assert r3.returncode == 0 and "SKIP:" in r3.stdout, r3.stderr + r3.stdout
+
+
+def test_ctl_set_and_delete_setting_types_high_bit_dword_and_preserve_kind(hkcu_engine_writable, tmp_path):
+    reg_root, sub = hkcu_engine_writable
+    snap_dir = str(tmp_path / "snaps")
+
+    # 1. Omitting -Type on existing REG_DWORD preserves REG_DWORD
+    r_pres = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-setting",
+        "-Mod", "alt-tab-flip-3d", "-Name", "angle", "-Value", "45",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r_pres.returncode == 0 and "OK:" in r_pres.stdout, r_pres.stderr + r_pres.stdout
+    val, kind = _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d\Settings", "angle")
+    assert val == 45 and kind == winreg.REG_DWORD
+
+    # 2. High-bit DWORD (0xFFFFFFFF = 4294967295) round-trips and bumps SettingsChangeTime monotonically
+    sct_before = _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d", "SettingsChangeTime")[0]
+    r_hi = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-setting",
+        "-Mod", "alt-tab-flip-3d", "-Name", "mask", "-Value", "4294967295", "-Type", "DWord",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r_hi.returncode == 0 and "OK:" in r_hi.stdout, r_hi.stderr + r_hi.stdout
+    hi_val, hi_kind = _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d\Settings", "mask")
+    assert (hi_val & 0xFFFFFFFF) == 0xFFFFFFFF and hi_kind == winreg.REG_DWORD
+    sct_after = _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d", "SettingsChangeTime")[0]
+    assert sct_after > sct_before
+
+    # Idempotent repeat does NOT bump SettingsChangeTime
+    r_hi2 = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-setting",
+        "-Mod", "alt-tab-flip-3d", "-Name", "mask", "-Value", "4294967295", "-Type", "DWord",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r_hi2.returncode == 0 and "SKIP:" in r_hi2.stdout, r_hi2.stderr + r_hi2.stdout
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d", "SettingsChangeTime")[0] == sct_after
+
+    # -Force bumps SettingsChangeTime even when value matches
+    r_force = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-setting",
+        "-Mod", "alt-tab-flip-3d", "-Name", "mask", "-Value", "4294967295", "-Type", "DWord", "-Force",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r_force.returncode == 0 and "OK:" in r_force.stdout, r_force.stderr + r_force.stdout
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d", "SettingsChangeTime")[0] > sct_after
+
+    # 3. Mod lacking \Settings (local@custom-mod) creates \Settings and defaults to String
+    r_new = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-setting",
+        "-Mod", "local@custom-mod", "-Name", "greeting", "-Value", "hello",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r_new.returncode == 0 and "OK:" in r_new.stdout, r_new.stderr + r_new.stdout
+    gval, gkind = _read_reg_value(rf"{sub}\Mods\local@custom-mod\Settings", "greeting")
+    assert gval == "hello" and gkind == winreg.REG_SZ
+
+    # 4. ExpandString & MultiString + delete-setting + rollback
+    r_exp = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-setting",
+        "-Mod", "alt-tab-flip-3d", "-Name", "expPath", "-Value", "%USERPROFILE%\\test", "-Type", "ExpandString",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r_exp.returncode == 0, r_exp.stderr + r_exp.stdout
+    eval_, ekind = _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d\Settings", "expPath")
+    assert eval_ == "%USERPROFILE%\\test" and ekind == winreg.REG_EXPAND_SZ
+
+    r_ms = _run_pwsh([
+        "-Command",
+        f"& '{CTL_SCRIPT}' set-setting -Mod 'alt-tab-flip-3d' -Name 'listVal' -Value @('one','two') -Type MultiString -RegistryRoot '{reg_root}' -SnapshotDir '{snap_dir}'",
+    ])
+    assert r_ms.returncode == 0, r_ms.stderr + r_ms.stdout
+    mval, mkind = _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d\Settings", "listVal")
+    assert mval == ["one", "two"] and mkind == winreg.REG_MULTI_SZ
+
+    # Delete high-bit DWORD mask, then rollback and verify 0xFFFFFFFF is restored verbatim
+    r_del = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "delete-setting",
+        "-Mod", "alt-tab-flip-3d", "-Name", "mask",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r_del.returncode == 0 and "OK:" in r_del.stdout, r_del.stderr + r_del.stdout
+    with pytest.raises(FileNotFoundError):
+        _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d\Settings", "mask")
+
+    r_del2 = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "delete-setting",
+        "-Mod", "alt-tab-flip-3d", "-Name", "mask",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r_del2.returncode == 0 and "SKIP:" in r_del2.stdout, r_del2.stderr + r_del2.stdout
+
+    rb = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "rollback",
+        "-Mod", "alt-tab-flip-3d",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert rb.returncode == 0 and "OK:" in rb.stdout, rb.stderr + rb.stdout
+    hi_restored, hi_rkind = _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d\Settings", "mask")
+    assert (hi_restored & 0xFFFFFFFF) == 0xFFFFFFFF and hi_rkind == winreg.REG_DWORD
+
+
+def test_ctl_set_mod_filter_and_blocks_critical_and_forbidden(hkcu_engine_writable, tmp_path):
+    reg_root, sub = hkcu_engine_writable
+    snap_dir = str(tmp_path / "snaps")
+
+    r_ok = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-mod-filter",
+        "-Mod", "prevent-focus-stealing",
+        "-Include", "electron.exe|brave.exe",
+        "-ExcludeCustom", "code.exe",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r_ok.returncode == 0 and "OK:" in r_ok.stdout, r_ok.stderr + r_ok.stdout
+    assert _read_reg_value(rf"{sub}\Mods\prevent-focus-stealing", "Include")[0] == "electron.exe|brave.exe"
+    assert _read_reg_value(rf"{sub}\Mods\prevent-focus-stealing", "ExcludeCustom")[0] == "code.exe"
+
+    # Idempotent repeat
+    r_skip = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-mod-filter",
+        "-Mod", "prevent-focus-stealing",
+        "-Include", "electron.exe|brave.exe",
+        "-ExcludeCustom", "code.exe",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r_skip.returncode == 0 and "SKIP:" in r_skip.stdout, r_skip.stderr + r_skip.stdout
+
+    # Rejects critical process names in Include / IncludeCustom
+    for args in (
+        ["-Include", r"C:\Windows\System32\winlogon.exe"],
+        ["-IncludeCustom", "explorer.exe|DWM.EXE"],
+        ["-IncludeCustom", "LockApp.exe"],
+    ):
+        r_bad = _run_pwsh([
+            "-File", str(CTL_SCRIPT), "set-mod-filter",
+            "-Mod", "prevent-focus-stealing", *args,
+            "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+        ])
+        assert r_bad.returncode != 0, f"Expected critical filter rejection for {args}"
+
+    # Rollback restores previous Include="*"
+    rb = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "rollback",
+        "-Mod", "prevent-focus-stealing",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert rb.returncode == 0, rb.stderr + rb.stdout
+    assert _read_reg_value(rf"{sub}\Mods\prevent-focus-stealing", "Include")[0] == "*"
+
+
+def test_ctl_engine_exclude_modes_and_rollback(hkcu_engine_writable, tmp_path):
+    reg_root, sub = hkcu_engine_writable
+    snap_dir = str(tmp_path / "snaps")
+
+    r_get = _run_pwsh(["-File", str(CTL_SCRIPT), "get-engine-exclude", "-RegistryRoot", reg_root, "-Json"])
+    assert r_get.returncode == 0, r_get.stderr + r_get.stdout
+    assert json.loads(r_get.stdout) == ["pwsh.exe", "git.exe"]
+
+    # Add with case-insensitive duplicate (GIT.EXE) + new (mpv.exe)
+    r_add = _run_pwsh([
+        "-Command",
+        f"& '{CTL_SCRIPT}' set-engine-exclude -Add @('mpv.exe','GIT.EXE') -RegistryRoot '{reg_root}' -SnapshotDir '{snap_dir}'",
+    ])
+    assert r_add.returncode == 0 and "OK:" in r_add.stdout, r_add.stderr + r_add.stdout
+    assert _read_reg_value(rf"{sub}\Settings", "Exclude")[0] == "pwsh.exe|git.exe|mpv.exe"
+
+    # Remove pwsh.exe (case-insensitive)
+    r_rem = _run_pwsh([
+        "-Command",
+        f"& '{CTL_SCRIPT}' set-engine-exclude -Remove @('PWSH.EXE') -RegistryRoot '{reg_root}' -SnapshotDir '{snap_dir}'",
+    ])
+    assert r_rem.returncode == 0 and "OK:" in r_rem.stdout, r_rem.stderr + r_rem.stdout
+    assert _read_reg_value(rf"{sub}\Settings", "Exclude")[0] == "git.exe|mpv.exe"
+
+    # Replace via -Processes
+    r_rep = _run_pwsh([
+        "-Command",
+        f"& '{CTL_SCRIPT}' set-engine-exclude -Processes @('a.exe','b.exe','A.EXE') -RegistryRoot '{reg_root}' -SnapshotDir '{snap_dir}'",
+    ])
+    assert r_rep.returncode == 0 and "OK:" in r_rep.stdout, r_rep.stderr + r_rep.stdout
+    assert _read_reg_value(rf"{sub}\Settings", "Exclude")[0] == "a.exe|b.exe"
+
+    # Rejects pipe inside process entry
+    r_bad = _run_pwsh([
+        "-Command",
+        f"& '{CTL_SCRIPT}' set-engine-exclude -Add @('bad|proc.exe') -RegistryRoot '{reg_root}' -SnapshotDir '{snap_dir}'",
+    ])
+    assert r_bad.returncode != 0
+
+    # Protected Engine\Settings values remain untouched
+    assert _read_reg_value(rf"{sub}\Settings", "Include")[0] == "winlogon.exe|logonui.exe"
+    assert _read_reg_value(rf"{sub}\Settings", "InjectIntoCriticalProcesses")[0] == 0
+
+    # Rollback restores previous Exclude ('git.exe|mpv.exe')
+    rb = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "rollback", "-EngineSettings",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert rb.returncode == 0 and "OK:" in rb.stdout, rb.stderr + rb.stdout
+    assert _read_reg_value(rf"{sub}\Settings", "Exclude")[0] == "git.exe|mpv.exe"
+
+
+def test_ctl_canary_rollback_on_simulated_failure(hkcu_engine_writable, tmp_path):
+    reg_root, sub = hkcu_engine_writable
+    snap_dir = str(tmp_path / "snaps")
+
+    sct0 = _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d", "SettingsChangeTime")[0]
+    r1 = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-setting",
+        "-Mod", "alt-tab-flip-3d", "-Name", "theme", "-Value", "broken",
+        "-Canary", "-WatchdogSeconds", "0", "-SimulateWatchdogFailure",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r1.returncode == 1 and "ROLLBACK:" in r1.stdout, r1.stderr + r1.stdout
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d\Settings", "theme")[0] == "dark"
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d", "SettingsChangeTime")[0] > sct0
+
+    r2 = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "disable",
+        "-Mod", "alt-tab-flip-3d",
+        "-Canary", "-WatchdogSeconds", "0", "-SimulateWatchdogFailure",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r2.returncode == 1 and "ROLLBACK:" in r2.stdout, r2.stderr + r2.stdout
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d", "Disabled")[0] == 0
+
+
+def test_ctl_dry_run_makes_no_changes_or_snapshots(hkcu_engine_writable, tmp_path):
+    reg_root, sub = hkcu_engine_writable
+    snap_dir = tmp_path / "snaps"
+
+    for cmd in (
+        ["disable", "-Mod", "alt-tab-flip-3d"],
+        ["set-setting", "-Mod", "alt-tab-flip-3d", "-Name", "theme", "-Value", "light"],
+        ["set-engine-exclude", "-Add", "mpv.exe"],
+    ):
+        r = _run_pwsh([
+            "-File", str(CTL_SCRIPT), *cmd, "-DryRun",
+            "-RegistryRoot", reg_root, "-SnapshotDir", str(snap_dir),
+        ])
+        assert r.returncode == 0 and "DRY-RUN" in r.stdout, r.stderr + r.stdout
+
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d", "Disabled")[0] == 0
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d\Settings", "theme")[0] == "dark"
+    assert _read_reg_value(rf"{sub}\Settings", "Exclude")[0] == "pwsh.exe|git.exe"
+    assert not snap_dir.exists() or not any(snap_dir.iterdir())
+
+
+def test_ctl_permission_denied_exits_2(hkcu_engine_locked, tmp_path):
+    reg_root, _ = hkcu_engine_locked
+    snap_dir = str(tmp_path / "snaps")
+    r = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "disable",
+        "-Mod", "alt-tab-flip-3d",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r.returncode == 2, f"Expected exit 2, got {r.returncode}: {r.stdout}\n{r.stderr}"
+    assert "setup-windhawk-ctl-acl.ps1" in (r.stdout + r.stderr)
+
+
+def test_ctl_export_backup(hkcu_engine_writable, tmp_path):
+    reg_root, _ = hkcu_engine_writable
+    out_dir = tmp_path / "backup"
+    r = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "export-backup",
+        "-RegistryRoot", reg_root, "-OutputDir", str(out_dir),
+    ])
+    assert r.returncode == 0 and "OK:" in r.stdout, r.stderr + r.stdout
+    reg_file = out_dir / "mods-settings.reg"
+    assert reg_file.is_file() and reg_file.stat().st_size > 100
