@@ -440,6 +440,9 @@ def test_run_onchange_tracks_windhawk_theme_hashes_and_guard():
     assert "extras/windhawk/windhawk-theme.json" in text
     assert "extras/windhawk/apply-windhawk-theme.ps1" in text
     assert "DOTFILES_SKIP_WINDHAWK_THEME" in text
+    assert "windhawkexcl" in text
+    assert "extras/windhawk/apply-performance-exclusions.ps1" in text
+    assert "DOTFILES_SKIP_WINDHAWK_EXCL" in text
 
 
 def test_setup_acl_does_not_grant_key_delete_and_checks_restricted_packages():

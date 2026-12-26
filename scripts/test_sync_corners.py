@@ -93,10 +93,10 @@ def test_runtime_overlay_never_dirties_repo_and_roundtrips_byte_for_byte(tmp_pat
     assert tacky.count("\n    border_radius: Square\n") == 2
 
     yasb_css = runtime_paths["yasb_css"].read_text(encoding="utf-8")
-    assert "border-radius: 10px;" not in yasb_css and yasb_css.count("border-radius: 0px;") == 7
+    assert "border-radius: 10px;" not in yasb_css and yasb_css.count("border-radius: 0px;") == 8
 
     yasb_cfg = runtime_paths["yasb_cfg"].read_text(encoding="utf-8")
-    assert "round_corners: true" not in yasb_cfg and yasb_cfg.count("        round_corners: false") == 4
+    assert "round_corners: true" not in yasb_cfg and yasb_cfg.count("        round_corners: false") == 6
 
     winanim = json.loads(runtime_paths["winanim"].read_text(encoding="utf-8"))
     assert winanim["roundedCorners"] is False

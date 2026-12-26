@@ -178,7 +178,8 @@ YASB_RADIUS_RULES: tuple[tuple[str, str], ...] = (
     (r"\.calendar,\s*\.weather-card", "10px"),
     (r"\.calendar \.calendar-table::item:selected", "8px"),
     (r"\.glazewm-tiling-direction \.btn", "10px"),
-    (r"\.audio-menu,\s*\.media-menu", "10px"),
+    (r"\.systray \.button", "6px"),
+    (r"\.audio-menu,\s*\.media-menu,\s*\.wifi-menu,\s*\.systray-popup", "10px"),
 )
 
 
@@ -192,12 +193,12 @@ def render_yasb_styles(text: str, style: str) -> str:
 
 def render_yasb_config(text: str, style: str) -> str:
     val = "false" if style == "square" else "true"
-    # Only the 4 popup menus (8-space indent); keeps bars.syszebar-bar.blur_effect.round_corners (6-space) untouched.
+    # Only the 6 popup menus (8-space indent); keeps bars.syszebar-bar.blur_effect.round_corners (6-space) untouched.
     return _sub_exact(
         r"(?m)^(        round_corners:\s*)(?:true|false)$",
         rf"\g<1>{val}",
         text,
-        expected=4,
+        expected=6,
         label="yasb config.yaml popup round_corners",
     )
 
