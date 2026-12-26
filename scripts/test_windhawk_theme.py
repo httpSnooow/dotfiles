@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,16 @@ import palette_targets as pt
 REPO = Path(__file__).resolve().parent.parent
 PALETTES_DIR = REPO / "home" / "dot_config" / "colors" / "palettes"
 WH_MODS_SRC = Path(r"C:\ProgramData\Windhawk\ModsSource")
+SETUP_ACL_SCRIPT = REPO / "extras" / "windhawk" / "setup-palette-sync-acl.ps1"
+
+
+def _run_pwsh(args: list[str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 EXPECTED_MODS = (
     "translucent-windows",
@@ -128,3 +139,40 @@ def test_windhawk_theme_matches_installed_wh_cpp_options(preset_path: Path):
     ir_src = (WH_MODS_SRC / "icon-resource-redirect.wh.cpp").read_text(encoding="utf-8", errors="ignore")
     icon_val = cfg["mods"]["icon-resource-redirect"]["strings"]["iconTheme"]
     assert f"- {icon_val}:" in ir_src, f"iconTheme {icon_val!r} not in icon-resource-redirect.wh.cpp"
+
+
+def test_setup_acl_script_dry_run_lists_only_7_whitelisted_mods():
+    assert SETUP_ACL_SCRIPT.is_file()
+    res = _run_pwsh(["-File", str(SETUP_ACL_SCRIPT), "-DryRun", "-SkipBackup"])
+    assert res.returncode == 0, res.stderr + res.stdout
+    for mod in EXPECTED_MODS:
+        assert mod in res.stdout
+    assert "lock-screen-clock-styler" not in res.stdout
+    assert "uxtheme-hook" not in res.stdout
+
+
+def test_setup_acl_additive_preserves_existing_aces_in_isolated_hkcu():
+    assert SETUP_ACL_SCRIPT.is_file()
+    probe = r"""
+$root = 'HKCU:\Software\chezmoi-test-windhawk-acl'
+$sub = 'Software\chezmoi-test-windhawk-acl\translucent-windows'
+Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+try {
+    New-Item "$root\translucent-windows\Settings" -Force | Out-Null
+    $k1 = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($sub, $false)
+    $beforeCount = $k1.GetAccessControl().GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]).Count
+    $k1.Close()
+    & '__SCRIPT__' -RegistryRoot $root -SkipBackup -CreateRestorePoint:$false
+    if ($LASTEXITCODE -ne 0) { throw "setup exit $LASTEXITCODE" }
+    $k2 = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($sub, $false)
+    $afterCount = $k2.GetAccessControl().GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]).Count
+    $k2.Close()
+    if ($afterCount -lt $beforeCount) { throw "ACE count shrank: $beforeCount -> $afterCount" }
+    & '__SCRIPT__' -RegistryRoot $root -VerifyOnly -SkipBackup
+    exit $LASTEXITCODE
+} finally {
+    Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+}
+""".replace("__SCRIPT__", str(SETUP_ACL_SCRIPT))
+    res = _run_pwsh(["-Command", probe])
+    assert res.returncode == 0, res.stderr + res.stdout
