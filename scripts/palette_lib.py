@@ -373,6 +373,9 @@ def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> di
         raise PaletteError(f"surface_style must be one of {SURFACE_STYLES}, got {surface_style!r}")
 
     visual = _resolve_visual(data.get("visual"), appearance, surface_style)
+    raw_meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+    meta_name = _clean_opt_str(raw_meta.get("name"))
+    meta_desc = _clean_opt_str(raw_meta.get("description"))
 
     p: dict[str, Any] = {
         "derived_mode": active,
@@ -380,6 +383,10 @@ def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> di
         "appearance": appearance,
         "surface_style": surface_style,
         "visual": visual,
+        "meta": {
+            "name": meta_name or "",
+            "description": meta_desc or "",
+        },
     }
     for section in ("base", "accent", "extra", "ansi", "bar", "derived", "diff", "chrome", "dawn"):
         p[section] = _hexes(data.get(section), section)
