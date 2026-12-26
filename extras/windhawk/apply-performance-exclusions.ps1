@@ -23,7 +23,7 @@ $excludeArray = @(
     "starship.exe", "zoxide.exe", "fzf.exe", "fd.exe", "rg.exe", "eza.exe", "bat.exe", "btop.exe",
     "fastfetch.exe", "yazi.exe", "lazygit.exe", "lazydocker.exe", "gh.exe", "delta.exe", "chezmoi.exe",
     "magick.exe", "ffmpeg.exe", "ffprobe.exe", "7z.exe", "jq.exe", "codex.exe", "claude.exe", "posting.exe",
-    "wezterm-mux-server.exe", "glazewm-power-menu.exe", "glazewm-palette-switcher.exe", "pdftoppm.exe", "micro.exe", "mpv.exe", "sioyek.exe",
+    "wezterm-mux-server.exe", "glazewm-power-menu.exe", "glazewm-palette-switcher.exe", "glazewm-osd.exe", "pdftoppm.exe", "micro.exe", "mpv.exe", "sioyek.exe",
     "node.exe", "python.exe", "python3.exe", "pytest.exe", "uv.exe", "cargo.exe", "rustc.exe", "gcc.exe", "csc.exe",
     "glazewm.exe", "glazewm-watcher.exe", "glazewm-auto-tiling.exe", "glazewm-focus-trail.exe",
     "glazewm-smart-focus.exe", "glazewm-smart-focus-send.exe", "glazewm-scratchpad.exe",

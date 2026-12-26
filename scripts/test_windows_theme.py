@@ -132,6 +132,12 @@ def test_render_windows_theme_json_dark_preset_byte_orders_and_schema():
     assert data["color_prevalence"] == 0
     assert data["cursor_theme"] == "Bibata-Modern-Ice"
     assert data["cursor_variant"] == "Regular"
+    assert data["ui_font_family"] == "Inter"
+    assert data["wallpaper_static"].endswith(r"\Pictures\wallpapers\everforest-0.jpg")
+    assert data["lock_screen_hygiene"] == {
+        "disable_spotlight_overlay": 1,
+        "disable_lock_widgets": 1,
+    }
     assert data["msstyles_dark"].endswith("AYU - Dark (Night) NA.msstyles")
     assert data["msstyles_light"].endswith("AYU - Light NA.msstyles")
     assert data["msstyles_active"] == data["msstyles_dark"]
@@ -159,10 +165,17 @@ def test_render_windows_theme_json_dark_preset_byte_orders_and_schema():
         _parse_rgb_space(val)
 
     assert data["window_metrics"] == {
+        "BorderWidth": "-12",
         "PaddedBorderWidth": "0",
-        "ScrollWidth": "-180",
-        "ScrollHeight": "-180",
+        "ScrollWidth": "-165",
+        "ScrollHeight": "-165",
+        "CaptionHeight": "-270",
+        "SmCaptionHeight": "-255",
+        "MenuHeight": "-255",
     }
+    assert data["lock_screen"]["wallpaper_cache_path"].endswith(r"\lockscreen\everforest-dark.jpg")
+    assert data["lock_screen"]["ansi_color_preset"] == "green"
+    assert data["lock_screen"]["minimalist_font_family"] == "Inter"
 
 
 def test_render_windows_theme_json_light_solid_and_all_presets_contrast_and_ramp():
@@ -210,6 +223,7 @@ def test_render_windows_custom_theme_dark_and_light():
     assert "AppMode=Dark" in t_dark
     assert "AutoColorization=0" in t_dark
     assert "ColorizationColor=0XC483C092" in t_dark
+    assert r"Wallpaper=%USERPROFILE%\Pictures\wallpapers\everforest-0.jpg" in t_dark
     assert "DefaultValue=Bibata-Modern-Ice Regular" in t_dark
     assert r"DefaultValue=%SystemRoot%\Resources\Themes\AYU\Icons\AYU - Dark.ico" in t_dark
     assert "windows-11-concept-light" not in t_dark
@@ -225,6 +239,7 @@ def test_render_windows_custom_theme_dark_and_light():
     assert "SystemMode=Light" in t_light
     assert "AppMode=Light" in t_light
     assert "ColorizationColor=0XC4262626" in t_light
+    assert r"Wallpaper=%USERPROFILE%\Pictures\wallpapers\paper-minimal.png" in t_light
     assert "DefaultValue=Bibata-Modern-Classic Regular" in t_light
     assert r"DefaultValue=%SystemRoot%\Resources\Themes\AYU\Icons\AYU - Light.ico" in t_light
     for role, filename in CURSOR_ROLES:
@@ -243,9 +258,29 @@ def _assert_pwsh_syntax(script_path: Path) -> None:
     assert proc.returncode == 0, f"PowerShell syntax error in {script_path.name}: {proc.stderr}"
 
 
+def test_nilesoft_theme_nss_generated_and_respects_corners():
+    p_dark = pl.load_palette(PALETTES_DIR / "gruvbox-dark.yaml")
+    nss_round = pt.render_nilesoft_theme_nss("", p_dark, corner_style="rounded")
+    nss_sq = pt.render_nilesoft_theme_nss("", p_dark, corner_style="square")
+    assert 'name = "Inter"' in nss_round
+    assert "dark = true" in nss_round
+    assert "effect = 3" in nss_round
+    assert "radius = 2" in nss_round
+    assert "radius = 0" in nss_sq
+
+    p_light = pl.load_palette(PALETTES_DIR / "paper-minimal.yaml")
+    nss_light = pt.render_nilesoft_theme_nss("", p_light)
+    assert "dark = false" in nss_light
+    assert "effect = 0" in nss_light
+    assert "opacity = 100" in nss_light
+
+
 def test_apply_bibata_cursor_supports_ice_and_classic_and_idempotency(tmp_path):
     script = WIN_THEMES / "apply-bibata-cursor.ps1"
     _assert_pwsh_syntax(script)
+    _assert_pwsh_syntax(WIN_THEMES / "apply-inter-font.ps1")
+    _assert_pwsh_syntax(WIN_THEMES / "apply-lockscreen-theme.ps1")
+    _assert_pwsh_syntax(WIN_THEMES / "setup-phase3-admin.ps1")
     text = script.read_text(encoding="utf-8")
 
     for marker in (

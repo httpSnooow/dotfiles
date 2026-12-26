@@ -1,0 +1,12 @@
+{
+  "base": "#1d2021",
+  "surface": "#282828",
+  "overlay": "#3c3836",
+  "muted": "#928374",
+  "subtle": "#bdae93",
+  "text": "#ebdbb2",
+  "rose": "#fe8019",
+  "love": "#fb4934",
+  "gold": "#fabd2f",
+  "surfaceStyle": "glass"
+}

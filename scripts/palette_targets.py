@@ -876,6 +876,23 @@ def render_cmdpal(text: str, p: dict[str, Any]) -> str:
     return replace_jsonc_value(text, ["CustomThemeColor"], formatted)
 
 
+def render_osd_theme(_text: str, p: dict[str, Any]) -> str:
+    b, a = p["base"], p["accent"]
+    data = {
+        "base": b["background"],
+        "surface": b["surface"],
+        "overlay": b["overlay"],
+        "muted": b["muted"],
+        "subtle": b["subtle"],
+        "text": b["text"],
+        "rose": a["rose"],
+        "love": a["love"],
+        "gold": a["gold"],
+        "surfaceStyle": p.get("surface_style", "glass"),
+    }
+    return json.dumps(data, indent=2) + "\n"
+
+
 def render_focus_trail(text: str, p: dict[str, Any]) -> str:
     data = json.loads(text)
     data["color"] = p["extra"]["cursor"]
@@ -1020,6 +1037,61 @@ def _repo_file_sha256(rel_path: str) -> str:
     if not full.is_file():
         return "missing"
     return hashlib.sha256(full.read_bytes()).hexdigest()
+
+
+@functools.lru_cache(maxsize=1)
+def _load_wallpaper_profile_files() -> dict[str, str]:
+    profiles_path = REPO_ROOT / "extras" / "wallpaper-engine" / "profiles.json"
+    if not profiles_path.is_file():
+        return {}
+    try:
+        data = json.loads(profiles_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    out: dict[str, str] = {}
+    for prof in data.get("profiles", []):
+        name = str(prof.get("name") or "").strip().lower()
+        sel = prof.get("selectedwallpapers") or {}
+        m0 = sel.get("Monitor0") or {}
+        fname = str(m0.get("file") or "").strip()
+        if name and fname:
+            out[name] = fname
+    return out
+
+
+_LOCK_SCREEN_ANSI_PRESETS: dict[str, str] = {
+    "gruvbox-dark": "amber",
+    "everforest-dark": "green",
+    "tokyo-night": "cyan",
+    "nord": "cyan",
+    "coastal-meadow": "cyan",
+    "kanagawa-wave": "cyan",
+    "rose-pine-nebula": "white",
+    "catppuccin-mocha": "white",
+    "paper-minimal": "white",
+}
+
+
+def _resolve_static_wallpaper(p: dict[str, Any], slug: str) -> str:
+    wp_dir = REPO_ROOT / "home" / "Pictures" / "wallpapers"
+    wp_cfg = p.get("wallpaper") if isinstance(p.get("wallpaper"), dict) else {}
+    prof_name = str(wp_cfg.get("profile") or "").strip().lower()
+    profiles_map = _load_wallpaper_profile_files()
+    candidates: list[str] = []
+    if prof_name and prof_name in profiles_map:
+        candidates.append(profiles_map[prof_name])
+    if slug in profiles_map:
+        candidates.append(profiles_map[slug])
+    short_slug = slug.split("-")[0]
+    if short_slug in profiles_map:
+        candidates.append(profiles_map[short_slug])
+    for ext in (".jpg", ".png", ".jpeg"):
+        candidates.append(f"{slug}{ext}")
+        candidates.append(f"{short_slug}-0{ext}")
+    for fname in candidates:
+        if (wp_dir / fname).is_file():
+            return rf"%USERPROFILE%\Pictures\wallpapers\{fname}"
+    return r"%SystemRoot%\Resources\Themes\AYU\Wallpapers\steve-johnson-unsplash.jpg"
 _WINDOWS_CURSOR_ROLES: tuple[tuple[str, str], ...] = (
     ("AppStarting", "Work.ani"),
     ("Arrow", "Pointer.cur"),
@@ -1182,6 +1254,9 @@ def _windows_theme_data(p: dict[str, Any]) -> dict[str, Any]:
     # MUST live in %ProgramData% (NOT %LOCALAPPDATA%) so Window Manager\DWM-1 can read it without 0x80070005.
     recolor_output_path = rf"%ProgramData%\chezmoi-theme-sync\msstyles\{cache_key}.msstyles"
 
+    static_wp = _resolve_static_wallpaper(p, slug)
+    wp_ext = Path(static_wp).suffix or ".jpg"
+
     return {
         "schema_version": 1,
         "palette_name": palette_name,
@@ -1204,6 +1279,18 @@ def _windows_theme_data(p: dict[str, Any]) -> dict[str, Any]:
         },
         "cursor_theme": "Bibata-Modern-Classic" if is_light else "Bibata-Modern-Ice",
         "cursor_variant": "Regular",
+        "ui_font_family": "Inter",
+        "wallpaper_static": static_wp,
+        "lock_screen_hygiene": {
+            "disable_spotlight_overlay": 1,
+            "disable_lock_widgets": 1,
+        },
+        "lock_screen": {
+            "wallpaper_cache_path": rf"%ProgramData%\chezmoi-theme-sync\lockscreen\{slug}{wp_ext}",
+            "ansi_color_preset": _LOCK_SCREEN_ANSI_PRESETS.get(slug, "white"),
+            "minimalist_text_color": b["text"].lower(),
+            "minimalist_font_family": "Inter",
+        },
         "accent": {
             "hex": accent_hex,
             "dwm_accent_abgr": dwm_accent_abgr,
@@ -1215,9 +1302,13 @@ def _windows_theme_data(p: dict[str, Any]) -> dict[str, Any]:
         },
         "win32_colors": win32_colors,
         "window_metrics": {
+            "BorderWidth": "-12",
             "PaddedBorderWidth": "0",
-            "ScrollWidth": "-180",
-            "ScrollHeight": "-180",
+            "ScrollWidth": "-165",
+            "ScrollHeight": "-165",
+            "CaptionHeight": "-270",
+            "SmCaptionHeight": "-255",
+            "MenuHeight": "-255",
         },
         "explorer_compact_mode": 1,
     }
@@ -1293,6 +1384,7 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
     )
     border_col = f"#88{overlay}"
     sep_col = f"#66{overlay}"
+    xaml_font_var = "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
 
     explicit_icon = vis.get("icon_theme")
     if isinstance(explicit_icon, str) and explicit_icon.strip():
@@ -1375,6 +1467,7 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                 f"SolidBackgroundFillColorBase=#FF{bg}",
                 f"LayerFillColorDefault={'#FF' + surface if is_solid else '#B8' + surface}",
                 f"CardStrokeColorDefault={border_col}",
+                xaml_font_var,
             ],
         },
         "windows-11-settings-styler": {
@@ -1414,6 +1507,7 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                 f"CardBackgroundFillColorDefault={'#FF' + surface if is_solid else '#A8' + surface}",
                 f"CardStrokeColorDefault={border_col}",
                 f"ApplicationPageBackgroundThemeBrush={'#FF' + bg if is_solid else '#00000000'}",
+                xaml_font_var,
             ],
         },
         "windows-11-notification-center-styler": {
@@ -1449,7 +1543,7 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                     "styles": ["BorderThickness=1", f"BorderBrush={border_col}"],
                 },
             ],
-            "themeResourceVariables": [],
+            "themeResourceVariables": [xaml_font_var],
         },
         "windows-11-start-menu-styler": {
             "strings": {
@@ -1469,9 +1563,10 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                     f"SolidBackgroundFillColorBase=#FF{bg}",
                     f"LayerFillColorDefault=#FF{surface}",
                     f"CardStrokeColorDefault={border_col}",
+                    xaml_font_var,
                 ]
                 if is_solid
-                else []
+                else [xaml_font_var]
             ),
         },
         "windows-11-taskbar-styler": {
@@ -1486,7 +1581,7 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                 f"ElementCornerRadius={r_tb_elem}",
             ],
             "controlStyles": [],
-            "themeResourceVariables": [],
+            "themeResourceVariables": [xaml_font_var],
         },
         "taskbar-elastic-pill": {
             "strings": {
@@ -1533,6 +1628,106 @@ def render_windhawk_theme_json(_text: str, p: dict[str, Any], corner_style: str 
     return json.dumps(_windhawk_theme_data(p, corner_style), indent=2, ensure_ascii=False) + "\n"
 
 
+def render_nilesoft_theme_nss(_text: str, p: dict[str, Any], corner_style: str = "rounded") -> str:
+    b, a = p["base"], p["accent"]
+    is_light = p.get("appearance", "dark") == "light"
+    is_solid = p.get("surface_style", "glass") == "solid"
+    is_square = corner_style == "square"
+    meta = p.get("meta") if isinstance(p.get("meta"), dict) else {}
+    palette_name = str(meta.get("name") or "Custom Palette")
+    border_radius = 0 if is_square else 2
+    item_radius = 0 if is_square else 2
+    bg_opacity = 100 if is_solid else 88
+    bg_effect = 0 if is_solid else 3
+    shadow_opacity = 22 if is_light else 48
+    dark_bool = "false" if is_light else "true"
+
+    lines = [
+        f"// Auto-generated by scripts/sync_palette.py ({palette_name})",
+        "theme",
+        "{",
+        '    name = "modern"',
+        "    view = view.small",
+        f"    dark = {dark_bool}",
+        "    background",
+        "    {",
+        f"        color = {b['surface']}",
+        f"        opacity = {bg_opacity}",
+        f"        effect = {bg_effect}",
+        "    }",
+        "    item",
+        "    {",
+        "        prefix = 1",
+        "        padding",
+        "        {",
+        "            left = 10",
+        "            top = 4",
+        "            right = 10",
+        "            bottom = 4",
+        "        }",
+        "        margin",
+        "        {",
+        "            left = 4",
+        "            top = 1",
+        "            right = 4",
+        "            bottom = 1",
+        "        }",
+        "        text",
+        "        {",
+        f"            normal = {b['text']}",
+        f"            select = {b['text']}",
+        f"            normal-disabled = {b['muted']}",
+        f"            select-disabled = {b['muted']}",
+        "        }",
+        "        back",
+        "        {",
+        f"            select = {b['overlay']}",
+        f"            select-disabled = {b['surface']}",
+        "        }",
+        "        border",
+        "        {",
+        f"            select = {a['rose']}",
+        "        }",
+        f"        radius = {item_radius}",
+        "    }",
+        "    border",
+        "    {",
+        "        enabled = true",
+        "        size = 1",
+        f"        color = {b['overlay']}",
+        "        opacity = 85",
+        f"        radius = {border_radius}",
+        "    }",
+        "    separator",
+        "    {",
+        "        size = 1",
+        f"        color = {b['overlay']}",
+        "    }",
+        "    symbol",
+        "    {",
+        f"        normal = {a['rose']}",
+        f"        select = {a['rose']}",
+        f"        normal-disabled = {b['muted']}",
+        "    }",
+        "    font",
+        "    {",
+        '        name = "Inter"',
+        "        size = 13",
+        "        weight = 5",
+        "    }",
+        "    shadow",
+        "    {",
+        "        enabled = true",
+        "        size = 5",
+        f"        opacity = {shadow_opacity}",
+        "        color = #000000",
+        "    }",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def render_windows_custom_theme(_text: str, p: dict[str, Any]) -> str:
     cfg = _windows_theme_data(p)
     is_light = cfg["appearance"] == "light"
@@ -1575,7 +1770,7 @@ def render_windows_custom_theme(_text: str, p: dict[str, Any]) -> str:
         f"DefaultValue={cursor_theme} {cursor_variant}",
         "",
         r"[Control Panel\Desktop]",
-        r"Wallpaper=%SystemRoot%\Resources\Themes\AYU\Wallpapers\steve-johnson-unsplash.jpg",
+        f"Wallpaper={cfg['wallpaper_static']}",
         "Pattern=",
         "MultimonBackgrounds=0",
         "PicturePosition=4",
@@ -1613,6 +1808,7 @@ TARGETS.extend([
     Target("extras/windows-terminal/settings.json", render_windows_terminal),
     Target("extras/powertoys/CmdPal/settings.json", render_cmdpal),
     Target("home/dot_glzr/focus-trail/config.json", render_focus_trail),
+    Target("home/dot_glzr/osd/theme.json", render_osd_theme, create=True),
     Target("home/dot_glzr/window-animations/config.json", render_window_animations),
     Target("home/dot_agy-powerline/statusline.config.json", render_agy_powerline),
     Target("home/dot_config/zen/vimium-options.json", render_vimium),
@@ -1622,6 +1818,7 @@ TARGETS.extend([
     Target("extras/windows-themes/windows-theme.json", render_windows_theme_json, create=True),
     Target("extras/windows-themes/Custom.theme", render_windows_custom_theme),
     Target("extras/windhawk/windhawk-theme.json", render_windhawk_theme_json, create=True),
+    Target("extras/nilesoft-shell/imports/theme.nss", render_nilesoft_theme_nss, create=True),
 ])
 
 
