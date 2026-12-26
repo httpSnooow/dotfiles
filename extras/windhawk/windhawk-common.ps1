@@ -12,7 +12,22 @@ $script:WindhawkCriticalMods = @(
     "wobbly-windows"
 )
 
-$script:WindhawkCriticalProcessRegex = '(?i)(^|[|;,\s\\])(winlogon|logonui|lockapp|dwm|csrss|lsass|services|smss|wininit|svchost|fontdrvhost|consent)(\.exe)?($|[|;,\s])'
+$script:WindhawkCriticalProcessNames = @(
+    "winlogon",
+    "logonui",
+    "lockapp",
+    "dwm",
+    "csrss",
+    "lsass",
+    "services",
+    "smss",
+    "wininit",
+    "svchost",
+    "fontdrvhost",
+    "consent"
+)
+
+$script:WindhawkCriticalProcessRegex = '(?i)(^|[|;,\s\\/"''])(winlogon|logonui|lockapp|dwm|csrss|lsass|services|smss|wininit|svchost|fontdrvhost|consent)(\.exe)?($|[|;,\s\\/"''])'
 
 $script:WindhawkPaletteWhitelist = @(
     "translucent-windows",
@@ -89,7 +104,35 @@ function Test-WindhawkCriticalProcessList {
     if ([string]::IsNullOrWhiteSpace($ProcessList)) {
         return $false
     }
-    return [bool]($ProcessList -match $script:WindhawkCriticalProcessRegex)
+    if ($ProcessList -match $script:WindhawkCriticalProcessRegex) {
+        return $true
+    }
+    $tokens = @($ProcessList -split '[|;,]')
+    foreach ($rawTok in $tokens) {
+        $tok = $rawTok.Trim().Trim('"', "'").TrimEnd('\', '/')
+        if ([string]::IsNullOrWhiteSpace($tok)) { continue }
+        # Extract filename leaf across both backslashes and forward slashes
+        $slashIdx = $tok.LastIndexOfAny([char[]]@('\', '/'))
+        $leaf = if ($slashIdx -ge 0) { $tok.Substring($slashIdx + 1) } else { $tok }
+        $leaf = $leaf.Trim().Trim('"', "'").ToLowerInvariant()
+        if ([string]::IsNullOrWhiteSpace($leaf)) { continue }
+        # Skip bare catch-all wildcards (e.g. *, *.*, *.exe); InjectIntoCriticalProcesses=0 protects critical procs
+        if ($leaf -match '^[\*\?]+(\.[\*\?]+|\.exe)?$') { continue }
+        foreach ($crit in $script:WindhawkCriticalProcessNames) {
+            if ($leaf -eq $crit -or $leaf -eq "$crit.exe") {
+                return $true
+            }
+            if ($leaf.IndexOfAny([char[]]@('*', '?')) -ge 0) {
+                if (($crit -like $leaf) -or ("$crit.exe" -like $leaf)) {
+                    return $true
+                }
+                if ($leaf -match "^[\*\?]*$([regex]::Escape($crit))[\*\?]") {
+                    return $true
+                }
+            }
+        }
+    }
+    return $false
 }
 
 function Get-WindhawkModCriticalReason {
@@ -206,18 +249,26 @@ function Test-WindhawkSystemAcesIntact {
     $acl = Get-WindhawkRegistryKeyAcl -RootInfo $RootInfo -SubPath $SubPath
     if ($null -eq $acl) { return $script:WindhawkRequiredSystemSids }
     $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
-    $readMask = [System.Security.AccessControl.RegistryRights]::ReadKey
-    $readableSids = @(
-        $rules |
-            Where-Object {
-                $_.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and
-                (($_.RegistryRights -band $readMask) -eq $readMask)
-            } |
-            ForEach-Object { $_.IdentityReference.Value }
-    )
+    $readMask = [int][System.Security.AccessControl.RegistryRights]::ReadKey
+    $inhOnlyFlag = [System.Security.AccessControl.PropagationFlags]::InheritOnly
+
+    $allowMap = @{}
+    $denyMap = @{}
+    foreach ($r in $rules) {
+        if (($r.PropagationFlags -band $inhOnlyFlag) -ne 0) { continue }
+        $sid = $r.IdentityReference.Value
+        $bits = [int]$r.RegistryRights
+        if ($r.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow) {
+            $allowMap[$sid] = ([int]$allowMap[$sid]) -bor $bits
+        } elseif ($r.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Deny) {
+            $denyMap[$sid] = ([int]$denyMap[$sid]) -bor $bits
+        }
+    }
+
     $missing = @()
     foreach ($sid in $script:WindhawkRequiredSystemSids) {
-        if ($readableSids -notcontains $sid) {
+        $eff = ([int]$allowMap[$sid]) -band (-bnot ([int]$denyMap[$sid]))
+        if (($eff -band $readMask) -ne $readMask) {
             $missing += $sid
         }
     }
@@ -228,20 +279,30 @@ function Test-WindhawkUserWriteAce {
     param(
         [Parameter(Mandatory = $true)][hashtable]$RootInfo,
         [Parameter(Mandatory = $true)][string]$SubPath,
-        [Parameter(Mandatory = $true)][System.Security.Principal.SecurityIdentifier]$UserSid
+        [Parameter(Mandatory = $true)][System.Security.Principal.SecurityIdentifier]$UserSid,
+        [switch]$IncludeInheritOnly
     )
     $acl = Get-WindhawkRegistryKeyAcl -RootInfo $RootInfo -SubPath $SubPath
     if ($null -eq $acl) { return $false }
     $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
-    $needMask = [System.Security.AccessControl.RegistryRights]::SetValue -bor [System.Security.AccessControl.RegistryRights]::QueryValues
+    $needMask = [int]([System.Security.AccessControl.RegistryRights]::SetValue -bor [System.Security.AccessControl.RegistryRights]::QueryValues)
+    $inhOnlyFlag = [System.Security.AccessControl.PropagationFlags]::InheritOnly
+
+    $allowBits = 0
+    $denyBits = 0
     foreach ($r in $rules) {
-        if ($r.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and
-            $r.IdentityReference.Value -eq $UserSid.Value -and
-            (($r.RegistryRights -band $needMask) -eq $needMask)) {
-            return $true
+        if ($r.IdentityReference.Value -ne $UserSid.Value) { continue }
+        $isInhOnly = (($r.PropagationFlags -band $inhOnlyFlag) -ne 0)
+        if ($isInhOnly -and -not $IncludeInheritOnly) { continue }
+        $bits = [int]$r.RegistryRights
+        if ($r.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow) {
+            $allowBits = $allowBits -bor $bits
+        } elseif ($r.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Deny -and -not $isInhOnly) {
+            $denyBits = $denyBits -bor $bits
         }
     }
-    return $false
+    $eff = $allowBits -band (-bnot $denyBits)
+    return (($eff -band $needMask) -eq $needMask)
 }
 
 function Get-WindhawkProcessPidSet {

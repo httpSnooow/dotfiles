@@ -830,3 +830,232 @@ def test_apply_performance_exclusions_warns_cleanly_on_defender_without_admin(hk
     combined = res.stdout + res.stderr
     assert "WARN:" in combined and "Defender" in combined
     assert "glazewm-palette-switcher.exe" in _read_reg_value(rf"{sub}\Settings", "Exclude")[0]
+
+
+# ---------------------------------------------------------------------------
+# Final Review Fixes (6 Important findings — RED->GREEN regression tests)
+# ---------------------------------------------------------------------------
+
+def test_review_fix_1_critical_process_slashes_quotes_wildcards(hkcu_engine_writable, tmp_path):
+    reg_root, _ = hkcu_engine_writable
+    snap_dir = str(tmp_path / "snaps")
+
+    # Every slash, quote, and Windhawk wildcard targeting a critical process must be blocked
+    for bad_filter in (
+        "C:/Windows/System32/dwm.exe",
+        '"C:\\Windows\\System32\\dwm.exe"',
+        '"dwm.exe"',
+        "dwm*",
+        "winlog*.exe",
+        "dwm?.exe",
+        "*dwm.exe",
+        "explorer.exe|dwm.exe/",
+    ):
+        r = _run_pwsh([
+            "-File", str(CTL_SCRIPT), "set-mod-filter",
+            "-Mod", "prevent-focus-stealing", "-IncludeCustom", bad_filter,
+            "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+        ])
+        assert r.returncode != 0 and "critical" in (r.stdout + r.stderr).lower(), (
+            f"Expected critical rejection for '{bad_filter}', got rc={r.returncode}: {r.stdout}\n{r.stderr}"
+        )
+
+    # Legitimate bare '*' and non-critical names containing 'dwm' as substring must remain allowed
+    for ok_filter in ("*", "my-dwm-helper.exe", "explorer.exe|not-winlogon-app.exe"):
+        r = _run_pwsh([
+            "-File", str(CTL_SCRIPT), "set-mod-filter",
+            "-Mod", "prevent-focus-stealing", "-IncludeCustom", ok_filter, "-DryRun",
+            "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+        ])
+        assert r.returncode == 0, f"Expected '{ok_filter}' to be allowed: {r.stdout}\n{r.stderr}"
+
+
+def test_review_fix_2_set_setting_rejects_omitted_value_and_empty_numeric(hkcu_engine_writable, tmp_path):
+    reg_root, sub = hkcu_engine_writable
+    snap_dir = str(tmp_path / "snaps")
+
+    # Omitting -Value must fail without clobbering existing REG_DWORD 'angle' (35)
+    r1 = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-setting",
+        "-Mod", "alt-tab-flip-3d", "-Name", "angle",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r1.returncode != 0 and "Value" in (r1.stdout + r1.stderr)
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d\Settings", "angle")[0] == 35
+
+    # Empty string for DWord must fail instead of silently writing 0
+    r2 = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-setting",
+        "-Mod", "alt-tab-flip-3d", "-Name", "angle", "-Value", "", "-Type", "DWord",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r2.returncode != 0
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d\Settings", "angle")[0] == 35
+
+
+def test_review_fix_3_ace_verify_respects_deny_and_inherit_only(hkcu_engine_locked):
+    reg_root, sub = hkcu_engine_locked
+    apply_res = _run_pwsh([
+        "-File", str(SETUP_CTL_ACL_SCRIPT),
+        "-RegistryRoot", reg_root, "-SkipRestorePoint", "-SkipBackup",
+    ])
+    assert apply_res.returncode == 0, apply_res.stderr + apply_res.stdout
+
+    # Replace alt-tab-flip-3d's Allow write ACE with an InheritOnly Allow write ACE (grants zero write on key itself)
+    ps_inh = r"""
+$ErrorActionPreference = 'Stop'
+$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+$k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey(
+    '__SUB__\Mods\alt-tab-flip-3d',
+    [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+    ([System.Security.AccessControl.RegistryRights]::ReadPermissions -bor [System.Security.AccessControl.RegistryRights]::ChangePermissions)
+)
+try {
+    $acl = New-Object System.Security.AccessControl.RegistrySecurity
+    $acl.SetAccessRuleProtection($true, $false)
+    $readRule = New-Object System.Security.AccessControl.RegistryAccessRule(
+        $me,
+        ([System.Security.AccessControl.RegistryRights]::ReadKey -bor [System.Security.AccessControl.RegistryRights]::ReadPermissions -bor [System.Security.AccessControl.RegistryRights]::ChangePermissions),
+        [System.Security.AccessControl.InheritanceFlags]::None,
+        [System.Security.AccessControl.PropagationFlags]::None,
+        [System.Security.AccessControl.AccessControlType]::Allow
+    )
+    $inhOnlyWrite = New-Object System.Security.AccessControl.RegistryAccessRule(
+        $me,
+        ([System.Security.AccessControl.RegistryRights]::QueryValues -bor [System.Security.AccessControl.RegistryRights]::SetValue),
+        [System.Security.AccessControl.InheritanceFlags]::ContainerInherit,
+        [System.Security.AccessControl.PropagationFlags]::InheritOnly,
+        [System.Security.AccessControl.AccessControlType]::Allow
+    )
+    $acl.AddAccessRule($readRule)
+    $acl.AddAccessRule($inhOnlyWrite)
+    $k.SetAccessControl($acl)
+} finally {
+    $k.Close()
+}
+""".replace("__SUB__", sub)
+    assert _run_pwsh(["-Command", ps_inh]).returncode == 0
+
+    ver1 = _run_pwsh(["-File", str(SETUP_CTL_ACL_SCRIPT), "-RegistryRoot", reg_root, "-VerifyOnly"])
+    assert ver1.returncode == 1 and "alt-tab-flip-3d" in ver1.stdout
+
+    # Now restore normal write ACE on alt-tab-flip-3d and add an explicit Deny SetValue ACE
+    ps_deny = r"""
+$ErrorActionPreference = 'Stop'
+$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+$k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey(
+    '__SUB__\Mods\alt-tab-flip-3d',
+    [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+    ([System.Security.AccessControl.RegistryRights]::ReadPermissions -bor [System.Security.AccessControl.RegistryRights]::ChangePermissions)
+)
+try {
+    $acl = $k.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Access)
+    $allowW = New-Object System.Security.AccessControl.RegistryAccessRule(
+        $me,
+        ([System.Security.AccessControl.RegistryRights]::QueryValues -bor [System.Security.AccessControl.RegistryRights]::SetValue),
+        [System.Security.AccessControl.InheritanceFlags]::None,
+        [System.Security.AccessControl.PropagationFlags]::None,
+        [System.Security.AccessControl.AccessControlType]::Allow
+    )
+    $denyW = New-Object System.Security.AccessControl.RegistryAccessRule(
+        $me,
+        [System.Security.AccessControl.RegistryRights]::SetValue,
+        [System.Security.AccessControl.InheritanceFlags]::None,
+        [System.Security.AccessControl.PropagationFlags]::None,
+        [System.Security.AccessControl.AccessControlType]::Deny
+    )
+    $acl.AddAccessRule($allowW)
+    $acl.AddAccessRule($denyW)
+    $k.SetAccessControl($acl)
+} finally {
+    $k.Close()
+}
+""".replace("__SUB__", sub)
+    assert _run_pwsh(["-Command", ps_deny]).returncode == 0
+
+    ver2 = _run_pwsh(["-File", str(SETUP_CTL_ACL_SCRIPT), "-RegistryRoot", reg_root, "-VerifyOnly"])
+    assert ver2.returncode == 1 and "alt-tab-flip-3d" in ver2.stdout
+
+
+def test_review_fix_4_set_setting_rejects_existing_binary_cleanly(hkcu_engine_writable, tmp_path):
+    reg_root, sub = hkcu_engine_writable
+    snap_dir = str(tmp_path / "snaps")
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, rf"{sub}\Mods\alt-tab-flip-3d\Settings", 0, winreg.KEY_SET_VALUE) as k:
+        winreg.SetValueEx(k, "blob", 0, winreg.REG_BINARY, b"\x01\x02\x03")
+
+    r = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-setting",
+        "-Mod", "alt-tab-flip-3d", "-Name", "blob", "-Value", "abc",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r.returncode != 0
+    assert "Binary" in (r.stdout + r.stderr) and "ArgumentException" not in (r.stdout + r.stderr)
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d\Settings", "blob")[0] == b"\x01\x02\x03"
+
+
+def test_review_fix_5_dword_range_validation_and_sct_wrap(hkcu_engine_writable, tmp_path):
+    reg_root, sub = hkcu_engine_writable
+    snap_dir = str(tmp_path / "snaps")
+
+    for bad_dword in ("4294967296", "-2", "not-a-number"):
+        r = _run_pwsh([
+            "-File", str(CTL_SCRIPT), "set-setting",
+            "-Mod", "alt-tab-flip-3d", "-Name", "angle", "-Value", bad_dword, "-Type", "DWord",
+            "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+        ])
+        assert r.returncode != 0, f"Expected DWord range/parse failure for {bad_dword}"
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d\Settings", "angle")[0] == 35
+
+    # Set SettingsChangeTime to 0xFFFFFFFF and confirm bump wraps cleanly without mismatch
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, rf"{sub}\Mods\alt-tab-flip-3d", 0, winreg.KEY_SET_VALUE) as k:
+        winreg.SetValueEx(k, "SettingsChangeTime", 0, winreg.REG_DWORD, 0xFFFFFFFF)
+
+    r_wrap = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "set-setting",
+        "-Mod", "alt-tab-flip-3d", "-Name", "angle", "-Value", "50", "-Type", "DWord",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r_wrap.returncode == 0, r_wrap.stderr + r_wrap.stdout
+    stored_sct = _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d", "SettingsChangeTime")[0] & 0xFFFFFFFF
+    assert stored_sct != 0xFFFFFFFF and f"sct={stored_sct})" in r_wrap.stdout
+
+
+def test_review_fix_6_disable_canary_rollback_works_when_settings_key_locked(hkcu_engine_writable, tmp_path):
+    reg_root, sub = hkcu_engine_writable
+    snap_dir = str(tmp_path / "snaps")
+
+    # Lock ONLY \Settings subkey on alt-tab-flip-3d while keeping Mods\alt-tab-flip-3d writable
+    ps_lock_settings = r"""
+$ErrorActionPreference = 'Stop'
+$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+$k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey(
+    '__SUB__\Mods\alt-tab-flip-3d\Settings',
+    [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+    ([System.Security.AccessControl.RegistryRights]::ReadPermissions -bor [System.Security.AccessControl.RegistryRights]::ChangePermissions)
+)
+try {
+    $acl = New-Object System.Security.AccessControl.RegistrySecurity
+    $acl.SetAccessRuleProtection($true, $false)
+    $readRule = New-Object System.Security.AccessControl.RegistryAccessRule(
+        $me,
+        ([System.Security.AccessControl.RegistryRights]::ReadKey -bor [System.Security.AccessControl.RegistryRights]::ReadPermissions -bor [System.Security.AccessControl.RegistryRights]::ChangePermissions),
+        [System.Security.AccessControl.InheritanceFlags]::None,
+        [System.Security.AccessControl.PropagationFlags]::None,
+        [System.Security.AccessControl.AccessControlType]::Allow
+    )
+    $acl.AddAccessRule($readRule)
+    $k.SetAccessControl($acl)
+} finally {
+    $k.Close()
+}
+""".replace("__SUB__", sub)
+    assert _run_pwsh(["-Command", ps_lock_settings]).returncode == 0
+
+    r = _run_pwsh([
+        "-File", str(CTL_SCRIPT), "disable",
+        "-Mod", "alt-tab-flip-3d",
+        "-Canary", "-WatchdogSeconds", "0", "-SimulateWatchdogFailure",
+        "-RegistryRoot", reg_root, "-SnapshotDir", snap_dir,
+    ])
+    assert r.returncode == 1 and "ROLLBACK:" in r.stdout, r.stderr + r.stdout
+    assert _read_reg_value(rf"{sub}\Mods\alt-tab-flip-3d", "Disabled")[0] == 0

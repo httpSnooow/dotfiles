@@ -189,7 +189,15 @@ function Bump-SettingsChangeTime {
     param([Parameter(Mandatory = $true)][Microsoft.Win32.RegistryKey]$ModKey)
     $curSct = ConvertTo-WindhawkUnsignedDwordInt64 ($ModKey.GetValue("SettingsChangeTime", 0))
     $nowUnix = [int64][DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-    $nextSct = [Math]::Max($nowUnix, $curSct + 1)
+    $nextSct = if ($curSct -ge 0xFFFFFFFFL) {
+        if ($nowUnix -gt 0 -and $nowUnix -lt 0xFFFFFFFFL) { $nowUnix } else { [int64]1 }
+    } else {
+        $cand = [Math]::Max($nowUnix, $curSct + 1)
+        if ($cand -gt 0xFFFFFFFFL) { [int64]($cand -band 0xFFFFFFFFL) } else { $cand }
+    }
+    if ($nextSct -eq $curSct) {
+        $nextSct = if ($curSct -ge 0xFFFFFFFFL) { [int64]1 } else { $curSct + 1 }
+    }
     $ModKey.SetValue("SettingsChangeTime", (ConvertTo-WindhawkRegDwordInt32 $nextSct), [Microsoft.Win32.RegistryValueKind]::DWord)
     return $nextSct
 }
@@ -288,11 +296,31 @@ function Convert-TypedRegistryValue {
         [Parameter(Mandatory = $true)][Microsoft.Win32.RegistryValueKind]$Kind
     )
     switch ($Kind) {
+        ([Microsoft.Win32.RegistryValueKind]::Binary) {
+            throw "set-setting does not support Binary registry values (preserve or edit via Windhawk directly)."
+        }
         ([Microsoft.Win32.RegistryValueKind]::DWord) {
-            return (ConvertTo-WindhawkRegDwordInt32 ([int64]$RawValue))
+            if ($null -eq $RawValue -or [string]::IsNullOrWhiteSpace([string]$RawValue)) {
+                throw "DWord value cannot be null or empty."
+            }
+            [int64]$parsed = 0
+            if (-not [int64]::TryParse(([string]$RawValue).Trim(), [ref]$parsed)) {
+                throw "Invalid DWord integer value: '$RawValue'"
+            }
+            if ($parsed -lt 0 -or $parsed -gt 4294967295L) {
+                throw "DWord value out of unsigned 32-bit range (0..4294967295): $parsed"
+            }
+            return (ConvertTo-WindhawkRegDwordInt32 $parsed)
         }
         ([Microsoft.Win32.RegistryValueKind]::QWord) {
-            return [int64]$RawValue
+            if ($null -eq $RawValue -or [string]::IsNullOrWhiteSpace([string]$RawValue)) {
+                throw "QWord value cannot be null or empty."
+            }
+            [int64]$parsed = 0
+            if (-not [int64]::TryParse(([string]$RawValue).Trim(), [ref]$parsed)) {
+                throw "Invalid QWord integer value: '$RawValue'"
+            }
+            return $parsed
         }
         ([Microsoft.Win32.RegistryValueKind]::MultiString) {
             if ($null -eq $RawValue) { return ,([string[]]@()) }
@@ -482,15 +510,8 @@ switch ($Action) {
             if ($Canary) {
                 $reasons = @(Invoke-CanaryWatchdog -ModName $Mod -StartUtc $t0 -DwmBefore $dwmBefore -ExplorerBefore $expBefore)
                 if ($reasons.Count -gt 0) {
-                    if ($sk) { $sk.Close(); $sk = $null }
-                    $skRw = if (Test-WindhawkSubKeyExists -RootInfo $rootInfo -SubPath "$modSub\Settings") {
-                        Open-WritableKeyLeastPrivilege -SubPath "$modSub\Settings"
-                    } else { $null }
-                    try {
-                        Restore-ModSnapshot -ModKey $mk -SettingsKey $skRw -Snapshot $snap
-                    } finally {
-                        if ($skRw) { $skRw.Close() }
-                    }
+                    # enable/disable never mutates \Settings; pass $null so locked \Settings cannot block Disabled rollback
+                    Restore-ModSnapshot -ModKey $mk -SettingsKey $null -Snapshot $snap
                     Write-Output ("ROLLBACK: {0} reverted due to: {1}" -f $Mod, ($reasons -join "; "))
                     exit 1
                 }
@@ -508,6 +529,9 @@ switch ($Action) {
         $modSub = Assert-ModExistsAndMutable $Mod
         if ([string]::IsNullOrWhiteSpace($Name)) {
             throw "set-setting requires -Name"
+        }
+        if (-not $PSBoundParameters.ContainsKey("Value")) {
+            throw "set-setting requires -Value"
         }
         foreach ($forb in $script:WindhawkForbiddenModValues) {
             if ($Name -ieq $forb) {
