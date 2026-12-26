@@ -670,7 +670,8 @@ function Show-ManualChecklist {
     Write-Host "  [ ] Windows Themes (Niivu AYU NA buttonless Dark/Light — Accent, Dark/Light e cursor Bibata já sincronizam automaticamente):" -ForegroundColor White
     Write-Host "      (Com Windhawk + uxtheme-hook já ativos) execute como Admin na pasta do repo chezmoi:" -ForegroundColor DarkGray
     Write-Host "      Copy-Item '.\extras\windows-themes\AYU - Dark (Night) NA.theme', '.\extras\windows-themes\AYU - Light NA.theme' 'C:\Windows\Resources\Themes\' -Force" -ForegroundColor DarkGray
-    Write-Host "      Copy-Item '.\extras\windows-themes\AYU' 'C:\Windows\Resources\Themes\AYU' -Recurse -Force" -ForegroundColor DarkGray
+    Write-Host "      New-Item -ItemType Directory -Force 'C:\Windows\Resources\Themes\AYU' | Out-Null" -ForegroundColor DarkGray
+    Write-Host "      Copy-Item '.\extras\windows-themes\AYU\*' 'C:\Windows\Resources\Themes\AYU\' -Recurse -Force" -ForegroundColor DarkGray
     Write-Host "      # Depois, em PowerShell normal (sem Admin):" -ForegroundColor DarkGray
     Write-Host "      & '.\extras\windows-themes\apply-windows-theme.ps1' -ForceVisualStyle" -ForegroundColor DarkGray
     Write-Host ""

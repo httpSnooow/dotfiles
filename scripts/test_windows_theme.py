@@ -395,7 +395,23 @@ def test_chezmoi_onchange_hook_wires_wintheme_hashes_and_env_guards():
     assert 'Test-ComponentChanged "wintheme"' in hook
     assert "windows-themes\\apply-windows-theme.ps1" in hook
     assert "DOTFILES_SKIP_WINTHEME" in hook
-    assert "DOTFILES_WINTHEME_MANAGED" in hook
+    assert "DOTFILES_WINTHEME_MANAGED" not in hook
+
+
+def test_apply_windows_theme_uses_zero_flags_for_set_system_visual_style():
+    # Critical #1: dwFlags=65 triggers async SYSMETRICS overwrite of HKCU:\Control Panel\Colors
+    text = (WIN_THEMES / "apply-windows-theme.ps1").read_text(encoding="utf-8")
+    assert 'SetSystemVisualStyle($targetMsstyles, "NormalColor", "NormalSize", 0)' in text
+    assert 'SetSystemVisualStyle($targetMsstyles, "NormalColor", "NormalSize", 65)' not in text
+
+
+def test_ayu_install_docs_avoid_nested_ayu_directory():
+    # Important #3: Copy-Item AYU -> Themes\AYU nests AYU\AYU\ when destination exists
+    for doc_path in (REPO_ROOT / "bootstrap.ps1", WIN_THEMES / "README.md"):
+        text = doc_path.read_text(encoding="utf-8")
+        assert "AYU' 'C:\\Windows\\Resources\\Themes\\AYU'" not in text, f"Nested Copy-Item in {doc_path}"
+        assert 'AYU" "C:\\Windows\\Resources\\Themes\\AYU"' not in text, f"Nested Copy-Item in {doc_path}"
+        assert "AYU\\*" in text, f"Expected AYU\\* wildcard copy in {doc_path}"
 
 
 

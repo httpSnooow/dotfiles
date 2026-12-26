@@ -41,7 +41,8 @@ Tema nativo do Windows 11 alinhado ao padrão **Hyprland / Linux ricing** e sinc
 ```powershell
 # 1. Instalar os visual styles AYU NA (Dark + Light) no Windows
 Copy-Item ".\extras\windows-themes\AYU - Dark (Night) NA.theme", ".\extras\windows-themes\AYU - Light NA.theme" "C:\Windows\Resources\Themes\" -Force
-Copy-Item ".\extras\windows-themes\AYU" "C:\Windows\Resources\Themes\AYU" -Recurse -Force
+New-Item -ItemType Directory -Force "C:\Windows\Resources\Themes\AYU" | Out-Null
+Copy-Item ".\extras\windows-themes\AYU\*" "C:\Windows\Resources\Themes\AYU\" -Recurse -Force
 
 # 2. Em PowerShell normal (sem Admin, com Windhawk + uxtheme-hook já ativos):
 & ".\extras\windows-themes\apply-windows-theme.ps1" -ForceVisualStyle

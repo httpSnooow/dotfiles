@@ -440,11 +440,7 @@ if (Test-ComponentChanged "codex") {
 }
 
 # 16. Native Windows Theme & Adaptive Bibata Cursor (zero-UAC, synced with palette.yaml)
-if ($env:DOTFILES_SKIP_WINTHEME -eq "1") {
-    if ($env:DOTFILES_WINTHEME_MANAGED -eq "1") {
-        $state["wintheme"] = $hashes["wintheme"]
-    }
-} else {
+if ($env:DOTFILES_SKIP_WINTHEME -ne "1") {
     $winThemeScript = Join-Path $extrasRoot "windows-themes\apply-windows-theme.ps1"
     $winThemeCfg = Join-Path $extrasRoot "windows-themes\windows-theme.json"
     $winThemeFile = Join-Path $extrasRoot "windows-themes\Custom.theme"

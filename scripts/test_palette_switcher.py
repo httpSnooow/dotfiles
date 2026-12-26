@@ -107,11 +107,69 @@ def test_switch_palette_skip_windows_theme_flag(tmp_path):
     assert res.returncode == 0, res.stderr
     assert "DRY-RUN WINTHEME:" not in res.stdout
 
-    # Review Focus #5: switch_palette.ps1 suppresses onchange hook around chezmoi apply
+    # Review Focus #5: switch_palette.ps1 suppresses onchange hook around chezmoi apply without premature state commit
     text = SWITCH_SCRIPT.read_text(encoding="utf-8")
     assert "DOTFILES_SKIP_WINTHEME" in text
-    assert "DOTFILES_WINTHEME_MANAGED" in text
+    assert "DOTFILES_WINTHEME_MANAGED" not in text
     assert "[switch]$SkipWindowsTheme" in text
+
+
+def test_switch_palette_wintheme_forwards_warnings_errors_and_nonzero_exit(tmp_path):
+    # Important #2 & #4: Step 8b must surface warning stream, non-zero exit codes, and missing script
+    fake_repo = tmp_path / "repo"
+    (fake_repo / "home" / "dot_config" / "colors" / "palettes").mkdir(parents=True)
+    (fake_repo / "home" / "dot_config" / "colors" / "palettes" / "gruvbox-dark.yaml").write_text(
+        "meta:\n  name: Gruvbox\n", encoding="utf-8"
+    )
+    (fake_repo / "scripts").mkdir(parents=True)
+    (fake_repo / "scripts" / "sync_palette.py").write_text("import sys; sys.exit(0)\n", encoding="utf-8")
+
+    wt_dir = fake_repo / "extras" / "windows-themes"
+    wt_dir.mkdir(parents=True)
+    (wt_dir / "windows-theme.json").write_text("{}", encoding="utf-8")
+    (wt_dir / "Custom.theme").write_text("", encoding="utf-8")
+    (wt_dir / "apply-windows-theme.ps1").write_text(
+        'Write-Warning "synthetic ps warning"\nWrite-Output "WARN: synthetic explicit warn"\nexit 7\n',
+        encoding="utf-8",
+    )
+
+    env = _make_clean_chezmoi_env(tmp_path)
+    # Prepend a fake chezmoi.cmd so Step 4 succeeds without touching real $HOME
+    fake_bin = tmp_path / "fake_bin"
+    fake_bin.mkdir()
+    (fake_bin / "chezmoi.cmd").write_text("@echo off\r\nexit /b 0\r\n", encoding="utf-8")
+    env["PATH"] = f"{fake_bin};{env['PATH']}"
+
+    res = _run_switch(
+        [
+            "-Preset", "gruvbox-dark",
+            "-RepoRoot", str(fake_repo),
+            "-Force",
+            "-SkipWallpaper",
+            "-SkipFlowRestart",
+        ],
+        env_extra=env,
+    )
+    assert res.returncode == 0, res.stderr
+    assert "synthetic ps warning" in res.stdout
+    assert "synthetic explicit warn" in res.stdout
+    assert "exited with code 7" in res.stdout
+
+    # Missing applier script must warn rather than silently skip
+    (wt_dir / "apply-windows-theme.ps1").unlink()
+    res_missing = _run_switch(
+        [
+            "-Preset", "gruvbox-dark",
+            "-RepoRoot", str(fake_repo),
+            "-Force",
+            "-SkipWallpaper",
+            "-SkipFlowRestart",
+        ],
+        env_extra=env,
+    )
+    assert res_missing.returncode == 0, res_missing.stderr
+    assert "WARN:" in res_missing.stdout
+    assert "apply-windows-theme.ps1" in res_missing.stdout
 
 
 def test_switch_palette_safe_mode_aborts_before_sync_on_home_drift(tmp_path):
