@@ -13,6 +13,7 @@ param(
     [switch]$Force,
     [switch]$SkipWallpaper,
     [switch]$SkipFlowRestart,
+    [switch]$SkipWindowsTheme,
     [switch]$DryRun
 )
 
@@ -234,12 +235,25 @@ try {
         }
     }
 
-    # Step 4: chezmoi apply
+    # Step 4: chezmoi apply (suppress wintheme hook here; Step 8b owns execution during palette switches)
     $applyFlag = if ($Force) { "--force" } else { "--no-tty" }
     if ($DryRun) {
         Write-Output "DRY-RUN APPLY: chezmoi apply $applyFlag"
     } else {
-        $applyRes = Invoke-Native -Exe "chezmoi" -Arguments @("apply", $applyFlag)
+        $prevSkipWT = $env:DOTFILES_SKIP_WINTHEME
+        $prevManagedWT = $env:DOTFILES_WINTHEME_MANAGED
+        try {
+            $env:DOTFILES_SKIP_WINTHEME = "1"
+            if (-not $SkipWindowsTheme) {
+                $env:DOTFILES_WINTHEME_MANAGED = "1"
+            } else {
+                Remove-Item Env:DOTFILES_WINTHEME_MANAGED -ErrorAction SilentlyContinue
+            }
+            $applyRes = Invoke-Native -Exe "chezmoi" -Arguments @("apply", $applyFlag)
+        } finally {
+            if ($null -eq $prevSkipWT) { Remove-Item Env:DOTFILES_SKIP_WINTHEME -ErrorAction SilentlyContinue } else { $env:DOTFILES_SKIP_WINTHEME = $prevSkipWT }
+            if ($null -eq $prevManagedWT) { Remove-Item Env:DOTFILES_WINTHEME_MANAGED -ErrorAction SilentlyContinue } else { $env:DOTFILES_WINTHEME_MANAGED = $prevManagedWT }
+        }
         if ($applyRes.ExitCode -ne 0) {
             [Console]::Error.WriteLine("chezmoi apply failed:`n$($applyRes.Output)")
             exit 1
@@ -304,6 +318,26 @@ try {
                 Start-Process -FilePath $flowExe -WindowStyle Minimized
             } catch {
                 Write-Output "WARN: Flow.Launcher restart failed: $($_.Exception.Message)"
+            }
+        }
+    }
+
+    # Step 8b: Native Windows theme sync (Accent, Dark/Light, Transparency, Win32 colors, silent .msstyles, Bibata cursor)
+    if (-not $SkipWindowsTheme) {
+        $wtScript = Join-Path $RepoRoot "extras\windows-themes\apply-windows-theme.ps1"
+        $wtCfg = Join-Path $RepoRoot "extras\windows-themes\windows-theme.json"
+        $wtTheme = Join-Path $RepoRoot "extras\windows-themes\Custom.theme"
+        if ($DryRun) {
+            Write-Output "DRY-RUN WINTHEME: apply-windows-theme.ps1"
+        } elseif ((Test-Path -LiteralPath $wtScript) -and (Test-Path -LiteralPath $wtCfg)) {
+            try {
+                $wtOut = & $wtScript -ConfigPath $wtCfg -ThemePath $wtTheme 2>&1
+                foreach ($line in @($wtOut)) {
+                    $s = "$line"
+                    if ($s -like "WARN:*") { Write-Output $s }
+                }
+            } catch {
+                Write-Output "WARN: Windows theme apply failed: $($_.Exception.Message)"
             }
         }
     }

@@ -199,12 +199,12 @@ def test_bibata_modern_ice_cursor_automation():
     for cur_file in ("Pointer.cur", "Work.ani", "Busy.ani", "Link.cur", "Text.cur", "Pin.cur", "Person.cur"):
         assert f"{expected_cursor}-Regular-Windows\\{cur_file}" in theme_text
 
-    # Verify bootstrap.ps1 and chezmoi onchange hook both wire apply-bibata-cursor.ps1
+    # Verify bootstrap.ps1 and chezmoi onchange hook both wire Windows theme & Bibata cursor scripts
     bs_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
     sync_text = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
     assert "windows-themes\\apply-bibata-cursor.ps1" in bs_text
     assert 'extras/windows-themes/apply-bibata-cursor.ps1' in sync_text
-    assert "windows-themes\\apply-bibata-cursor.ps1" in sync_text
+    assert "windows-themes\\apply-windows-theme.ps1" in sync_text
 
     # Ensure Bibata binary archives/cursors are not committed into repo
     wt_root = REPO_ROOT / "extras" / "windows-themes"

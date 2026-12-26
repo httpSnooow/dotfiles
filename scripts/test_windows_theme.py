@@ -340,6 +340,9 @@ def test_apply_windows_theme_dry_run_dark_and_light(tmp_path):
         assert "DRY-RUN VISUALSTYLE:" in out
         assert f"DRY-RUN CURSOR: {expected_cursor}" in out
         assert "DRY-RUN METRICS:" in out
+        # SetSystemVisualStyle resets DWM\ColorizationColor & Win32 colors, so it must run BEFORE Accent & SysColors
+        assert out.find("DRY-RUN VISUALSTYLE:") < out.find("DRY-RUN ACCENT:")
+        assert out.find("DRY-RUN VISUALSTYLE:") < out.find("DRY-RUN SYSCOLORS:")
 
 
 def test_apply_windows_theme_missing_msstyles_warns_non_fatally(tmp_path):
@@ -378,5 +381,21 @@ def test_apply_windows_theme_skips_visual_style_when_dllname_matches(tmp_path):
     assert res.returncode == 0, f"Dry-run failed: {res.stderr}"
     assert "SKIP VISUALSTYLE:" in res.stdout
     assert "DRY-RUN VISUALSTYLE:" not in res.stdout
+
+
+def test_chezmoi_onchange_hook_wires_wintheme_hashes_and_env_guards():
+    hook = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
+    for rel in (
+        "extras/windows-themes/windows-theme.json",
+        "extras/windows-themes/Custom.theme",
+        "extras/windows-themes/apply-windows-theme.ps1",
+        "extras/windows-themes/apply-bibata-cursor.ps1",
+    ):
+        assert hook.count(rel) >= 2, f"{rel} must appear in both header comment and $hashes['wintheme']"
+    assert 'Test-ComponentChanged "wintheme"' in hook
+    assert "windows-themes\\apply-windows-theme.ps1" in hook
+    assert "DOTFILES_SKIP_WINTHEME" in hook
+    assert "DOTFILES_WINTHEME_MANAGED" in hook
+
 
 

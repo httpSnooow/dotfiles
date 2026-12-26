@@ -23,7 +23,7 @@
 #   zen:        {{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/Nebula/content/Better-pdf.css" | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/zen/apply-zen-spaces.py") | sha256sum }}
 #   copyq:      {{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}
 #   codex:      {{ include "dot_config/colors/palette.yaml" | sha256sum }}
-#   cursor:     {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}
+#   wintheme:   {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/windows-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/Custom.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-windows-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}
 #   wallpapers: {{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}
 
 $ErrorActionPreference = "Stop"
@@ -69,7 +69,7 @@ $hashes = @{
     zen        = "{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/Nebula/content/Better-pdf.css" | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/zen/apply-zen-spaces.py") | sha256sum }}"
     copyq      = "{{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}"
     codex      = {{ include "dot_config/colors/palette.yaml" | sha256sum | quote }}
-    cursor     = {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum | quote }}
+    wintheme   = "{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/windows-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/Custom.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-windows-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}"
     wallpapers = "{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}"
 }
 
@@ -439,16 +439,30 @@ if (Test-ComponentChanged "codex") {
     }
 }
 
-# 16. Bibata-Modern-Ice Windows cursor theme
-$bibataPointer = Join-Path $env:USERPROFILE ".local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regular-Windows\Pointer.cur"
-if (Test-ComponentChanged "cursor" @($bibataPointer)) {
-    $cursorScript = Join-Path $extrasRoot "windows-themes\apply-bibata-cursor.ps1"
-    if (Test-Path $cursorScript) {
+# 16. Native Windows Theme & Adaptive Bibata Cursor (zero-UAC, synced with palette.yaml)
+if ($env:DOTFILES_SKIP_WINTHEME -eq "1") {
+    if ($env:DOTFILES_WINTHEME_MANAGED -eq "1") {
+        $state["wintheme"] = $hashes["wintheme"]
+    }
+} else {
+    $winThemeScript = Join-Path $extrasRoot "windows-themes\apply-windows-theme.ps1"
+    $winThemeCfg = Join-Path $extrasRoot "windows-themes\windows-theme.json"
+    $winThemeFile = Join-Path $extrasRoot "windows-themes\Custom.theme"
+    $expectedCursorTheme = "Bibata-Modern-Ice"
+    if (Test-Path $winThemeCfg) {
         try {
-            & $cursorScript
-            $state["cursor"] = $hashes["cursor"]
+            $wtParsed = Get-Content -LiteralPath $winThemeCfg -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($wtParsed -and $wtParsed.cursor_theme) { $expectedCursorTheme = [string]$wtParsed.cursor_theme }
         } catch {
-            Write-Warning "Bibata-Modern-Ice cursor apply failed: $($_.Exception.Message)"
+        }
+    }
+    $bibataPointer = Join-Path $env:USERPROFILE ".local\share\cursors\$expectedCursorTheme\$expectedCursorTheme-Regular-Windows\Pointer.cur"
+    if ((Test-Path $winThemeScript) -and (Test-ComponentChanged "wintheme" @($bibataPointer))) {
+        try {
+            & $winThemeScript -ConfigPath $winThemeCfg -ThemePath $winThemeFile
+            $state["wintheme"] = $hashes["wintheme"]
+        } catch {
+            Write-Warning "Windows theme sync failed: $($_.Exception.Message)"
         }
     }
 }

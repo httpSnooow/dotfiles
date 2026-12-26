@@ -100,17 +100,6 @@ public static class WinThemeNative {
         out UIntPtr lpdwResult
     );
 
-    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    public static extern IntPtr SendMessageTimeoutInt(
-        IntPtr hWnd,
-        uint Msg,
-        UIntPtr wParam,
-        IntPtr lParam,
-        uint fuFlags,
-        uint uTimeout,
-        out UIntPtr lpdwResult
-    );
-
     [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW", SetLastError = true)]
     public static extern IntPtr SendMessageTimeoutDwm(
         IntPtr hWnd,
@@ -138,7 +127,42 @@ public static class WinThemeNative {
 "@
 }
 
-# 1. Personalize (Dark/Light + Transparency + ColorPrevalence=0)
+# 1. Silent Visual Style (.msstyles) switch via uxtheme.dll #65 (only when DllName changes)
+# Runs FIRST because SetSystemVisualStyle resets DWM\ColorizationColor and Win32 colors.
+if (-not $SkipVisualStyle -and $cfg.msstyles_active) {
+    $targetMsstyles = Normalize-PathSafe ([string]$cfg.msstyles_active)
+    $currentDll = ""
+    try {
+        $tm = Get-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\ThemeManager" -Name "DllName" -ErrorAction SilentlyContinue
+        if ($tm -and $tm.DllName) {
+            $currentDll = Normalize-PathSafe ([string]$tm.DllName)
+        }
+    } catch {
+        $currentDll = ""
+    }
+
+    if (-not $ForceVisualStyle -and $currentDll -and ($currentDll.Equals($targetMsstyles, [System.StringComparison]::OrdinalIgnoreCase))) {
+        if ($DryRun) {
+            Write-Output "SKIP VISUALSTYLE: $targetMsstyles (already active)"
+        }
+    } elseif (-not (Test-Path -LiteralPath $targetMsstyles)) {
+        Write-Output "WARN: Visual style not found: $targetMsstyles"
+    } elseif ($DryRun) {
+        Write-Output "DRY-RUN VISUALSTYLE: $targetMsstyles"
+    } else {
+        Ensure-WinThemeNative
+        try {
+            $hrStyle = [WinThemeNative]::SetSystemVisualStyle($targetMsstyles, "NormalColor", "NormalSize", 65)
+            if ($hrStyle -ne 0) {
+                Write-Output ("WARN: SetSystemVisualStyle returned 0x{0:X8} for {1}" -f $hrStyle, $targetMsstyles)
+            }
+        } catch {
+            Write-Output "WARN: SetSystemVisualStyle failed: $($_.Exception.Message)"
+        }
+    }
+}
+
+# 2. Personalize (Dark/Light + Transparency + ColorPrevalence=0)
 $appsLight = [int]$cfg.apps_use_light_theme
 $sysLight = [int]$cfg.system_uses_light_theme
 $enableTrans = [int]$cfg.enable_transparency
@@ -269,40 +293,6 @@ if ($DryRun) {
             }
         } catch {
             Write-Output "WARN: SetSysColors failed: $($_.Exception.Message)"
-        }
-    }
-}
-
-# 4. Silent Visual Style (.msstyles) switch via uxtheme.dll #65 (only when DllName changes)
-if (-not $SkipVisualStyle -and $cfg.msstyles_active) {
-    $targetMsstyles = Normalize-PathSafe ([string]$cfg.msstyles_active)
-    $currentDll = ""
-    try {
-        $tm = Get-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\ThemeManager" -Name "DllName" -ErrorAction SilentlyContinue
-        if ($tm -and $tm.DllName) {
-            $currentDll = Normalize-PathSafe ([string]$tm.DllName)
-        }
-    } catch {
-        $currentDll = ""
-    }
-
-    if (-not $ForceVisualStyle -and $currentDll -and ($currentDll.Equals($targetMsstyles, [System.StringComparison]::OrdinalIgnoreCase))) {
-        if ($DryRun) {
-            Write-Output "SKIP VISUALSTYLE: $targetMsstyles (already active)"
-        }
-    } elseif (-not (Test-Path -LiteralPath $targetMsstyles)) {
-        Write-Output "WARN: Visual style not found: $targetMsstyles"
-    } elseif ($DryRun) {
-        Write-Output "DRY-RUN VISUALSTYLE: $targetMsstyles"
-    } else {
-        Ensure-WinThemeNative
-        try {
-            $hrStyle = [WinThemeNative]::SetSystemVisualStyle($targetMsstyles, "NormalColor", "NormalSize", 65)
-            if ($hrStyle -ne 0) {
-                Write-Output ("WARN: SetSystemVisualStyle returned 0x{0:X8} for {1}" -f $hrStyle, $targetMsstyles)
-            }
-        } catch {
-            Write-Output "WARN: SetSystemVisualStyle failed: $($_.Exception.Message)"
         }
     }
 }
