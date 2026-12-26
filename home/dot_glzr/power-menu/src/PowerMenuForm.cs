@@ -426,7 +426,7 @@ namespace GlazePowerMenu
             try
             {
                 string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-                string path = Path.Combine(home, ".config", "colors", "corners.json");
+                string path = Path.Combine(home, ".config", "colors", "corners.local.json");
                 if (!File.Exists(path))
                     return false;
                 string raw = File.ReadAllText(path);

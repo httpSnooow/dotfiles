@@ -52,11 +52,12 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
   - **Fix de borda fantasma (`bb9d672`):** regra `match: Class`, `name: "Static"`, `enabled: False` — evita borda persistente sobre o canvas temporário do mod Windhawk `macos-minimize-animation`.
   - `wezterm-gui` e `mpv` usam `enabled: Auto` + `follow_native_border: False` + `border_radius: Round` (ou `Square` via `sync_corners.py`; preserva filtro de `WS_EX_TOOLWINDOW`/`WS_EX_NOACTIVATE`).
 - **Switch global de cantos (no Palette Switcher `Alt+Shift+T` — `scripts/sync_corners.py`):**
-  - **SSOT:** `home/dot_config/colors/corners.json` (`{"style": "rounded" | "square"}`) → `~/.config/colors/corners.json`.
-  - **Ativação:** pill interativa no cabeçalho do Palette Switcher (`Alt+Shift+T`) — clicável ou via **`Ctrl+B`** dentro do modal — executa `sync_corners.py --set <square|rounded> --apply` em background (Mutex Win32, zero drift em `chezmoi status --exclude scripts`, 100% compatível com `sync_palette.py`).
+  - **Estado local fora do git:** `~/.config/colors/corners.local.json` (`{"style": "rounded" | "square"}`, padrão `rounded` — igual ao `wallpapers.local.json`; o repo git permanece sempre limpo no baseline `rounded`).
+  - **Ativação:** pill interativa no cabeçalho do Palette Switcher (`Alt+Shift+T`) — clicável ou via **`Ctrl+B`** dentro do modal — executa `sync_corners.py --set <square|rounded> --apply` em background (overlay apenas no runtime: `$HOME`, Scoop persist e `%LOCALAPPDATA%\chezmoi-theme-sync\windhawk-theme.runtime.json`; nunca suja `git status`).
+  - **Integração com `switch_palette.ps1` e `chezmoi apply`:** `switch_palette.ps1` filtra diffs puramente de cantos via `--filter-non-corner-drift` (continuando a bloquear edições manuais reais no `$HOME`) e reaplica o overlay antes dos reloads; `home/run_after_99_apply-corners.ps1.tmpl` reaplica automaticamente após `chezmoi apply` manual (no-op em `<5ms` quando `rounded`).
   - **Fase 1 (instantânea):** GlazeWM (`corner_style.style`), tacky-borders (`global` + `wezterm-gui`/`mpv`), YASB (`styles.css` + 4 popups em `config.yaml`), `window-animations` (`roundedCorners`) + `wm-reload-config` / `tacky-borders reload` em paralelo.
-  - **Fase 2 (paralela em background):** Flow Launcher XAML (+ restart minimizado), CopyQ CSS/INI (+ `loadTheme` + `copyq-geom.exe`), Windhawk `windhawk-theme.json` (+ `apply-windhawk-theme.ps1` zero-UAC), Vencord (`--rp-radius-scale`), VS Code (`--rp-radius-scale`), Zen (`--rpn-radius-scale`) e restart cirúrgico do `window-animations`.
-  - **Helpers nativos dinâmicos:** `power-menu`, `palette-switcher` e `copyq-geom.c` leem `~/.config/colors/corners.json` em runtime sem recompilar. Teste: `scripts/test_sync_corners.py`.
+  - **Fase 2 (paralela em background):** Flow Launcher XAML (+ restart minimizado), CopyQ CSS/INI (+ `loadTheme` + `copyq-geom.exe`), Windhawk runtime JSON (+ `apply-windhawk-theme.ps1` zero-UAC), Vencord (`--rp-radius-scale`), VS Code (`--rp-radius-scale`), Zen (`--rpn-radius-scale`) e restart cirúrgico do `window-animations`.
+  - **Helpers nativos dinâmicos:** `power-menu`, `palette-switcher` e `copyq-geom.c` leem `~/.config/colors/corners.local.json` em runtime sem recompilar. Teste: `scripts/test_sync_corners.py`.
 
 ## 5. Pipeline de Input — Kanata + mousemaster + AutoHideMouseCursor
 

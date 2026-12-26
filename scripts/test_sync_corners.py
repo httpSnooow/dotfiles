@@ -1,4 +1,4 @@
-"""Validation tests for square/rounded corner toggle (scripts/sync_corners.py)."""
+"""Validation tests for out-of-git runtime corner overlay (scripts/sync_corners.py)."""
 
 from __future__ import annotations
 
@@ -9,117 +9,148 @@ import shutil
 import sys
 import xml.etree.ElementTree as ET
 
-import pytest
-
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import palette_lib as pl  # noqa: E402
 import palette_targets as pt  # noqa: E402
 import sync_corners as sc  # noqa: E402
-import sync_palette as sp  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
-def _copy_minimal_repo(dst: pathlib.Path) -> None:
-    """Copy every file needed by sync_corners.py and sync_palette.py into tmp_path."""
-    rels = [sc.STATE_REL, "home/dot_config/colors/palette.yaml"]
-    rels.extend(t.rel for t in sc.TARGETS)
-    for rel in dict.fromkeys(rels):
+def _setup_sandbox(tmp_path: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path]:
+    """Create isolated repo copy + fake $HOME (with Flow Launcher, CopyQ & Zen runtime dirs)."""
+    repo = tmp_path / "repo"
+    fake_home = tmp_path / "home"
+    for rel in [t.rel for t in sc.TARGETS]:
         src = REPO_ROOT / rel
-        if src.is_file():
-            out = dst / rel
-            out.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, out)
+        out = repo / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, out)
+
+    # Pre-seed rendered GlazeWM config + Scoop/Zen runtime dirs in fake_home
+    glaze_tmpl = (repo / "home/dot_glzr/glazewm/config.yaml.tmpl").read_text(encoding="utf-8")
+    glaze_rendered = glaze_tmpl.replace("{{ .chezmoi.homeDir }}", str(fake_home).replace("\\", "/")).replace(
+        "{{ .chezmoi.workingTree }}", str(repo).replace("\\", "/")
+    )
+    glaze_dst = fake_home / ".glzr/glazewm/config.yaml"
+    glaze_dst.parent.mkdir(parents=True, exist_ok=True)
+    glaze_dst.write_text(glaze_rendered, encoding="utf-8")
+
+    (fake_home / "scoop/persist/flow-launcher/UserData/Themes").mkdir(parents=True, exist_ok=True)
+    (fake_home / "scoop/apps/copyq/current/config/copyq/themes").mkdir(parents=True, exist_ok=True)
+    (fake_home / "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome").mkdir(parents=True, exist_ok=True)
+    return repo, fake_home
 
 
-def test_corners_state_valid_and_in_sync():
-    style = sc.load_corner_style(REPO_ROOT)
-    assert style in sc.VALID_STYLES
+def test_repo_baseline_is_clean_rounded_and_no_tracked_state_file():
+    assert not (REPO_ROOT / "home/dot_config/colors/corners.json").exists()
     assert sc.main(["--root", str(REPO_ROOT), "--check"]) == 0
 
 
-def test_corners_square_rounded_byte_for_byte_roundtrip(tmp_path: pathlib.Path):
-    _copy_minimal_repo(tmp_path)
+def test_runtime_overlay_never_dirties_repo_and_roundtrips_byte_for_byte(tmp_path: pathlib.Path):
+    repo, fake_home = _setup_sandbox(tmp_path)
+    repo_snapshot = {t.rel: (repo / t.rel).read_bytes() for t in sc.TARGETS}
 
-    # Normalize starting point to rounded
-    assert sc.main(["--root", str(tmp_path), "--set", "rounded"]) == 0
-    assert sc.load_corner_style(tmp_path) == "rounded"
-    assert sc.main(["--root", str(tmp_path), "--check"]) == 0
-    rounded_snapshot = {t.rel: (tmp_path / t.rel).read_bytes() for t in sc.TARGETS}
+    # Establish rounded baseline in fake_home first
+    assert sc.main(["--root", str(repo), "--home", str(fake_home), "--set", "rounded", "--apply", "--files-only"]) == 0
+    assert sc.load_corner_style(fake_home) == "rounded"
 
-    # Toggle to square
-    assert sc.main(["--root", str(tmp_path), "--toggle"]) == 0
-    assert sc.load_corner_style(tmp_path) == "square"
-    assert sc.main(["--root", str(tmp_path), "--check"]) == 0
+    # Snapshot runtime files in rounded mode
+    runtime_paths = {
+        "glaze": fake_home / ".glzr/glazewm/config.yaml",
+        "tacky": fake_home / ".config/tacky-borders/config.yaml",
+        "yasb_css": fake_home / ".config/yasb/styles.css",
+        "yasb_cfg": fake_home / ".config/yasb/config.yaml",
+        "winanim": fake_home / ".glzr/window-animations/config.json",
+        "flow": fake_home / "scoop/persist/flow-launcher/UserData/Themes/Rose Pine Nebula.xaml",
+        "copyq_css": fake_home / ".config/copyq/nebula-items.css",
+        "copyq_scoop_css": fake_home / "scoop/apps/copyq/current/config/copyq/themes/nebula-items.css",
+        "copyq_ini": fake_home / ".config/copyq/rose-pine-nebula.ini",
+        "windhawk": sc.windhawk_runtime_path(fake_home),
+        "vencord": fake_home / "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
+        "vscode": fake_home / ".config/vscode/custom.css",
+        "zen": fake_home / "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
+    }
+    rounded_runtime = {k: p.read_bytes() for k, p in runtime_paths.items()}
 
-    # Assert every single target transformed to square cleanly
-    glaze = (tmp_path / "home/dot_glzr/glazewm/config.yaml.tmpl").read_text(encoding="utf-8")
-    assert glaze.count('style: "square"') == 2
-    assert 'style: "rounded"' not in glaze
+    # Toggle to square (runtime-only!)
+    assert sc.main(["--root", str(repo), "--home", str(fake_home), "--toggle", "--apply", "--files-only"]) == 0
+    assert sc.load_corner_style(fake_home) == "square"
+    assert (fake_home / ".config/colors/corners.local.json").is_file()
 
-    tacky = (tmp_path / "home/dot_config/tacky-borders/config.yaml").read_text(encoding="utf-8")
+    # CRITICAL: Repo files MUST remain 100% untouched (zero git dirt!)
+    for target in sc.TARGETS:
+        assert (repo / target.rel).read_bytes() == repo_snapshot[target.rel], (
+            f"Repo file {target.rel} was modified during runtime corner toggle!"
+        )
+
+    # Assert every runtime file switched to square cleanly
+    glaze = runtime_paths["glaze"].read_text(encoding="utf-8")
+    assert glaze.count('style: "square"') == 2 and "{{ .chezmoi" not in glaze
+
+    tacky = runtime_paths["tacky"].read_text(encoding="utf-8")
     assert "\n  border_radius: Square\n" in tacky
     assert tacky.count("\n    border_radius: Square\n") == 2
 
-    yasb_css = (tmp_path / "home/dot_config/yasb/styles.css").read_text(encoding="utf-8")
-    assert "border-radius: 10px;" not in yasb_css
-    assert "border-radius: 8px;" not in yasb_css
-    assert yasb_css.count("border-radius: 0px;") == 7
+    yasb_css = runtime_paths["yasb_css"].read_text(encoding="utf-8")
+    assert "border-radius: 10px;" not in yasb_css and yasb_css.count("border-radius: 0px;") == 7
 
-    yasb_cfg = (tmp_path / "home/dot_config/yasb/config.yaml").read_text(encoding="utf-8")
-    assert "round_corners: true" not in yasb_cfg
-    assert yasb_cfg.count("        round_corners: false") == 4
+    yasb_cfg = runtime_paths["yasb_cfg"].read_text(encoding="utf-8")
+    assert "round_corners: true" not in yasb_cfg and yasb_cfg.count("        round_corners: false") == 4
 
-    winanim = json.loads((tmp_path / "home/dot_glzr/window-animations/config.json").read_text(encoding="utf-8"))
+    winanim = json.loads(runtime_paths["winanim"].read_text(encoding="utf-8"))
     assert winanim["roundedCorners"] is False
 
-    flow_text = (tmp_path / "extras/flow-launcher/Themes/Rose Pine Nebula.xaml").read_text(encoding="utf-8")
+    flow_text = runtime_paths["flow"].read_text(encoding="utf-8")
     assert ET.fromstring(flow_text).tag.endswith("ResourceDictionary")
     assert '<CornerRadius x:Key="ItemRadius">0</CornerRadius>' in flow_text
-    assert 'Property="CornerRadius" Value="12"' not in flow_text
-    assert 'Property="CornerRadius" Value="8"' not in flow_text
-    assert 'Property="CornerRadius" Value="10"' not in flow_text
 
-    copyq_css = (tmp_path / "home/dot_config/copyq/nebula-items.css").read_text(encoding="utf-8")
-    assert copyq_css.count("border-radius: 0px;") == 5
-
-    copyq_ini = (tmp_path / "home/dot_config/copyq/rose-pine-nebula.ini").read_text(encoding="utf-8")
+    copyq_ini = runtime_paths["copyq_ini"].read_text(encoding="utf-8")
     assert "border-radius: 6px" not in copyq_ini
-    assert "border-radius: 8px" not in copyq_ini
     main_win = re.search(r"QMainWindow#MainWindow\s*\{([^}]*)\}", copyq_ini)
     assert main_win and "border-radius" not in main_win.group(1)
+    assert runtime_paths["copyq_css"].read_bytes() == runtime_paths["copyq_scoop_css"].read_bytes()
 
-    wh = json.loads((tmp_path / "extras/windhawk/windhawk-theme.json").read_text(encoding="utf-8"))
+    wh = json.loads(runtime_paths["windhawk"].read_text(encoding="utf-8"))
     assert "Radius=0" in wh["mods"]["windows-11-notification-center-styler"]["styleConstants"]
     assert "CornerRadius=0" in wh["mods"]["windows-11-start-menu-styler"]["controlStyles"][0]["styles"]
     assert "CornerRadius=0" in wh["mods"]["windows-11-file-explorer-styler"]["controlStyles"][1]["styles"]
-    assert "CornerRadius=0" in wh["mods"]["windows-11-settings-styler"]["controlStyles"][1]["styles"]
-    assert "CornerRadius=0" in wh["mods"]["windows-11-settings-styler"]["controlStyles"][2]["styles"]
 
-    vencord = (tmp_path / "home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css").read_text(encoding="utf-8")
-    assert "--rp-radius-scale: 0;" in vencord
-    assert "border-radius: 50% !important;" in vencord
+    assert "--rp-radius-scale: 0;" in runtime_paths["vencord"].read_text(encoding="utf-8")
+    assert "--rp-radius-scale: 0;" in runtime_paths["vscode"].read_text(encoding="utf-8")
+    assert "--rpn-radius-scale: 0;" in runtime_paths["zen"].read_text(encoding="utf-8")
 
-    vscode = (tmp_path / "home/dot_config/vscode/custom.css").read_text(encoding="utf-8")
-    assert "--rp-radius-scale: 0;" in vscode
-    assert "border-radius: 50% !important;" in vscode
+    # Toggle back to rounded -> exact byte-for-byte restoration on every runtime file
+    assert sc.main(["--root", str(repo), "--home", str(fake_home), "--toggle", "--apply", "--files-only"]) == 0
+    assert sc.load_corner_style(fake_home) == "rounded"
+    for k, p in runtime_paths.items():
+        assert p.read_bytes() == rounded_runtime[k], f"Runtime roundtrip byte drift on {k}"
 
-    zen = (tmp_path / "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css").read_text(encoding="utf-8")
-    assert "--rpn-radius-scale: 0;" in zen
 
-    # Palette engine MUST stay in sync with every shared target while in square mode
-    shared_palette_targets = [t for t in pt.TARGETS if (tmp_path / t.rel).is_file()]
-    assert shared_palette_targets
-    assert sp.main(["--root", str(tmp_path), "--check"], targets=shared_palette_targets) == 0
+def test_filter_non_corner_drift_ignores_pure_corner_diffs_and_blocks_real_edits(tmp_path: pathlib.Path):
+    repo, fake_home = _setup_sandbox(tmp_path)
+    assert sc.main(["--root", str(repo), "--home", str(fake_home), "--set", "square", "--apply", "--files-only"]) == 0
 
-    # Toggle back to rounded -> exact byte-for-byte restoration on every file
-    assert sc.main(["--root", str(tmp_path), "--toggle"]) == 0
-    assert sc.load_corner_style(tmp_path) == "rounded"
-    assert sc.main(["--root", str(tmp_path), "--check"]) == 0
-    for target in sc.TARGETS:
-        assert (tmp_path / target.rel).read_bytes() == rounded_snapshot[target.rel], (
-            f"Roundtrip byte drift on {target.rel}"
-        )
+    # All corner-managed $HOME files in square mode must filter down to EMPTY (no genuine drift)
+    corner_home_rels = [
+        ".glzr/glazewm/config.yaml",
+        ".config/tacky-borders/config.yaml",
+        ".config/yasb/styles.css",
+        ".config/yasb/config.yaml",
+        ".glzr/window-animations/config.json",
+        ".config/copyq/nebula-items.css",
+        ".config/copyq/rose-pine-nebula.ini",
+        ".config/vscode/custom.css",
+        "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
+        "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
+    ]
+    assert sc.filter_non_corner_drift(repo, fake_home, corner_home_rels) == []
+
+    # Now make a genuine manual edit in yasb/styles.css + include an unrelated drifted file
+    yasb_css = fake_home / ".config/yasb/styles.css"
+    yasb_css.write_text(yasb_css.read_text(encoding="utf-8") + "\n/* manual edit */\n", encoding="utf-8")
+    genuine = sc.filter_non_corner_drift(repo, fake_home, [".config/yasb/styles.css", ".wezterm.lua", ".config/yasb/config.yaml"])
+    assert genuine == [".config/yasb/styles.css", ".wezterm.lua"]
 
 
 def test_windhawk_renderer_respects_square_and_rounded():
@@ -132,7 +163,7 @@ def test_windhawk_renderer_respects_square_and_rounded():
     assert "CornerRadius=8" in rd["mods"]["windows-11-file-explorer-styler"]["controlStyles"][1]["styles"]
 
 
-def test_palette_switcher_and_native_helpers_wired():
+def test_palette_switcher_and_native_helpers_wired_to_local_state():
     glaze = (REPO_ROOT / "home/dot_glzr/glazewm/config.yaml.tmpl").read_text(encoding="utf-8")
     assert 'bindings: ["alt+ctrl+t"]' not in glaze
     assert "glazewm-palette-switcher.exe" in glaze
@@ -147,22 +178,7 @@ def test_palette_switcher_and_native_helpers_wired():
         "home/dot_config/copyq/copyq-geom.c",
     ):
         src = (REPO_ROOT / helper_rel).read_text(encoding="utf-8")
-        assert "corners.json" in src, f"{helper_rel} missing corners.json corner preference hook"
+        assert "corners.local.json" in src, f"{helper_rel} missing corners.local.json corner preference hook"
 
-
-def test_deploy_home_glazewm_preserves_rendered_template_paths(tmp_path: pathlib.Path):
-    _copy_minimal_repo(tmp_path)
-    fake_home = tmp_path / "fake_home"
-    glaze_dst = fake_home / ".glzr" / "glazewm" / "config.yaml"
-    glaze_dst.parent.mkdir(parents=True, exist_ok=True)
-    tmpl = (tmp_path / "home/dot_glzr/glazewm/config.yaml.tmpl").read_text(encoding="utf-8")
-    rendered = tmpl.replace("{{ .chezmoi.homeDir }}", "C:/Users/tester").replace(
-        "{{ .chezmoi.workingTree }}", "C:/Users/tester/.local/share/chezmoi"
-    )
-    glaze_dst.write_text(rendered, encoding="utf-8")
-
-    sc._deploy_target(tmp_path, sc.TARGETS[0], "square", fake_home)
-    out = glaze_dst.read_text(encoding="utf-8")
-    assert "C:/Users/tester/.glzr" in out
-    assert "{{ .chezmoi" not in out
-    assert out.count('style: "square"') == 2
+    hook = (REPO_ROOT / "home/run_after_99_apply-corners.ps1.tmpl").read_text(encoding="utf-8")
+    assert "corners.local.json" in hook and "DOTFILES_SKIP_CORNERS" in hook

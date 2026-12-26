@@ -42,7 +42,7 @@ static DWORD resolve_corner_preference(void) {
     DWORD len = GetEnvironmentVariableW(L"USERPROFILE", home, MAX_PATH);
     if (len == 0 || len >= MAX_PATH - 32) return 2; /* DWMWCP_ROUND */
     WCHAR path[MAX_PATH];
-    _snwprintf(path, MAX_PATH, L"%s\\.config\\colors\\corners.json", home);
+    _snwprintf(path, MAX_PATH, L"%s\\.config\\colors\\corners.local.json", home);
     path[MAX_PATH - 1] = L'\0';
     HANDLE fh = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
                             NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);

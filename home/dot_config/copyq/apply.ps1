@@ -82,7 +82,7 @@ internal static class Program {
                     if (cls.Contains("QWindowTool") || cls.Contains("QWindowIcon")) {
                         int r = 2;
                         try {
-                            string cp = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "colors", "corners.json");
+                            string cp = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "colors", "corners.local.json");
                             if (System.IO.File.Exists(cp) && System.IO.File.ReadAllText(cp).IndexOf("\"square\"", StringComparison.OrdinalIgnoreCase) >= 0) r = 1;
                         } catch { }
                         DwmSetWindowAttribute(h, 33, ref r, 4);

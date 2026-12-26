@@ -1252,17 +1252,6 @@ _WINDHAWK_ICON_FALLBACK_DARK = "Pure Dark|themes/icons/niivu/Pure%20for%20dark%2
 _WINDHAWK_ICON_FALLBACK_LIGHT = "Pure Light|themes/icons/niivu/Pure%20for%20light%20themes.zip"
 
 
-def _load_corner_style_for_root(root: Path) -> str:
-    cfg = root / "home" / "dot_config" / "colors" / "corners.json"
-    if not cfg.is_file():
-        return "rounded"
-    try:
-        style = str(json.loads(cfg.read_text(encoding="utf-8")).get("style", "rounded")).strip().lower()
-        return "square" if style == "square" else "rounded"
-    except (OSError, ValueError):
-        return "rounded"
-
-
 def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> dict[str, Any]:
     appearance = p.get("appearance", "dark")
     surface_style = p.get("surface_style", "glass")
@@ -1488,13 +1477,8 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
     }
 
 
-def _render_windhawk_theme_json_for_root(root: Path, _text: str, p: dict[str, Any]) -> str:
-    return json.dumps(_windhawk_theme_data(p, _load_corner_style_for_root(root)), indent=2, ensure_ascii=False) + "\n"
-
-
-def render_windhawk_theme_json(_text: str, p: dict[str, Any], corner_style: str | None = None) -> str:
-    style = _load_corner_style_for_root(REPO_ROOT) if corner_style is None else corner_style
-    return json.dumps(_windhawk_theme_data(p, style), indent=2, ensure_ascii=False) + "\n"
+def render_windhawk_theme_json(_text: str, p: dict[str, Any], corner_style: str = "rounded") -> str:
+    return json.dumps(_windhawk_theme_data(p, corner_style), indent=2, ensure_ascii=False) + "\n"
 
 
 def render_windows_custom_theme(_text: str, p: dict[str, Any]) -> str:
@@ -1585,12 +1569,7 @@ TARGETS.extend([
     Target("extras/sioyek/prefs_user.config", render_sioyek_prefs),
     Target("extras/windows-themes/windows-theme.json", render_windows_theme_json, create=True),
     Target("extras/windows-themes/Custom.theme", render_windows_custom_theme),
-    Target(
-        "extras/windhawk/windhawk-theme.json",
-        render_windhawk_theme_json,
-        create=True,
-        render_root=_render_windhawk_theme_json_for_root,
-    ),
+    Target("extras/windhawk/windhawk-theme.json", render_windhawk_theme_json, create=True),
 ])
 
 
