@@ -78,7 +78,8 @@
       "themeResourceVariables": [
         "SolidBackgroundFillColorBase=#FF1D2021",
         "LayerFillColorDefault=#B8282828",
-        "CardStrokeColorDefault=#883C3836"
+        "CardStrokeColorDefault=#883C3836",
+        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
       ]
     },
     "windows-11-settings-styler": {
@@ -117,7 +118,8 @@
         "LayerFillColorDefault=#B8282828",
         "CardBackgroundFillColorDefault=#A8282828",
         "CardStrokeColorDefault=#883C3836",
-        "ApplicationPageBackgroundThemeBrush=#00000000"
+        "ApplicationPageBackgroundThemeBrush=#00000000",
+        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
       ]
     },
     "windows-11-notification-center-styler": {
@@ -168,7 +170,9 @@
           ]
         }
       ],
-      "themeResourceVariables": []
+      "themeResourceVariables": [
+        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
+      ]
     },
     "windows-11-start-menu-styler": {
       "strings": {
@@ -189,7 +193,9 @@
           ]
         }
       ],
-      "themeResourceVariables": []
+      "themeResourceVariables": [
+        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
+      ]
     },
     "windows-11-taskbar-styler": {
       "strings": {
@@ -203,7 +209,9 @@
         "ElementCornerRadius=8"
       ],
       "controlStyles": [],
-      "themeResourceVariables": []
+      "themeResourceVariables": [
+        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
+      ]
     },
     "taskbar-elastic-pill": {
       "strings": {

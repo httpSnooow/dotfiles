@@ -20,12 +20,14 @@
 #   scratchpad: {{ include "dot_glzr/scratchpad/build.ps1" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/IpcRunner.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/ScratchpadEngine.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/ScratchpadModels.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/send.c" | sha256sum }}
 #   wezlaunch:  {{ include "dot_glzr/wezterm-launcher/build.ps1" | sha256sum }}-{{ include "dot_glzr/wezterm-launcher/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/wezterm-launcher/src/LauncherLogic.cs" | sha256sum }}
 #   winanim:    {{ include "dot_glzr/window-animations/build.ps1" | sha256sum }}-{{ include "dot_glzr/window-animations/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationEngine.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationMath.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationPlanner.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/Config.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/EventAbortWatcher.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/GlazeModels.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/IpcClient.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/ScreenCapture.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/SpritePool.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/WindowHider.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/send.c" | sha256sum }}
+#   osd:        {{ include "dot_glzr/osd/build.ps1" | sha256sum }}-{{ include "dot_glzr/osd/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/OsdTheme.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/AudioController.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/OsdOverlayForm.cs" | sha256sum }}
 #   zen:        {{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/Nebula/content/Better-pdf.css" | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/zen/apply-zen-spaces.py") | sha256sum }}
 #   copyq:      {{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}
 #   codex:      {{ include "dot_config/colors/palette.yaml" | sha256sum }}
-#   wintheme:   {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/windows-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/Custom.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-windows-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "scripts/msstyles_recolor.py") | sha256sum }}
+#   wintheme:   {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/windows-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/Custom.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-windows-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-inter-font.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-lockscreen-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "scripts/msstyles_recolor.py") | sha256sum }}
 #   windhawktheme: {{ include (joinPath .chezmoi.workingTree "extras/windhawk/windhawk-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-windhawk-theme.ps1") | sha256sum }}
 #   windhawkexcl:  {{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-performance-exclusions.ps1") | sha256sum }}
+#   nilesoft:   {{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/theme.nss") | sha256sum }}
 #   wallpapers: {{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}
 
 $ErrorActionPreference = "Stop"
@@ -68,12 +70,14 @@ $hashes = @{
     scratchpad = "{{ include "dot_glzr/scratchpad/build.ps1" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/IpcRunner.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/ScratchpadEngine.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/ScratchpadModels.cs" | sha256sum }}-{{ include "dot_glzr/scratchpad/src/send.c" | sha256sum }}"
     wezlaunch  = "{{ include "dot_glzr/wezterm-launcher/build.ps1" | sha256sum }}-{{ include "dot_glzr/wezterm-launcher/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/wezterm-launcher/src/LauncherLogic.cs" | sha256sum }}"
     winanim    = "{{ include "dot_glzr/window-animations/build.ps1" | sha256sum }}-{{ include "dot_glzr/window-animations/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationEngine.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationMath.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/AnimationPlanner.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/Config.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/EventAbortWatcher.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/GlazeModels.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/IpcClient.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/ScreenCapture.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/SpritePool.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/WindowHider.cs" | sha256sum }}-{{ include "dot_glzr/window-animations/src/send.c" | sha256sum }}"
+    osd        = "{{ include "dot_glzr/osd/build.ps1" | sha256sum }}-{{ include "dot_glzr/osd/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/OsdTheme.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/AudioController.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/OsdOverlayForm.cs" | sha256sum }}"
     zen        = "{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/Nebula/content/Better-pdf.css" | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/zen/apply-zen-spaces.py") | sha256sum }}"
     copyq      = "{{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}"
     codex      = {{ include "dot_config/colors/palette.yaml" | sha256sum | quote }}
-    wintheme   = "{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/windows-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/Custom.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-windows-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "scripts/msstyles_recolor.py") | sha256sum }}"
+    wintheme   = "{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/windows-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/Custom.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-windows-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-inter-font.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-lockscreen-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "scripts/msstyles_recolor.py") | sha256sum }}"
     windhawktheme = "{{ include (joinPath .chezmoi.workingTree "extras/windhawk/windhawk-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-windhawk-theme.ps1") | sha256sum }}"
     windhawkexcl  = {{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-performance-exclusions.ps1") | sha256sum | quote }}
+    nilesoft      = {{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/theme.nss") | sha256sum | quote }}
     wallpapers = "{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}"
 }
 
@@ -276,6 +280,7 @@ if (Test-Path $csc) {
     Build-GlazeHelperViaScript -Key "scratchpad" -DirName "scratchpad" -Outputs @("glazewm-scratchpad.exe", "glazewm-scratchpad-send.exe") -DaemonProcessName "glazewm-scratchpad" -DaemonArgs "--daemon"
     Build-GlazeHelperViaScript -Key "wezlaunch"  -DirName "wezterm-launcher" -Outputs @("glazewm-wezterm-launcher.exe")
     Build-GlazeHelperViaScript -Key "winanim"    -DirName "window-animations" -Outputs @("glazewm-window-animations.exe", "glazewm-window-animations-send.exe") -DaemonProcessName "glazewm-window-animations"
+    Build-GlazeHelperViaScript -Key "osd"        -DirName "osd"               -Outputs @("glazewm-osd.exe") -DaemonProcessName "glazewm-osd"
     Build-GlazeHelperViaScript -Key "paletteswitcher" -DirName "palette-switcher" -Outputs @("glazewm-palette-switcher.exe")
 }
 
@@ -514,6 +519,22 @@ if ($env:DOTFILES_SKIP_WINDHAWK_EXCL -ne "1") {
             }
         } catch {
             Write-Warning "Windhawk exclusions sync failed: $($_.Exception.Message)"
+        }
+    }
+}
+
+# 16d. Nilesoft Shell theme sync (zero-UAC once setup-phase3-admin.ps1 installs & grants theme.nss ACL)
+if (Test-ComponentChanged "nilesoft") {
+    $nsSrc = Join-Path $extrasRoot "nilesoft-shell\imports\theme.nss"
+    $nsDst = "C:\Program Files\Nilesoft Shell\imports\theme.nss"
+    if ((Test-Path $nsSrc) -and (Test-Path (Split-Path $nsDst -Parent))) {
+        try {
+            Copy-Item -LiteralPath $nsSrc -Destination $nsDst -Force
+            $state["nilesoft"] = $hashes["nilesoft"]
+        } catch [System.UnauthorizedAccessException] {
+            Write-Warning "Nilesoft Shell theme sync skipped (ACL not granted on theme.nss yet; run extras\windows-themes\setup-phase3-admin.ps1 as Admin once)."
+        } catch {
+            Write-Warning "Nilesoft Shell theme sync failed: $($_.Exception.Message)"
         }
     }
 }

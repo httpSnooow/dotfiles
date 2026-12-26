@@ -6,13 +6,13 @@ O Windhawk armazena:
 
 Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 
-## Mods salvos (53 mods — 29 ativos, 24 desativados)
+## Mods salvos (53 mods — 30 ativos, 23 desativados)
 - `alt-tab-flip-3d` *(snappy: `showDelay=0`, `animationDuration=200`, `blurAmount=18`)*
 - `cursor-motion-blur` *(desativado)*
 - `custom-corner-radius` *(desativado)*
-- `dark-menus` *(desativado)*
+- `dark-menus` *(`AppMode=AllowDark`, segue `AppsUseLightTheme` para menus Win32)*
 - `desktop-snowfall` *(desativado)*
-- `explorer-context-menu-classic` *(menu clássico direto, `Ctrl` para Win11)*
+- `explorer-context-menu-classic` *(desativado — substituído por Nilesoft Shell temado via SSOT)*
 - `explorer-details-better-file-sizes` *(`everything` + IEC `KiB/MiB/GiB`)*
 - `explorer-hide-focus-border` *(remove borda de foco branca no Explorer)*
 - `explorer-treeline-killer` *(sidebar compacto sem linhas divisórias)*
@@ -33,7 +33,7 @@ Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 - `pointer-afterimage-motion-blur` *(desativado)*
 - `prevent-focus-stealing` *(desativado)*
 - `radial-window-switcher` *(desativado)*
-- `shell-flyout-positions`
+- `shell-flyout-positions` *(Notificações `center`, Action Center `right`, Start `center/bottom`)*
 - `simple-window-switcher` *(desativado)*
 - `taskbar-auto-hide-keyboard-only` *(sem reveal acidental por hover — YASB como barra principal)*
 - `taskbar-autohide-instant-show` *(`showDuration=110`, `hideDuration=110`)*
@@ -57,7 +57,7 @@ Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 - `windows-11-start-menu-buttons` *(desativado)*
 - `windows-11-start-menu-styler` *(palette + corner-synced `TintedGlass`)*
 - `windows-11-taskbar-styler` *(palette + corner-synced `WindowGlass`)*
-- `windows-animations` *(desativado)*
+- `windows-animations` *(perfil Hyprland: `swell` 220ms GPU + `launch=1` + `close=0` + `switch` 160ms)*
 - `winui-context-menu-animation` *(`167ms` + ComboBox + corner-synced)*
 - `wobbly-windows` *(desativado — Admin-only)*
 

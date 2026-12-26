@@ -42,7 +42,7 @@ Wait=%USERPROFILE%\.local\share\cursors\Bibata-Modern-Ice\Bibata-Modern-Ice-Regu
 DefaultValue=Bibata-Modern-Ice Regular
 
 [Control Panel\Desktop]
-Wallpaper=%SystemRoot%\Resources\Themes\AYU\Wallpapers\steve-johnson-unsplash.jpg
+Wallpaper=%USERPROFILE%\Pictures\wallpapers\gruvbox-dark.jpg
 Pattern=
 MultimonBackgrounds=0
 PicturePosition=4

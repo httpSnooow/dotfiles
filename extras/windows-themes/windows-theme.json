@@ -41,6 +41,18 @@
   },
   "cursor_theme": "Bibata-Modern-Ice",
   "cursor_variant": "Regular",
+  "ui_font_family": "Inter",
+  "wallpaper_static": "%USERPROFILE%\\Pictures\\wallpapers\\gruvbox-dark.jpg",
+  "lock_screen_hygiene": {
+    "disable_spotlight_overlay": 1,
+    "disable_lock_widgets": 1
+  },
+  "lock_screen": {
+    "wallpaper_cache_path": "%ProgramData%\\chezmoi-theme-sync\\lockscreen\\gruvbox-dark.jpg",
+    "ansi_color_preset": "amber",
+    "minimalist_text_color": "#ebdbb2",
+    "minimalist_font_family": "Inter"
+  },
   "accent": {
     "hex": "#fe8019",
     "dwm_accent_abgr": 4279861502,
@@ -126,9 +138,13 @@
     "MenuBar": "40 40 40"
   },
   "window_metrics": {
+    "BorderWidth": "-12",
     "PaddedBorderWidth": "0",
-    "ScrollWidth": "-180",
-    "ScrollHeight": "-180"
+    "ScrollWidth": "-165",
+    "ScrollHeight": "-165",
+    "CaptionHeight": "-270",
+    "SmCaptionHeight": "-255",
+    "MenuHeight": "-255"
   },
   "explorer_compact_mode": 1
 }

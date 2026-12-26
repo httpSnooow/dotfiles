@@ -22,7 +22,10 @@ param(
     [switch]$UseBaseVisualStyle,
     [switch]$SkipVisualStyle,
     [switch]$SkipCursor,
-    [switch]$SkipMetrics
+    [switch]$SkipFont,
+    [switch]$SkipMetrics,
+    [switch]$SkipWallpaper,
+    [switch]$SkipLockHygiene
 )
 
 $ErrorActionPreference = "Stop"
@@ -150,6 +153,16 @@ public static class WinThemeNative {
 
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool SetSysColors(int cElements, int[] lpaElements, uint[] lpaRgbValues);
+
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    public static extern bool SystemParametersInfoW(uint uiAction, uint uiParam, string pvParam, uint fWinIni);
+
+    public static bool SetStaticWallpaper(string imagePath) {
+        const uint SPI_SETDESKWALLPAPER = 0x0014;
+        const uint SPIF_UPDATEINIFILE = 0x01;
+        const uint SPIF_SENDCHANGE = 0x02;
+        return SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, imagePath, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+    }
 
     public static void BroadcastThemeChange(uint colorizationArgb) {
         IntPtr HWND_BROADCAST = new IntPtr(0xFFFF);
@@ -413,6 +426,22 @@ if (-not $SkipCursor -and $cfg.cursor_theme) {
     }
 }
 
+# 6b. Hyprland-standard GUI font (Inter per-user, idempotent fast-path)
+if (-not $SkipFont -and $cfg.ui_font_family -eq "Inter") {
+    $fontScript = Join-Path $PSScriptRoot "apply-inter-font.ps1"
+    if (Test-Path -LiteralPath $fontScript) {
+        if ($DryRun) {
+            & $fontScript -DryRun
+        } else {
+            try {
+                & $fontScript
+            } catch {
+                Write-Output "WARN: Inter font ensure failed: $($_.Exception.Message)"
+            }
+        }
+    }
+}
+
 # 7. Slim WindowMetrics (idempotent HKCU write)
 if (-not $SkipMetrics -and $cfg.window_metrics) {
     $metricsPath = "HKCU:\Control Panel\Desktop\WindowMetrics"
@@ -444,6 +473,76 @@ if ($null -ne $cfg.explorer_compact_mode) {
         $curCompact = (Get-ItemProperty -Path $expAdvPath -Name "UseCompactMode" -ErrorAction SilentlyContinue).UseCompactMode
         if ($null -eq $curCompact -or [int]$curCompact -ne $compactMode) {
             Set-ItemProperty -Path $expAdvPath -Name "UseCompactMode" -Value $compactMode -Type DWord
+        }
+    }
+}
+
+# 9. Static Desktop Wallpaper sync (fixes Mica/Acrylic sampling & pre-Wallpaper-Engine boot frame)
+if (-not $SkipWallpaper -and $cfg.wallpaper_static) {
+    $wpTarget = Normalize-PathSafe ([string]$cfg.wallpaper_static)
+    $desktopPath = "HKCU:\Control Panel\Desktop"
+    $curWpRaw = (Get-ItemProperty -Path $desktopPath -Name "WallPaper" -ErrorAction SilentlyContinue).WallPaper
+    $curWp = Normalize-PathSafe ([string]$curWpRaw)
+    if ($DryRun) {
+        if ($curWp -and $curWp.Equals($wpTarget, [System.StringComparison]::OrdinalIgnoreCase)) {
+            Write-Output "SKIP WALLPAPER: $wpTarget (already active)"
+        } else {
+            Write-Output "DRY-RUN WALLPAPER: $wpTarget"
+        }
+    } elseif (-not (Test-Path -LiteralPath $wpTarget)) {
+        Write-Output "WARN: Static wallpaper not found: $wpTarget"
+    } elseif (-not ($curWp -and $curWp.Equals($wpTarget, [System.StringComparison]::OrdinalIgnoreCase))) {
+        Set-ItemProperty -Path $desktopPath -Name "WallpaperStyle" -Value "10"
+        Set-ItemProperty -Path $desktopPath -Name "TileWallpaper" -Value "0"
+        Ensure-WinThemeNative
+        try {
+            $okWp = [WinThemeNative]::SetStaticWallpaper($wpTarget)
+            if (-not $okWp) {
+                Write-Output "WARN: SetStaticWallpaper returned false for $wpTarget"
+            }
+        } catch {
+            Write-Output "WARN: SetStaticWallpaper failed: $($_.Exception.Message)"
+        }
+    }
+}
+
+# 10. Lock Screen HKCU hygiene (disable Spotlight tips overlay & default lock widgets)
+if (-not $SkipLockHygiene -and $cfg.lock_screen_hygiene) {
+    $cdmPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager"
+    $lsPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Lock Screen"
+    if ($DryRun) {
+        Write-Output "DRY-RUN LOCK-HYGIENE: RotatingLockScreenOverlayEnabled=0 SubscribedContent-338387Enabled=0 AutoSelectWidgetsOnLockScreen=0"
+    } else {
+        if ([int]$cfg.lock_screen_hygiene.disable_spotlight_overlay -eq 1 -and (Test-Path $cdmPath)) {
+            foreach ($name in @("RotatingLockScreenOverlayEnabled", "SubscribedContent-338387Enabled")) {
+                $curVal = (Get-ItemProperty -Path $cdmPath -Name $name -ErrorAction SilentlyContinue).$name
+                if ($null -eq $curVal -or [int]$curVal -ne 0) {
+                    Set-ItemProperty -Path $cdmPath -Name $name -Value 0 -Type DWord
+                }
+            }
+        }
+        if ([int]$cfg.lock_screen_hygiene.disable_lock_widgets -eq 1) {
+            if (-not (Test-Path $lsPath)) { New-Item -Path $lsPath -Force | Out-Null }
+            $curW = (Get-ItemProperty -Path $lsPath -Name "AutoSelectWidgetsOnLockScreen" -ErrorAction SilentlyContinue).AutoSelectWidgetsOnLockScreen
+            if ($null -eq $curW -or [int]$curW -ne 0) {
+                Set-ItemProperty -Path $lsPath -Name "AutoSelectWidgetsOnLockScreen" -Value 0 -Type DWord
+            }
+        }
+    }
+}
+
+# 11. Lock Screen Wallpaper sync (zero-UAC after setup-phase3-admin.ps1; graceful skip otherwise)
+if (-not $SkipWallpaper -and $cfg.lock_screen) {
+    $lsScript = Join-Path $PSScriptRoot "apply-lockscreen-theme.ps1"
+    if (Test-Path -LiteralPath $lsScript) {
+        if ($DryRun) {
+            & $lsScript -ConfigPath $ConfigPath -DryRun
+        } else {
+            try {
+                & $lsScript -ConfigPath $ConfigPath | Where-Object { $_ -like "WARN:*" -or $_ -like "OK:*" }
+            } catch {
+                Write-Output "WARN: Lock screen sync failed: $($_.Exception.Message)"
+            }
         }
     }
 }

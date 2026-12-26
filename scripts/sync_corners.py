@@ -386,6 +386,17 @@ def render_windhawk_theme(text: str, style: str) -> str:
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
+def render_nilesoft_nss(text: str, style: str) -> str:
+    val = "0" if style == "square" else "2"
+    return _sub_exact(
+        r"(?m)^(\s*radius\s*=\s*)[0-9]+(\s*)$",
+        rf"\g<1>{val}\g<2>",
+        text,
+        expected=2,
+        label="nilesoft-shell theme.nss radius",
+    )
+
+
 def _render_css_radius_scale(var_name: str, label: str) -> Callable[[str, str], str]:
     def _render(text: str, style: str) -> str:
         val = "0" if style == "square" else "1"
@@ -412,6 +423,7 @@ TARGETS: tuple[CornerTarget, ...] = (
     CornerTarget("home/dot_config/copyq/nebula-items.css", render_copyq_css, phase=2),
     CornerTarget("home/dot_config/copyq/rose-pine-nebula.ini", render_copyq_ini, phase=2),
     CornerTarget("extras/windhawk/windhawk-theme.json", render_windhawk_theme, phase=2),
+    CornerTarget("extras/nilesoft-shell/imports/theme.nss", render_nilesoft_nss, phase=2),
     CornerTarget("home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css", _render_css_radius_scale("--rp-radius-scale", "vencord --rp-radius-scale"), phase=2),
     CornerTarget("home/dot_config/vscode/custom.css", _render_css_radius_scale("--rp-radius-scale", "vscode --rp-radius-scale"), phase=2),
     CornerTarget("home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css", _render_css_radius_scale("--rpn-radius-scale", "zen --rpn-radius-scale"), phase=2),
@@ -489,6 +501,19 @@ def _apply_runtime_target(
         if cur != rendered:
             write_text_preserve(wh_runtime, rendered, eol, bom)
             changed = True
+        return changed
+
+    if target.rel == "extras/nilesoft-shell/imports/theme.nss":
+        if home_dir == Path.home():
+            ns_dst = Path(r"C:\Program Files\Nilesoft Shell\imports\theme.nss")
+            if ns_dst.parent.is_dir():
+                try:
+                    cur = read_text_preserve(ns_dst)[0] if ns_dst.is_file() else None
+                    if cur != rendered:
+                        write_text_preserve(ns_dst, rendered, eol, bom)
+                        changed = True
+                except PermissionError:
+                    pass
         return changed
 
     dst = _home_target_path(target.rel, home_dir)

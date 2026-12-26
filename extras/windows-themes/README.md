@@ -12,7 +12,8 @@ Tema nativo do Windows 11 alinhado ao padrão **Hyprland / Linux ricing** e sinc
   - Alternância automática de `AppsUseLightTheme`, `SystemUsesLightTheme` e `EnableTransparency` conforme `appearance` (`dark | light`) e `surface_style` (`glass | solid`).
   - 31 cores Win32 em `HKCU:\Control Panel\Colors` + `SetSysColors` ao vivo + `Custom.theme` persistido sem abrir Configurações.
   - Troca silenciosa de `.msstyles` Dark ↔ Light via `uxtheme.dll #65` (`SetSystemVisualStyle`) somente quando o visual style ativo mudar.
-  - Métricas Win32 enxutas (`PaddedBorderWidth=0`, `ScrollWidth/ScrollHeight=-180`).
+  - Métricas Win32 enxutas (`BorderWidth=-12`, `PaddedBorderWidth=0`, `ScrollWidth/Height=-165`, `CaptionHeight=-270`, `SmCaptionHeight/MenuHeight=-255`).
+  - Fonte GUI padrão Hyprland (**`Inter` v4.1**) instalada per-user sem UAC (`apply-inter-font.ps1`) + wallpaper nativo estático via `SPI_SETDESKWALLPAPER` + higiene da Lock Screen (`RotatingLockScreenOverlayEnabled=0`, `AutoSelectWidgetsOnLockScreen=0`) e sync de wallpaper da Lock Screen (`apply-lockscreen-theme.ps1`).
   - Cursor adaptativo **Bibata-Modern-Ice** (dark) ↔ **Bibata-Modern-Classic** (light) via `apply-bibata-cursor.ps1`.
 
 > Os visual styles AYU exigem o mod `uxtheme-hook` ativo no **Windhawk** (incluído em `../windhawk/`). Depois de copiar a pasta `AYU/` uma única vez como Admin para `C:\Windows\Resources\Themes\`, todas as trocas de paleta rodam **100% sem Admin / sem UAC**.
@@ -23,6 +24,9 @@ Tema nativo do Windows 11 alinhado ao padrão **Hyprland / Linux ricing** e sinc
 - `Custom.theme` — arquivo `.theme` gerado por `scripts/sync_palette.py` com visual style ativo, cursores e 31 cores Win32.
 - `apply-windows-theme.ps1` — aplicador nativo PowerShell/C# P/Invoke sem UAC (suporta `-DryRun`, `-ForceVisualStyle`, `-UseBaseVisualStyle`, `-SkipVisualStyle`, `-SkipCursor`, `-SkipMetrics`).
 - `apply-bibata-cursor.ps1` — baixa (se necessário), registra e aplica **Bibata-Modern-Ice** ou **Bibata-Modern-Classic** (`v2.0.7`, `ful1e5/Bibata_Cursor`) com fast-path idempotente e reload imediato via `SPI_SETCURSORS`.
+- `apply-inter-font.ps1` — baixa e instala **Inter v4.1** (7 faces estáticas TTF) em `%LOCALAPPDATA%\Microsoft\Windows\Fonts` sem UAC (legível por WinUI/AppContainer).
+- `apply-lockscreen-theme.ps1` — sincroniza wallpaper da Lock Screen via `C:\ProgramData\chezmoi-theme-sync\lockscreen\` + `PersonalizationCSP` (zero-UAC após setup one-time) e opcionalmente `lock-screen-clock-styler` quando executado como Admin.
+- `setup-phase3-admin.ps1` — setup one-time como Administrador que instala **Nilesoft Shell** (concede ACL zero-UAC em `theme.nss`), provisiona a pasta/ACL da Lock Screen e ajusta `lock-screen-clock-styler` preservando a blindagem `LockApp.exe`.
 - `AYU/` — visual styles buttonless (`AYU - Dark (Night) NA.msstyles`, `AYU - Light NA.msstyles`), variantes de rollback (`mac-gray NA`, `mac NA`), `shellstyle.dll`, ícones Dark/Light e wallpaper.
 - `cursors/windows-11-concept-light/` — pacote legado mantido como fallback offline.
 
