@@ -17,6 +17,9 @@ meta:
 wallpaper:
   profile: "nord"
 
+visual:
+  icon_theme: "Nord Papirus|themes/icons/niivu/Nord%20Papirus.zip"
+
 chrome_style: mono
 derived_mode: auto
 

@@ -721,8 +721,9 @@ def test_all_expected_targets_registered():
     assert "home/dot_gemini/antigravity-cli/themes/palette-sync.json" in rels
     assert "extras/windows-themes/windows-theme.json" in rels
     assert "extras/windows-themes/Custom.theme" in rels
-    # 32 spec files + 4 generated (palette.lua, theme.json, micro, agy cli theme) + 9 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 2 Windows theme files + 13 SVGs + 1 ghost-halfblock = 64
-    assert len(rels) == 64
+    assert "extras/windhawk/windhawk-theme.json" in rels
+    # 32 spec files + 4 generated (palette.lua, theme.json, micro, agy cli theme) + 9 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 2 Windows theme files + 1 Windhawk theme JSON + 13 SVGs + 1 ghost-halfblock = 65
+    assert len(rels) == 65
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):

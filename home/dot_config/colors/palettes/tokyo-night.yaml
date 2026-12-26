@@ -17,6 +17,9 @@ meta:
 wallpaper:
   profile: "tokyo-night"
 
+visual:
+  icon_theme: "Tokyo Night Papirus|themes/icons/niivu/Tokyo%20Night%20Papirus.zip"
+
 derived_mode: auto
 
 # ---------------------------------------------------------------------------

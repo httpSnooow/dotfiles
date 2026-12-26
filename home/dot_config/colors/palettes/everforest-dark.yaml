@@ -19,6 +19,9 @@ meta:
 wallpaper:
   profile: "everforest"
 
+visual:
+  icon_theme: "Everforest|themes/icons/niivu/everforest.zip"
+
 chrome_style: mono
 derived_mode: auto
 
