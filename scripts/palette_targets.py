@@ -1252,11 +1252,25 @@ _WINDHAWK_ICON_FALLBACK_DARK = "Pure Dark|themes/icons/niivu/Pure%20for%20dark%2
 _WINDHAWK_ICON_FALLBACK_LIGHT = "Pure Light|themes/icons/niivu/Pure%20for%20light%20themes.zip"
 
 
-def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
+def _load_corner_style_for_root(root: Path) -> str:
+    cfg = root / "home" / "dot_config" / "colors" / "corners.json"
+    if not cfg.is_file():
+        return "rounded"
+    try:
+        style = str(json.loads(cfg.read_text(encoding="utf-8")).get("style", "rounded")).strip().lower()
+        return "square" if style == "square" else "rounded"
+    except (OSError, ValueError):
+        return "rounded"
+
+
+def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> dict[str, Any]:
     appearance = p.get("appearance", "dark")
     surface_style = p.get("surface_style", "glass")
     is_light = appearance == "light"
     is_solid = surface_style == "solid"
+    is_square = corner_style == "square"
+    r_tab = 0 if is_square else 8
+    r_card = 0 if is_square else 10
     b = p["base"]
     a = p["accent"]
     vis = p.get("visual") if isinstance(p.get("visual"), dict) else {}
@@ -1292,7 +1306,7 @@ def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
         icon_theme = _WINDHAWK_ICON_FALLBACK_LIGHT if is_light else _WINDHAWK_ICON_FALLBACK_DARK
 
     start_border_styles = [
-        "CornerRadius=10",
+        f"CornerRadius={r_card}",
         "BorderThickness=1",
         f"BorderBrush={border_col}",
     ]
@@ -1346,7 +1360,7 @@ def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
                 {
                     "target": "TabViewItem > Grid#LayoutRoot",
                     "styles": [
-                        "CornerRadius=8",
+                        f"CornerRadius={r_tab}",
                     ],
                 },
             ],
@@ -1372,7 +1386,7 @@ def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
                 {
                     "target": "SystemSettings.View.SettingsExpander > Grid > SystemSettings.View.ExpanderToggleButton#ContainerButton > ContentPresenter#ContentPresenter",
                     "styles": [
-                        "CornerRadius=10",
+                        f"CornerRadius={r_card}",
                         f"BorderBrush={border_col}",
                         "BorderThickness=1",
                     ],
@@ -1380,7 +1394,7 @@ def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
                 {
                     "target": "SystemSettings.View.SpacingStackPanel > ContentPresenter > SystemSettings.View.EntityItem > Grid",
                     "styles": [
-                        "CornerRadius=10",
+                        f"CornerRadius={r_card}",
                         f"BorderBrush={border_col}",
                         "BorderThickness=1",
                     ],
@@ -1403,7 +1417,7 @@ def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
             "styleConstants": [
                 f"Base={common_bg_brush}",
                 f"Overlay={overlay_brush}",
-                "Radius=10",
+                f"Radius={r_card}",
                 f'Accent=<SolidColorBrush Color="#FF{rose}" Opacity="1"/>',
             ],
             "controlStyles": [
@@ -1474,8 +1488,13 @@ def _windhawk_theme_data(p: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def render_windhawk_theme_json(_text: str, p: dict[str, Any]) -> str:
-    return json.dumps(_windhawk_theme_data(p), indent=2, ensure_ascii=False) + "\n"
+def _render_windhawk_theme_json_for_root(root: Path, _text: str, p: dict[str, Any]) -> str:
+    return json.dumps(_windhawk_theme_data(p, _load_corner_style_for_root(root)), indent=2, ensure_ascii=False) + "\n"
+
+
+def render_windhawk_theme_json(_text: str, p: dict[str, Any], corner_style: str | None = None) -> str:
+    style = _load_corner_style_for_root(REPO_ROOT) if corner_style is None else corner_style
+    return json.dumps(_windhawk_theme_data(p, style), indent=2, ensure_ascii=False) + "\n"
 
 
 def render_windows_custom_theme(_text: str, p: dict[str, Any]) -> str:
@@ -1566,7 +1585,12 @@ TARGETS.extend([
     Target("extras/sioyek/prefs_user.config", render_sioyek_prefs),
     Target("extras/windows-themes/windows-theme.json", render_windows_theme_json, create=True),
     Target("extras/windows-themes/Custom.theme", render_windows_custom_theme),
-    Target("extras/windhawk/windhawk-theme.json", render_windhawk_theme_json, create=True),
+    Target(
+        "extras/windhawk/windhawk-theme.json",
+        render_windhawk_theme_json,
+        create=True,
+        render_root=_render_windhawk_theme_json_for_root,
+    ),
 ])
 
 

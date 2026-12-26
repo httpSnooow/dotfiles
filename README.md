@@ -143,7 +143,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | `Alt + Shift + Q` | Close focused window |
 | `Alt + ~` / `Alt + Shift + ~` | Toggle scratchpad / stash window to scratchpad `S` (`✦`) |
 | `Alt + X` | Visual Power Menu (`Lock` / `Sleep` / `Reboot` / `Shutdown` / `Exit WM`) |
-| `Alt + Shift + T` | Visual Palette Switcher (`rofi`-style theme picker + live preview + Wallpaper Engine) |
+| `Alt + Shift + T` | Visual Palette Switcher (`rofi`-style theme picker + live preview + Wallpaper Engine + `Ctrl + B` / pill toggle for square ↔ rounded corners) |
 | `Alt + F` / `Alt + T` / `Alt + Shift + Space` | Toggle fullscreen / tiling / centered floating |
 | `Alt + M` / `Alt + V` / `Alt + C` | Minimize / toggle tiling direction / cycle focus |
 | `Alt + R` / `Alt + U I O P` | Resize mode / step resize |

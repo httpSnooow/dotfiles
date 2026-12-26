@@ -30,11 +30,31 @@ typedef HRESULT (WINAPI *GetDpiForMonitorFn)(HMONITOR, int, UINT *, UINT *);
 
 typedef struct {
     DWORD borderColorRef;
+    DWORD cornerPref;
     int x;
     int y;
     int w;
     int h;
 } WindowCtx;
+
+static DWORD resolve_corner_preference(void) {
+    WCHAR home[MAX_PATH];
+    DWORD len = GetEnvironmentVariableW(L"USERPROFILE", home, MAX_PATH);
+    if (len == 0 || len >= MAX_PATH - 32) return 2; /* DWMWCP_ROUND */
+    WCHAR path[MAX_PATH];
+    _snwprintf(path, MAX_PATH, L"%s\\.config\\colors\\corners.json", home);
+    path[MAX_PATH - 1] = L'\0';
+    HANDLE fh = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                            NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (fh == INVALID_HANDLE_VALUE) return 2;
+    char buf[256];
+    DWORD read = 0;
+    BOOL ok = ReadFile(fh, buf, sizeof(buf) - 1, &read, NULL);
+    CloseHandle(fh);
+    if (!ok || read == 0) return 2;
+    buf[read] = '\0';
+    return (strstr(buf, "\"square\"") != NULL) ? 1 : 2; /* 1 = DWMWCP_DONOTROUND, 2 = DWMWCP_ROUND */
+}
 
 static int is_copyq_process(DWORD pid) {
     HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
@@ -66,7 +86,7 @@ static BOOL CALLBACK enum_copyq_windows(HWND hwnd, LPARAM lParam) {
     int isMain = (wcsstr(cls, L"QWindowTool") != NULL);
     int isIcon = (wcsstr(cls, L"QWindowIcon") != NULL);
     if (isMain || isIcon) {
-        DWORD roundPref = 2; /* DWMWCP_ROUND */
+        DWORD roundPref = ctx->cornerPref;
         DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &roundPref, sizeof(roundPref));
         DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, &ctx->borderColorRef, sizeof(ctx->borderColorRef));
         /* Pre-apply exact physical geometry on the MainWindow HWND (even while hidden)
@@ -346,9 +366,10 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int nShowC
     int physX = area.left + (physAreaW - physW) / 2;
     int physY = area.top  + (physAreaH - physH) / 2;
 
-    /* Pre-position & pre-size CopyQ's HWND while still hidden, plus apply DWM rounded border. */
+    /* Pre-position & pre-size CopyQ's HWND while still hidden, plus apply DWM corner preference & border. */
     WindowCtx ctx;
     ctx.borderColorRef = borderColor;
+    ctx.cornerPref = resolve_corner_preference();
     ctx.x = physX;
     ctx.y = physY;
     ctx.w = physW;

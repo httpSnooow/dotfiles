@@ -50,7 +50,13 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
   - `rendering_backend: V2`, `border_width: 3`, `border_offset: -1`, `active_color`: gradiente `derived.rose_dark` → `derived.iris_dark`.
   - `effects.enabled: False` — Glow contínuo consumia ~1120s de CPU em 3 dias; manter desligado.
   - **Fix de borda fantasma (`bb9d672`):** regra `match: Class`, `name: "Static"`, `enabled: False` — evita borda persistente sobre o canvas temporário do mod Windhawk `macos-minimize-animation`.
-  - `wezterm-gui` e `mpv` usam `enabled: Auto` + `follow_native_border: False` + `border_radius: Round` (preserva filtro de `WS_EX_TOOLWINDOW`/`WS_EX_NOACTIVATE`).
+  - `wezterm-gui` e `mpv` usam `enabled: Auto` + `follow_native_border: False` + `border_radius: Round` (ou `Square` via `sync_corners.py`; preserva filtro de `WS_EX_TOOLWINDOW`/`WS_EX_NOACTIVATE`).
+- **Switch global de cantos (no Palette Switcher `Alt+Shift+T` — `scripts/sync_corners.py`):**
+  - **SSOT:** `home/dot_config/colors/corners.json` (`{"style": "rounded" | "square"}`) → `~/.config/colors/corners.json`.
+  - **Ativação:** pill interativa no cabeçalho do Palette Switcher (`Alt+Shift+T`) — clicável ou via **`Ctrl+B`** dentro do modal — executa `sync_corners.py --set <square|rounded> --apply` em background (Mutex Win32, zero drift em `chezmoi status --exclude scripts`, 100% compatível com `sync_palette.py`).
+  - **Fase 1 (instantânea):** GlazeWM (`corner_style.style`), tacky-borders (`global` + `wezterm-gui`/`mpv`), YASB (`styles.css` + 4 popups em `config.yaml`), `window-animations` (`roundedCorners`) + `wm-reload-config` / `tacky-borders reload` em paralelo.
+  - **Fase 2 (paralela em background):** Flow Launcher XAML (+ restart minimizado), CopyQ CSS/INI (+ `loadTheme` + `copyq-geom.exe`), Windhawk `windhawk-theme.json` (+ `apply-windhawk-theme.ps1` zero-UAC), Vencord (`--rp-radius-scale`), VS Code (`--rp-radius-scale`), Zen (`--rpn-radius-scale`) e restart cirúrgico do `window-animations`.
+  - **Helpers nativos dinâmicos:** `power-menu`, `palette-switcher` e `copyq-geom.c` leem `~/.config/colors/corners.json` em runtime sem recompilar. Teste: `scripts/test_sync_corners.py`.
 
 ## 5. Pipeline de Input — Kanata + mousemaster + AutoHideMouseCursor
 
