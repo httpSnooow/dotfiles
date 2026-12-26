@@ -136,6 +136,51 @@ function Test-UserWriteAce {
     return $false
 }
 
+function ConvertTo-CanonicalRegistrySecurity {
+    param([Parameter(Mandatory = $true)][System.Security.AccessControl.RegistrySecurity]$Acl)
+    if ($Acl.AreAccessRulesCanonical) {
+        return $Acl
+    }
+    $raw = New-Object System.Security.AccessControl.RawSecurityDescriptor($Acl.GetSecurityDescriptorBinaryForm(), 0)
+    $dacl = $raw.DiscretionaryAcl
+    if ($null -eq $dacl -or $dacl.Count -eq 0) {
+        return $Acl
+    }
+    $expDeny = New-Object System.Collections.Generic.List[System.Security.AccessControl.GenericAce]
+    $expAllow = New-Object System.Collections.Generic.List[System.Security.AccessControl.GenericAce]
+    $inhDeny = New-Object System.Collections.Generic.List[System.Security.AccessControl.GenericAce]
+    $inhAllow = New-Object System.Collections.Generic.List[System.Security.AccessControl.GenericAce]
+    $other = New-Object System.Collections.Generic.List[System.Security.AccessControl.GenericAce]
+
+    foreach ($ace in $dacl) {
+        $isInh = $ace.IsInherited
+        if ($ace -is [System.Security.AccessControl.QualifiedAce]) {
+            if ($ace.AceQualifier -eq [System.Security.AccessControl.AceQualifier]::AccessDenied) {
+                if ($isInh) { $inhDeny.Add($ace) } else { $expDeny.Add($ace) }
+            } elseif ($ace.AceQualifier -eq [System.Security.AccessControl.AceQualifier]::AccessAllowed) {
+                if ($isInh) { $inhAllow.Add($ace) } else { $expAllow.Add($ace) }
+            } else {
+                $other.Add($ace)
+            }
+        } else {
+            $other.Add($ace)
+        }
+    }
+
+    $ordered = New-Object System.Security.AccessControl.RawAcl($dacl.Revision, $dacl.Count)
+    foreach ($bucket in @($expDeny, $expAllow, $inhDeny, $inhAllow, $other)) {
+        foreach ($ace in $bucket) {
+            $ordered.InsertAce($ordered.Count, $ace)
+        }
+    }
+    $raw.DiscretionaryAcl = $ordered
+    $bytes = New-Object byte[] $raw.BinaryLength
+    $raw.GetBinaryForm($bytes, 0)
+    $canon = New-Object System.Security.AccessControl.RegistrySecurity
+    $canon.SetSecurityDescriptorBinaryForm($bytes, [System.Security.AccessControl.AccessControlSections]::Access)
+    return $canon
+}
+
 function Test-SubKeyExists {
     param([Parameter(Mandatory = $true)][string]$SubPath)
     $key = $rootInfo.Hive.OpenSubKey($SubPath, $false)
@@ -262,6 +307,7 @@ foreach ($mod in $Whitelist) {
         }
         try {
             $acl = $key.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Access)
+            $acl = ConvertTo-CanonicalRegistrySecurity -Acl $acl
             $acl.AddAccessRule($accessRule)
             $key.SetAccessControl($acl)
         } finally {

@@ -455,3 +455,67 @@ def test_run_onchange_only_marks_windhawktheme_synced_on_clean_apply():
     text = HOOK_TMPL.read_text(encoding="utf-8")
     assert "DOTFILES_WINDHAWK_THEME_MANAGED" in text
     assert "Windhawk ACL not configured" in text
+
+
+def test_setup_acl_canonicalizes_non_canonical_dacl_preserving_all_aces():
+    probe = r"""
+$root = 'HKCU:\Software\chezmoi-test-windhawk-noncanon'
+$sub = 'Software\chezmoi-test-windhawk-noncanon\translucent-windows'
+$capSid = 'S-1-15-3-1024-1065365936-1281604716-3511738428-1654721687-432734479-3232135806-4053264122-3456934681'
+Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+try {
+    New-Item "$root\translucent-windows\Settings" -Force | Out-Null
+    $openRights = [System.Security.AccessControl.RegistryRights]::ReadPermissions -bor [System.Security.AccessControl.RegistryRights]::ChangePermissions
+    $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($sub, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, $openRights)
+    $sd = $k.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Access)
+    $raw = New-Object System.Security.AccessControl.RawSecurityDescriptor($sd.GetSecurityDescriptorBinaryForm(), 0)
+    # Build a persisted non-canonical DACL: Explicit Allow followed by Explicit Deny (Windows preserves explicit order)
+    $capAce = New-Object System.Security.AccessControl.CommonAce(
+        [System.Security.AccessControl.AceFlags]::ContainerInherit,
+        [System.Security.AccessControl.AceQualifier]::AccessAllowed,
+        0x00020019,
+        (New-Object System.Security.Principal.SecurityIdentifier($capSid)),
+        $false,
+        $null
+    )
+    $denyAce = New-Object System.Security.AccessControl.CommonAce(
+        [System.Security.AccessControl.AceFlags]::None,
+        [System.Security.AccessControl.AceQualifier]::AccessDenied,
+        0x00020019,
+        (New-Object System.Security.Principal.SecurityIdentifier('S-1-5-7')),
+        $false,
+        $null
+    )
+    $raw.DiscretionaryAcl.InsertAce($raw.DiscretionaryAcl.Count, $capAce)
+    $raw.DiscretionaryAcl.InsertAce($raw.DiscretionaryAcl.Count, $denyAce)
+    $bytes = New-Object byte[] $raw.BinaryLength
+    $raw.GetBinaryForm($bytes, 0)
+    $newSd = New-Object System.Security.AccessControl.RegistrySecurity
+    $newSd.SetSecurityDescriptorBinaryForm($bytes, [System.Security.AccessControl.AccessControlSections]::Access)
+    if ($newSd.AreAccessRulesCanonical) { throw "Test setup failed: DACL is unexpectedly canonical" }
+    $k.SetAccessControl($newSd)
+    $k.Close()
+
+    $kCheck = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($sub, $false)
+    $sdCheck = $kCheck.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Access)
+    $kCheck.Close()
+    if ($sdCheck.AreAccessRulesCanonical) { throw "Test setup failed: persisted DACL became canonical" }
+
+    & '__SCRIPT__' -RegistryRoot $root -SkipBackup -CreateRestorePoint:$false
+    if ($LASTEXITCODE -ne 0) { throw "setup exit $LASTEXITCODE" }
+
+    $k2 = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($sub, $false)
+    $sd2 = $k2.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Access)
+    $sids = @($sd2.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value })
+    $k2.Close()
+    if (-not $sd2.AreAccessRulesCanonical) { throw "DACL still not canonical after setup" }
+    if ($sids -notcontains $capSid) { throw "Lost capability SID $capSid after canonicalization!" }
+
+    & '__SCRIPT__' -RegistryRoot $root -VerifyOnly -SkipBackup
+    exit $LASTEXITCODE
+} finally {
+    Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+}
+""".replace("__SCRIPT__", str(SETUP_ACL_SCRIPT))
+    res = _run_pwsh(["-Command", probe])
+    assert res.returncode == 0, res.stderr + res.stdout
