@@ -19,6 +19,9 @@ meta:
 wallpaper:
   profile: "rose-pine-nebula"
 
+visual:
+  icon_theme: "Rose Pine|themes/icons/niivu/Rose%20Pine.zip"
+
 # ---------------------------------------------------------------------------
 # MODO DE DERIVAÇÃO
 #   explicit — usa cada hex de derived/diff exatamente como escrito abaixo

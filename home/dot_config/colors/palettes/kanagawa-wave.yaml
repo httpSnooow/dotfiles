@@ -18,6 +18,9 @@ meta:
 wallpaper:
   profile: "kanagawa"
 
+visual:
+  icon_theme: "Catppuccin Blue|themes/icons/niivu/Catppuccin%20blue.zip"
+
 derived_mode: auto
 
 # ---------------------------------------------------------------------------

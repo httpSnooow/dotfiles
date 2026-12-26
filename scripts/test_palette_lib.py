@@ -391,6 +391,7 @@ def test_paper_minimal_light_solid_preset_and_dark_defaults():
         "ide_icon_theme": None,
         "ide_glassit_alpha": 255,
         "prompt_style": "minimal",
+        "icon_theme": "Blanked LightMode|themes/icons/niivu/blanked%20light%20mode.zip",
     }
 
     # All existing dark presets must preserve their exact dark/glass visual defaults untouched
@@ -400,7 +401,8 @@ def test_paper_minimal_light_solid_preset_and_dark_defaults():
         p = pl.load_palette(preset)
         assert p["appearance"] == "dark", preset.name
         assert p["surface_style"] == "glass", preset.name
-        assert p["visual"] == {
+        vis_no_icon = {k: v for k, v in p["visual"].items() if k != "icon_theme"}
+        assert vis_no_icon == {
             "wezterm_opacity": 0.75,
             "wt_opacity": 70,
             "wt_acrylic": True,
@@ -409,6 +411,7 @@ def test_paper_minimal_light_solid_preset_and_dark_defaults():
             "ide_glassit_alpha": 200,
             "prompt_style": "default",
         }, preset.name
+        assert isinstance(p["visual"]["icon_theme"], str) and "|themes/icons/" in p["visual"]["icon_theme"], preset.name
 
 
 def test_invalid_appearance_surface_and_visual_raise(tmp_path):
