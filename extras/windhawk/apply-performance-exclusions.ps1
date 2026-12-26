@@ -19,21 +19,23 @@ $ErrorActionPreference = "Stop"
 
 $excludeArray = @(
     "pwsh.exe", "powershell.exe", "cmd.exe", "conhost.exe", "OpenConsole.exe", "chcp.com",
-    "wezterm-gui.exe", "wezterm.exe", "nvim.exe", "git.exe", "git-remote-https.exe",
-    "starship.exe", "zoxide.exe", "fzf.exe", "fd.exe", "rg.exe", "eza.exe", "bat.exe",
-    "fastfetch.exe", "yazi.exe", "lazygit.exe", "lazydocker.exe", "gh.exe", "delta.exe",
-    "magick.exe", "ffmpeg.exe", "ffprobe.exe", "7z.exe", "jq.exe", "codex.exe", "posting.exe",
+    "wezterm-gui.exe", "wezterm.exe", "WindowsTerminal.exe", "wt.exe", "nvim.exe", "git.exe", "git-remote-https.exe",
+    "starship.exe", "zoxide.exe", "fzf.exe", "fd.exe", "rg.exe", "eza.exe", "bat.exe", "btop.exe",
+    "fastfetch.exe", "yazi.exe", "lazygit.exe", "lazydocker.exe", "gh.exe", "delta.exe", "chezmoi.exe",
+    "magick.exe", "ffmpeg.exe", "ffprobe.exe", "7z.exe", "jq.exe", "codex.exe", "claude.exe", "posting.exe",
     "wezterm-mux-server.exe", "glazewm-power-menu.exe", "glazewm-palette-switcher.exe", "pdftoppm.exe", "micro.exe", "mpv.exe", "sioyek.exe",
-    "node.exe", "python.exe", "python3.exe", "uv.exe", "cargo.exe", "rustc.exe", "gcc.exe", "csc.exe",
+    "node.exe", "python.exe", "python3.exe", "pytest.exe", "uv.exe", "cargo.exe", "rustc.exe", "gcc.exe", "csc.exe",
     "glazewm.exe", "glazewm-watcher.exe", "glazewm-auto-tiling.exe", "glazewm-focus-trail.exe",
     "glazewm-smart-focus.exe", "glazewm-smart-focus-send.exe", "glazewm-scratchpad.exe",
     "glazewm-scratchpad-send.exe", "glazewm-window-animations.exe", "glazewm-window-animations-send.exe",
     "glazewm-wezterm-launcher.exe", "tacky-borders.exe", "yasb.exe", "mousemaster.exe",
     "kanata_windows_gui_winIOv2_x64.exe", "AutoHideMouseCursor.exe", "everything.exe",
     "zen.exe", "msedgewebview2.exe", "file.exe", "agy.exe",
-    "Code.exe", "Cursor.exe", "Antigravity.exe",
+    "Code.exe", "Cursor.exe", "Antigravity.exe", "Discord.exe", "obs64.exe",
     "Flow.Launcher.exe", "QuickLook.exe", "copyq.exe", "flameshot.exe",
-    "RadeonSoftware.exe", "AMDRSSrcExt.exe", "AMDRSServ.exe",
+    "wallpaper64.exe", "wallpaperservice32.exe",
+    "RadeonSoftware.exe", "AMDRSSrcExt.exe", "AMDRSServ.exe", "cncmd.exe", "vgtray.exe",
+    "sihost.exe", "RuntimeBroker.exe", "UserOOBEBroker.exe", "CrossDeviceResume.exe", "TextInputHost.exe",
     "PowerToys.exe", "PowerToys.QuickAccess.exe", "PowerToys.ColorPickerUI.exe", "PowerToys.PowerOCR.exe"
 )
 $excludeList = $excludeArray -join "|"

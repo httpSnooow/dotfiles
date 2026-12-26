@@ -356,6 +356,32 @@ def render_windhawk_theme(text: str, style: str) -> str:
     if sm_hits != 1:
         raise CornerSyncError(f"windhawk start-menu CornerRadius: expected 1, found {sm_hits}")
 
+    tb = mods.get("windows-11-taskbar-styler", {})
+    tb_consts = tb.get("styleConstants", [])
+    tb_hits = 0
+    for i, s in enumerate(tb_consts):
+        if s.startswith("CornerRadius="):
+            tb_consts[i] = f"CornerRadius={'0' if is_square else '12'}"
+            tb_hits += 1
+        elif s.startswith("ElementCornerRadius="):
+            tb_consts[i] = f"ElementCornerRadius={'0' if is_square else '8'}"
+            tb_hits += 1
+    if tb_hits != 2:
+        raise CornerSyncError(f"windhawk taskbar CornerRadius/ElementCornerRadius: expected 2, found {tb_hits}")
+
+    ep = mods.get("taskbar-elastic-pill", {})
+    ep_strings = ep.get("strings", {})
+    if "Pill.PillRadius" not in ep_strings:
+        raise CornerSyncError("windhawk taskbar-elastic-pill Pill.PillRadius not found")
+    ep_strings["Pill.PillRadius"] = "0" if is_square else "2"
+
+    cm = mods.get("winui-context-menu-animation", {})
+    cm_dwords = cm.get("dwords", {})
+    if "cornerRadius.radius" not in cm_dwords or "cornerRadius.smallRadius" not in cm_dwords:
+        raise CornerSyncError("windhawk winui-context-menu-animation cornerRadius dwords not found")
+    cm_dwords["cornerRadius.radius"] = 0 if is_square else 8
+    cm_dwords["cornerRadius.smallRadius"] = 0 if is_square else 4
+
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
