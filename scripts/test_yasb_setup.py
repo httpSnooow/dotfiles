@@ -41,3 +41,33 @@ def test_yasb_replaces_zebar_across_glazewm_tacky_scoop_and_bootstrap():
     assert "AmN.yasb" in bs
     assert "apply-syszebar-preset.ps1" not in bs
     assert 'Name = "zebar"' not in bs
+
+
+def test_yasb_waybar_lean_widgets_and_styles():
+    cfg = CONFIG_PATH.read_text(encoding="utf-8")
+    css = STYLES_PATH.read_text(encoding="utf-8")
+
+    for widget_id, widget_type in (
+        ("glazewm_tiling_direction", "glazewm.tiling_direction.GlazewmTilingDirectionWidget"),
+        ("glazewm_binding_mode", "glazewm.binding_mode.GlazewmBindingModeWidget"),
+        ("media", "yasb.media.MediaWidget"),
+        ("volume", "yasb.volume.VolumeWidget"),
+    ):
+        assert f'- "{widget_id}"' in cfg, f"Missing widget in bar layout: {widget_id}"
+        assert widget_type in cfg, f"Missing widget type: {widget_type}"
+
+    assert "hide_if_no_active: true" in cfg
+    assert "hide_empty: true" in cfg
+    assert "controls_hide: true" in cfg
+    assert "systray" not in cfg
+    assert "yasb.notifications" not in cfg
+
+    for selector in (
+        ".glazewm-tiling-direction",
+        ".glazewm-binding-mode",
+        ".media-widget",
+        ".volume-widget",
+        ".audio-menu",
+        ".media-menu",
+    ):
+        assert selector in css, f"Missing CSS selector: {selector}"

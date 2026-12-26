@@ -78,6 +78,13 @@ Depois disso, o `apply-windhawk-theme.ps1` (acionado automaticamente pelo `switc
 
 > **Nota de segurança (workstation single-user):** O Windhawk exige atualizar `SettingsChangeTime` na chave pai `HKLM\SOFTWARE\Windhawk\Engine\Mods\<mod>` para disparar `Wh_ModSettingsChanged`. A ACL aditiva concede apenas `QueryValues | SetValue | EnumerateSubKeys | CreateSubKey` (sem `Delete` de chave) exclusivamente nesses 6 mods visuais, preservando integralmente `SYSTEM`, `Administrators`, `Users`, `Everyone`, `S-1-15-2-1` e `S-1-15-2-2`. Em máquina multiusuário não-confiável, use `-SkipWindhawkTheme` e aplique elevado.
 
+5. **(Opcional — Perfil Hyprland, como Administrador)** Desative os 3 mods com estética macOS (`volu-macos-volume-hud`, `macos-minimize-animation`, `taskbar-dock-animation-plus`), preservando `alt-tab-flip-3d` e a Taskbar `WindowGlass`:
+
+```powershell
+& ".\extras\windhawk\apply-hyprland-mod-profile.ps1"
+& ".\extras\windhawk\apply-hyprland-mod-profile.ps1" -VerifyOnly
+```
+
 ## Como atualizar este backup no futuro
 
 ```powershell

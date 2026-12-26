@@ -46,6 +46,7 @@
 }
 
 /* Espaçamento modular de 8px entre pílulas da direita */
+.memory-widget .widget-container,
 .cpu-widget .widget-container,
 .battery-widget .widget-container,
 .open-meteo-widget .widget-container,
@@ -182,4 +183,79 @@
 .weather-card-today .label,
 .weather-card-day .label {
   color: #ebdbb2;
+}
+
+/* GlazeWM Tiling Direction & Binding Mode (Waybar/Hyprland pills) */
+.glazewm-tiling-direction {
+  background-color: transparent;
+  padding: 0;
+  margin-left: 4px;
+}
+
+.glazewm-tiling-direction .btn {
+  background-color: rgba(40, 40, 40, 0.68);
+  color: #bdae93;
+  border: 1px solid rgba(60, 56, 54, 0.45);
+  border-radius: 10px;
+  min-width: 28px;
+  max-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  font-size: 14px;
+}
+
+.glazewm-tiling-direction .btn:hover {
+  color: #ebdbb2;
+  background-color: rgba(60, 56, 54, 0.82);
+}
+
+.glazewm-binding-mode .widget-container {
+  margin-left: 6px;
+  background-color: #fe8019;
+  border: 1px solid #fe8019;
+}
+
+.glazewm-binding-mode .label,
+.glazewm-binding-mode .icon {
+  color: #1d2021;
+  font-weight: 700;
+}
+
+/* Media (center pill, hidden when idle) & Volume (right pill) */
+.media-widget .widget-container {
+  margin-left: 8px;
+}
+
+.media-widget .icon,
+.volume-widget .icon {
+  color: #fe8019;
+  font-size: 14px;
+}
+
+.volume-widget .label.muted,
+.volume-widget .icon.muted {
+  color: #928374;
+}
+
+.audio-menu,
+.media-menu {
+  background-color: rgba(40, 40, 40, 0.92);
+  border: 1px solid rgba(254, 128, 25, 0.20);
+  border-radius: 10px;
+  color: #ebdbb2;
+}
+
+.audio-menu .device,
+.media-menu .title,
+.media-menu .artist {
+  color: #ebdbb2;
+}
+
+.media-menu .source {
+  color: #bdae93;
+}
+
+.audio-menu .device.selected {
+  color: #fe8019;
+  font-weight: 600;
 }

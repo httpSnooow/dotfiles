@@ -256,11 +256,11 @@
  "home/dot_config/yasb/styles.css": [
   [
    "hex6",
-   "base.text base.text base.muted base.subtle base.text base.text base.background accent.rose accent.rose bar.clock bar.memory bar.cpu bar.battery accent.gold accent.love bar.weather base.text base.subtle base.background accent.rose base.text base.text"
+   "base.text base.text base.muted base.subtle base.text base.text base.background accent.rose accent.rose bar.clock bar.memory bar.cpu bar.battery accent.gold accent.love bar.weather base.text base.subtle base.background accent.rose base.text base.text base.subtle base.text accent.rose accent.rose base.background accent.rose base.muted base.text base.text base.subtle accent.rose"
   ],
   [
    "css_rgba",
-   "base.surface base.overlay base.surface base.overlay base.overlay base.overlay accent.rose base.surface accent.rose base.surface accent.rose"
+   "base.surface base.overlay base.surface base.overlay base.overlay base.overlay accent.rose base.surface accent.rose base.surface accent.rose base.surface base.overlay base.overlay base.surface accent.rose"
   ]
  ],
  "home/dot_config/mousemaster/mousemaster.properties": [

@@ -513,3 +513,39 @@ try {
 """.replace("__SCRIPT__", str(SETUP_ACL_SCRIPT))
     res = _run_pwsh(["-Command", probe])
     assert res.returncode == 0, res.stderr + res.stdout
+
+
+HYPRLAND_PROFILE_SCRIPT = REPO / "extras" / "windhawk" / "apply-hyprland-mod-profile.ps1"
+
+
+def test_hyprland_mod_profile_disables_only_3_macos_mods_and_keeps_alttab():
+    assert HYPRLAND_PROFILE_SCRIPT.is_file()
+    res = _run_pwsh(["-File", str(HYPRLAND_PROFILE_SCRIPT), "-DryRun", "-SkipBackup"])
+    assert res.returncode == 0, res.stderr + res.stdout
+    for disabled_mod in ("volu-macos-volume-hud", "macos-minimize-animation", "taskbar-dock-animation-plus"):
+        assert disabled_mod in res.stdout
+    for kept_mod in ("alt-tab-flip-3d", "windows-11-taskbar-styler", "uxtheme-hook", "lock-screen-clock-styler"):
+        assert f"DISABLE: {kept_mod}" not in res.stdout
+
+    probe = r"""
+$root = 'HKCU:\Software\chezmoi-test-windhawk-hyprprofile'
+Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+try {
+    foreach ($m in @('volu-macos-volume-hud','macos-minimize-animation','taskbar-dock-animation-plus','alt-tab-flip-3d')) {
+        New-Item "$root\$m" -Force | Out-Null
+        Set-ItemProperty "$root\$m" -Name Disabled -Value 0 -Type DWord
+    }
+    & '__SCRIPT__' -RegistryRoot $root -SkipBackup
+    if ($LASTEXITCODE -ne 0) { throw "profile exit $LASTEXITCODE" }
+    foreach ($m in @('volu-macos-volume-hud','macos-minimize-animation','taskbar-dock-animation-plus')) {
+        if ((Get-ItemProperty "$root\$m").Disabled -ne 1) { throw "$m not disabled!" }
+    }
+    if ((Get-ItemProperty "$root\alt-tab-flip-3d").Disabled -ne 0) { throw "alt-tab-flip-3d was unexpectedly disabled!" }
+    & '__SCRIPT__' -RegistryRoot $root -VerifyOnly -SkipBackup
+    exit $LASTEXITCODE
+} finally {
+    Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+}
+""".replace("__SCRIPT__", str(HYPRLAND_PROFILE_SCRIPT))
+    res2 = _run_pwsh(["-Command", probe])
+    assert res2.returncode == 0, res2.stderr + res2.stdout
