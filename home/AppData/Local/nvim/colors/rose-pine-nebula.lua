@@ -3,7 +3,6 @@ vim.cmd("hi clear")
 if vim.fn.exists("syntax_on") == 1 then
   vim.cmd("syntax reset")
 end
-vim.o.background = "dark"
 vim.g.colors_name = "rose-pine-nebula"
 
 local ok, p = pcall(require, "palette")
@@ -23,11 +22,16 @@ if not ok then
     iris        = "#c4a7e7",
     diff_add    = "#16262f",
     diff_delete = "#2d1a26",
+    appearance  = "dark",
+    transparent = true,
   }
 end
 
+vim.o.background = p.appearance or "dark"
+local normal_bg = (p.transparent == false) and p.base or "NONE"
+
 local set = vim.api.nvim_set_hl
-set(0, "Normal",         { fg = p.text, bg = "NONE" })
+set(0, "Normal",         { fg = p.text, bg = normal_bg })
 set(0, "NormalFloat",    { fg = p.text, bg = p.surface })
 set(0, "FloatBorder",    { fg = p.rose, bg = p.surface })
 set(0, "Comment",        { fg = p.muted, italic = true })

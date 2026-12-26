@@ -375,3 +375,53 @@ def test_tracked_presets_define_meta_without_local_wallpaper_paths():
             if val:
                 assert not re.match(r"^[A-Za-z]:[/\\]", val), f"Machine-local path tracked in {preset.name}: {val}"
 
+
+def test_paper_minimal_light_solid_preset_and_dark_defaults():
+    paper = pl.load_palette(PRESETS_DIR / "paper-minimal.yaml")
+    assert paper["appearance"] == "light"
+    assert paper["surface_style"] == "solid"
+    assert paper["chrome_style"] == "mono"
+    assert paper["base"]["background"] == "#ffffff"
+    assert paper["base"]["text"] == "#181818"
+    assert paper["visual"] == {
+        "wezterm_opacity": 1.0,
+        "wt_opacity": 100,
+        "wt_acrylic": False,
+        "ide_color_theme": "Default Light Modern",
+        "ide_icon_theme": None,
+        "ide_glassit_alpha": 255,
+        "prompt_style": "minimal",
+    }
+
+    # All existing dark presets must preserve their exact dark/glass visual defaults untouched
+    dark_presets = [p for p in sorted(PRESETS_DIR.glob("*.yaml")) if p.stem != "paper-minimal"]
+    assert len(dark_presets) >= 8
+    for preset in dark_presets:
+        p = pl.load_palette(preset)
+        assert p["appearance"] == "dark", preset.name
+        assert p["surface_style"] == "glass", preset.name
+        assert p["visual"] == {
+            "wezterm_opacity": 0.75,
+            "wt_opacity": 70,
+            "wt_acrylic": True,
+            "ide_color_theme": "Rosé Pine",
+            "ide_icon_theme": "material-icon-theme",
+            "ide_glassit_alpha": 200,
+            "prompt_style": "default",
+        }, preset.name
+
+
+def test_invalid_appearance_surface_and_visual_raise(tmp_path):
+    base_yaml = ROSE_PINE_PRESET.read_text(encoding="utf-8")
+    for snippet in (
+        "appearance: sepia\n",
+        "surface_style: neon\n",
+        "visual:\n  prompt_style: fancy\n",
+        "visual:\n  wezterm_opacity: 1.5\n",
+        "visual:\n  ide_glassit_alpha: 999\n",
+    ):
+        f = tmp_path / "bad.yaml"
+        f.write_text(snippet + base_yaml, encoding="utf-8")
+        with pytest.raises(pl.PaletteError):
+            pl.load_palette(f)
+

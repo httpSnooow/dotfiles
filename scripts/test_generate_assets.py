@@ -106,6 +106,7 @@ class TestGenerateAssets(unittest.TestCase):
             "gruvbox-dark.yaml": ("Gruvbox Dark", "gruvbox · dark", "gruvbox · light"),
             "kanagawa-wave.yaml": ("Kanagawa Wave", "kanagawa · wave", "kanagawa · lotus"),
             "nord.yaml": ("Nord", "nord · polar", "nord · snow"),
+            "paper-minimal.yaml": ("Paper Minimal", "paper · minimal", "paper · minimal"),
             "rose-pine-nebula.yaml": ("Rosé Pine × Nebula", "rose-pine · nebula", "rose-pine · dawn"),
             "tokyo-night.yaml": ("Tokyo Night", "tokyo-night · dark", "tokyo-night · day"),
         }

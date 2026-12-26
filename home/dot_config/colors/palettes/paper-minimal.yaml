@@ -1,0 +1,224 @@
+# =============================================================================
+# paper-minimal.yaml — Paleta Clara Sólida ("Paper Minimal")
+#
+# Inspirada no visual minimalista de alto contraste (fundo branco puro,
+# superfícies sólidas sem transparência/blur, wallpaper cinza neutro chapado,
+# Explorer sem ícones e prompt limpo de linha única):
+#   - Fundo branco puro (#ffffff) + elevação sutil (#f6f6f6 / #e8e8e8) + tinta
+#     editorial preta (#181818) com contraste WCAG AA/AAA em todos os acentos.
+#   - Modo visual: appearance=light, surface_style=solid, chrome_style=mono
+#     (WezTerm opaco 1.0, VS Code/Agy/Cursor Default Light Modern opaco sem
+#     ícones no Explorer, Flow Launcher/YASB/Zen sólidos, Starship minimalista).
+#
+# Ativar: python scripts/sync_palette.py --use paper-minimal
+# Voltar: python scripts/sync_palette.py --use rose-pine-nebula
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# METADADOS DO PRESET
+# ---------------------------------------------------------------------------
+meta:
+  name: "Paper Minimal"
+  description: "Branco sólido estilo papel — alto contraste sem transparência"
+
+wallpaper:
+  profile: "paper-minimal"
+
+appearance: light
+surface_style: solid
+chrome_style: mono
+
+visual:
+  wezterm_opacity: 1.0
+  wt_opacity: 100
+  wt_acrylic: false
+  ide_color_theme: "Default Light Modern"
+  ide_icon_theme: "none"
+  ide_glassit_alpha: 255
+  prompt_style: minimal
+
+# ---------------------------------------------------------------------------
+# MODO DE DERIVAÇÃO
+#   auto — deriva glass, brights e diffs automaticamente de base + accent
+# ---------------------------------------------------------------------------
+derived_mode: auto
+
+# ---------------------------------------------------------------------------
+# BASE — Papel branco puro e tinta editorial
+# ---------------------------------------------------------------------------
+base:
+  # Fundo principal — branco puro sólido (WezTerm, VS Code, Neovim, Zen)
+  background:
+    name: "base"
+    hex: "#ffffff"
+    rgb: "rgb(255, 255, 255)"
+    hsl: "hsl(0, 0%, 100%)"
+
+  # Superfície de painéis/cards/sidebar/YASB
+  surface:
+    name: "surface"
+    hex: "#f6f6f6"
+    rgb: "rgb(246, 246, 246)"
+    hsl: "hsl(0, 0%, 96%)"
+
+  # Overlay — seleções, hover, modais e separadores
+  overlay:
+    name: "overlay"
+    hex: "#e8e8e8"
+    rgb: "rgb(232, 232, 232)"
+    hsl: "hsl(0, 0%, 91%)"
+
+  # Muted — comentários, números de linha, metadados (4.54:1 em #ffffff)
+  muted:
+    name: "muted"
+    hex: "#767676"
+    rgb: "rgb(118, 118, 118)"
+    hsl: "hsl(0, 0%, 46%)"
+
+  # Texto principal — tinta preta editorial de alto contraste (17.9:1)
+  text:
+    name: "text"
+    hex: "#181818"
+    rgb: "rgb(24, 24, 24)"
+    hsl: "hsl(0, 0%, 9%)"
+
+  # Texto sutil — operadores, delimitadores, texto secundário (8.9:1)
+  subtle:
+    name: "subtle"
+    hex: "#4a4a4a"
+    rgb: "rgb(74, 74, 74)"
+    hsl: "hsl(0, 0%, 29%)"
+
+# ---------------------------------------------------------------------------
+# ACENTOS — Cores contidas calibradas para fundo branco (WCAG AA+)
+# ---------------------------------------------------------------------------
+accent:
+  # Love / Red — erros, fechamento, git delete, tags
+  love:
+    name: "love"
+    hex: "#c42b1c"
+    rgb: "rgb(196, 43, 28)"
+    hsl: "hsl(5, 75%, 44%)"
+
+  # Gold / Ochre — warnings, strings, modificações git
+  gold:
+    name: "gold"
+    hex: "#9a6700"
+    rgb: "rgb(154, 103, 0)"
+    hsl: "hsl(40, 100%, 30%)"
+
+  # Rose / Primary — grafite tinta (cursor bloco, borda ativa mono, pílula focada)
+  rose:
+    name: "rose"
+    hex: "#262626"
+    rgb: "rgb(38, 38, 38)"
+    hsl: "hsl(0, 0%, 15%)"
+
+  # Pine / Green — keywords, sucesso, adições git
+  pine:
+    name: "pine"
+    hex: "#116329"
+    rgb: "rgb(17, 99, 41)"
+    hsl: "hsl(138, 71%, 23%)"
+
+  # Foam / Blue — links, tipos, info, highlights
+  foam:
+    name: "foam"
+    hex: "#0969da"
+    rgb: "rgb(9, 105, 218)"
+    hsl: "hsl(212, 92%, 45%)"
+
+  # Iris / Violet — números, constantes, acento secundário
+  iris:
+    name: "iris"
+    hex: "#6e40c9"
+    rgb: "rgb(110, 64, 201)"
+    hsl: "hsl(260, 56%, 52%)"
+
+# ---------------------------------------------------------------------------
+# EXTRAS — Cores utilitárias do setup
+# ---------------------------------------------------------------------------
+extra:
+  # Border inativo — cinza limpo nas janelas inativas sobre o wallpaper neutro
+  border_inactive:
+    hex: "#c6c6c6"
+    rgb: "rgb(198, 198, 198)"
+    hsl: "hsl(0, 0%, 78%)"
+
+  # Cursor sólido preto sobre fundo branco
+  cursor:
+    hex: "#262626"
+    rgb: "rgb(38, 38, 38)"
+    hsl: "hsl(0, 0%, 15%)"
+    note: "Mesmo valor que accent.rose — cursor bloco tinta sobre papel branco"
+
+# ---------------------------------------------------------------------------
+# ANSI — Paleta 16 cores calibrada para legibilidade sobre fundo branco
+# ---------------------------------------------------------------------------
+ansi:
+  black:          { hex: "#181818" }
+  red:            { hex: "#c42b1c" }
+  green:          { hex: "#116329" }
+  yellow:         { hex: "#9a6700" }
+  blue:           { hex: "#0969da" }
+  magenta:        { hex: "#6e40c9" }
+  cyan:           { hex: "#0e7490" }
+  white:          { hex: "#6e6e6e" }
+  bright_black:   { hex: "#767676" }
+  bright_red:     { hex: "#a40e26" }
+  bright_green:   { hex: "#0d5221" }
+  bright_yellow:  { hex: "#7d5200" }
+  bright_blue:    { hex: "#0550ae" }
+  bright_magenta: { hex: "#5a32a3" }
+  bright_cyan:    { hex: "#0b5c73" }
+  bright_white:   { hex: "#3a3a3a" }
+
+# ---------------------------------------------------------------------------
+# DERIVED — Referência dos valores derivados automaticamente (derived_mode: auto)
+# ---------------------------------------------------------------------------
+derived:
+  glass:       { hex: "#fafafa" }  # auto: mix(base.background, base.surface, 0.55)
+  pine_bright: { hex: "#0c451d" }  # auto: shift_lightness(accent.pine, -0.07)
+  pine_dark:   { hex: "#072911" }  # auto: shift_lightness(accent.pine, -0.14)
+  rose_bright: { hex: "#232323" }  # auto: mix(accent.rose, base.text, 0.25)
+  rose_dark:   { hex: "#545454" }  # auto: shift_lightness(accent.rose, +0.18)
+  iris_dark:   { hex: "#9876db" }  # auto: shift_lightness(accent.iris, +0.15)
+  text_strong: { hex: "#2b213f" }  # auto: mix(base.text, accent.iris, 0.22)
+
+# ---------------------------------------------------------------------------
+# DIFF — Fundos de diff suaves sobre papel branco (git delta + Neovim)
+# ---------------------------------------------------------------------------
+diff:
+  add:         { hex: "#dee9e1" }  # auto: mix(base.background, accent.pine, 0.14)
+  add_emph:    { hex: "#bcd3c3" }  # auto: mix(base.background, accent.pine, 0.28)
+  delete:      { hex: "#f8e6e4" }  # auto: mix(base.background, accent.love, 0.12)
+  delete_emph: { hex: "#f1ccc9" }  # auto: mix(base.background, accent.love, 0.24)
+
+# ---------------------------------------------------------------------------
+# CHROME — Botões de janela estilo macOS (nunca derivados)
+# ---------------------------------------------------------------------------
+chrome:
+  close:    { hex: "#ff5f56" }
+  minimize: { hex: "#ffbd2e" }
+  maximize: { hex: "#27c93f" }
+
+# ---------------------------------------------------------------------------
+# DAWN — Variante clara (alinhada ao Paper Minimal)
+# ---------------------------------------------------------------------------
+dawn:
+  background:  { hex: "#ffffff" }
+  surface:     { hex: "#f6f6f6" }
+  surface_alt: { hex: "#fafafa" }
+  overlay:     { hex: "#e8e8e8" }
+  muted:       { hex: "#767676" }
+  subtle:      { hex: "#4a4a4a" }
+  text:        { hex: "#181818" }
+  text_strong: { hex: "#0d0d0d" }
+  love:        { hex: "#c42b1c" }
+  gold:        { hex: "#9a6700" }
+  gold_pill:   { hex: "#7d5200" }
+  rose:        { hex: "#262626" }
+  pine:        { hex: "#116329" }
+  foam:        { hex: "#0969da" }
+  iris_text:   { hex: "#5a32a3" }
+  iris_border: { hex: "#6e40c9" }

@@ -32,6 +32,9 @@ DERIVED_NAMES = ("glass", "pine_bright", "pine_dark", "rose_bright", "rose_dark"
 DIFF_NAMES = ("add", "add_emph", "delete", "delete_emph")
 MODES = ("explicit", "auto")
 CHROME_STYLES = ("gradient", "mono")
+APPEARANCES = ("dark", "light")
+SURFACE_STYLES = ("glass", "solid")
+PROMPT_STYLES = ("default", "minimal")
 
 DEFAULT_CHROME = {"close": "#ff5f56", "minimize": "#ffbd2e", "maximize": "#27c93f"}
 
@@ -212,18 +215,20 @@ def derive(p: dict[str, Any], name: str) -> str:
     b, a = p["base"], p["accent"]
     ansi = p.get("ansi", {})
     mono = p.get("chrome_style", "gradient") == "mono"
+    light = p.get("appearance", "dark") == "light"
+    bright_delta = -0.08 if light else +0.08
     rules = {
         "derived.glass": lambda: mix(b["background"], b["surface"], 0.55),
-        "derived.pine_bright": lambda: shift_lightness(a["pine"], +0.09),
-        "derived.pine_dark": lambda: shift_lightness(a["pine"], -0.07),
-        "derived.rose_bright": lambda: mix(a["rose"], b["text"], 0.38),
-        "derived.rose_dark": lambda: shift_lightness(a["rose"], -0.32),
-        "derived.iris_dark": lambda: shift_lightness(a["iris"], -0.40),
+        "derived.pine_bright": lambda: shift_lightness(a["pine"], -0.07 if light else +0.09),
+        "derived.pine_dark": lambda: shift_lightness(a["pine"], -0.14 if light else -0.07),
+        "derived.rose_bright": lambda: mix(a["rose"], b["text"], 0.25 if light else 0.38),
+        "derived.rose_dark": lambda: shift_lightness(a["rose"], +0.18 if light else -0.32),
+        "derived.iris_dark": lambda: shift_lightness(a["iris"], +0.15 if light else -0.40),
         "derived.text_strong": lambda: mix(b["text"], a["iris"], 0.22),
-        "diff.add": lambda: mix(b["background"], a["pine"], 0.25),
-        "diff.add_emph": lambda: mix(b["background"], a["pine"], 0.50),
-        "diff.delete": lambda: mix(b["background"], a["love"], 0.15),
-        "diff.delete_emph": lambda: mix(b["background"], a["love"], 0.28),
+        "diff.add": lambda: mix(b["background"], a["pine"], 0.14 if light else 0.25),
+        "diff.add_emph": lambda: mix(b["background"], a["pine"], 0.28 if light else 0.50),
+        "diff.delete": lambda: mix(b["background"], a["love"], 0.12 if light else 0.15),
+        "diff.delete_emph": lambda: mix(b["background"], a["love"], 0.24 if light else 0.28),
         "extra.cursor": lambda: a["rose"],
         "extra.border_active_start": lambda: a["rose"],
         "extra.border_active_end": lambda: a["rose"] if mono else a["iris"],
@@ -241,12 +246,12 @@ def derive(p: dict[str, Any], name: str) -> str:
         "ansi.cyan": lambda: a["foam"],
         "ansi.white": lambda: b["subtle"],
         "ansi.bright_black": lambda: b["muted"],
-        "ansi.bright_red": lambda: shift_lightness(ansi.get("red", a["love"]), +0.08),
-        "ansi.bright_green": lambda: shift_lightness(ansi.get("green", a["pine"]), +0.08),
-        "ansi.bright_yellow": lambda: shift_lightness(ansi.get("yellow", a["gold"]), +0.08),
-        "ansi.bright_blue": lambda: shift_lightness(ansi.get("blue", mix(a["foam"], a["iris"], 0.45)), +0.08),
-        "ansi.bright_magenta": lambda: shift_lightness(ansi.get("magenta", a["iris"]), +0.08),
-        "ansi.bright_cyan": lambda: shift_lightness(ansi.get("cyan", a["foam"]), +0.08),
+        "ansi.bright_red": lambda: shift_lightness(ansi.get("red", a["love"]), bright_delta),
+        "ansi.bright_green": lambda: shift_lightness(ansi.get("green", a["pine"]), bright_delta),
+        "ansi.bright_yellow": lambda: shift_lightness(ansi.get("yellow", a["gold"]), bright_delta),
+        "ansi.bright_blue": lambda: shift_lightness(ansi.get("blue", mix(a["foam"], a["iris"], 0.45)), bright_delta),
+        "ansi.bright_magenta": lambda: shift_lightness(ansi.get("magenta", a["iris"]), bright_delta),
+        "ansi.bright_cyan": lambda: shift_lightness(ansi.get("cyan", a["foam"]), bright_delta),
         "ansi.bright_white": lambda: b["text"],
     }
     if name not in rules:
@@ -276,6 +281,76 @@ def _hexes(section: Any, where: str) -> dict[str, str]:
     return out
 
 
+def _parse_bool(raw: Any, default: bool, key: str) -> bool:
+    if raw is None:
+        return default
+    if isinstance(raw, bool):
+        return raw
+    s = str(raw).strip().lower()
+    if s in ("true", "yes", "1"):
+        return True
+    if s in ("false", "no", "0"):
+        return False
+    raise PaletteError(f"invalid boolean for {key}: {raw!r}")
+
+
+def _resolve_visual(raw: Any, appearance: str, surface_style: str) -> dict[str, Any]:
+    vis = raw if isinstance(raw, dict) else {}
+    is_light = appearance == "light"
+    is_solid = surface_style == "solid"
+
+    raw_wez = vis.get("wezterm_opacity")
+    try:
+        wezterm_opacity = float(raw_wez) if raw_wez is not None else (1.0 if is_solid else 0.75)
+    except ValueError as exc:
+        raise PaletteError(f"invalid visual.wezterm_opacity: {raw_wez!r}") from exc
+    if not (0.2 <= wezterm_opacity <= 1.0):
+        raise PaletteError(f"visual.wezterm_opacity must be in [0.2, 1.0], got {wezterm_opacity}")
+
+    raw_wt = vis.get("wt_opacity")
+    try:
+        wt_opacity = int(raw_wt) if raw_wt is not None else (100 if is_solid else 70)
+    except ValueError as exc:
+        raise PaletteError(f"invalid visual.wt_opacity: {raw_wt!r}") from exc
+    if not (20 <= wt_opacity <= 100):
+        raise PaletteError(f"visual.wt_opacity must be in [20, 100], got {wt_opacity}")
+
+    wt_acrylic = _parse_bool(vis.get("wt_acrylic"), not is_solid, "visual.wt_acrylic")
+
+    raw_theme = vis.get("ide_color_theme")
+    ide_color_theme = str(raw_theme).strip() if raw_theme is not None and str(raw_theme).strip() else (
+        "Default Light Modern" if is_light else "Rosé Pine"
+    )
+
+    if "ide_icon_theme" in vis:
+        raw_icon = str(vis["ide_icon_theme"]).strip()
+        ide_icon_theme: str | None = None if raw_icon.lower() in ("", "none", "null") else raw_icon
+    else:
+        ide_icon_theme = "material-icon-theme"
+
+    raw_alpha = vis.get("ide_glassit_alpha")
+    try:
+        ide_glassit_alpha = int(raw_alpha) if raw_alpha is not None else (255 if is_solid else 200)
+    except ValueError as exc:
+        raise PaletteError(f"invalid visual.ide_glassit_alpha: {raw_alpha!r}") from exc
+    if not (50 <= ide_glassit_alpha <= 255):
+        raise PaletteError(f"visual.ide_glassit_alpha must be in [50, 255], got {ide_glassit_alpha}")
+
+    prompt_style = str(vis.get("prompt_style", "default")).strip().lower()
+    if prompt_style not in PROMPT_STYLES:
+        raise PaletteError(f"visual.prompt_style must be one of {PROMPT_STYLES}, got {prompt_style!r}")
+
+    return {
+        "wezterm_opacity": wezterm_opacity,
+        "wt_opacity": wt_opacity,
+        "wt_acrylic": wt_acrylic,
+        "ide_color_theme": ide_color_theme,
+        "ide_icon_theme": ide_icon_theme,
+        "ide_glassit_alpha": ide_glassit_alpha,
+        "prompt_style": prompt_style,
+    }
+
+
 def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> dict[str, Any]:
     data = _parse_yaml(Path(path).read_text(encoding="utf-8"))
     file_mode = str(data.get("derived_mode", "explicit"))
@@ -289,7 +364,23 @@ def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> di
     if chrome_style not in CHROME_STYLES:
         raise PaletteError(f"chrome_style must be one of {CHROME_STYLES}, got {chrome_style!r}")
 
-    p: dict[str, Any] = {"derived_mode": active, "chrome_style": chrome_style}
+    appearance = str(data.get("appearance", "dark")).strip().lower()
+    if appearance not in APPEARANCES:
+        raise PaletteError(f"appearance must be one of {APPEARANCES}, got {appearance!r}")
+
+    surface_style = str(data.get("surface_style", "glass")).strip().lower()
+    if surface_style not in SURFACE_STYLES:
+        raise PaletteError(f"surface_style must be one of {SURFACE_STYLES}, got {surface_style!r}")
+
+    visual = _resolve_visual(data.get("visual"), appearance, surface_style)
+
+    p: dict[str, Any] = {
+        "derived_mode": active,
+        "chrome_style": chrome_style,
+        "appearance": appearance,
+        "surface_style": surface_style,
+        "visual": visual,
+    }
     for section in ("base", "accent", "extra", "ansi", "bar", "derived", "diff", "chrome", "dawn"):
         p[section] = _hexes(data.get(section), section)
 

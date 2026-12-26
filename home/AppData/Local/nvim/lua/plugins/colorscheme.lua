@@ -6,34 +6,39 @@ return {
     priority = 1000,
     config = function()
       local p = require("palette")
+      local is_light = p.appearance == "light"
+      local is_transparent = p.transparent ~= false
+      vim.o.background = is_light and "light" or "dark"
+      local pal = {
+        base    = p.base,
+        surface = p.surface,
+        overlay = p.overlay,
+        muted   = p.muted,
+        subtle  = p.subtle,
+        text    = p.text,
+        love    = p.love,
+        gold    = p.gold,
+        rose    = p.rose,
+        pine    = p.pine,
+        foam    = p.foam,
+        iris    = p.iris,
+      }
       require("rose-pine").setup({
-        variant = "main",
+        variant = is_light and "dawn" or "main",
         dark_variant = "main",
         dim_inactive_windows = false,
         extend_background_behind_borders = true,
         styles = {
           bold = true,
           italic = true,
-          transparency = true,
+          transparency = is_transparent,
         },
         palette = {
-          main = {
-            base    = p.base,
-            surface = p.surface,
-            overlay = p.overlay,
-            muted   = p.muted,
-            subtle  = p.subtle,
-            text    = p.text,
-            love    = p.love,
-            gold    = p.gold,
-            rose    = p.rose,
-            pine    = p.pine,
-            foam    = p.foam,
-            iris    = p.iris,
-          },
+          main = pal,
+          dawn = pal,
         },
         highlight_groups = {
-          Normal = { bg = "none" },
+          Normal = { bg = is_transparent and "none" or p.base },
           NormalFloat = { bg = p.surface },
           FloatBorder = { fg = p.rose, bg = p.surface },
           LineNr = { fg = p.muted },

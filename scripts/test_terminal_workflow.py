@@ -25,7 +25,7 @@ def test_scoop_packages_pruned_legacy_and_added_tui_tools():
     assert by_name.get("lazydocker") == "main"
 
 
-def test_lazygit_and_lazydocker_configs_use_palette_and_delta(allowed_hexes):
+def test_lazygit_and_lazydocker_configs_use_palette_and_delta(palette, allowed_hexes):
 
     lg_path = REPO_ROOT / "home" / "AppData" / "Local" / "lazygit" / "config.yml"
     ld_path = REPO_ROOT / "home" / "AppData" / "Roaming" / "lazydocker" / "config.yml"
@@ -39,7 +39,8 @@ def test_lazygit_and_lazydocker_configs_use_palette_and_delta(allowed_hexes):
         assert used.issubset(allowed_hexes), f"{name} uses non-palette colors: {used - allowed_hexes}"
         assert "border: rounded" in text
 
-    assert "delta --dark" in lg_text
+    expected_flag = "delta --light" if palette.get("appearance") == "light" else "delta --dark"
+    assert expected_flag in lg_text
     assert 'syntax-theme="Rose-Pine-Nebula"' in lg_text
     assert "editPreset: nvim" in lg_text
 

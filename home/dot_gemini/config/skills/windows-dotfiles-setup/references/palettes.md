@@ -5,13 +5,14 @@ Todas as cores do setup são geradas e sincronizadas a partir de uma única font
 ## 1. Arquivos Principais
 
 - **Paleta ativa:** `home/dot_config/colors/palette.yaml`
-- **Presets salvos:** `home/dot_config/colors/palettes/*.yaml` (8 presets; suportam blocos opcionais `meta: { name, description }` e `wallpaper: { profile, playlist, file, monitors, preview }`)
+- **Presets salvos:** `home/dot_config/colors/palettes/*.yaml` (9 presets; suportam blocos opcionais `meta: { name, description }`, `wallpaper: { profile, playlist, file, monitors, preview }`, `appearance: dark | light`, `surface_style: glass | solid` e `visual: { wezterm_opacity, wt_opacity, wt_acrylic, ide_color_theme, ide_icon_theme, ide_glassit_alpha, prompt_style }`)
   - `catppuccin-mocha.yaml` (Catppuccin Mocha — acento lavanda `#b4befe`, dawn Latte)
   - `coastal-meadow.yaml` (Ghibli Coast — acento ciano `#38c4e5`)
   - `everforest-dark.yaml` (Everforest Dark Hard — acento aqua `#83c092`, dawn Light Hard)
   - `gruvbox-dark.yaml` (Gruvbox Dark Hard — acento laranja `#fe8019`, dawn Light Hard)
   - `kanagawa-wave.yaml` (Kanagawa Wave — acento azul cristal `#7e9cd8`, dawn Lotus)
   - `nord.yaml` (Nord Polar Night — acento frost `#88c0d0`, dawn Snow Storm)
+  - `paper-minimal.yaml` (Paper Minimal — branco sólido `#ffffff`, `appearance: light`, `surface_style: solid`, `chrome_style: mono`, prompt minimalista, Explorer sem ícones, wallpaper cinza neutro `#737373`)
   - `rose-pine-nebula.yaml` (Rosé Pine Nebula — acento rose `#bea3c7`, dawn Rosé Pine Dawn)
   - `tokyo-night.yaml` (Tokyo Night — acento azul `#7aa2f7`, dawn Tokyo Night Day)
 - **Wallpapers & Profiles do Wallpaper Engine (versionados no repo):**
@@ -34,7 +35,8 @@ Todas as cores do setup são geradas e sincronizadas a partir de uma única font
 ## 2. Schema de `palette.yaml`
 
 - `derived_mode: auto` — calcula automaticamente `derived.*` (`glass`, `pine_bright`, `pine_dark`, `rose_bright`, `rose_dark`, `iris_dark`, `text_strong`) e `diff.*` (`add`, `add_emph`, `delete`, `delete_emph`) a partir de `base` + `accent`.
-- `chrome_style: gradient | mono` *(padrão `gradient`)* — controla bordas ativas (`extra.border_active_start` / `extra.border_active_end`) e ícones da barra YASB (`bar.{clock,memory,cpu,battery,weather}`): `gradient` usa gradiente `rose → iris` + ícones semânticos coloridos; `mono` (usado em `gruvbox-dark`, `everforest-dark`, `nord`) usa borda sólida `rose → rose` + ícones monocromáticos em `accent.rose`.
+- `chrome_style: gradient | mono` *(padrão `gradient`)* — controla bordas ativas (`extra.border_active_start` / `extra.border_active_end`) e ícones da barra YASB (`bar.{clock,memory,cpu,battery,weather}`): `gradient` usa gradiente `rose → iris` + ícones semânticos coloridos; `mono` (usado em `gruvbox-dark`, `everforest-dark`, `nord`, `paper-minimal`) usa borda sólida `rose → rose` + ícones monocromáticos em `accent.rose`.
+- `appearance: dark | light` *(padrão `dark`)* e `surface_style: glass | solid` *(padrão `glass`)* + bloco opcional `visual:` — permitem presets claros/sólidos alterarem também opacidade (WezTerm/WT/VS Code `glassit.alpha`), tema base & `iconTheme` dos IDEs (`Default Light Modern`, `null`), blur/sombras (Flow Launcher, `custom.css`, YASB, Zen, Vencord), `devtools.theme`/`prefers-color-scheme` no Zen, `delta --light`/`light = true`, `dark: false` no Posting, `"light": true` no Antigravity CLI, `vim.o.background`/`transparency` no Neovim e `prompt_style: minimal` no Starship, mantendo todos os presets escuros com paridade exata.
 - Seções explícitas obrigatórias:
   - `base`: `background`, `surface`, `overlay`, `muted`, `text`, `subtle`
   - `accent`: `love` (red/error), `gold` (yellow/warn), `rose` (acento primário/cursor/borda ativa), `pine` (green/ok/git add), `foam` (blue/cyan/info), `iris` (purple/accent2/borda ativa fim)
