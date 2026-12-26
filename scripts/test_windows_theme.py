@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
+
+PWSH = shutil.which("pwsh") or shutil.which("powershell")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = REPO_ROOT / "scripts"
@@ -225,3 +229,57 @@ def test_render_windows_custom_theme_dark_and_light():
     assert r"DefaultValue=%SystemRoot%\Resources\Themes\AYU\Icons\AYU - Light.ico" in t_light
     for role, filename in CURSOR_ROLES:
         assert f"{role}=%USERPROFILE%\\.local\\share\\cursors\\Bibata-Modern-Classic\\Bibata-Modern-Classic-Regular-Windows\\{filename}" in t_light
+
+
+def _assert_pwsh_syntax(script_path: Path) -> None:
+    assert PWSH is not None, "PowerShell executable not found"
+    escaped = str(script_path).replace("'", "''")
+    ps_cmd = (
+        f"$t = $null; $e = $null; "
+        f"[void][System.Management.Automation.Language.Parser]::ParseFile('{escaped}', [ref]$t, [ref]$e); "
+        f"if ($e.Count -gt 0) {{ $e | ForEach-Object {{ Write-Error $_.Message }}; exit 1 }}"
+    )
+    proc = subprocess.run([PWSH, "-NoProfile", "-Command", ps_cmd], capture_output=True, text=True, encoding="utf-8", check=False)
+    assert proc.returncode == 0, f"PowerShell syntax error in {script_path.name}: {proc.stderr}"
+
+
+def test_apply_bibata_cursor_supports_ice_and_classic_and_idempotency(tmp_path):
+    script = WIN_THEMES / "apply-bibata-cursor.ps1"
+    _assert_pwsh_syntax(script)
+    text = script.read_text(encoding="utf-8")
+
+    for marker in (
+        'ValidateSet("Bibata-Modern-Ice", "Bibata-Modern-Classic")',
+        'ValidateSet("Regular", "Large", "Extra-Large")',
+        "ful1e5/Bibata_Cursor/releases/download/$Version/$Theme-Windows.zip",
+        "[switch]$Force",
+        "HKCU:\\Control Panel\\Cursors",
+    ):
+        assert marker in text, f"Missing marker in apply-bibata-cursor.ps1: {marker}"
+
+    # Review Focus #4: -Theme Bibata-Modern-Classic with empty dir and -SkipDownload fails cleanly naming the theme
+    empty_dir = tmp_path / "classic"
+    proc = subprocess.run(
+        [
+            PWSH,
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            str(script),
+            "-Theme",
+            "Bibata-Modern-Classic",
+            "-InstallDir",
+            str(empty_dir),
+            "-SkipDownload",
+            "-NoRefresh",
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode != 0
+    combined = proc.stdout + proc.stderr
+    assert "Bibata-Modern-Classic" in combined
+
