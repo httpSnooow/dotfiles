@@ -459,7 +459,11 @@ if (Test-ComponentChanged "wallpapers") {
     if (Test-Path $weSyncScript) {
         try {
             & $weSyncScript
-            $state["wallpapers"] = $hashes["wallpapers"]
+            if ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE) {
+                $state["wallpapers"] = $hashes["wallpapers"]
+            } else {
+                Write-Warning "Wallpaper Engine profile sync exited with code $LASTEXITCODE; will retry on next apply."
+            }
         } catch {
             Write-Warning "Wallpaper Engine profile sync failed: $($_.Exception.Message)"
         }
