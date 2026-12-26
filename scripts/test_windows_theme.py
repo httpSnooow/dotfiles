@@ -471,3 +471,30 @@ def test_ayu_install_docs_avoid_nested_ayu_directory():
 
 
 
+
+
+def test_windows_theme_includes_explorer_compact_mode(tmp_path: Path):
+    p = pl.load_palette(PALETTES_DIR / "gruvbox-dark.yaml")
+    cfg = json.loads(pt.render_windows_theme_json("", p))
+    assert cfg["explorer_compact_mode"] == 1
+
+    cfg_path = tmp_path / "windows-theme.json"
+    cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+    proc = subprocess.run(
+        [
+            PWSH,
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            str(WIN_THEMES / "apply-windows-theme.ps1"),
+            "-ConfigPath",
+            str(cfg_path),
+            "-DryRun",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    assert "DRY-RUN EXPLORER: UseCompactMode=1" in proc.stdout

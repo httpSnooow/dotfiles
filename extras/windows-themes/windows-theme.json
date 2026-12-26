@@ -129,5 +129,6 @@
     "PaddedBorderWidth": "0",
     "ScrollWidth": "-180",
     "ScrollHeight": "-180"
-  }
+  },
+  "explorer_compact_mode": 1
 }
