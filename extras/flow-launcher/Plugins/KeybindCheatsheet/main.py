@@ -195,9 +195,9 @@ def parse_sioyek(path: Path) -> list[dict[str, str]]:
 CURATED_ENTRIES: list[dict[str, str]] = [
     {"keys": "Alt + Shift + V", "title": "Alt + Shift + V  —  Clipboard history (j/k, / search, F8 preview)", "sub": "[CopyQ] Hyprland clipboard manager", "source": "CopyQ"},
     {"keys": "PrintScreen", "title": "PrintScreen  —  Interactive screenshot & annotate (Flameshot GUI)", "sub": "[Flameshot] Region capture, blur, arrows, pin & copy", "source": "Flameshot"},
-    {"keys": "Ctrl + PrintScreen", "title": "Ctrl + PrintScreen  —  Capture active screen to clipboard", "sub": "[Flameshot] Full screen quick copy", "source": "Flameshot"},
+    {"keys": "Ctrl + PrintScreen", "title": "Ctrl + PrintScreen  —  Capture a screen to clipboard", "sub": "[Flameshot] A monitor selection may appear", "source": "Flameshot"},
     {"keys": "Win + Shift + C", "title": "Win + Shift + C  —  Screen Color Picker (copy #hex)", "sub": "[PowerToys] Hyprpicker equivalent", "source": "PowerToys"},
-    {"keys": "Win + Shift + ,", "title": "Win + Shift + ,  —  Screen OCR Text Extractor (PowerOCR)", "sub": "[PowerToys] Copy text from any image/window", "source": "PowerToys"},
+    {"keys": "Win + Shift + T", "title": "Win + Shift + T  —  Screen Text Extractor (OCR)", "sub": "[PowerToys] Copy text from a selected screen region", "source": "PowerToys"},
     {"keys": "Space", "title": "Space  —  Instant file preview in Explorer", "sub": "[QuickLook] Preview images, PDF, code & media", "source": "QuickLook"},
     {"keys": "Alt + Shift + /", "title": "Alt + Shift + /  —  Open Keybind Cheatsheet", "sub": "[Flow Launcher] Search all keybindings (kb)", "source": "Flow Launcher"},
     # WezTerm core workflow shortcuts
@@ -208,7 +208,7 @@ CURATED_ENTRIES: list[dict[str, str]] = [
     {"keys": "Ctrl + Shift + Space", "title": "Ctrl + Shift + Space  —  Quick Select (Git hash, UUID, path, URL)", "sub": "[WezTerm] Copy matches without mouse", "source": "WezTerm"},
     {"keys": "Ctrl + 9", "title": "Ctrl + 9  —  Pane Select overlay", "sub": "[WezTerm] Jump directly to any pane by label", "source": "WezTerm"},
     {"keys": "Ctrl + Shift + Alt + E", "title": "Ctrl + Shift + Alt + E  —  Toggle Acrylic frosted backdrop", "sub": "[WezTerm] Switch transparent <-> frosted glass", "source": "WezTerm"},
-    {"keys": "Ctrl + Alt + O", "title": "Ctrl + Alt + O  —  Toggle full opacity (1.0 <-> 0.84)", "sub": "[WezTerm] Instant high-contrast reading mode", "source": "WezTerm"},
+    {"keys": "Ctrl + Alt + O", "title": "Ctrl + Alt + O  —  Toggle opacity (1.0 <-> 0.75)", "sub": "[WezTerm] Instant high-contrast reading mode", "source": "WezTerm"},
     # Mousemaster (Meh = Right Shift via Kanata)
     {"keys": "Meh + F", "title": "Meh + F  —  Hint Grid click (2-letter target)", "sub": "[mousemaster] Keyboard-first screen click (RShift = Meh)", "source": "mousemaster"},
     {"keys": "Meh + Space", "title": "Meh + Space  —  UI Hints (click buttons in active window)", "sub": "[mousemaster] Vimium-style UI element click", "source": "mousemaster"},
@@ -252,7 +252,17 @@ def score_entry(entry: dict[str, str], terms: list[str]) -> int:
 def query(raw_query: str) -> list[dict[str, Any]]:
     terms = [t for t in raw_query.lower().split() if t]
     scored: list[tuple[int, dict[str, str]]] = []
-    for entry in collect_entries():
+    entries = collect_entries()
+    strong_matches = [
+        entry for entry in entries
+        if all(
+            term in f"{entry['keys']} {entry['title']} {entry['source']}".lower()
+            for term in terms
+        )
+    ]
+    if strong_matches:
+        entries = strong_matches
+    for entry in entries:
         s = score_entry(entry, terms)
         if s > 0:
             scored.append((s, entry))
