@@ -280,8 +280,8 @@ function y {
     yazi --cwd-file="$tmp" @args
     if (Test-Path -Path $tmp) {
         $cwd = Get-Content -Path $tmp -Raw
-        if ($cwd -ne "" -and $cwd -ne $PWD.Path) {
-            Set-Location -Path $cwd
+        if (-not [string]::IsNullOrEmpty($cwd) -and $cwd -ne $PWD.Path) {
+            Set-Location -LiteralPath $cwd
         }
         Remove-Item -Path $tmp
     }
