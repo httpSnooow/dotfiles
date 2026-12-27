@@ -1,0 +1,41 @@
+Abrir, Colar e Fechar (Global e Principal):
+    alt + shift + v : abre ou fecha o CopyQ centralizado no monitor focado pelo GlazeWM
+    enter : cola o item selecionado na janela anterior e fecha o CopyQ
+    ctrl + shift + enter : cola o item selecionado como texto simples (sem formatacao)
+    1..9 : seleciona e cola rapidamente o item da posicao 1 a 9
+    ctrl + c : copia o item selecionado para a area de transferencia sem fechar
+    esc : limpa a busca (se ativa) ou fecha a janela
+
+Navegacao (Estilo Vi / Keyboard-First):
+    j / k (ou setas) : move a selecao para baixo / cima
+    g / G (ou home / end) : vai para o primeiro / ultimo item da lista
+    ctrl + d / ctrl + u (ou pgdn / pgup) : rola meia pagina para baixo / cima
+    shift + j / k (ou shift + setas) : seleciona multiplos itens
+    ctrl + shift + enter : combina os itens de texto selecionados em uma colagem simples
+    ctrl + a : seleciona todos os itens da aba atual
+
+Busca e Preview:
+    / (ou comecar a digitar) : abre e foca a barra de busca/filtro (ignora maiusculas)
+    f8 : abre ou fecha o painel lateral de preview (expande 640x460 <-> 940x500)
+    f4 : exibe conteudo detalhado e formatos MIME do item selecionado
+
+Edicao, Notas e Organizacao:
+    f2 : edita o texto do item inline (ctrl + enter salva. esc cancela)
+    shift + f2 : adiciona ou edita nota no item selecionado
+    ctrl + n : cria um novo item manualmente
+    ctrl + e : abre o item selecionado no editor externo
+    delete : remove o(s) item(ns) selecionado(s)
+    ctrl + seta cima / baixo : move o item selecionado para cima / baixo na lista
+    ctrl + home / end : move o item selecionado para o topo / fim da lista
+    ctrl + shift + s / ctrl + shift + r : ordena / inverte ordem dos itens selecionados
+
+Fixar, Tags e Comandos:
+    botao direito (ou tecla Menu) : abre menu de acoes (Fixar, Desafixar, Etiqueta "Importante", Adicionar/Remover Tag)
+    f5 : abre janela de acao/comando sobre o item selecionado
+
+Abas, Preferencias e Sistema:
+    alt : exibe temporariamente as abas ocultas
+    ctrl + t / ctrl + w : cria nova aba / remove aba atual
+    ctrl + p : abre preferencias do CopyQ
+    f6 : abre configuracao de comandos e atalhos globais
+    ctrl + q : encerra o CopyQ completamente (sai da bandeja)

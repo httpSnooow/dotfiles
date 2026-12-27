@@ -1,0 +1,94 @@
+VS CODE COM NEOVIM  |  COMO USAR
+Editar, buscar e diagnosticar sem confundir os mapas de teclas
+
+Para movimentos Vim gerais, consulte Desktop\shortcuts\Vim.txt.
+Para mapas personalizados, consulte Desktop\shortcuts\neovim_shortcuts.txt.
+O mapa do Neovim dentro do VS Code é separado do Neovim independente.
+
+    [01] Contexto       Identificar onde o foco e o Neovim estão
+    [02] Busca          Abrir arquivo ou procurar texto
+    [03] Diagnósticos   Ir ao erro e abrir ações de código
+    [04] Explorer       Criar, renomear e excluir com confirmação
+    [05] Terminal       Alternar entre código e terminal integrado
+    [06] Outros editores Conferir diferenças no Cursor e Antigravity IDE
+    [07] Prática        Alterar um arquivo de teste e encontrá-lo de novo
+
+[01] CONTEXTO  |  Confirmar o modo e o foco
+
+No editor, o mapa do Neovim usa Espaço como leader. No Neovim do terminal,
+algumas teclas são diferentes. Antes de repetir um gesto decorado, veja se
+o cursor está no editor de código, no Explorer, no campo de busca ou no
+terminal integrado. Esc retorna do modo de inserção ao modo normal.
+
+[02] BUSCA  |  Escolher pelo que você sabe
+
+    Espaço ff     Abre Quick Open para procurar arquivo pelo nome.
+    Espaço fg     Abre a busca de texto em vários arquivos do workspace.
+
+Na janela Quick Open, digite parte do nome. Em busca de texto, digite a
+expressão, leia os resultados e abra a ocorrência. Espaço fg não é a busca
+local do arquivo. Para buscar apenas no arquivo atual, use o comando de
+busca do editor.
+
+No Neovim independente, Espaço jk abre uma busca de arquivos. Espaço cw
+abre Yazi no diretório de trabalho atual, que pode variar. Para conferir o
+diretório, use :pwd. No VS Code, Espaço ff abre Quick Open.
+
+[03] DIAGNÓSTICOS  |  Sair do erro e voltar ao código
+
+    [e             Vai ao diagnóstico anterior no VS Code.
+    ]e             Vai ao diagnóstico seguinte no VS Code.
+    Espaço rn      Renomeia o símbolo sob o cursor.
+    Espaço fm      Formata o documento.
+
+Os marcadores [e e ]e estão invertidos em relação ao Neovim independente.
+Com duas mensagens de teste, pressione cada atalho e leia a linha destacada
+antes de aplicar uma correção. Para ações automáticas, abra o menu de ações
+e confira o texto antes de confirmar.
+
+[04] EXPLORER  |  Trabalhar com arquivos
+
+No Explorer, primeiro transfira o foco para a árvore. Os atalhos definidos
+para ele atuam apenas quando a árvore está focada e nenhum campo de texto
+está ativo.
+
+    A           Cria arquivo
+    Shift + A   Cria pasta
+    R           Renomeia
+    D           Solicita excluir
+
+Depois de renomear, confira o novo nome. Ao excluir, leia o diálogo e
+cancele em um exercício. Não use um arquivo importante para descobrir a
+diferença entre as ações do Explorer.
+
+[05] TERMINAL  |  Alternar sem perder o foco
+
+Espaço tt mostra ou esconde o terminal integrado. Com o terminal focado,
+Ctrl + Shift + seta para a esquerda ou para a direita muda o painel de
+terminal conforme as combinações do seu setup. Se uma tecla não responder,
+confira se o foco ficou no prompt, no editor ou em outro painel.
+
+Antes de executar um comando, leia a linha completa. Use um comando de
+consulta inofensivo no primeiro teste e retorne ao editor com a mesma
+combinação do terminal integrado.
+
+[06] OUTROS EDITORES  |  Confirmar o que está realmente instalado
+
+Cursor e Antigravity IDE podem ter extensão, salvamento automático e mapas
+de tecla diferentes. Não copie o comportamento de VS Code sem conferir a
+barra de extensões e a página Keyboard Shortcuts do editor ativo. Se não
+houver mapa de Neovim configurado, use o comando visual equivalente.
+Confira o ponto de estado de salvamento antes de fechar um arquivo.
+
+[07] PRÁTICA  |  Encontrar a mesma alteração em cada painel
+
+1. Abra uma pasta descartável e crie um arquivo com nome fácil de reconhecer.
+2. Use Espaço ff para abrir esse arquivo.
+3. Digite uma frase de teste, salve e procure a frase com Espaço fg.
+4. Abra o Explorer e renomeie o arquivo de teste. Cancele uma exclusão.
+5. Abra o terminal integrado com Espaço tt. Consulte o diretório.
+6. Volte ao editor, feche a pasta temporária e confira que o projeto real
+   continua sem alterações.
+
+Se um comando inesperado ocorrer, desfaça somente a alteração do arquivo de
+teste. Confira os atalhos no próprio editor antes de repetir a tecla.

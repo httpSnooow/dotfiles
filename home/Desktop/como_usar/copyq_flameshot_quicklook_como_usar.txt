@@ -1,0 +1,175 @@
+COPYQ + FLAMESHOT + QUICKLOOK  |  COMO USAR
+Capturar uma referência, recuperar uma cópia e conferir arquivos sem abri-los
+
+Use Ctrl + F e o número da seção para localizar um fluxo. Neste setup,
+use Shift esquerdo nos atalhos. O Shift direito está reservado ao Meh.
+
+    [01] Escolha rápida   Qual ferramenta chamar em cada situação
+    [02] CopyQ            Filtrar o histórico e visualizar antes de colar
+    [03] Texto simples    Colar sem formatação e organizar itens
+    [04] Flameshot        Recortar, anotar, copiar ou salvar
+    [05] QuickLook        Comparar arquivos no Explorer
+    [06] Prática          Preparar uma anotação com imagem e texto
+    [07] Diagnóstico      Descobrir por que a colagem saiu diferente
+
+PRIMEIRO TESTE  |  Recuperar uma cópia anterior
+
+    1. Em um documento novo do Bloco de Notas, escreva duas linhas.
+
+           exemplo azul
+           exemplo verde
+
+    2. Copie a primeira linha com Ctrl + C. Depois copie a segunda.
+    3. Coloque o cursor numa terceira linha vazia.
+    4. Pressione Alt + Shift + V para abrir o CopyQ.
+    5. Pressione / e digite azul. Confira o resultado com F8.
+    6. Pressione Enter. A terceira linha deve receber exemplo azul.
+
+Se quiser só consultar o conteúdo, pressione Esc para limpar a pesquisa
+e Esc novamente para fechar. O exercício coloca dois textos de teste no
+histórico. Use exemplos sem dados pessoais.
+
+[01] ESCOLHA RÁPIDA  |  Comece pelo que você tem
+
+    Algo que já copiei           Alt + Shift + V abre o CopyQ.
+    Algo visível na tela         Print Screen abre o Flameshot.
+    Um arquivo no Explorer       Espaço abre o QuickLook.
+
+    Tela → Flameshot → copiar imagem → CopyQ → colar em um editor
+                     → salvar PNG    → Explorer → QuickLook
+
+Salvar e copiar geram resultados diferentes. No Flameshot, Ctrl + S abre o
+salvamento em arquivo. Escolha o destino e confira o nome antes de salvar.
+Ctrl + C envia a imagem para a área de transferência. No CopyQ, use F8 para
+conferir a imagem. Para recuperar o caminho de um PNG salvo, abra a pasta no
+Explorer e use a opção de copiar o caminho do arquivo.
+
+[02] COPYQ  |  Conferir antes de colar
+
+O painel Nebula abre no monitor da janela focada quando o helper consegue
+identificá-lo. Por isso, foque primeiro o destino da colagem. O painel
+começa compacto, com a prévia fechada.
+
+    Alt + Shift + V       Mostra ou esconde o histórico.
+    / e texto             Filtra por conteúdo, sem diferenciar maiúsculas.
+    j / k ou ↓ / ↑        Percorre os itens quando a lista está em foco.
+    Home / End            Início / fim da lista.
+    F8                    Alterna a prévia lateral.
+    Enter                 Ativa o item e cola na janela anterior.
+    Ctrl + C              Coloca o item na área de transferência.
+    Esc                   Sai da pesquisa ou fecha o painel.
+
+    Compacto                   Com a prévia ligada
+    ┌───────────────────┐      ┌───────────────────┬──────────────────┐
+    │ busca             │      │ busca             │                  │
+    │ > exemplo azul    │  F8  │ > exemplo azul    │ conteúdo do item │
+    │   exemplo verde   │  →   │   exemplo verde   │ selecionado      │
+    └───────────────────┘      └───────────────────┴──────────────────┘
+
+O comando local solicita 640 × 460 no modo compacto e 940 × 500 na prévia.
+Com várias capturas parecidas, ligue F8 e percorra a lista com as setas.
+Se estiver digitando no filtro, j e k podem entrar como letras.
+
+Para colar várias frases juntas, marque os itens com Shift + J/K e use
+Ctrl + Shift + Enter. A combinação vale para itens com conteúdo de texto.
+
+[03] TEXTO SIMPLES  |  Evitar trazer a formatação de uma página
+
+    1. Copie um trecho formatado no navegador.
+    2. Foque o documento de destino e abra Alt + Shift + V.
+    3. Escolha o trecho. Pressione Ctrl + Shift + Enter.
+
+Esse comando personalizado usa a representação de texto simples. Para uma
+imagem sem versão textual, use Enter em um aplicativo que aceite imagens.
+
+Para alterar uma cópia guardada, selecione um item de texto e pressione F2.
+A lista local registra Ctrl + Enter para salvar a edição. Confira o indicador
+na janela antes de sair. se ainda estiver editando, use F2 para encerrar.
+Ctrl + N cria um item manual. Ctrl + ↑ ou ↓
+reposiciona o item na lista. Para reaproveitar um modelo, copie seu conteúdo
+para o editor antes de experimentar alterações.
+
+O perfil foi configurado para até 200 itens e limita o tamanho das imagens
+no histórico. Guarde material importante em arquivo. Evite usar o histórico
+para senhas, tokens ou outros dados sensíveis.
+
+[04] FLAMESHOT  |  Mostrar exatamente onde está o problema
+
+    Print Screen          Abre a seleção interativa de uma região.
+    Ctrl + Print Screen   Inicia a captura de tela. Confira a tela indicada
+                          antes de confirmar, principalmente com dois monitores.
+
+Exercício  |  Marcar um detalhe neste próprio guia
+
+    1. Deixe só conteúdo de teste visível. Pressione Print Screen.
+    2. Arraste para selecionar o trecho que vai ilustrar.
+    3. Ajuste a posição com as setas. Shift + seta ajusta o tamanho.
+    4. Use r e arraste um retângulo ao redor do ponto importante.
+    5. Use a e arraste uma seta para o detalhe. Com t, adicione texto.
+    6. Pressione Ctrl + C e cole em um editor que aceite imagens.
+
+    p / d            Lápis / linha.
+    r / c            Retângulo / círculo.
+    a / t            Seta / texto.
+    m / b            Marcador / pixelização.
+    Ctrl + Z         Desfaz a última anotação.
+    Ctrl + Shift + Z Refaz a anotação.
+    Ctrl + S         Abre o salvamento em arquivo.
+    Esc              Cancela a captura.
+
+Ctrl + S abre o diálogo para salvar o PNG. Confira a pasta e o nome antes
+de confirmar. Ctrl + C copia a imagem para a área de transferência sem
+salvá-la. A configuração portátil ativa não registra uma pasta padrão
+confiável. Para copiar o caminho depois, localize o arquivo no Explorer.
+
+Para compartilhar uma captura, retire informações privadas da tela antes
+de capturar ou recorte a região por completo. Confira o resultado final.
+A ferramenta de pixelização serve para efeitos visuais e pode deixar
+informações reconhecíveis.
+
+Se o CopyQ ficar invisível em uma captura, a proteção contra captura de
+tela pode estar ativa. Para reutilizar uma imagem do histórico, selecione
+a imagem e cole o próprio item no destino.
+
+[05] QUICKLOOK  |  Comparar capturas sem abrir vários aplicativos
+
+    1. No Explorer, entre na pasta onde salvou os arquivos.
+    2. Selecione um arquivo compatível e pressione Espaço.
+    3. Com a prévia aberta, use as setas para percorrer os arquivos.
+    4. Enter abre o arquivo escolhido no programa padrão.
+    5. Esc ou Espaço fecha a prévia.
+
+Você pode praticar com os TXT desta pasta. O suporte a outros formatos
+depende dos visualizadores disponíveis. Se a tecla Espaço marcar um item
+em vez de abrir a prévia, confira se você está no Yazi ou no Explorer.
+
+[06] PRÁTICA  |  Preparar uma nota de estudo com imagem e fonte
+
+    1. Em uma página comum do Zen, use yy no Vimium para copiar a URL.
+    2. Pressione Print Screen, recorte um exemplo e use Ctrl + C.
+    3. Foque uma nota que aceite imagens e cole com Ctrl + V.
+    4. Em outra linha, abra Alt + Shift + V e filtre pelo domínio da página.
+    5. Confira a URL e cole com Ctrl + Shift + Enter.
+    6. Se também salvou o PNG, abra sua pasta no Explorer e use Espaço.
+
+A imagem e a URL podem ser recuperadas em outra ordem. A cada colagem,
+confira qual documento receberá o conteúdo.
+
+[07] DIAGNÓSTICO  |  Quando o resultado surpreende
+
+    Colou um caminho      A última ação foi salvar. Recupere a imagem
+                          pelo histórico se a copiou ou insira o PNG.
+    O painel fechou       O CopyQ está configurado para fechar ao perder
+                          o foco. Foque o destino e reabra o histórico.
+    A imagem não colou    Verifique se o destino aceita imagens e se o
+                          item aparece na prévia. Tente inserir o arquivo.
+    A busca ficou vazia   Limpe o filtro com Esc e confira a lista.
+
+Para esconder o CopyQ, use Esc. Ctrl + Q encerra o aplicativo da bandeja.
+
+Para consultar depois
+    Teclas       Desktop\shortcuts\copyq_shortcuts.txt
+                 Desktop\shortcuts\flameshot_shortcuts.txt
+    CopyQ        https://copyq.readthedocs.io/en/latest/basic-usage.html
+    Flameshot    https://flameshot.org/docs/guide/key-bindings/
+    QuickLook    https://github.com/QL-Win/QuickLook

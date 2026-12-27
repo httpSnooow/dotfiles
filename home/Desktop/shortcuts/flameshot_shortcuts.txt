@@ -1,0 +1,26 @@
+Captura de Tela (Flameshot — Global via GlazeWM):
+    print_screen : abre captura interativa de regiao (flameshot gui)
+    ctrl + print_screen : inicia a captura de tela do Flameshot. confira a tela indicada antes de confirmar
+
+Anotacao e Acoes (Dentro do Flameshot GUI):
+    ctrl + c : copia a captura para a area de transferencia (CopyQ)
+    ctrl + s : abre o salvamento do PNG. confira a pasta e o nome no dialogo
+    enter : confirma a acao atual
+    esc : cancela a captura
+    espaco : abre a barra lateral de opcoes / paleta de cores sincronizada
+    botao direito : abre seletor rapido de cores da paleta
+    scroll do mouse : aumenta ou diminui a espessura do pincel/seta
+    p / d / a / r / o : lapis / linha / seta / retangulo / circulo
+    m / b / t : marcador / pixelate (blur) / texto
+    ctrl + z / ctrl + shift + z : desfazer / refazer
+    pin (icone alfinete) : fixa a captura flutuando por cima das janelas
+
+Color Picker e OCR (PowerToys):
+    win + shift + c : conta-gotas de cor (copia #hex direto para o CopyQ)
+    win + shift + t : extrai texto de qualquer regiao da tela via OCR (copia para o CopyQ)
+
+Preview Instantaneo (QuickLook):
+    espaco (no Explorer) : abre ou fecha o preview instantaneo do arquivo selecionado
+    esc : fecha o preview
+    enter : abre o arquivo no aplicativo padrao
+    setas : navega para o arquivo anterior/proximo mantendo o preview aberto

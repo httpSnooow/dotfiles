@@ -1,0 +1,91 @@
+KANATA E YASB  |  COMO USAR
+Entender as camadas do teclado e os indicadores da barra
+
+Para a lista do GlazeWM, consulte Desktop\shortcuts\glazewm_shortcuts.txt.
+Aqui você aprende o que acontece quando pressiona, segura e solta cada tecla.
+O estado das teclas depende do foco e do modo atual do GlazeWM.
+
+    [01] Caps Lock       Usar a tecla como Esc ou Caps Lock
+    [02] Meh             Acionar comandos de mouse e atalhos compostos
+    [03] YASB             Ler workspaces, divisão e modo
+    [04] Controles       Abrir volume, mídia, calendário e rede
+    [05] Recuperação     Retomar o teclado e a barra
+
+[01] CAPS LOCK  |  Distinguir toque e retenção
+
+Abra um campo de texto de teste. Um toque rápido em Caps Lock envia Esc.
+Segurar por cerca de 200 ms envia Caps Lock. Solte antes de testar outra
+tecla. A diferença vem do tempo até o Kanata decidir qual ação enviar.
+
+    1. Digite uma palavra e entre num modo de edição com Caps Lock rápido.
+    2. Volte ao estado normal. Pressione Caps Lock por mais de 200 ms.
+    3. Confira se o indicador de maiúsculas mudou. Pressione de novo para
+       restaurar o estado que encontrou.
+
+[02] MEH  |  Fazer ações sem deslocar a mão
+
+O Shift direito, enquanto mantido, envia RCtrl + Alt + Shift, chamado Meh
+pelos mapas do setup. Solte o Shift direito depois da sequência. Em alguns
+aplicativos, uma combinação pode ser interceptada por outra camada. Se o
+resultado não aparecer, confira o modo na YASB e tente a alternativa que
+consta na lista de atalhos do aplicativo.
+
+    Shift direito + letras     Atalhos marcados com Meh
+    Meh + M                    Entrada do modo de precisão do Mousemaster
+    Meh + F                    Grade de clique do Mousemaster
+
+Faça o primeiro teste em texto descartável e saia do Mousemaster com Esc.
+Para fazer clique ou arraste, siga o guia mousemaster_como_usar.txt.
+
+[03] YASB  |  Ler o estado do GlazeWM
+
+Os workspaces indicam onde estão as janelas. A seta da divisão indica para
+que lado a próxima janela será organizada. O indicador de modo mostra
+quando Resize ou outro modo de teclas está ativo. Use a posição do foco e
+os rótulos em conjunto, sem inferir qual janela será fechada pelo ícone.
+
+    H/J/K/L mudaram o tamanho em vez de digitar?
+        Saia do Resize com Esc, Enter ou Alt + R.
+
+    A divisão não mostra a orientação esperada?
+        Leia o indicador da direção antes de abrir outra janela.
+
+[04] CONTROLES  |  Usar os widgets sem abrir Configurações
+
+No volume, o clique esquerdo abre o controle. O direito alterna o mudo.
+No widget de mídia, o esquerdo abre os controles configurados. O direito
+alterna o texto exibido. No relógio, o direito abre o calendário. O widget
+de rede também é interativo. O clique esquerdo abre seu menu. O clique do
+meio abre as Configurações de rede do Windows. O direito alterna o rótulo.
+
+    1. Confira o áudio antes de clicar e registre o nível.
+    2. Abra o controle de volume. Faça um ajuste pequeno.
+    3. Confira o nível e restaure o valor anterior.
+    4. Abra e feche o calendário sem trocar a data.
+
+[05] RECUPERAÇÃO  |  Descobrir qual camada está ativa
+
+    Barra escondida em tela cheia
+        Saia da tela cheia ou use o atalho de ocultar/mostrar a barra
+        definido no setup. Confirme visualmente antes de continuar.
+
+    Caps Lock não alterna entre Esc e maiúsculas
+        Confirme que o Kanata está em execução. Não abra outra instância
+        até verificar a lista de processos.
+
+    O teclado parece preso na combinação Meh
+        Solte todas as teclas físicas. Se o modo do Mousemaster estiver
+        ativo, saia com Esc. O atalho de emergência do Kanata é
+        LCtrl + Espaço + Esc.
+
+    Precisa suspender somente o GlazeWM?
+        Use Alt + Shift + P e repita para retomar. Alt + Shift + E encerra
+        a sessão do gerenciador e daemons associados.
+
+PRÁTICA  |  Uma tecla de cada vez
+
+Abra um documento temporário, faça os dois testes de Caps Lock, use Meh
+para abrir a grade do Mousemaster, cancele com Esc, leia a direção na YASB
+e abra o calendário. Termine com Caps Lock no estado inicial. Se a barra
+estiver oculta ou alguma combinação não chegar ao destino, marque qual
+camada recebeu o foco e consulte a seção [09] do guia GlazeWM.

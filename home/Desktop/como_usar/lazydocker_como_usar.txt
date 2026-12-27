@@ -1,0 +1,140 @@
+LAZYDOCKER  |  COMO USAR
+Investigar um ambiente local com Docker e Compose
+
+No PowerShell interativo, execute ld na pasta do projeto. Se o perfil não
+estiver carregado, use lazydocker para evitar chamar o linker ld.exe. Para
+enxergar os serviços do Compose, prefira a pasta que contém compose.yaml ou
+docker-compose.yml.
+Use Ctrl + F para localizar as seções. Maiúsculas usam Shift esquerdo.
+
+    [01] Painéis     Identificar o projeto, o serviço e o contêiner
+    [02] Logs        Localizar a primeira mensagem útil
+    [03] Recursos    Relacionar lentidão, consumo e reinícios
+    [04] Shell       Inspecionar o ambiente por dentro
+    [05] Ações       Entender o alcance das teclas de operação
+    [06] Prática     Investigar uma API que parou de responder
+
+PRIMEIRO TESTE  |  Observar sem interromper nada
+
+    1. Execute docker context show e confira se o destino é o esperado.
+    2. Execute docker ps para verificar se o mecanismo Docker responde.
+    3. Execute ld. Pressione 3 para focar Containers.
+    4. Use j/k para escolher um contêiner. Veja a área principal.
+    5. Percorra as abas com [ e ]. Pressione Enter para focar o conteúdo.
+    6. Esc volta à lista. Use q para sair do LazyDocker.
+
+Uma lista vazia em docker ps significa que a consulta não encontrou
+contêineres em execução. Se aparecer erro de conexão, confira se o Docker
+está iniciado e se o contexto é o que você pretendia usar.
+
+[01] PAINÉIS  |  Do projeto ao processo
+
+    ┌────────────────────┬──────────────────────────────┐
+    │ 1  Project         │  Conteúdo da seleção         │
+    │ 2  Services        │                              │
+    │ 3  Containers      │  Logs, estatísticas e outras │
+    │ 4  Images          │  abas conforme o objeto      │
+    │ 5  Volumes         │                              │
+    │ 6  Networks        │                              │
+    └────────────────────┴──────────────────────────────┘
+
+Um serviço é uma definição do Compose, por exemplo api. Um contêiner é
+uma instância criada a partir dela. Um serviço pode ter várias instâncias.
+A imagem fornece a base. Volumes podem guardar dados depois que o contêiner
+é recriado. Redes conectam os componentes.
+
+Comece pelo painel 2 para entender o projeto. Use 3 quando precisar saber
+qual instância falhou. Conforme o contexto, alguns painéis podem não ter
+itens. O tema local exibe a linha de ajuda e quebra linhas na área principal.
+
+[02] LOGS  |  Encontrar a causa antes de reiniciar
+
+    3 → / → parte do nome → Enter     Filtra a lista de contêineres.
+    j / k                             Escolhe uma instância.
+    [ / ]                             Muda a aba do item.
+    Enter / Esc                       Entra na área principal / volta.
+    m                                 Abre a ação de logs do item.
+    + / _                             Alterna o espaço dedicado à visão.
+    ?                                 Consulta atalhos disponíveis.
+
+Exemplo  |  A API registrou várias falhas de conexão
+
+    1. Escolha a instância da API. Procure o primeiro erro do intervalo.
+    2. Anote horário e tipo de falha sem copiar credenciais ou dados pessoais.
+    3. Se a mensagem citar uma dependência, procure o serviço correspondente.
+    4. Compare os registros do mesmo intervalo nos dois itens.
+    5. Confira se o erro apareceu na inicialização ou depois de uma operação.
+
+Em um segundo painel do WezTerm, dentro da pasta do Compose, você pode
+consultar uma amostra limitada. Se o serviço se chama api, use
+
+    docker compose logs --tail 50 --timestamps api
+
+Substitua api pelo nome listado em docker compose config --services.
+Mantenha o conteúdo dos logs no ambiente apropriado.
+
+[03] RECURSOS  |  Quando tudo parece ligado, mas está lento
+
+No painel 3, confira o estado do item. Use [ ou ] até a aba de estatísticas
+quando ela estiver disponível. Compare uma instância em repouso com o mesmo
+serviço durante uma atividade normal do ambiente de desenvolvimento. Em
+outro painel, btop mostra recursos do host. Use o mesmo intervalo e separe
+processo da máquina de processo dentro do container.
+
+    CPU alta por instantes     Veja se coincide com compilação ou uma tarefa.
+    Memória em crescimento     Compare mais de uma amostra antes de concluir.
+    Reinícios sucessivos       Volte aos logs do início de cada execução.
+    Serviço desaparecido       No painel 3, use e para mostrar os parados.
+
+Outra leitura rápida no terminal é docker stats --no-stream. Ela mostra
+uma amostra dos contêineres em execução e devolve o prompt.
+
+[04] SHELL  |  Conferir o que o processo enxerga
+
+Na versão 0.25.2, estas teclas têm funções diferentes em Containers.
+
+    e     Mostra ou oculta contêineres parados.
+    E     Abre um shell no contêiner selecionado, se houver um disponível.
+    a     Conecta ao processo principal. Pode encaminhar teclas ao serviço.
+
+Quando precisar apenas confirmar a pasta de trabalho de um contêiner Linux
+local, selecione a instância em execução, use Shift + E e execute pwd.
+Digite exit para sair do shell que você abriu. Em imagens mínimas pode
+não haver shell. Use os logs e o estado nessa situação.
+
+Confira onde está o prompt antes de digitar. Um diretório montado pode
+apontar para arquivos reais do computador.
+
+[05] AÇÕES  |  Ver o alcance antes de pressionar
+
+As teclas abaixo alteram o ambiente. Consulte o título do painel e o nome
+do alvo antes de usar qualquer uma.
+
+    Containers   p pausa, s para, r reinicia, d oferece remoção.
+                 e inclui ou oculta containers parados. E abre um shell.
+    Services     S inicia, s para e r reinicia o serviço selecionado.
+    Services     U sobe o projeto e D derruba o projeto Compose.
+    Volumes      d pode remover dados persistentes.
+    Vários       b abre ações em lote. Confira o conjunto inteiro.
+
+Evite usar r como atualização. Em um serviço, reiniciar interrompe conexões
+e pode apagar o estado temporário que ajudaria a explicar o problema.
+Para sair só da interface, volte à lista com Esc e use q.
+
+[06] PRÁTICA  |  A API sumiu
+
+    1. Confirme o contexto e a pasta do Compose.
+    2. No painel 2, procure a definição da API.
+    3. No painel 3, filtre pelo nome e use e para incluir os parados.
+    4. Se estiver parada, leia o fim dos logs. Se estiver em execução,
+       confira a porta publicada, o estado e o consumo.
+    5. Compare os registros da dependência no mesmo período.
+    6. Formule uma hipótese e escolha a menor verificação que a confirma.
+
+O exercício termina quando você consegue descrever qual instância está
+afetada, desde quando e qual evidência orienta a próxima ação.
+
+Para consultar depois
+    Configuração   ~/AppData/Roaming/lazydocker/config.yml
+    Referência da versão 0.25.2
+    https://github.com/jesseduffield/lazydocker/blob/v0.25.2/docs/keybindings/Keybindings_en.md

@@ -1,0 +1,159 @@
+POWERSHELL + FZF + ZOXIDE  |  COMO USAR
+Chegar à pasta certa, encontrar arquivos e reaproveitar comandos
+
+Abra o WezTerm com Alt + Enter. Os exemplos usam o perfil interativo do
+PowerShell 7. Digite cada comando em uma linha e confirme com Enter.
+Use Ctrl + F no leitor para encontrar uma seção pelo número.
+
+    [01] Pastas       Ensinar um caminho ao zoxide
+    [02] Histórico    Reaproveitar um comando sem executá-lo às cegas
+    [03] Arquivos     Inserir caminhos ou abrir um arquivo com prévia
+    [04] Pesquisa     Combinar filtros do fzf, fd e ripgrep
+    [05] Atalhos      Escolher a ferramenta para a tarefa
+    [06] Prática      Sair do projeto e voltar a ele
+
+PRIMEIRO TESTE  |  Encontre um guia sem decorar o caminho
+
+    1. No terminal, execute Set-Location ~/Desktop/como_usar
+    2. Execute ll para ver os arquivos e seus tamanhos.
+    3. Execute ff e digite glaze. A prévia aparece à direita.
+    4. Pressione Esc para sair sem abrir ou Enter para abrir o guia.
+       Se ele abrir no Neovim, pressione Esc, digite :q e dê Enter.
+    5. No PowerShell, execute z para ir à pasta pessoal. Depois use
+       z como_usar para voltar. Se houver dúvida entre pastas, use zi.
+
+    Destino                   Ferramenta
+    ┌─────────────────────┐   ┌──────────────────────────────┐
+    │ Uma pasta conhecida │ → │ z ou zi                      │
+    │ Um arquivo          │ → │ ff ou Ctrl + T               │
+    │ Um comando antigo   │ → │ Ctrl + R                     │
+    │ Uma palavra no texto│ → │ rg                           │
+    └─────────────────────┘   └──────────────────────────────┘
+
+[01] PASTAS  |  Zoxide aprende com as visitas
+
+O perfil registra mudanças de pasta quando o prompt reaparece. Quanto
+mais você usa uma pasta, mais fácil fica chegar a ela por parte do nome.
+
+    z                Volta à pasta pessoal.
+    z como_usar      Entra na pasta correspondente.
+    zi               Abre o seletor interativo de diretórios conhecidos.
+    zi desktop       Restringe as opções antes de abrir o seletor.
+    z -              Volta no histórico de locais do PowerShell.
+    z +              Avança nesse histórico.
+    Get-Location     Confirma onde o próximo comando será executado.
+
+Se o argumento já for um caminho existente, z entra diretamente nele.
+Se a pasta ainda não aparece, visite-a com Set-Location, espere o prompt
+voltar e mude de pasta. O atalho z exclui a pasta atual da busca por nome.
+
+[02] HISTÓRICO  |  Recuperar e ajustar um comando
+
+    1. Execute Get-ChildItem -File na pasta dos guias.
+    2. No novo prompt, digite ChildItem e pressione Ctrl + R.
+    3. O fzf usa o texto atual para filtrar o histórico. Escolha com ↑/↓.
+    4. Enter leva o resultado para a linha. Confira ou edite o comando.
+    5. Só o próximo Enter executa. Ctrl + C limpa a linha se desistir.
+
+Se lembrar o começo do comando, digite esse começo e use ↑ ou ↓. O perfil
+busca pelo prefixo. Dentro do seletor de histórico, Ctrl + R alterna a
+ordenação. Esc cancela o seletor.
+
+No prompt, Ctrl + R procura comandos. Para localizar o que um comando
+imprimiu, use Ctrl + Shift + F no WezTerm. São históricos diferentes.
+
+[03] ARQUIVOS  |  Escolher onde o caminho vai parar
+
+    Ctrl + T     Insere nomes na linha de comando atual.
+    ff           Abre um arquivo no editor definido por EDITOR.
+    ff -Code     Abre o escolhido no VS Code.
+    fzf          Imprime a escolha e retorna ao prompt.
+
+Exercício sem editar arquivos
+
+    1. Na pasta dos guias, digite Get-Content -TotalCount 5 -LiteralPath
+       e acrescente um espaço no fim. Ainda não pressione Enter.
+    2. Pressione Ctrl + T, procure wezterm e confirme com Enter.
+    3. Confira o caminho inserido e pressione Enter para ler cinco linhas.
+
+Ctrl + T permite marcar vários arquivos com Tab. Neste exercício, escolha
+apenas um. O perfil coloca aspas em caminhos com espaços. Sempre confira
+a linha antes de executar, especialmente se o nome contiver símbolos.
+
+A função ff mostra até as primeiras 200 linhas com bat. O editor padrão
+é nvim quando EDITOR não foi definido. Confira com $env:EDITOR.
+
+[04] PESQUISA  |  Quando você só lembra uma parte
+
+No fzf, digite as expressões abaixo no campo de busca do seletor.
+
+    glaze              Letras na ordem, mesmo que separadas.
+    'glaze             Trecho literal.
+    ^glaze             Começo do resultado.
+    txt$               Final do resultado.
+    como !wezterm      Inclui como e exclui wezterm.
+
+No PowerShell, experimente dentro de Desktop\como_usar
+
+    fd -e txt                       Lista os arquivos de texto.
+    rg -n -i 'scratchpad'           Mostra as linhas e seus números.
+    rg -l -i 'scratchpad' | fzf     Filtra os nomes dos arquivos encontrados.
+
+O último comando imprime um caminho. O símbolo | encaminha a saída de
+um comando ao seguinte. Use ff quando quiser abrir um arquivo diretamente.
+
+O seletor do perfil usa fd e exclui pastas como .git, .local, AppData,
+scoop e node_modules. Para buscar nos dotfiles, comece dentro da pasta
+com Set-Location ~/.local/share/chezmoi e só então execute ff.
+
+[05] ATALHOS  |  Inspecionar a pasta antes de trabalhar
+
+    ls / la       Lista comum / inclui ocultos.
+    ll            Lista detalhada com ocultos e informações do Git.
+    lt            Árvore com até dois níveis.
+    y             Abre o Yazi. Saia com q para adotar a pasta escolhida.
+    lg / ld       Abre o LazyGit / LazyDocker.
+    ghd / api     Abre o gh-dash / Posting.
+    pad           Abre ~/Documents/scratchpad.md no Micro. pad <arquivo> abre outro.
+    btop          Compara CPU, memória, discos, rede e processos no host.
+    fetch         Mostra o resumo Fastfetch do ambiente.
+
+O Micro salva a nota usada por pad automaticamente a cada dois segundos,
+conforme a configuração atual. Ao sair, confira o arquivo no Explorer ou
+reabra-o com pad. O scratchpad do GlazeWM oculta uma janela e não guarda
+conteúdo por conta própria.
+
+No prompt, os sinais do Starship resumem o estado do Git. ? indica arquivo
+novo, ! modificado, + preparado, = conflito, $ stash e ⇡/⇣ divergência com
+o upstream. Confirme com git status antes de interpretar uma indicação.
+
+No btop, compare CPU, memória, rede e processos entre repouso e uma carga
+semelhante. q sai do painel. Para investigar um serviço em container, use
+LazyDocker e os logs do serviço em vez de concluir apenas pelo host.
+
+Para abrir o Yazi sem atualizar a pasta atual do PowerShell, execute
+yazi diretamente e saia com q. A função y usa um arquivo temporário para
+trazer a pasta escolhida de volta ao prompt. q adota a pasta e Q mantém a atual.
+
+No seu perfil, ls usa eza. Para trabalhar com objetos do PowerShell,
+use Get-ChildItem. Exemplo para ordenar os guias do maior para o menor.
+
+    Get-ChildItem -File | Sort-Object Length -Descending
+
+[06] PRÁTICA  |  Uma rotina de trabalho
+
+    1. zi → procure o projeto → Enter → Get-Location.
+    2. lt → identifique as pastas relevantes.
+    3. ff → procure o arquivo → confira a prévia → Enter.
+    4. Ao voltar ao prompt, Ctrl + R → procure um teste já usado.
+    5. Leia o comando e confirme se ele pertence ao projeto atual.
+
+Se um atalho do perfil não existir, confira se está no PowerShell 7
+interativo. Get-Command ff, z, zi, y mostra quais funções foram carregadas.
+Um shell iniciado sem perfil pode ter comandos diferentes.
+
+Para consultar depois
+    Guia rápido   Desktop\shortcuts\terminal_shortcuts.txt
+    Perfil        ~/Documents/PowerShell/Microsoft.PowerShell_profile.ps1
+    Buscas        https://github.com/junegunn/fzf#search-syntax
+    Diretórios    https://github.com/ajeetdsouza/zoxide

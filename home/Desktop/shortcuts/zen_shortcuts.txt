@@ -1,0 +1,60 @@
+Navegacao e Abas (Zen + customKeys):
+    ctrl + t : abre nova aba via URL bar flutuante centralizada
+    ctrl + shift + = : foca a URL bar flutuante (ou clique na barra)
+    ctrl + q : busca rapida na barra de endereco
+    ctrl + h / ctrl + l : voltar / avancar no historico da aba
+    ctrl + w / ctrl + shift + t : fecha aba atual / reabre ultima aba fechada
+    ctrl + tab / ctrl + shift + tab : alterna entre abas recentes (ordenado por uso)
+    ctrl + shift + a : abre gerenciamento de extensoes e temas (about:addons)
+    ctrl + shift + ? : abre historico
+    alt + home : abre a Startpage local Terminal Dossier (~/.config/zen/startpage/index.html)
+
+Spaces (container padrao compartilhado. cookies e sessoes compartilhados):
+    ctrl + alt + 1 : Space Dev (GitHub, localhost, LeetCode, Codeforces)
+    ctrl + alt + 2 : Space Work (Azure DevOps, Visagio, Mail)
+    ctrl + alt + 3 : Space Study (UEG, HTB, THM, MDN, Neo4j)
+    ctrl + alt + 4 : Space Personal (YouTube, Twitch, Reddit)
+    ctrl + alt + 5 : Space 5 (extra)
+
+Zen Glance, Split View e Compact Mode:
+    alt + clique em link : abre preview rapido no Zen Glance (Esc fecha. botao expandir promove a aba)
+    alt + ctrl + s (ou barra de comandos) : abre/alterna modo compacto (Compact Mode)
+    ctrl + alt + clique em abas : seleciona abas para abrir em Split View lado a lado
+    f11 : alterna tela cheia instantanea (sem banner de aviso)
+
+Vimium (Navegacao Keyboard-First estilo Neovim):
+    j / k : rola pagina para baixo / cima
+    ctrl + d / ctrl + u : rola meia pagina para baixo / cima
+    gg / G : vai para o topo / fim da pagina
+    f / F : mostra hints para abrir link na aba atual / em nova aba
+    H / L : voltar / avancar pagina
+    J / K : aba anterior / proxima aba
+    x / X : fecha aba atual / restaura ultima aba fechada
+    o / O : abre Vomnibar (URL, favoritos ou busca) na aba atual / em nova aba
+    T : busca entre todas as abas abertas
+    / (n / N) : busca texto na pagina (proximo / anterior)
+    yy / p / P : copia URL atual / abre URL do clipboard na aba atual / em nova aba
+    i : entra em Insert Mode (Esc sai)
+    ? : abre ajuda completa de atalhos do Vimium
+
+Prefixos de Busca (URL Bar nativa Ctrl+T, Startpage Alt+Home e Vimium o/O):
+    g <termo> : Google (na Startpage, digitar so o prefixo ex: "tw" ou "yt" abre a home)
+    gh <termo> / ghs <termo> / ghr <user/repo> : GitHub / Meus repos (httpSnooow) / Repo direto
+    lc <termo> / cf <tag> : LeetCode / Codeforces
+    kt <termo> / sb <termo> : Kotlin Docs / Spring Boot Docs
+    pg <termo> / n4j <termo> : PostgreSQL Docs / Neo4j Docs
+    cve <termo> / htb <termo> : NVD CVE / Hack The Box
+    dd <termo> / mdn <termo> / npm <termo> : DevDocs / MDN / npm
+    yt <termo> / tw <canal> / r <termo> : YouTube / Twitch / Reddit
+    sc <app> / tr <texto> / aw <termo> : Scoop / Google Translate / Arch Wiki (aw no Vimium)
+
+Startpage Terminal Dossier (Alt + Home):
+    / : foca a barra de comandos e prefixos
+    esc : limpa e sai da barra de comandos
+    tab : navega pelos links dos 4 Spaces (Dev, Work, Study, Personal)
+
+DevTools (Rosé Pine x Nebula):
+    f12 (ou ctrl + shift + i) : abre DevTools
+    ctrl + shift + k : abre Console diretamente
+    ctrl + shift + e : abre Network Monitor (ja configurado com filtro XHR + persistlog)
+    ctrl + u : abre codigo-fonte (view-source estilizado em Rose Pine)
