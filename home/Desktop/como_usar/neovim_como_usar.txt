@@ -1,0 +1,196 @@
+NEOVIM  |  COMO USAR
+Do primeiro movimento à investigação de código no seu setup
+
+Este guia vale para o Neovim aberto no terminal. A integração do VS Code
+tem mapeamentos próprios. Para consultar as teclas, veja também
+Desktop\shortcuts\neovim_shortcuts.txt e Desktop\shortcuts\Vim.txt.
+
+    [01] Modos         Alternar entre escrever, navegar e selecionar
+    [02] Dashboard     Abrir um projeto e localizar a raiz da busca
+    [03] Telescope     Buscar nomes, conteúdo e símbolos
+    [04] Navegação     Saltar e voltar sem perder o contexto
+    [05] Janelas       Comparar arquivos e controlar buffers
+    [06] Código        Seguir definições, referências e diagnósticos
+    [07] Edição        Repetir uma mudança, completar e formatar
+    [08] Prática       Ler uma função do começo ao fim
+
+A tecla líder do seu Neovim é Espaço. Espaço j k significa pressionar
+e soltar Espaço, depois j e depois k. Ctrl + H significa apertar junto.
+Use Shift esquerdo para maiúsculas e um toque no Caps Lock para Esc.
+
+PRIMEIRO TESTE  |  Aprender sem tocar em um arquivo existente
+
+    1. No PowerShell, execute nvim. Na tela inicial, pressione e.
+    2. Digite duas linhas, usando Enter entre elas.
+
+           estudar atalhos
+           revisar atalhos
+
+    3. Pressione Esc. Digite gg para ir à primeira linha.
+    4. Pressione 0 e depois w para chegar à palavra atalhos.
+    5. Digite ciw, escreva painéis e pressione Esc.
+    6. Pressione j e depois ponto (.). A última alteração se repete.
+    7. Pressione u para desfazer a segunda alteração e Ctrl + R para refazer.
+    8. Só nesse buffer de treino sem nome, use :q! e Enter para descartar.
+
+O comando ciw combina trocar (c) com a palavra inteira sob o cursor (iw).
+O ponto repete a troca. Em trabalho real, prefira :q sem exclamação para
+receber o aviso de alterações pendentes.
+
+[01] MODOS  |  Quando as letras viram comandos
+
+    Normal     Esc. Mover, buscar, copiar e aplicar comandos.
+    Inserção   i antes do cursor, a depois dele, o em nova linha abaixo.
+    Visual     v seleciona caracteres. V seleciona linhas inteiras.
+    Comando    : abre a linha de comandos. Enter confirma e Esc cancela.
+
+    Normal → i → texto → Esc → Normal
+    Normal → V → j → y → p
+
+O segundo exemplo seleciona duas linhas, copia e cola depois do cursor.
+Se ficar em dúvida, pressione Esc antes de começar outra sequência.
+
+[02] DASHBOARD  |  Abrir no diretório certo
+
+Use zi no PowerShell, selecione um projeto e execute nvim sem argumentos.
+O painel inicial Alpha oferece um caminho rápido para cada intenção.
+
+    f   Buscar arquivo por nome.       g   Buscar texto no projeto.
+    r   Abrir arquivo recente.         b   Navegar com o Yazi.
+    z   Procurar diretório no zoxide.  e   Criar buffer em modo de inserção.
+    l   Abrir o Lazy.                  q   Sair do painel inicial.
+
+Dentro do editor, :pwd mostra o diretório de trabalho. Se a busca estiver
+encontrando arquivos de outra pasta, confira esse valor antes de insistir.
+
+[03] TELESCOPE  |  Encontrar o arquivo sem percorrer a árvore
+
+    Espaço j k    Nome de arquivo. Inclui ocultos e exclui a pasta .git.
+    Espaço f g    Texto dentro dos arquivos com live grep.
+    Espaço f b    Não está disponível. use Espaço n ou Espaço c w para Yazi.
+    Espaço f z    Diretórios conhecidos pelo zoxide.
+    Espaço f d    Diagnósticos disponíveis.
+    Espaço d s    Símbolos do documento atual.
+    Espaço w s    Símbolos do projeto.
+    Espaço f v    Ajuda do Neovim.
+    Espaço f p    Lista de seletores do Telescope.
+
+Exemplo  |  Você conhece a mensagem exibida, mas não sabe de onde ela vem
+
+    Espaço f g → digite parte da mensagem → examine a prévia → Enter.
+    Para manter o arquivo original à vista, use Ctrl + V no resultado.
+
+No seletor, Ctrl + V abre lado a lado, Ctrl + X abre acima ou abaixo e
+Ctrl + T usa uma nova aba do Neovim. Esc pode primeiro sair da inserção
+do seletor. Pressione Esc novamente para fechá-lo, se necessário.
+
+Para percorrer vários resultados de uma busca, pressione Ctrl + Q no seletor
+e use :cnext ou :cprev para avançar e voltar. :cclose fecha a lista quickfix.
+Use :Setwd para mudar a pasta de trabalho para a pasta do arquivo atual.
+Isso altera o destino de buscas e de Espaço c w. Confira :pwd antes e
+depois, porque o diretório de trabalho pode não ser a raiz do projeto.
+
+Se preferir explorar visualmente, Espaço n abre o Yazi perto do arquivo
+atual. Espaço c w usa a pasta de trabalho atual. Ctrl + ↑ retoma a sessão.
+
+[04] NAVEGAÇÃO  |  Voltar ao ponto de partida
+
+    h j k l         Esquerda, baixo, cima, direita.
+    w / b           Próxima palavra / palavra anterior.
+    0 / $           Início / fim da linha.
+    gg / G          Primeira / última linha. 42G vai à linha 42.
+    Ctrl + D / U    Meia tela para baixo / cima, com o cursor centralizado.
+    / termo         Busca no arquivo. Enter confirma, n avança e N volta.
+    z k             Flash. Digite parte do alvo e a etiqueta apresentada.
+    Ctrl + O / I    Volta / avança na lista de saltos em modo normal.
+
+Quando um salto levar a outro arquivo, use Ctrl + O para refazer o caminho
+ao contrário. Para alternar entre dois arquivos, experimente Ctrl + ^.
+
+[05] JANELAS  |  Ver dois arquivos sem abrir outro processo
+
+    Buffer    Conteúdo mantido pelo editor, mesmo quando nenhuma janela o exibe.
+    Janela    Uma vista de um buffer.
+    Aba       Um conjunto de janelas do Neovim.
+
+    ┌────────────────────────┬────────────────────────┐
+    │ implementação          │ teste                  │
+    │                        │                        │
+    │ Ctrl + H  ←            │            →  Ctrl + L │
+    └────────────────────────┴────────────────────────┘
+
+    Espaço v s / h s    Divide lado a lado / empilha.
+    Ctrl + H/J/K/L      Foca a janela vizinha dentro do Neovim.
+    = / -               Aumenta / diminui a largura em cinco colunas.
+    +                   Aumenta a altura em cinco linhas.
+    Espaço w c          Fecha a janela atual quando há outra disponível.
+    :ls                 Lista os buffers.
+    :bn / :bp           Buffer seguinte / anterior.
+    :bd                 Retira o buffer atual da lista de buffers abertos.
+
+Para comparar um teste com a implementação, abra o primeiro arquivo,
+use Espaço j k, encontre o segundo e pressione Ctrl + V no resultado.
+
+    Ctrl + H/J/K/L        Janelas internas do Neovim
+    Ctrl + Alt + H/J/K/L  Painéis do WezTerm
+    Alt + H/J/K/L         Janelas externas do GlazeWM
+
+[06] CÓDIGO  |  Entender uma função antes de editar
+
+Com o servidor de linguagem ativo, posicione o cursor sobre uma função.
+
+    K               Consulta a documentação do símbolo.
+    gd / gD         Vai à definição / declaração.
+    gr              Procura referências. Na lista, escolha com Enter.
+    Ctrl + O        Retorna após o salto.
+    Espaço e        Mostra o diagnóstico na linha.
+    Espaço c a      Abre ações de código. Leia a ação antes de aplicar.
+    [e              Próximo diagnóstico nesta configuração.
+    ]e              Diagnóstico anterior nesta configuração.
+
+Os colchetes seguem os seus mapeamentos locais. Eles percorrem diagnósticos
+de várias severidades. Para ver a lista, use Espaço f d.
+
+Se gd ou K não oferecer o resultado esperado, confira :checkhealth vim.lsp
+e o tipo de arquivo com :set filetype?. Até o servidor ficar disponível,
+Espaço f g permite localizar o nome como texto.
+
+[07] EDIÇÃO  |  Fazer mudanças pequenas e conferir o resultado
+
+    ciw             Substitui a palavra sob o cursor.
+    yy / p          Copia a linha / cola abaixo.
+    u / Ctrl + R    Desfaz / refaz em modo normal.
+    V → j → J       Seleciona duas linhas e move o bloco uma linha abaixo.
+    K no Visual     Move a seleção para cima.
+    gcc             Alterna comentário da linha quando suportado.
+
+No menu de sugestões, Tab e Shift + Tab percorrem opções ou trechos de
+snippet. Enter aceita a sugestão e Ctrl + E oculta o menu.
+
+    :w              Salva o arquivo atual.
+    :wa             Salva todos os buffers modificados.
+    :q              Fecha a janela com proteção para alterações pendentes.
+    :wq             Salva e fecha a janela.
+
+O Conform tenta formatar ao salvar quando existe suporte. Confira :ConformInfo
+para ver o formatter disponível. Se quiser desativar a formatação, carregue
+primeiro o plugin com :ConformInfo e depois use :FormatDisable. :FormatEnable
+volta a ativá-la nesta sessão.
+
+[08] PRÁTICA  |  Explorar o projeto sem editar
+
+    1. Espaço f g → encontre onde uma função é chamada.
+    2. K → leia a assinatura. gd → examine a implementação.
+    3. gr → abra outro uso. Ctrl + O → refaça o caminho de volta.
+    4. Espaço j k → procure um teste → Ctrl + V.
+    5. Ctrl + H/L → compare os lados. Espaço w c fecha uma das vistas.
+    6. Espaço z z alterna o modo de concentração. Repita para voltar.
+
+Se esquecer uma combinação, use Espaço ? para consultar mapeamentos do
+buffer ou :verbose nmap <Space>jk para descobrir quem definiu esse atalho.
+
+Para consultar depois
+    Teclas locais    ~/AppData/Local/nvim/lua/keymaps.lua
+    Plugins          ~/AppData/Local/nvim/lua/plugins/
+    Ajuda integrada  :help motion e :help windows
+    Manual           https://neovim.io/doc/user/

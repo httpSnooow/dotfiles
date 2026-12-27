@@ -1,0 +1,151 @@
+LAZYGIT  |  COMO USAR
+Revisar mudanças e montar um commit por intenção
+
+No PowerShell, entre na pasta de um repositório e execute lg. Use Ctrl + F
+no leitor para pular para uma seção. Letras maiúsculas usam Shift esquerdo.
+
+    [01] Orientação   Descobrir em qual painel você está
+    [02] Revisão      Ver o que mudou antes de selecionar
+    [03] Stage        Preparar um arquivo, um trecho ou algumas linhas
+    [04] Commit       Conferir e registrar uma mudança local
+    [05] Branches     Mudar de contexto sem misturar trabalho
+    [06] Remoto       Diferenciar atualizar, puxar e publicar
+    [07] Prática      Separar código e documentação no mesmo arquivo
+
+PRIMEIRO TESTE  |  Consultar o histórico sem editar arquivos
+
+    1. Execute git status --short --branch para identificar a branch.
+    2. Execute lg. Confira o nome do repositório e da branch.
+    3. Pressione 4 para focar Commits. Percorra a lista com j/k.
+    4. Observe a mensagem e o diff à direita. Use ? para ver as ações.
+    5. Feche a ajuda com Esc, volte a Files com 2 e saia com q.
+
+O setup usa árvore de arquivos, delta com números de linha e Neovim como
+editor. O autoFetch está ativo. O LazyGit pode consultar o remoto enquanto
+está aberto. O exercício dispensa alterações no código ou publicação.
+
+[01] ORIENTAÇÃO  |  A mesma tecla muda de função conforme o painel
+
+    ┌──────────────────┬─────────────────────────────┐
+    │ 1  Status        │                             │
+    │ 2  Files         │  Diff da seleção à esquerda │
+    │ 3  Branches      │                             │
+    │ 4  Commits       │  Linhas removidas e novas   │
+    │ 5  Stash         │                             │
+    └──────────────────┴─────────────────────────────┘
+
+    h / l          Troca de painel lateral.
+    j / k          Percorre os itens do painel.
+    [ / ]          Muda de aba dentro de um painel com várias abas.
+    /              Procura texto na lista atual.
+    ?              Mostra as ações do contexto atual.
+    Esc            Volta um nível ou cancela a ação.
+
+Confira o título antes de usar Espaço. Em Files ele alterna o stage. Em
+Branches ele troca de branch. Em Commits pode abrir um commit diretamente
+e deixar você fora de uma branch. Para inspecionar, use j/k.
+
+[02] REVISÃO  |  Ver o que vai entrar no commit
+
+    Diretório de trabalho  →  Stage ou índice  →  Commit local  →  Remoto
+            edições             seleção           registro        push
+
+Um arquivo pode ter mudanças selecionadas e outras ainda de fora. Salvar
+no editor altera a primeira etapa. O commit usa o conteúdo do índice.
+
+    1. Em Files, percorra a árvore com j/k. Enter expande uma pasta.
+    2. Destaque um arquivo. Leia o diff antes de selecionar qualquer coisa.
+    3. Pressione Enter no arquivo ou 0 para focar a área de diferenças.
+    4. Use Esc para voltar à lista. Com o arquivo em foco, e abre o editor.
+    5. Se editou externamente, R atualiza o estado local exibido.
+
+Se Files estiver vazio, confira a branch e o repositório. Para praticar
+leitura em uma árvore limpa, explore o histórico pelo painel 4.
+
+[03] STAGE  |  Preparar só o que pertence à mudança
+
+Os passos seguintes alteram o índice do Git. Antes de praticar, confira
+se já existem mudanças preparadas. Preserve seleções feitas anteriormente.
+
+Arquivo inteiro
+    Em Files, destaque o arquivo e pressione Espaço. Confira o indicador
+    de stage. No caso simples de um arquivo todo preparado, Espaço de novo
+    o retira do índice e mantém a edição no disco.
+
+Um trecho contínuo do diff, também chamado de hunk
+    Foque o arquivo → Enter → confira o trecho destacado → Espaço.
+    h/l percorrem os trechos quando a área do diff está em foco.
+
+Algumas linhas dentro do trecho
+    1. Dentro do diff, a alterna entre seleção por trecho e por linha.
+    2. Com uma linha destacada, use j/k para chegar ao começo desejado.
+    3. Para um intervalo, pressione v e estenda com j/k.
+    4. Revise o destaque. Espaço prepara a seleção.
+    5. Tab alterna entre as áreas de mudanças preparadas e pendentes.
+       Na área preparada, Espaço retira a seleção do índice.
+
+Em Files, a pode preparar ou retirar TODOS os arquivos. Dentro do diff,
+a troca a unidade de seleção. Evite d para desfazer stage, pois essa tecla
+pode descartar trabalho do disco.
+
+[04] COMMIT  |  Conferir antes de registrar
+
+Para uma segunda leitura, use outro painel do WezTerm no mesmo repositório.
+
+    git diff --cached --stat    Resume arquivos e linhas preparados.
+    git diff --cached           Mostra exatamente o conteúdo preparado.
+    git diff                    Mostra edições pendentes em arquivos rastreados.
+    git status --short          Inclui arquivos novos ainda não rastreados.
+
+Quando o conjunto estiver certo e os testes pertinentes passarem, volte a
+Files com 2 e use c para escrever a mensagem. Leia a indicação de confirmação
+na janela. C abre o editor configurado para uma mensagem mais longa.
+
+Exemplo de mensagem específica
+    Corrige o filtro de busca quando o campo está vazio
+
+Depois, use 4 para conferir o novo registro e 2 para ver o que ficou de fora.
+Sair com q preserva o que já estava no índice.
+
+[05] BRANCHES  |  Começar uma tarefa ou retomar outra
+
+    3 → j/k       Inspeciona branches locais.
+    3 → n         Abre a criação de branch a partir da referência selecionada.
+    3 → Espaço    Faz checkout da branch destacada.
+    5             Mostra os conjuntos guardados no stash.
+    4 → C / V     Marca um commit e aplica o cherry-pick na branch atual.
+
+Antes de trocar de branch, confira Files. Edições pendentes podem acompanhar
+a troca ou impedi-la. Se precisar guardá-las, S em Files mostra opções de
+stash. Confira o tratamento de arquivos novos antes de escolher. Depois,
+verifique no painel 5 se o conjunto esperado está lá.
+
+[06] REMOTO  |  Separar consulta, integração e publicação
+
+    R     Atualiza a leitura do estado local.
+    f     Fetch. Atualiza referências do remoto sem integrar mudanças.
+    p     Pull. Integra mudanças do remoto na branch atual.
+    P     Push. Publica commits no remoto configurado.
+
+Para só consultar, use git status --short --branch e leia o histórico.
+Antes de um push, confirme o remoto, a branch de destino e os commits.
+Se o Git pedir para forçar uma operação, pare e revise o histórico.
+
+No painel Stash, Space aplica o conjunto selecionado, g aplica e remove da
+lista (pop), e d apaga o stash. Confira a mensagem e os arquivos antes de
+aplicar ou descartar. Fetch atualiza referências remotas sem integrar. Pull
+integra mudanças na branch atual. Push publica commits locais.
+
+[07] PRÁTICA  |  Separar duas intenções
+
+Imagine que o mesmo arquivo contém uma correção e ajustes de documentação.
+Em uma branch de treino, abra o diff e selecione apenas a correção. Confira
+git diff --cached e git diff. O primeiro deve conter a correção e o segundo,
+a documentação. Se estiver treinando, retire só o trecho recém-preparado
+e compare o estado final com o inicial. Nenhum commit é necessário.
+
+Para consultar depois
+    Configuração   ~/AppData/Local/lazygit/config.yml
+    Teclas         ? dentro do painel desejado
+    Referência da versão 0.68.0
+    https://github.com/jesseduffield/lazygit/blob/v0.68.0/docs/keybindings/Keybindings_en.md

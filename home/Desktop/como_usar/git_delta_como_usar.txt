@@ -1,0 +1,98 @@
+GIT E DELTA  |  COMO USAR
+Conferir alterações, preparar commits e recuperar operações em andamento
+
+O LazyGit está explicado em lazygit_como_usar.txt. Esta seção mostra as
+operações e os sinais do seu terminal. Treine em uma pasta temporária sem
+remote. Para atalhos do shell, consulte terminal_shortcuts.txt.
+
+    [01] Estado         Distinguir aliases e branch
+    [02] Diff           Conferir mudanças de trabalho e do stage
+    [03] Stage          Escolher exatamente o que entra no commit
+    [04] Stash          Guardar e recuperar trabalho interrompido
+    [05] Conflito       Entender merge, rebase e rerere
+    [06] Worktree       Manter tarefas em pastas separadas
+    [07] Revisão        Conferir diff e teste antes de terminar
+
+[01] ESTADO  |  Identificar o comando que você executou
+
+    lg          Abre o LazyGit
+    git lg      Mostra o histórico gráfico configurado no Git
+    git st      Mostra branch e resumo curto do estado
+    git last    Exibe o último commit e os arquivos que ele tocou
+
+O Starship acrescenta sinais ao prompt. Neste setup, ? indica arquivo novo,
+! modificação, + conteúdo staged, = conflito, $ stash e ⇡/⇣ divergência com
+upstream. São resumos. Use git status para ver nomes e estados de verdade.
+
+[02] DIFF  |  Ver o conteúdo que mudou
+
+    git diff            Alterações ainda fora do stage.
+    git diff --staged   Alterações preparadas para o próximo commit.
+
+Delta exibe os diffs com linhas numeradas e navegação. Leia nome do arquivo,
+cabeçalho e contexto. Uma cor ou marcador de linha não substitui a conferência
+do conteúdo. Pressione q para sair do pager.
+
+[03] STAGE  |  Preparar somente o que você revisou
+
+Depois de ler git diff, adicione um caminho específico com git add. Confira
+git diff --staged. Se um arquivo foi dividido entre duas tarefas, use
+LazyGit para incluir trechos. Não confirme até que o diff staged corresponda
+ao objetivo do commit. Para tirar um arquivo do stage, use git restore
+--staged <arquivo> e confira o diff novamente.
+
+[04] STASH  |  Guardar alterações por pouco tempo
+
+Use stash quando precisar trocar de branch e o trabalho não está pronto
+para commit. Depois de guardar, confira git status. Para recuperar, liste
+os stashes e aplique um item identificado. Verifique o diff e os conflitos.
+Não remova um stash até confirmar que o trabalho reapareceu. Stash não é
+backup nem substitui commit.
+
+[05] CONFLITO  |  Continuar ou abortar com contexto
+
+Este setup usa pull com rebase, rerere para reaproveitar resoluções e
+zdiff3 para mostrar a base comum em conflitos.
+
+    git status                 Identifica rebase, merge ou cherry-pick.
+    git diff                   Mostra o conflito aberto.
+    git rebase --continue      Continua o rebase após resolver e preparar.
+    git rebase --abort         Cancela um rebase em andamento.
+    git merge --continue       Continua merge que aguarda resolução.
+    git merge --abort          Cancela merge em andamento.
+    git cherry-pick --continue Continua cherry-pick resolvido.
+    git cherry-pick --abort    Cancela cherry-pick em andamento.
+
+Antes de continuar, confira cada arquivo com conflito, remova marcadores,
+teste a resolução e use git status. rerere pode sugerir a resolução de um
+conflito anterior. Leia a sugestão inteira antes de preparar ou continuar.
+
+[06] WORKTREE  |  Separar duas tarefas do mesmo repositório
+
+Uma worktree usa outra pasta para uma branch distinta e mantém o histórico
+compartilhado. Leia git worktree list para descobrir as pastas já ativas.
+Crie uma worktree em localização dedicada e confirme a branch. Não remova
+uma worktree antes de conferir que as alterações estão commitadas ou
+preservadas na branch.
+
+O diretório da worktree e seu estado não substituem backup de arquivos
+ignorados. Confira se arquivos locais, credenciais e dados do build precisam
+ser recriados na segunda pasta.
+
+[07] REVISÃO  |  Chegar ao próximo commit com evidência
+
+Use Delta para revisar staged e unstaged. Use LazyGit para percorrer commits,
+branches e trechos do diff. Confira testes no diretório correspondente. Se
+um agente preparou a mudança, compare o diff antes e depois e valide cada
+arquivo que entrou. Com gh-dash, revise o PR e seus checks sem misturar a
+aprovação ao preparo do commit.
+
+PRÁTICA  |  Resolver um conflito local
+
+1. Inicie um repositório descartável e crie um arquivo de texto.
+2. Altere a mesma linha em duas branches locais.
+3. Faça merge e leia git status e o diff zdiff3.
+4. Resolva a linha, retire os marcadores e prepare só o arquivo do exercício.
+5. Rode uma comparação de texto, continue o merge e revise com git last.
+6. Repita com rebase, confira se rerere oferece uma resolução, leia o diff e
+   aborte antes de guardar ou remover arquivos do exercício.

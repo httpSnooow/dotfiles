@@ -1,0 +1,496 @@
+GUIA MESTRE  |  COMO USAR SEU SETUP
+Dois monitores, 21 guias temáticos e uma tarefa por vez
+
+COMECE PELO QUE VOCÊ QUER FAZER
+
+    [01] Treinar agora      Encontrar e ler um guia sem tirar a mão do teclado
+    [02] Montar a mesa      Distribuir editor, terminal e referência
+    [03] Desenvolver        Ir de uma mensagem de erro ao teste da correção
+    [04] Revisar            Conferir o trabalho do agente e preparar um commit
+    [05] Investigar         Descobrir por que uma API local parou de responder
+    [06] Pesquisar          Comparar fontes e registrar uma resposta com a URL
+    [07] Estudar            Cruzar uma aula em vídeo com um PDF e suas notas
+    [08] Manter o setup     Conferir um atalho nos dotfiles e no Windows
+    [09] Recuperar o foco   Entender quem recebeu a tecla e como voltar
+    [10] Retomar amanhã     Deixar um ponto de partida para a próxima sessão
+    [11] Biblioteca         Encontrar os 21 guias e as seções mais úteis
+
+No leitor, use Ctrl + F e procure o título da seção, como [07] ESTUDAR.
+Em Desktop\shortcuts ficam as listas curtas de teclas. Nesta pasta ficam
+os exercícios e as explicações. Alt + Espaço → kb resize consulta um
+atalho sem sair da tarefa. Esc fecha a consulta. Enter copia o atalho.
+
+Convenções
+    + indica teclas juntas. A seta → separa ações. Em sequências como
+    Espaço f g, toque e solte cada tecla. No Vim, F é Shift esquerdo + f.
+    H/J/K/L em combinações significa escolher uma das quatro direções.
+    O Shift direito ativa Meh pelo Kanata. Um toque curto em Caps Lock
+    funciona como Esc.
+
+
+[01] TREINAR AGORA  |  Encontrar o guia de uma tecla esquecida
+
+Objetivo  |  Descobrir como esconder um terminal sem encerrar a sessão.
+
+    1. Alt + Enter abre uma janela do WezTerm. No PowerShell, execute
+       as duas linhas abaixo, uma por vez.
+
+           Set-Location ~/Desktop/como_usar
+           rg -il 'scratchpad' -g '*_como_usar.txt' .
+
+    2. O resultado lista os guias que mencionam o recurso. Execute ff,
+       digite glazewm e observe a prévia à direita. Pressione Enter.
+
+    3. No Neovim, digite /SCRATCHPAD e pressione Enter. Se precisar,
+       use n até chegar ao título da seção. Saia com :q e Enter.
+
+    4. De volta ao PowerShell, pressione Alt + ' com a tecla logo abaixo
+       de Esc. A gaveta mostra a janela guardada ou abre um WezTerm se
+       estiver vazia. Observe o conteúdo antes de digitar qualquer coisa.
+
+    5. Pressione Alt + ' outra vez. A janela da gaveta sai de vista.
+       Confira se o terminal de partida continua na pasta dos guias
+       executando Get-Location.
+
+Se ff abrir outro editor, use a busca desse editor. Se preferir navegar
+visualmente, execute y na mesma pasta, selecione o guia com j/k e use J/K
+para percorrer a prévia. Na função y, q adota a pasta escolhida e Q mantém a
+pasta atual. Para não atualizar o prompt, também pode executar yazi direto e
+sair com q.
+
+O que vale memorizar  |  rg encontra pelo conteúdo, ff pelo nome e
+Alt + ' traz de volta uma sessão que você quer reaproveitar.
+
+
+[02] MONTAR A MESA  |  Deixar a referência visível ao trocar de tarefa
+
+O GlazeWM distribui os espaços 1 a 5 no primeiro monitor e 6 a 9 no segundo.
+A organização abaixo é uma sugestão. Você escolhe quais apps vão para cada
+espaço e pode começar apenas com 1, 2 e 6.
+
+    PRINCIPAL · 1920 × 1200             SECUNDÁRIO · 1920 × 1080
+    ┌─────────────────────────────┐     ┌──────────────────────────┐
+    │ 1   Editor e implementação  │     │ 6   Zen e documentação   │
+    │ 2   Agente, Git e testes    │     │ 7   Comunicação          │
+    │ 3   Serviços locais         │     │ 8   Aula no mpv          │
+    │ 4   Segundo projeto         │     │ 9   PDF no Sioyek        │
+    │ 5   Experimentos            │     │                          │
+    └─────────────────────────────┘     └──────────────────────────┘
+
+Cada monitor mostra um workspace de cada vez. Para ver editor e PDF juntos,
+ative 1 e 9. Para ver o vídeo e o PDF ao mesmo tempo, use a divisão de [07].
+
+Montagem inicial
+
+    1. Foque a janela do editor e pressione Alt + Shift + 1.
+    2. Abra o Flow com Alt + Espaço, digite < zen e escolha a janela certa.
+       Se ainda estiver fechada, pesquise o programa pelo nome.
+    3. Com o Zen focado, use Alt + Shift + 6. Agora volte com Alt + 1.
+    4. Abra outro terminal com Alt + Enter. Envie-o com Alt + Ctrl + 2.
+       A janela vai para o 2 e o foco fica no espaço atual.
+    5. Use Alt + 2 para conferir o terminal. Alt + D volta ao último espaço.
+
+Quando alternar entre 1 e 2, o Zen deve permanecer visível no 6. Se visitar
+o 6 e perder o par recente, use Alt + 1 e Alt + 2 para reconstruí-lo.
+
+Qual divisão usar?
+
+    Duas aplicações visíveis          Janelas do GlazeWM.
+    Dois processos no mesmo terminal  Painéis do WezTerm.
+    Dois arquivos no mesmo editor     Janelas internas do Neovim.
+    Uma consulta que dura segundos    Scratchpad com Alt + '.
+
+
+[03] DESENVOLVER  |  Corrigir um erro sem perder o ponto de partida
+
+Cenário  |  A aplicação exibe uma mensagem inesperada e você quer achar
+a origem, ler o teste relacionado e conferir a correção.
+
+A. Localize o projeto e o texto
+
+    No espaço 1, abra um terminal. Execute zi, escolha a pasta do projeto
+    e confirme com Get-Location. Se preferir explorar as pastas, execute y
+    e saia com q na raiz desejada. Confira git status --short --branch
+    antes de editar para reconhecer as alterações que já existiam.
+
+    Execute nvim. No painel inicial use g para pesquisar parte da mensagem.
+    Com um arquivo já aberto, use Espaço f g. Escolha uma ocorrência pelo
+    contexto da prévia. Se não aparecer, procure um fragmento menor e
+    confira o diretório com :pwd.
+
+B. Compare o comportamento com o teste
+
+    Com o cursor sobre a função, use K para consultar a assinatura e gd
+    para abrir a definição. Ctrl + O refaz o caminho. Se o servidor de
+    linguagem estiver indisponível, procure o nome com Espaço f g.
+
+    Espaço j k → digite o nome do teste → Ctrl + V no resultado.
+    Agora Ctrl + H e Ctrl + L alternam entre os arquivos. Se precisar
+    ampliar uma das vistas, = aumenta a largura e - a reduz.
+
+C. Reproduza e verifique
+
+    No terminal do espaço 2, entre na mesma pasta com zi. Confira o caminho
+    com Get-Location. Use Ctrl + R e digite parte do comando de teste.
+    Enter recupera a linha. Confira argumentos e ambiente antes de executar.
+
+    Prefira um teste local que isole o problema. Registre o erro inicial.
+    Volte com Alt + 1, faça a alteração e salve com :w. No 2, repita o
+    mesmo teste. Para investigar a saída, use Ctrl + Shift + F no WezTerm.
+
+    Se quiser acompanhar um agente e um teste em paralelo, divida o painel
+    do espaço 2 com Ctrl + Alt + Shift + H. Use Ctrl + Alt + H/L para focar
+    cada lado. Ctrl + Shift + Z amplia apenas o painel atual e depois volta.
+
+Resultado esperado  |  Você consegue mostrar o caso que falhava, a mudança
+que explica a correção e o resultado da mesma verificação depois de salvar.
+
+
+[04] REVISAR  |  Separar o que entra no próximo commit
+
+Cenário  |  O agente alterou a regra de busca e também ajustou a apresentação.
+Você quer revisar cada intenção separadamente.
+
+    1. Espere a edição terminar. No PowerShell da pasta certa, execute
+       git status --short --branch. Compare com o estado inicial de [03].
+
+    2. Execute lg → 2 para focar Files. Use j/k para ler os arquivos e
+       Enter no arquivo para abrir a diferença. Se for apenas revisar,
+       volte com Esc e saia com q. Os próximos passos alteram o índice.
+
+    3. Selecione só a mudança desejada. No diff, a alterna trecho e linha.
+       Use v para estender um intervalo e Espaço para prepará-lo.
+       Na lista Files, a tem outro efeito e pode selecionar o conjunto todo.
+
+    4. Em outro painel no mesmo projeto, execute uma linha por vez.
+
+           git diff --cached
+           git diff
+           git status --short
+
+       O primeiro mostra o que entrará no commit. O segundo mostra edições
+       rastreadas que ficaram de fora. O terceiro inclui arquivos novos
+       ainda não rastreados. Se o Git abrir um paginador, q volta ao prompt.
+
+    5. Confirme que não misturou edições anteriores ou dados privados.
+       Se quiser fazer o commit local, volte a Files e use c. Para apenas
+       revisar, pare aqui. A seleção preparada continua no índice.
+
+Um teste executado na pasta vê também as mudanças fora do índice. Se o
+teste depender de uma linha excluída da seleção, o commit isolado pode
+falhar. Revise essa dependência antes de registrar a alteração.
+
+
+[05] INVESTIGAR  |  A API local parou de responder
+
+Comece no espaço 3 com o WezTerm na pasta do Compose. O objetivo deste
+fluxo é descobrir onde ocorreu a falha preservando os sinais disponíveis.
+
+    1. Execute docker context show. Confirme que o destino é o ambiente
+       local esperado. Use docker ps para conferir se o Docker responde.
+
+    2. Execute ld. Pressione 2 para localizar o serviço e 3 para procurar
+       a instância. Dentro de Containers, e mostra ou oculta as paradas.
+
+    3. Escolha o item com j/k. Percorra as abas com [ e ]. Use Enter
+       para focar o conteúdo e Esc para voltar. Compare o horário da falha
+       com o início da execução e os eventos dos serviços dependentes.
+
+    4. Em outro painel, consulte os nomes com docker compose config --services.
+       Se houver um serviço chamado api, consulte uma amostra limitada.
+
+           docker compose logs --tail 50 --timestamps api
+
+     5. Use Ctrl + Shift + F na saída do WezTerm. Identifique o primeiro
+        erro relevante. Anote horário, serviço e tipo de erro sem incluir
+        segredos, dados pessoais ou o conteúdo bruto dos registros.
+
+     6. Em outro painel, execute api. No Posting, escolha uma rota local de
+        leitura, confira GET e envie com Ctrl + J. Compare status e horário
+        com os logs. Para uma falha da interface, leia a chamada GET na aba
+        Rede do DevTools do Zen. Não copie Cookies ou Authorization.
+
+     7. Use btop para recursos do host e LazyDocker para o serviço em
+        container. Compare o mesmo intervalo em repouso e sob a mesma carga.
+
+    Situação observada               Próxima verificação
+    Docker não responde              Contexto e estado do mecanismo local.
+    Serviço existe, instância sumiu  Inclua as paradas e leia o último erro.
+    Instância roda, API não atende   Confira a porta publicada e dependências.
+    API responde, tela falha         Compare a requisição GET do Zen no Posting.
+    Falha sob carga                  Compare amostras de CPU e memória.
+
+No LazyDocker, r pode reiniciar o serviço. Para sair da interface, use q.
+O histórico do Posting pode restaurar uma resposta anterior sem reenviar.
+Confira se ela é antiga antes de comparar. Termine com uma hipótese concreta
+que possa ser testada no código de [03].
+
+
+[06] PESQUISAR  |  Sair de uma dúvida com uma referência reutilizável
+
+Exemplo  |  Descobrir como uma função do navegador trata uma resposta HTTP.
+
+    1. No espaço 6, use T no Vimium para procurar uma aba existente.
+       Para começar uma pesquisa nova, abra outra aba, pressione Alt + Home
+       e digite mdn fetch diretamente no campo focado do Terminal Dossier.
+
+    2. Na documentação, use /response → Enter → n para percorrer exemplos.
+       F maiúsculo abre uma referência em nova aba pela etiqueta. T permite
+       encontrá-la pelo título. Para uma olhada rápida, use Alt + clique
+       em um link e clique fora da prévia do Glance quando terminar.
+
+    3. Copie a página atual com yy ou o endereço de um link com yf e a
+       etiqueta. Em uma página que bloqueia o Vimium, use a barra de endereço
+       do Zen ou o Mousemaster para chegar ao controle desejado.
+
+    4. Se precisar ilustrar a resposta, deixe só o conteúdo necessário na
+       tela. Pressione Print Screen, selecione a região, use a para uma seta
+       e Ctrl + C para copiar. Confira a imagem antes de compartilhá-la.
+
+    5. Volte ao espaço 1. Em um editor que aceite imagens, cole a captura.
+       Depois use Alt + Shift + V, procure o domínio, confira a URL com F8
+       e cole como texto com Ctrl + Shift + Enter.
+
+Ctrl + S abre o salvamento do PNG. Confira pasta e nome no diálogo. Para
+recuperar o caminho, localize a captura no Explorer e use Copiar como caminho.
+Para prévia, selecione o arquivo e use Espaço. Ctrl + C copia a imagem para
+o CopyQ. Win + Shift + T extrai texto via OCR. Win + Shift + C copia uma cor.
+
+Modelo curto para registrar o que descobriu
+
+    Pergunta     O que uma resposta com status de erro exige do meu código?
+    Evidência    Link da documentação e nome da seção consultada.
+    Aplicação    Qual caso preciso cobrir no próximo teste?
+    Pendência    Qual comportamento ainda falta verificar no projeto?
+
+Se perder a referência, procure o domínio no CopyQ. Se perder o navegador,
+use Alt + Espaço → < zen. Se perder só a aba, use T dentro do Vimium.
+
+
+[07] ESTUDAR  |  Uma aula, um PDF e uma anotação
+
+Cenário  |  O vídeo apresenta uma figura e você quer consultar a explicação
+no livro sem interromper a aula toda vez que a figura reaparecer.
+
+    Monitor principal                   Monitor secundário
+    ┌─────────────────┬─────────────┐    ┌──────────────────────────┐
+    │ Sioyek          │ Anotações   │    │ mpv                      │
+    │ Figura ou texto │ Dúvidas     │    │ Aula e demonstração      │
+    └─────────────────┴─────────────┘    └──────────────────────────┘
+              Workspace 4                        Workspace 8
+
+    1. Escolha uma área livre. O exemplo usa o espaço 4. No Explorer,
+       selecione um PDF e pressione Espaço para pré-visualizar. Confira
+       o título e feche com Esc. Abra o PDF escolhido no Sioyek.
+
+    2. Foque o leitor e veja a direção na YASB. Se estiver vertical,
+       use Alt + V antes de abrir a janela de anotações. Com as janelas
+       lado a lado, foque o PDF e use Alt + R → L L → Esc para dar mais
+       largura ao leitor. No Sioyek, W ajusta as margens.
+
+    3. No espaço 8, abra uma aula local no mpv. Para uma gravação própria
+       ou autorizada que esteja online, veja também a seção [06] do guia
+       de mpv e yt-dlp. Para assistir ao arquivo local, basta o player.
+
+    4. Com o vídeo focado, Espaço pausa, h volta cinco segundos, H volta
+       trinta e ponto avança um quadro. Anote o tempo. No espaço 4, foque
+       o PDF e use / para pesquisar o termo. n encontra a próxima ocorrência.
+
+    5. No Sioyek, b cria um favorito. Dê um nome que faça sentido na revisão.
+       Se uma figura estiver longe da explicação, pressione p no parágrafo,
+       vá à figura e pressione p de novo. Ao voltar à origem, gp permite
+       consultar o destino. F12 alterna a janela auxiliar.
+
+    6. Registre a relação entre vídeo e texto usando suas próprias palavras.
+       Exemplo de formato para uma anotação curta
+
+           Aula 03 · 12min40s · PDF p. 37 · figura 4
+           O que a figura mostra?
+           Em qual situação eu aplicaria a ideia?
+           Qual ponto preciso rever?
+
+     7. Para continuar depois, Q no mpv salva a posição de retomada.
+       No Sioyek, gb recupera o favorito pelo nome.
+
+     8. Para uma gravação própria de ensaio, confira cena, monitor, áudio
+        e destino no OBS. Grave dez segundos por controles visíveis, pare,
+        localize o arquivo e confira duração e áudio no mpv. Não transmita.
+
+Se preferir uma janela por tela, deixe as notas no 1, o vídeo no 8 e o PDF
+no 9. Use Alt + 8 e Alt + 9 para alternar o material do monitor secundário.
+
+
+[08] MANTER O SETUP  |  Conferir por que uma tecla mudou
+
+Exemplo  |  Alt + R parou de redimensionar a janela como você esperava.
+
+A. Verifique o estado visível
+
+    Olhe a borda de foco e o canto esquerdo da YASB. Se aparecer RESIZE,
+    use Esc. Com uma janela sozinha no mosaico, o ajuste pode não ser
+    perceptível. Teste com duas janelas lado a lado. Entre com Alt + R,
+    solte Alt, pressione L e saia com Esc.
+
+B. Consulte o que está configurado
+
+    Alt + Espaço → kb glazewm resize. Leia os resultados e feche com Esc.
+    Para conferir o modo ativo no PowerShell, use os comandos abaixo.
+
+        glazewm query paused
+        glazewm query binding-modes
+
+    Se paused indicar true, Alt + Shift + P retoma o GlazeWM. Se a lista de
+    modos estiver vazia, nenhum modo especial está ativo naquele momento.
+
+C. Compare a fonte com o arquivo aplicado
+
+    Abra o PowerShell. Os comandos abaixo consultam arquivos do setup.
+    Execute uma linha por vez. A primeira muda a pasta deste terminal.
+
+        Set-Location ~/.local/share/chezmoi
+        git status --short
+        $fonte = 'home/dot_glzr/glazewm/config.yaml.tmpl'
+        $ativo = "$HOME/.glzr/glazewm/config.yaml"
+        Select-String -LiteralPath $fonte -SimpleMatch '"alt+r"'
+        Select-String -LiteralPath $ativo -SimpleMatch '"alt+r"'
+
+    Procure Alt + R nas teclas de entrada e de saída do modo. Para ler
+    o comando de cada vínculo, acrescente -Context 1,0 ao Select-String.
+    O git status mostra alterações do repositório. A comparação das linhas
+    mostra se esse atalho específico coincide nos dois arquivos.
+
+    Para uma alteração permanente, o ponto de edição é a fonte do chezmoi.
+    Revise a diferença antes de aplicar. Uma recarga do GlazeWM lê o arquivo
+    já aplicado. Ela não transfere alterações do template para o destino.
+
+D. Escolha o próximo passo de acordo com o sintoma
+
+    Janela mal posicionada              Alt + Shift + W redesenha o layout.
+    Configuração já aplicada em disco   Alt + Shift + R recarrega o GlazeWM.
+    Programa precisa receber as teclas  Alt + Shift + P pausa. Repita ao sair.
+    Só quero fechar uma janela          Alt + Shift + Q, depois de salvar.
+
+Alt + Shift + E encerra o gerenciador e seus auxiliares. Se a barra e o
+Flow Launcher sumirem, pressione Win e procure GlazeWM ou Flow Launcher.
+Antes de abrir outra instância, confira se o processo correspondente já
+está ativo. Para uma questão de foco ou tamanho, comece pelas verificações.
+
+
+[09] RECUPERAR O FOCO  |  A tecla chegou ao lugar certo?
+
+O mesmo gesto muda de função conforme a janela, o painel e o modo ativo.
+Confira primeiro a borda da janela e depois o cursor dentro dela.
+
+    Aonde quero ir?                     Combinação
+    Outra janela do Windows             Alt + H/J/K/L
+    Outro painel do WezTerm             Ctrl + Alt + H/J/K/L
+    Outra janela dentro do Neovim       Ctrl + H/J/K/L em modo normal
+    Outro workspace do GlazeWM          Alt + número
+    Uma aba do Zen pelo título          T em página com Vimium ativo
+    Ponteiro no segundo monitor         Shift direito + S → etiqueta
+
+    Quero ampliar...                    Como desfazer
+    A janela inteira       Alt + F      Repita Alt + F.
+    O painel do terminal   Ctrl+Shift+Z  Repita Ctrl + Shift + Z.
+    A largura no mosaico   Alt+R → L    H reduz. Esc sai e mantém o ajuste.
+
+Três situações comuns
+
+    As letras movem o ponteiro.
+        Esc sai do Mousemaster. Um submodo pode exigir outro Esc.
+        Em Meh + M, segure F1 para ver a ajuda.
+        Antes de trocar de modo, solte a etiqueta e os modificadores.
+
+    A grade do mouse surgiu longe do editor.
+        O ponteiro pode ficar no outro monitor mesmo quando o foco muda.
+        Use Meh + S e escolha a tela. Para só apontar, use Meh + M → F
+        e a etiqueta. Confira o alvo e use N para clicar e sair.
+
+    O Zen desapareceu ao tentar trocar de espaço.
+        Ctrl + Alt + número também envia a janela pelo GlazeWM. Use
+        Alt + o mesmo número para encontrá-la. Depois, use o seletor
+        de espaços dentro do Zen para mudar apenas o grupo de abas.
+
+Para fechar só um painel de teste do WezTerm, saia do programa e digite
+exit no prompt livre daquele painel. Ctrl + Shift + W pede o fechamento
+da aba inteira e pode afetar outras sessões.
+
+
+[10] RETOMAR AMANHÃ  |  Deixar uma próxima ação concreta
+
+Antes de encerrar o dia, salve os arquivos e registre quatro linhas numa
+nota persistente. Use pad para ~/Documents/scratchpad.md ou Espaço td para
+~/notes/todo.md. O scratchpad do GlazeWM só esconde uma janela. Não dependa
+da ordem dos workspaces após reiniciar.
+
+    Projeto e branch     Qual pasta e qual linha de trabalho devo reabrir?
+    Última evidência     Qual teste rodei e qual foi o resultado?
+    Referência           Qual URL, página ou minuto preciso consultar?
+    Próxima ação         Qual é o primeiro passo que posso executar amanhã?
+
+Exemplo
+    Projeto de estudo · correção do filtro
+    Teste do campo vazio passou. Falta verificar espaços em branco.
+    Referência guardada no favorito Busca do Sioyek.
+    Abrir o teste pelo nome e adicionar o caso com três espaços.
+
+Para retomar, zi → pasta → Get-Location → git status --short --branch.
+Use o histórico do PowerShell com Ctrl + R para recuperar o comando
+anterior e leia a linha antes de pressionar Enter novamente.
+
+
+[11] BIBLIOTECA  |  Onde aprofundar cada gesto
+
+Os arquivos abaixo ficam na mesma pasta deste guia. Abra o arquivo e
+procure o número da seção. No PowerShell, entre em ~/Desktop/como_usar
+e execute ff para escolher um guia com prévia.
+
+    Organização da tela e do teclado
+    glazewm_como_usar.txt
+        [01] Resize · [02] Workspaces · [03] Scratchpad · [07] Monitores
+    mousemaster_como_usar.txt
+        [02] UI Hints · [05] Precisão · [07] Monitores
+    flow_launcher_como_usar.txt
+        [02] Janelas · [03] Projetos · [04] Atalhos
+    wezterm_como_usar.txt
+        [02] Painéis · [03] Tamanho · [05] Busca · [07] Modo de cópia
+
+    Projeto e diagnóstico
+    powershell_fzf_zoxide_como_usar.txt
+        [01] Pastas · [02] Histórico · [03] Arquivos · [04] Pesquisa
+    yazi_como_usar.txt
+        [02] Busca · [03] Abertura · [04] Abas
+    neovim_como_usar.txt
+        [03] Telescope · [05] Janelas · [06] Código
+    lazygit_como_usar.txt
+        [02] Revisão · [03] Stage · [04] Commit
+    lazydocker_como_usar.txt
+        [02] Logs · [03] Recursos · [06] Prática
+
+    Pesquisa e estudo
+    zen_vimium_como_usar.txt
+        [02] Links · [05] Startpage · [06] Espaços · [07] Glance
+    copyq_flameshot_quicklook_como_usar.txt
+        [02] CopyQ · [04] Flameshot · [05] QuickLook
+    sioyek_como_usar.txt
+        [03] Busca · [04] Retorno · [05] Portais
+    mpv_yt_dlp_como_usar.txt
+        [02] Revisão · [04] Monitores · [06] yt-dlp
+
+    Integrações e retomada
+    kanata_yasb_como_usar.txt
+        [01] Caps Lock · [05] Recuperação
+    vscode_neovim_como_usar.txt
+        [02] Busca · [03] Diagnósticos
+    posting_como_usar.txt
+        [02] Requisitar · [06] Investigar
+    git_delta_como_usar.txt
+        [05] Conflito · [07] Revisão
+    gh_dash_como_usar.txt
+        [02] Navegação · [03] Preview e diff
+    agentes_ia_como_usar.txt
+        [04] Revisão · [05] Retomada
+    palette_chezmoi_como_usar.txt
+        [02] Prévia · [04] ChezMoi
+    obs_como_usar.txt
+        [04] Gravação · [05] Verificação

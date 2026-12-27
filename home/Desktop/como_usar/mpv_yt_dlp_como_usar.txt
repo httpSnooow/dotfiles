@@ -1,0 +1,181 @@
+MPV + YT-DLP  |  COMO USAR
+Assistir a vídeos, revisar uma demonstração e salvar material autorizado
+
+Atalhos do player em Desktop\shortcuts\mpv_shortcuts.txt. Atalhos do
+yt-dlp ficam em terminal_shortcuts.txt. Consulte o guia para entender a ação
+antes de baixar ou salvar.
+
+Use Ctrl + F no leitor para ir às seções. Letras maiúsculas no mpv
+usam o Shift esquerdo. Os comandos de terminal são para o PowerShell.
+
+    [01] Abertura     Reproduzir um arquivo local ou um vídeo online
+    [02] Revisão      Voltar alguns segundos e examinar um quadro
+    [03] Áudio        Escolher faixas, legendas e velocidade
+    [04] Monitores    Manter o vídeo ao lado das anotações
+    [05] Capturas     Salvar um quadro com ou sem legenda
+    [06] yt-dlp       Consultar formatos e baixar um vídeo autorizado
+    [07] Diagnóstico  Investigar reprodução e retomar uma aula
+
+PRIMEIRO TESTE  |  Usar uma gravação local
+
+    1. Abra o WezTerm na pasta de um vídeo seu.
+    2. Digite mpv e um espaço. Pressione Ctrl + T, procure o nome do vídeo
+       e dê Enter para inserir o caminho. Confira a linha e dê Enter de novo.
+    3. Na janela do mpv, pressione Espaço para pausar.
+    4. Pressione ponto para avançar um quadro e vírgula para voltar.
+    5. Retome com Espaço. Pressione ] duas vezes e use Backspace para 1×.
+    6. Pressione Q antes do fim. Abra o mesmo arquivo para testar a retomada.
+
+[01] ABERTURA  |  Escolher entre assistir e guardar
+
+    Arquivo local      mpv '.\Aula de exemplo.mp4'
+    Vídeo online       mpv 'URL_DO_VIDEO'
+
+Substitua os exemplos pelo caminho real ou por um link individual de um
+vídeo próprio ou autorizado. Use aspas para manter caracteres como & dentro
+do endereço.
+
+O mpv usa a integração com yt-dlp em sites compatíveis. A configuração
+prefere vídeo de até 1440p com áudio separado. A alternativa best pode
+escolher outro formato disponível. A opção afeta o player. Um comando
+yt-dlp executado separadamente segue as opções dele.
+
+Para consultar um vídeo uma vez, comece pela reprodução. Para guardar um
+arquivo para uso offline, confira a origem e siga [06].
+
+[02] REVISÃO  |  Acompanhar uma demonstração de código
+
+    Espaço           Pausa ou retoma.
+    h / l            Volta / avança 5 segundos.
+    H / L            Volta / avança 30 segundos.
+    ← / →            Também voltam / avançam 5 segundos.
+    . / ,            Avança / volta um quadro.
+    ] / [            Multiplica / divide a velocidade por 1,1.
+    Backspace        Volta a 1×.
+
+Exemplo  |  O instrutor trocou de tela antes de você terminar de ler
+
+    h → Espaço → ponto algumas vezes → confira o trecho → Espaço.
+
+Se passou muito tempo, comece com H e refine com l. Para uma revisão
+rápida, dois toques em ] produzem aproximadamente 1,21×. Quando chegar
+a uma explicação mais densa, Backspace restaura 1×.
+
+No seu mapa, l minúsculo avança cinco segundos. Alguns tutoriais usam
+essa tecla para repetir um trecho A–B. Aqui prevalece o atalho local.
+
+[03] ÁUDIO E LEGENDAS  |  Preparar o vídeo para estudar
+
+    j / k          Reduz / aumenta o volume em passos de 5.
+    ↓ / ↑          Mesmo ajuste de volume.
+    m              Silencia ou reativa o áudio.
+    a              Percorre as faixas de áudio disponíveis.
+    c / C          Próxima / anterior faixa de legenda.
+    o              Alterna o nível de informações na tela.
+    i              Mostra ou oculta estatísticas de reprodução.
+    v              Mostra ou oculta legendas.
+    z / Z          Ajusta o atraso das legendas em passos de 0,1 segundo.
+
+Para uma legenda externa, mantenha os dois arquivos na mesma pasta.
+Exemplo de nomes fáceis de associar pelo carregamento automático
+
+    aula-03.mp4
+    aula-03.srt
+
+Abra o vídeo e use c para verificar as legendas encontradas. Se ficar
+sem áudio depois de trocar de faixa, confira m, o volume no player e
+a saída do Windows. Alt + Espaço → audio abre o seletor do Flow Launcher.
+Se a legenda adiantar ou atrasar, use z ou Z e observe uma frase falada.
+Depois da aula, retorne ao sincronismo original.
+
+[04] MONITORES  |  Vídeo ao lado do editor
+
+    Monitor principal              Monitor secundário
+    ┌──────────────────────┐       ┌──────────────────────┐
+    │ Editor ou anotações  │       │ mpv com a aula       │
+    │ Workspace 1          │       │ Workspace 6          │
+    └──────────────────────┘       └──────────────────────┘
+
+    1. Com o mpv focado, use Alt + Shift + 6 para enviá-lo e acompanhar.
+    2. Pressione f para expandir o vídeo no monitor. Repita para sair.
+    3. Use Alt + 1 para voltar ao editor mantendo o vídeo visível.
+    4. Para pausar pelo teclado, volte ao mpv, confira o foco e use Espaço.
+
+Em um só monitor, Alt + Shift + Espaço deixa a janela flutuante pelo
+GlazeWM. T no mpv alterna a preferência de ficar acima das outras janelas.
+Desative T e volte ao mosaico com Alt + T quando terminar.
+
+[05] CAPTURAS  |  Guardar um quadro da sua gravação
+
+    s     Salva o quadro com a legenda do player, quando visível.
+    S     Salva apenas a imagem do vídeo, sem a legenda sobreposta.
+
+Faça uma pausa, refine com ponto ou vírgula e escolha a tecla desejada.
+Uma legenda gravada nos próprios pixels do vídeo permanece em ambos os
+casos. Confira a mensagem do player para localizar o arquivo gerado.
+
+Para acrescentar uma seta e copiar uma região direto para a área de
+transferência, use Print Screen, marque o detalhe e pressione Ctrl + C.
+
+[06] YT-DLP  |  Consultar antes de baixar
+
+Use somente um endereço individual de vídeo para o qual você tenha
+permissão de download. Os exemplos abaixo usam a variável $url na mesma
+sessão do PowerShell. Execute uma linha de cada vez.
+
+    $url = Read-Host 'Cole o link individual do vídeo'
+
+Verificar o título sem baixar o vídeo
+
+    yt-dlp --no-playlist --simulate --print title -- "$url"
+
+Listar formatos disponíveis
+
+    yt-dlp --no-playlist -F -- "$url"
+
+As duas consultas acessam o serviço. A primeira mostra o título. A segunda
+lista formatos e indica quais incluem áudio e vídeo. Se a escolha automática
+atender, você pode dispensar a seleção manual de identificadores.
+
+Salvar na pasta atual, preservando arquivos existentes
+
+    Get-Location
+    yt-dlp --no-playlist --no-overwrites -- "$url"
+
+O último comando cria arquivos. Confirme o destino antes de executá-lo.
+Se o link do vídeo também mencionar uma playlist, --no-playlist prioriza
+o vídeo individual. Para evitar baixar uma coleção inteira, comece pelo
+link direto do vídeo.
+
+O arquivo yt-dlp.conf habilita Node.js como runtime JavaScript, solicita
+metadados incorporados e evita aplicar a data de modificação do servidor.
+O FFmpeg está disponível para combinar formatos compatíveis.
+
+[07] DIAGNÓSTICO  |  Quando a reprodução surpreende
+
+    A janela ficou no último quadro
+        keep-open está ligado. Use q para encerrar o player.
+
+    Quero continuar depois
+        A posição é salva ao sair. Q solicita a saída com retomada.
+        Reabra o mesmo arquivo antes de renomeá-lo ou movê-lo.
+
+    O vídeo está acelerado
+        Use Backspace. Pressione o para ver o progresso e i para conferir
+        detalhes como resolução e desempenho.
+
+    O link não abriu
+        Confira se é um vídeo individual acessível. Verifique yt-dlp --version
+        e a consulta de título em [06]. Conteúdo privado ou restrito pode
+        exigir acesso pela plataforma original.
+
+Rotina de estudo
+    Configure a legenda → ajuste a velocidade → pause para anotar → use h
+    para rever uma explicação → registre o tempo da próxima seção → Q.
+
+Para consultar depois
+    Teclas       ~/scoop/persist/mpv/portable_config/input.conf
+    Player       ~/scoop/persist/mpv/portable_config/mpv.conf
+    Download     ~/scoop/persist/yt-dlp/yt-dlp.conf
+    Manual mpv   https://mpv.io/manual/stable/
+    yt-dlp       https://github.com/yt-dlp/yt-dlp#usage-and-options

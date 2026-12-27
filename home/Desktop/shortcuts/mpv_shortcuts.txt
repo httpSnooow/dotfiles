@@ -1,0 +1,30 @@
+Navegacao e Busca (Vim-first):
+    h / l (ou setas esquerda / direita) : retrocede / avanca 5 segundos
+    H / L : retrocede / avanca 30 segundos
+    . / , : avanca / retrocede 1 frame (pausado)
+
+Volume e Audio:
+    j / k (ou setas baixo / cima) : diminui / aumenta volume (-5% / +5%)
+    m : muta / desmuta audio
+    a : alterna faixa de audio
+
+Reproducao e Velocidade:
+    espaco : pausa / retoma reproducao
+    [ / ] : diminui / aumenta velocidade em 10%
+    backspace : reseta velocidade para 1.0x
+
+Legendas, Tela e Janela (Borderless):
+    f : alterna tela cheia (fullscreen)
+    T : alterna sempre no topo (always on top / PiP)
+    alt + shift + space (GlazeWM) : alterna entre tiling e floating centralizado
+    c / C : proxima / anterior legenda
+    v : mostra / oculta legendas
+    z / Z : adianta / atrasa a legenda em 0.1 segundo
+    s / S : screenshot com legendas / apenas video
+    i : mostra estatisticas tecnicas (codec, hwdec, fps)
+    o : alterna nivel do OSD (tempo total/atual)
+    q / Q : sai salvando posicao automaticamente / quit-watch-later
+
+Streaming com yt-dlp (Terminal / Flow Launcher):
+    mpv <url_youtube> : abre video direto no mpv sem navegador (ate 1440p)
+    yt-dlp <url> : baixa video/audio com Node.js runtime e metadados embutidos

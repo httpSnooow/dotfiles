@@ -1,0 +1,68 @@
+Foco e Navegacao:
+    alt + h / j / k / l : move o foco entre janelas (tambem funciona com setas)
+
+Mover Janelas:
+    alt + shift + h / j / k / l : move a janela focada na direcao escolhida (tambem funciona com setas)
+
+Redimensionar Janelas:
+    alt + u / p : diminui / aumenta a largura da janela (-2% / +2%)
+    alt + i / o : diminui / aumenta a altura da janela (-2% / +2%)
+    alt + r : ativa o modo de redimensionamento (use h/j/k/l ou setas. Esc, Enter ou Alt + R para sair)
+
+Estados e Layout da Janela:
+    alt + v : alterna a direcao do tiling (horizontal / vertical)
+    alt + c : alterna foco entre janelas tiling -> floating -> fullscreen
+    alt + t : alterna a janela focada para modo tiling
+    alt + shift + space : alterna janela flutuante centralizada (floating)
+    alt + f : alterna tela cheia (fullscreen)
+    alt + m : minimiza ou restaura a janela focada
+    alt + shift + q : fecha a janela focada
+
+Scratchpad (Gaveta Flutuante):
+    alt + ' (tecla abaixo do Esc) : abre ou esconde a janela do scratchpad por cima do workspace atual (se vazio, abre um WezTerm flutuante)
+    alt + shift + ' : guarda a janela focada no scratchpad (workspace oculto S / ✦)
+
+Workspaces (1..5 Monitor Principal | 6..9 Monitor Secundario):
+    alt + 1..9 : muda para o workspace de 1 a 9
+    alt + shift + 1..9 : move a janela focada para o workspace de 1 a 9 e muda para ele
+    alt + ctrl + 1..9 : move a janela focada silenciosamente para o workspace de 1 a 9 (sem mudar o foco)
+    alt + s : vai para o proximo workspace ativo no monitor atual
+    alt + a : vai para o workspace ativo anterior no monitor atual
+    alt + d : volta para o ultimo workspace focado (recente)
+
+Mover Workspace entre Monitores:
+    alt + shift + a / f : move o workspace atual para o monitor da esquerda / direita
+    alt + shift + d / s : move o workspace atual para o monitor de cima / baixo
+
+Sistema, Energia e Terminal:
+    alt + enter : abre o terminal (WezTerm)
+    alt + x : abre/fecha o menu visual de energia estilo wlogout (L bloquear, S suspender, R reiniciar*, P desligar*, E sair do WM*. * pede confirmacao. Esc ou clique fora fecha)
+    alt + shift + t : abre/fecha o Palette Switcher visual estilo rofi/walker (busca fuzzy, live preview nas bordas, troca completa + Wallpaper Engine. veja palette_switcher_shortcuts.txt)
+    print_screen : captura interativa com anotacao/blur/pin (Flameshot GUI)
+    ctrl + print_screen : captura rapida da tela ativa direto para o CopyQ (Flameshot)
+    win + shift + c : conta-gotas de cor na tela, copia #hex (PowerToys ColorPicker)
+    win + shift + t : copia texto de qualquer imagem/janela via OCR (PowerToys TextExtractor)
+    espaco (no Explorer) : preview instantaneo de imagens, PDFs, videos e codigo (QuickLook)
+    alt + shift + p : pausa ou retoma todos os atalhos do GlazeWM
+    alt + shift + r : recarrega a configuracao do GlazeWM (config.yaml)
+    alt + shift + w : redesenha todas as janelas (redraw)
+    alt + shift + e : encerra o GlazeWM com seguranca
+
+Flow Launcher (Alt + Space):
+    alt + space : abre o Flow Launcher (tema Rose Pine Nebula estilo Ctrl+P)
+    alt + shift + / : abre direto o Keybind Cheatsheet pesquisavel (kb)
+    ctrl + j / k (ou tab / shift + tab) : move a selecao para baixo / cima
+    f1 : abre ou fecha o painel de preview
+    ctrl + o / ctrl + i / ctrl + h : menu de contexto / configuracoes / historico
+    > <cmd> : executa comando no PowerShell 7 (pwsh)
+    { <proj> ou code <proj> : abre workspace/projeto direto no VS Code
+    < <janela> : filtra e alterna entre janelas abertas (tambem funciona na busca global)
+    kb <busca> : pesquisa ao vivo todos os atalhos do GlazeWM, Kanata, Flow, CopyQ, mpv e Sioyek (Enter copia)
+    # <cor> ou col <cor> : preview e conversao de cores HEX / RGB / HSL (Colors)
+    audio <dispositivo> : troca o dispositivo de saida de audio pelo teclado (Audio Device Selector)
+    : <nome> : busca e copia Emojis e simbolos Unicode (Search Unicode - Emoji)
+    conv <valor> : converte unidades rapidamente (ex: conv 100px to rem, 5km to mi)
+    $ <config> : busca configuracoes do Windows
+    sys <acao> / kill <app> : comandos do sistema (lock/sleep/restart) / encerra processos
+    g / gh / so / wiki / yt / tr / maps <busca> : pesquisa web sob demanda
+    pm <acao> / ? : gerenciador de plugins (ex: pm install VS Code Workspaces) / lista prefixos
