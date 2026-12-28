@@ -148,9 +148,9 @@ end)
 --
 
 -- background backdrop / post-it toggle (Ctrl+Shift+Alt+E / Meh+E):
--- - temas glass/dark: transparente limpo (0.75 em base.background) <-> vidro fosco (Acrylic + 0.78 em base.surface)
+-- - temas glass/dark: transparente limpo (0.75 em base.background) <-> vidro fosco Hyprland (Acrylic + 0.62 em base.background, text_bg 0.92)
 -- - temas com fundo secundário (ex: Paper Minimal): base.background sólido (branco minimal) <-> terminal.background (amarelo Post-it)
--- anterior: Acrylic + 0.88 em base.background (ficava quase preto pelo double-darkening do DWM)
+-- anterior: Acrylic + 0.78 em base.surface (e antes 0.88 em base.background; ficava quase opaco pelo double-darkening do DWM)
 wezterm.on("toggle-colorscheme", function(window, _pane)
   local overrides = window:get_config_overrides() or {}
   if PALETTE_TERM_BG:lower() ~= PALETTE_BASE_BG:lower() then
@@ -209,15 +209,10 @@ wezterm.on("toggle-colorscheme", function(window, _pane)
     overrides.text_background_opacity = nil
     overrides.colors = nil
   else
-    local frosted_colors = {}
-    for k, v in pairs(config.colors) do
-      frosted_colors[k] = v
-    end
-    frosted_colors.background = PALETTE_BASE_SURFACE
     overrides.win32_system_backdrop = "Acrylic"
-    overrides.window_background_opacity = 0.78
-    overrides.text_background_opacity = 1.0
-    overrides.colors = frosted_colors
+    overrides.window_background_opacity = 0.62
+    overrides.text_background_opacity = 0.92
+    overrides.colors = nil
   end
   window:set_config_overrides(overrides)
 end)
