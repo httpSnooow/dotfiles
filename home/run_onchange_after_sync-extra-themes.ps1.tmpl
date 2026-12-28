@@ -470,8 +470,14 @@ function Ensure-LocalRuntimeThemeConfigs {
     if (-not $script:RuntimeOverlayRendered) {
         $syncPy = Join-Path $repoRoot "scripts\sync_palette.py"
         if (Test-Path -LiteralPath $syncPy) {
-            $null = Invoke-NativeCommand -Exe "python" -Arguments @($syncPy, "--root", $repoRoot, "--apply-runtime", "--files-only")
+            $res = Invoke-NativeCommand -Exe "python" -Arguments @($syncPy, "--root", $repoRoot, "--apply-runtime", "--files-only")
+            if ($res.ExitCode -ne 0) {
+                Write-Warning "Local runtime palette overlay failed (exit $($res.ExitCode)): $($res.Output)"
+                return $false
+            }
             $script:RuntimeOverlayRendered = $true
+        } else {
+            return $false
         }
     }
     return $true

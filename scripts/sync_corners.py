@@ -951,6 +951,21 @@ def apply_runtime(
     wh_runtime = windhawk_runtime_path(home_dir)
     errors = 0
 
+    # Validate peer palette.local.json BEFORE mutating corners.local.json (atomic cross-overlay validation)
+    if (home / ".config" / "colors" / "palette.local.json").is_file():
+        script_dir = str(Path(__file__).resolve().parent)
+        if script_dir not in sys.path:
+            sys.path.insert(0, script_dir)
+        import palette_lib as pl
+        import palette_runtime as pr
+
+        try:
+            active_pal_path, _ = pr.resolve_active_preset_path(root, home)
+            pl.load_palette(active_pal_path)
+        except (OSError, pl.PaletteError) as exc:
+            print(f"ERROR    palette.local.json: {exc}", file=sys.stderr)
+            return 1
+
     if write_state:
         write_corner_style(style, home)
 
@@ -963,7 +978,7 @@ def apply_runtime(
                 changed = _apply_runtime_target(root, target, style, home, wh_runtime)
                 if changed:
                     print(f"RUNTIME  {target.rel}")
-            except (OSError, CornerSyncError, json.JSONDecodeError) as exc:
+            except (OSError, CornerSyncError, ValueError, json.JSONDecodeError) as exc:
                 print(f"ERROR    {target.rel}: {exc}", file=sys.stderr)
                 errors += 1
 
