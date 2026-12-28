@@ -506,12 +506,13 @@ if (-not $SkipWallpaper -and $cfg.wallpaper_static) {
     }
 }
 
-# 10. Lock Screen HKCU hygiene (disable Spotlight tips overlay & default lock widgets)
+# 10. Lock Screen HKCU hygiene (disable Spotlight tips overlay, default lock widgets, and lock app toasts)
 if (-not $SkipLockHygiene -and $cfg.lock_screen_hygiene) {
     $cdmPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager"
     $lsPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Lock Screen"
+    $notifPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings"
     if ($DryRun) {
-        Write-Output "DRY-RUN LOCK-HYGIENE: RotatingLockScreenOverlayEnabled=0 SubscribedContent-338387Enabled=0 AutoSelectWidgetsOnLockScreen=0"
+        Write-Output "DRY-RUN LOCK-HYGIENE: RotatingLockScreenOverlayEnabled=0 SubscribedContent-338387Enabled=0 AutoSelectWidgetsOnLockScreen=0 NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK=0"
     } else {
         if ([int]$cfg.lock_screen_hygiene.disable_spotlight_overlay -eq 1 -and (Test-Path $cdmPath)) {
             foreach ($name in @("RotatingLockScreenOverlayEnabled", "SubscribedContent-338387Enabled")) {
@@ -528,6 +529,13 @@ if (-not $SkipLockHygiene -and $cfg.lock_screen_hygiene) {
                 Set-ItemProperty -Path $lsPath -Name "AutoSelectWidgetsOnLockScreen" -Value 0 -Type DWord
             }
         }
+        if ([int]$cfg.lock_screen_hygiene.disable_lock_notifications -eq 1) {
+            if (-not (Test-Path $notifPath)) { New-Item -Path $notifPath -Force | Out-Null }
+            $curToast = (Get-ItemProperty -Path $notifPath -Name "NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK" -ErrorAction SilentlyContinue).NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK
+            if ($null -eq $curToast -or [int]$curToast -ne 0) {
+                Set-ItemProperty -Path $notifPath -Name "NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK" -Value 0 -Type DWord
+            }
+        }
     }
 }
 
@@ -536,10 +544,10 @@ if (-not $SkipWallpaper -and $cfg.lock_screen) {
     $lsScript = Join-Path $PSScriptRoot "apply-lockscreen-theme.ps1"
     if (Test-Path -LiteralPath $lsScript) {
         if ($DryRun) {
-            & $lsScript -ConfigPath $ConfigPath -DryRun
+            & $lsScript -ConfigPath $ConfigPath -RepoRoot $RepoRoot -DryRun
         } else {
             try {
-                & $lsScript -ConfigPath $ConfigPath | Where-Object { $_ -like "WARN:*" -or $_ -like "OK:*" }
+                & $lsScript -ConfigPath $ConfigPath -RepoRoot $RepoRoot | Where-Object { $_ -like "WARN:*" -or $_ -like "OK:*" }
             } catch {
                 Write-Output "WARN: Lock screen sync failed: $($_.Exception.Message)"
             }
