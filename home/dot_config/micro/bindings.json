@@ -1,4 +1,7 @@
 {
+  "Alt-OldBackspace": "DeleteWordLeft",
   "Ctrl-Backspace": "DeleteWordLeft",
+  "Ctrl-OldBackspace": "DeleteWordLeft",
+  "F24": "DeleteWordLeft",
   "Shift-Enter": "InsertNewline"
 }

@@ -3,9 +3,12 @@
 #
 # Inspirada no visual minimalista de alto contraste (fundo branco puro,
 # superfícies sólidas sem transparência/blur, wallpaper cinza neutro chapado,
-# Explorer sem ícones e prompt limpo de linha única):
+# modo secundário Post-it #fff49a via Meh+E no WezTerm, Explorer sem ícones e
+# prompt limpo de linha única):
 #   - Fundo branco puro (#ffffff) + elevação sutil (#f6f6f6 / #e8e8e8) + tinta
 #     editorial preta (#181818) com contraste WCAG AA/AAA em todos os acentos.
+#   - Modo secundário do WezTerm (Meh+E) em amarelo Post-it (#fff49a) inspirado
+#     no Stickies clássico (padrão continua branco sólido #ffffff).
 #   - Modo visual: appearance=light, surface_style=solid, chrome_style=mono
 #     (WezTerm opaco 1.0, VS Code/Agy/Cursor Light Modern opaco sem
 #     ícones no Explorer, Flow Launcher/YASB/Zen sólidos, Starship minimalista).
@@ -135,6 +138,30 @@ accent:
     hex: "#6e40c9"
     rgb: "rgb(110, 64, 201)"
     hsl: "hsl(260, 56%, 52%)"
+
+# ---------------------------------------------------------------------------
+# TERMINAL — Fundo secundário amarelo estilo Post-it (WezTerm Meh+E)
+#   No WezTerm, o padrão é branco minimal sólido (base.background #ffffff) e
+#   Meh+E (Ctrl+Shift+Alt+E) alterna para Post-it (#fff49a).
+# ---------------------------------------------------------------------------
+terminal:
+  background:
+    name: "terminal_bg"
+    hex: "#fff49a"
+    rgb: "rgb(255, 244, 154)"
+    hsl: "hsl(54, 100%, 80%)"
+
+  surface:
+    name: "terminal_surface"
+    hex: "#f3e67c"
+    rgb: "rgb(243, 230, 124)"
+    hsl: "hsl(53, 83%, 72%)"
+
+  overlay:
+    name: "terminal_overlay"
+    hex: "#e6d45c"
+    rgb: "rgb(230, 212, 92)"
+    hsl: "hsl(52, 73%, 63%)"
 
 # ---------------------------------------------------------------------------
 # EXTRAS — Cores utilitárias do setup

@@ -121,39 +121,39 @@ local function run_file(path)
   return cfg, handlers, function() return overrides end, win
 end
 
--- 1. Paper Minimal: default Post-it yellow (#fff49a) <-> Meh+E solid white (#ffffff)
+-- 1. Paper Minimal: default solid white (#ffffff) <-> Meh+E Post-it yellow (#fff49a)
 do
   local cfg, handlers, get_ov, win = run_file([[__PAPER__]])
   assert(cfg.window_background_opacity == 1.0, "paper opacity")
-  assert(cfg.colors.background == "#fff49a", "paper default post-it bg: " .. tostring(cfg.colors.background))
-  assert(cfg.colors.selection_bg == "#e6d45c", "paper default post-it selection")
-  assert(cfg.colors.tab_bar.background == "#fff49a", "paper default post-it tab bar")
-  assert(cfg.window_frame.active_titlebar_bg == "#fff49a", "paper default post-it titlebar")
+  assert(cfg.colors.background == "#ffffff", "paper default white bg: " .. tostring(cfg.colors.background))
+  assert(cfg.colors.selection_bg == "#e8e8e8", "paper default white selection")
+  assert(cfg.colors.tab_bar.background == "#ffffff", "paper default white tab bar")
+  assert(cfg.window_frame.active_titlebar_bg == "#ffffff", "paper default white titlebar")
 
   local tab_active = { tab_title = "pwsh", tab_index = 0, is_active = true }
   local tab_inactive = { tab_title = "nvim", tab_index = 1, is_active = false }
   local r_act_def = handlers["format-tab-title"](tab_active, {}, {}, cfg, false, 28)
   local r_inact_def = handlers["format-tab-title"](tab_inactive, {}, {}, cfg, false, 28)
-  assert(r_act_def[1].Background.Color == "#f3e67c", "post-it active tab bg")
-  assert(r_inact_def[1].Background.Color == "#fff49a", "post-it inactive tab bg")
+  assert(r_act_def[1].Background.Color == "#f6f6f6", "white active tab bg")
+  assert(r_inact_def[1].Background.Color == "#ffffff", "white inactive tab bg")
 
-  -- 1st Meh+E -> Minimal White (#ffffff, solid)
+  -- 1st Meh+E -> Post-it yellow (#fff49a, solid)
   handlers["toggle-colorscheme"](win, nil)
   local ov = get_ov()
   assert(ov.win32_system_backdrop == nil, "paper Meh+E must stay solid (no Acrylic)")
-  assert(ov.colors and ov.colors.background == "#ffffff", "paper Meh+E bg must be #ffffff")
-  assert(ov.colors.cursor_fg == "#ffffff", "paper Meh+E cursor_fg")
-  assert(ov.colors.selection_bg == "#e8e8e8", "paper Meh+E selection_bg")
-  assert(ov.colors.tab_bar.background == "#ffffff", "paper Meh+E tab_bar bg")
-  assert(ov.window_frame and ov.window_frame.active_titlebar_bg == "#ffffff", "paper Meh+E titlebar")
+  assert(ov.colors and ov.colors.background == "#fff49a", "paper Meh+E bg must be #fff49a")
+  assert(ov.colors.cursor_fg == "#fff49a", "paper Meh+E cursor_fg")
+  assert(ov.colors.selection_bg == "#e6d45c", "paper Meh+E selection_bg")
+  assert(ov.colors.tab_bar.background == "#fff49a", "paper Meh+E tab_bar bg")
+  assert(ov.window_frame and ov.window_frame.active_titlebar_bg == "#fff49a", "paper Meh+E titlebar")
 
   local eff_cfg = { win32_system_backdrop = "Disable", colors = ov.colors }
-  local r_act_white = handlers["format-tab-title"](tab_active, {}, {}, eff_cfg, false, 28)
-  local r_inact_white = handlers["format-tab-title"](tab_inactive, {}, {}, eff_cfg, false, 28)
-  assert(r_act_white[1].Background.Color == "#f6f6f6", "white active tab bg")
-  assert(r_inact_white[1].Background.Color == "#ffffff", "white inactive tab bg")
+  local r_act_postit = handlers["format-tab-title"](tab_active, {}, {}, eff_cfg, false, 28)
+  local r_inact_postit = handlers["format-tab-title"](tab_inactive, {}, {}, eff_cfg, false, 28)
+  assert(r_act_postit[1].Background.Color == "#f3e67c", "post-it active tab bg")
+  assert(r_inact_postit[1].Background.Color == "#fff49a", "post-it inactive tab bg")
 
-  -- 2nd Meh+E -> back to Post-it yellow
+  -- 2nd Meh+E -> back to minimal white
   handlers["toggle-colorscheme"](win, nil)
   ov = get_ov()
   assert(ov.colors == nil, "paper 2nd Meh+E resets colors")
@@ -200,9 +200,12 @@ def test_powershell_profile_parses_cleanly_and_exposes_helpers():
         "function ld",
         "function ff",
         "function pad",
+        "function micro",
         "MICRO_CONFIG_HOME",
         "MICRO_TRUECOLOR",
+        "TCELL_TRUECOLOR",
         "WT_SESSION",
+        "rgb:ff/f4/9a",
         "scratchpad.md",
         "completion -s powershell",
     ):
@@ -246,11 +249,15 @@ def test_micro_notepad_settings_and_scoop_package():
     assert cfg["savecursor"] is True
     assert cfg["mkparents"] is True
     assert cfg["statusline"] is True
+    assert cfg["truecolor"] == "on"
 
     bindings_path = REPO_ROOT / "home" / "dot_config" / "micro" / "bindings.json"
     bindings = json.loads(bindings_path.read_text(encoding="utf-8"))
     assert bindings["Shift-Enter"] == "InsertNewline"
     assert bindings["Ctrl-Backspace"] == "DeleteWordLeft"
+    assert bindings["Ctrl-OldBackspace"] == "DeleteWordLeft"
+    assert bindings["Alt-OldBackspace"] == "DeleteWordLeft"
+    assert bindings["F24"] == "DeleteWordLeft"
 
 
 def test_wezterm_process_aware_shift_enter_and_ctrl_backspace():
@@ -263,7 +270,8 @@ def test_wezterm_process_aware_shift_enter_and_ctrl_backspace():
     assert 'key = "Backspace"' in text and 'mods = "CTRL"' in text
     assert 'act.SendKey({ key = "j", mods = "CTRL" })' in text
     assert 'act.SendKey({ key = "w", mods = "CTRL" })' in text
-    assert 'act.SendKey({ key = "Backspace", mods = "ALT" })' in text
+    assert 'act.SendString("\\r")' in text
+    assert 'act.SendString("\\x1b[8;14;127;1;2;1_\\x1b[8;14;127;0;2;1_")' in text
     assert 'act.SendKey({ key = "Enter", mods = "SHIFT" })' in text
     assert 'act.SendKey({ key = "Backspace", mods = "CTRL" })' in text
 

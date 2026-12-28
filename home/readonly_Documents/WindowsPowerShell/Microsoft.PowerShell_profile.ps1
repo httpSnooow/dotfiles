@@ -10,6 +10,7 @@ $env:BAT_THEME = "Rose-Pine-Nebula"
 $env:GH_DASH_CONFIG = "$env:USERPROFILE\.config\gh-dash\config.yml"
 $env:MICRO_CONFIG_HOME = "$env:USERPROFILE\.config\micro"
 $env:MICRO_TRUECOLOR = "1"
+$env:TCELL_TRUECOLOR = "enable"
 $env:FZF_DEFAULT_OPTS = @(
     "--color=fg:#bdae93,bg:#1d2021,hl:#fe8019"
     "--color=fg+:#ebdbb2,bg:#282828,hl+:#d3869b"
@@ -297,30 +298,45 @@ function lg    { & $script:__lgExe @args }
 function ld    { & $script:__ldExe @args }
 function ghd   { & $script:__ghExe dash @args }
 function api   { posting @args }
-function pad {
+function script:__Invoke-MicroPostIt {
+    param([string[]]$MicroArgs)
     $prevWtSession = $env:WT_SESSION
     $hadWtSession = Test-Path Env:WT_SESSION
+    $useOsc = -not [Console]::IsOutputRedirected
+    $esc = [char]27
+    $bel = [char]7
     try {
         # micro 2.x ativa fakecursor reverso no Windows quando WT_SESSION está ausente (ex.: WezTerm);
-        # definir apenas no escopo do pad preserva o cursor nativo colorido do WezTerm sem afetar o fetch.
+        # definir apenas no escopo do micro/pad preserva o cursor nativo colorido sem afetar o fetch.
         if (-not $hadWtSession) {
             $env:WT_SESSION = "wezterm"
         }
-        if ($args.Count -eq 0) {
-            $padDir = [System.IO.Path]::Combine($env:USERPROFILE, "Documents")
-            if (-not [System.IO.Directory]::Exists($padDir)) {
-                [void][System.IO.Directory]::CreateDirectory($padDir)
-            }
-            & $script:__microExe ([System.IO.Path]::Combine($padDir, "scratchpad.md"))
-        } else {
-            & $script:__microExe @args
+        # Pinta fundo/padding, tinta e cursor estilo Post-it (amarelo/preto) independente do tema do WezTerm
+        if ($useOsc) {
+            [Console]::Write("${esc}]11;rgb:ff/f4/9a${bel}${esc}]10;rgb:18/18/18${bel}${esc}]12;rgb:26/26/26${bel}")
         }
+        & $script:__microExe @MicroArgs
     } finally {
+        if ($useOsc) {
+            [Console]::Write("${esc}]111${bel}${esc}]110${bel}${esc}]112${bel}")
+        }
         if ($hadWtSession) {
             $env:WT_SESSION = $prevWtSession
         } else {
             Remove-Item Env:WT_SESSION -ErrorAction SilentlyContinue
         }
+    }
+}
+function micro { script:__Invoke-MicroPostIt -MicroArgs $args }
+function pad {
+    if ($args.Count -eq 0) {
+        $padDir = [System.IO.Path]::Combine($env:USERPROFILE, "Documents")
+        if (-not [System.IO.Directory]::Exists($padDir)) {
+            [void][System.IO.Directory]::CreateDirectory($padDir)
+        }
+        script:__Invoke-MicroPostIt -MicroArgs @([System.IO.Path]::Combine($padDir, "scratchpad.md"))
+    } else {
+        script:__Invoke-MicroPostIt -MicroArgs $args
     }
 }
 function cx    { codex @args }

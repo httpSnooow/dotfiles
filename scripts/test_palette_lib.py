@@ -383,6 +383,11 @@ def test_paper_minimal_light_solid_preset_and_dark_defaults():
     assert paper["chrome_style"] == "mono"
     assert paper["base"]["background"] == "#ffffff"
     assert paper["base"]["text"] == "#181818"
+    assert paper["terminal"] == {
+        "background": "#fff49a",
+        "surface": "#f3e67c",
+        "overlay": "#e6d45c",
+    }
     assert paper["visual"] == {
         "wezterm_opacity": 1.0,
         "wt_opacity": 100,
@@ -401,6 +406,11 @@ def test_paper_minimal_light_solid_preset_and_dark_defaults():
         p = pl.load_palette(preset)
         assert p["appearance"] == "dark", preset.name
         assert p["surface_style"] == "glass", preset.name
+        assert p["terminal"] == {
+            "background": p["base"]["background"],
+            "surface": p["base"]["surface"],
+            "overlay": p["base"]["overlay"],
+        }, preset.name
         vis_no_icon = {k: v for k, v in p["visual"].items() if k != "icon_theme"}
         assert vis_no_icon == {
             "wezterm_opacity": 0.75,
