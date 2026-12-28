@@ -277,13 +277,18 @@ function lt { & $script:__ezaExe --tree --level=2 --icons --group-directories-fi
 # Yazi wrapper (mantém o diretório ao sair)
 function y {
     $tmp = [System.IO.Path]::GetTempFileName()
-    yazi --cwd-file="$tmp" @args
-    if (Test-Path -Path $tmp) {
-        $cwd = Get-Content -Path $tmp -Raw
-        if (-not [string]::IsNullOrEmpty($cwd) -and $cwd -ne $PWD.Path) {
-            Set-Location -LiteralPath $cwd
+    try {
+        yazi --cwd-file="$tmp" @args
+        if (Test-Path -LiteralPath $tmp) {
+            $cwd = [System.IO.File]::ReadAllText($tmp, [System.Text.Encoding]::UTF8).Trim()
+            if (-not [string]::IsNullOrEmpty($cwd) -and $cwd -ne $PWD.Path) {
+                Set-Location -LiteralPath $cwd
+            }
         }
-        Remove-Item -Path $tmp
+    } finally {
+        if (Test-Path -LiteralPath $tmp) {
+            Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+        }
     }
 }
 
