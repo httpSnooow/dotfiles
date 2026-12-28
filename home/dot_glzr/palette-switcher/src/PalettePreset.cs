@@ -248,45 +248,37 @@ namespace GlazePaletteSwitcher
 
     public static class PaletteCatalogLoader
     {
-        public static IList<PalettePreset> LoadCatalog(string repoRoot, string localOverridesPath)
+        public static IList<PalettePreset> LoadCatalog(string repoRoot, string localOverridesPath, string localPaletteStatePath = null)
         {
             List<PalettePreset> result = new List<PalettePreset>();
             if (string.IsNullOrWhiteSpace(repoRoot))
                 return result;
 
+            string homeColors = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "colors");
             string colorsDir = Path.Combine(repoRoot, "home", "dot_config", "colors");
             string palettesDir = Path.Combine(colorsDir, "palettes");
-            string activeYamlPath = Path.Combine(colorsDir, "palette.yaml");
+            string repoActiveYamlPath = Path.Combine(colorsDir, "palette.yaml");
+            string homeActiveYamlPath = Path.Combine(homeColors, "palette.yaml");
 
             if (!Directory.Exists(palettesDir))
             {
-                string homeColors = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "colors");
                 palettesDir = Path.Combine(homeColors, "palettes");
-                activeYamlPath = Path.Combine(homeColors, "palette.yaml");
             }
 
             if (!Directory.Exists(palettesDir))
                 return result;
 
-            string activeSig = null;
-            if (File.Exists(activeYamlPath))
-            {
-                try
-                {
-                    PalettePreset activeP = ParsePresetFile(activeYamlPath);
-                    if (activeP != null)
-                        activeSig = activeP.CoreSignature();
-                }
-                catch
-                {
-                }
-            }
+            string statePath = string.IsNullOrWhiteSpace(localPaletteStatePath)
+                ? Path.Combine(homeColors, "palette.local.json")
+                : localPaletteStatePath;
+            string localActiveId = LoadLocalActivePresetId(statePath);
 
             Dictionary<string, WallpaperBinding> overrides = LoadLocalWallpaperOverrides(localOverridesPath);
 
             string[] files = Directory.GetFiles(palettesDir, "*.yaml");
             Array.Sort(files, StringComparer.OrdinalIgnoreCase);
 
+            bool matchedByLocalId = false;
             for (int i = 0; i < files.Length; i++)
             {
                 try
@@ -295,8 +287,11 @@ namespace GlazePaletteSwitcher
                     if (preset == null)
                         continue;
 
-                    if (activeSig != null && string.Equals(preset.CoreSignature(), activeSig, StringComparison.OrdinalIgnoreCase))
+                    if (localActiveId != null && string.Equals(preset.Id, localActiveId, StringComparison.OrdinalIgnoreCase))
+                    {
                         preset.IsActive = true;
+                        matchedByLocalId = true;
+                    }
 
                     WallpaperBinding ov;
                     if (overrides.TryGetValue(preset.Id, out ov))
@@ -310,7 +305,62 @@ namespace GlazePaletteSwitcher
                 }
             }
 
+            if (!matchedByLocalId)
+            {
+                string activeSig = TryReadActiveSignature(homeActiveYamlPath)
+                    ?? TryReadActiveSignature(repoActiveYamlPath);
+                if (activeSig != null)
+                {
+                    for (int i = 0; i < result.Count; i++)
+                    {
+                        if (string.Equals(result[i].CoreSignature(), activeSig, StringComparison.OrdinalIgnoreCase))
+                        {
+                            result[i].IsActive = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
             return result;
+        }
+
+        private static string TryReadActiveSignature(string yamlPath)
+        {
+            if (string.IsNullOrWhiteSpace(yamlPath) || !File.Exists(yamlPath))
+                return null;
+            try
+            {
+                PalettePreset p = ParsePresetFile(yamlPath);
+                return p != null ? p.CoreSignature() : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static string LoadLocalActivePresetId(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                return null;
+            try
+            {
+                string json = File.ReadAllText(path, Encoding.UTF8);
+                JavaScriptSerializer ser = new JavaScriptSerializer();
+                Dictionary<string, object> root = ser.Deserialize<Dictionary<string, object>>(json);
+                string preset = CleanOpt(GetString(root, "preset"));
+                if (preset == null)
+                    return null;
+                if (preset.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase))
+                    preset = preset.Substring(0, preset.Length - 5);
+                return string.IsNullOrWhiteSpace(preset) ? null : preset;
+            }
+            catch
+            {
+                // Corrupt palette.local.json must never crash the switcher
+                return null;
+            }
         }
 
         public static PalettePreset ParsePresetFile(string path)

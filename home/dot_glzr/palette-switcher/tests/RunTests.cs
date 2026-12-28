@@ -98,6 +98,48 @@ namespace GlazePaletteSwitcher.Tests
             AssertEqual("#5c2a98", rose.IrisDarkHex, "rose-pine explicit iris_dark");
         }
 
+        private static void Test_LoadCatalog_PrefersLocalPaletteStateAndSurvivesCorruptJson()
+        {
+            string repo = FindRepoRoot();
+            string tmpDir = Path.Combine(Path.GetTempPath(), "ps-local-state-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tmpDir);
+            try
+            {
+                // 1. Valid palette.local.json overrides repo palette.yaml
+                string validState = Path.Combine(tmpDir, "palette.local.json");
+                File.WriteAllText(validState, "{\"preset\": \"everforest-dark\"}", Encoding.UTF8);
+                IList<PalettePreset> c1 = PaletteCatalogLoader.LoadCatalog(repo, null, validState);
+                int active1 = 0;
+                string activeId1 = null;
+                for (int i = 0; i < c1.Count; i++)
+                {
+                    if (c1[i].IsActive) { active1++; activeId1 = c1[i].Id; }
+                }
+                AssertEqual(1, active1, "Exactly one active preset with valid palette.local.json");
+                AssertEqual("everforest-dark", activeId1, "Active preset matches palette.local.json");
+
+                // 2. Corrupt JSON falls back gracefully to palette.yaml without crashing
+                string corruptState = Path.Combine(tmpDir, "corrupt.json");
+                File.WriteAllText(corruptState, "{ invalid json !!!", Encoding.UTF8);
+                IList<PalettePreset> c2 = PaletteCatalogLoader.LoadCatalog(repo, null, corruptState);
+                int active2 = 0;
+                for (int i = 0; i < c2.Count; i++) { if (c2[i].IsActive) active2++; }
+                AssertEqual(1, active2, "Corrupt palette.local.json falls back cleanly to 1 active preset");
+
+                // 3. Unknown preset ID falls back gracefully to palette.yaml
+                string unknownState = Path.Combine(tmpDir, "unknown.json");
+                File.WriteAllText(unknownState, "{\"preset\": \"nonexistent-preset-xyz\"}", Encoding.UTF8);
+                IList<PalettePreset> c3 = PaletteCatalogLoader.LoadCatalog(repo, null, unknownState);
+                int active3 = 0;
+                for (int i = 0; i < c3.Count; i++) { if (c3[i].IsActive) active3++; }
+                AssertEqual(1, active3, "Unknown preset in palette.local.json falls back cleanly to 1 active preset");
+            }
+            finally
+            {
+                try { Directory.Delete(tmpDir, true); } catch { }
+            }
+        }
+
         private static void Test_LoadCatalog_AppliesLocalWallpaperOverrideAndSurvivesCorruptJson()
         {
             string repo = FindRepoRoot();
@@ -381,6 +423,7 @@ namespace GlazePaletteSwitcher.Tests
         {
             Run("Test_ShiftLightness_MatchesPythonPaletteLib", Test_ShiftLightness_MatchesPythonPaletteLib);
             Run("Test_LoadCatalog_LoadsRealRepoPresetsAndMarksActive", Test_LoadCatalog_LoadsRealRepoPresetsAndMarksActive);
+            Run("Test_LoadCatalog_PrefersLocalPaletteStateAndSurvivesCorruptJson", Test_LoadCatalog_PrefersLocalPaletteStateAndSurvivesCorruptJson);
             Run("Test_LoadCatalog_AppliesLocalWallpaperOverrideAndSurvivesCorruptJson", Test_LoadCatalog_AppliesLocalWallpaperOverrideAndSurvivesCorruptJson);
             Run("Test_WallpaperPreviewResolver_HandlesExplicitLocalWorkshopAndProfile", Test_WallpaperPreviewResolver_HandlesExplicitLocalWorkshopAndProfile);
             Run("Test_SwitcherController_FuzzySearchRanking", Test_SwitcherController_FuzzySearchRanking);
