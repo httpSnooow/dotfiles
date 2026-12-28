@@ -22,7 +22,7 @@ def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam(palette, all
     end_hex = palette["extra"]["border_active_end"]
     inactive = palette["extra"]["border_inactive"]
     assert f'colors: ["{start_hex}", "{end_hex}"]' in tb_text
-    assert f'inactive_color: "{inactive}88"' in tb_text
+    assert f'inactive_color: "{inactive}44"' in tb_text
     for base_hex in (start_hex, end_hex, inactive):
         assert base_hex in allowed_hexes
 

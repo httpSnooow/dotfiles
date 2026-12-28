@@ -48,7 +48,7 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
 - **Fonte:** `home/dot_config/tacky-borders/config.yaml` (palette-synced)
 - **Executável:** `~/.glzr/tacky-borders/tacky-borders.exe`
 - **Configurações e fixes importantes:**
-  - `rendering_backend: V2`, `border_width: 3`, `border_offset: -1`, `active_color`: gradiente `derived.rose_dark` → `derived.iris_dark`.
+  - `rendering_backend: V2`, `border_width: 2`, `border_offset: -1`, `active_color`: gradiente `derived.rose_dark` → `derived.iris_dark`, `inactive_color` com alpha `44`.
   - `effects.enabled: False` — Glow contínuo consumia ~1120s de CPU em 3 dias; manter desligado.
   - **Fix de borda fantasma (`bb9d672`):** regra `match: Class`, `name: "Static"`, `enabled: False` — evita borda persistente sobre o canvas temporário do mod Windhawk `macos-minimize-animation`.
   - `wezterm-gui` e `mpv` usam `enabled: Auto` + `follow_native_border: False` + `border_radius: Round` (ou `Square` via `sync_corners.py`; preserva filtro de `WS_EX_TOOLWINDOW`/`WS_EX_NOACTIVATE`).
