@@ -1,0 +1,4 @@
+{
+  "Ctrl-Backspace": "DeleteWordLeft",
+  "Shift-Enter": "InsertNewline"
+}

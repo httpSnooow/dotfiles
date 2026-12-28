@@ -74,6 +74,123 @@ def test_wezterm_config_syntax_and_nebula_frosted_upgrades():
     assert proc.returncode == 0, f"Lua syntax error in dot_wezterm.lua: {proc.stderr}"
 
 
+def test_wezterm_toggle_colorscheme_postit_and_acrylic(tmp_path):
+    if not shutil.which("nvim"):
+        pytest.skip("nvim not available")
+
+    import sys
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import palette_lib as pl
+    import palette_targets as pt
+
+    wez_src, _, _ = pt.read_text_preserve(REPO_ROOT / "home" / "dot_wezterm.lua")
+    paper = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes/paper-minimal.yaml")
+    gruvbox = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes/gruvbox-dark.yaml")
+
+    paper_lua = tmp_path / "wezterm_paper.lua"
+    gruv_lua = tmp_path / "wezterm_gruvbox.lua"
+    paper_lua.write_text(pt.render_wezterm(wez_src, paper), encoding="utf-8")
+    gruv_lua.write_text(pt.render_wezterm(wez_src, gruvbox), encoding="utf-8")
+
+    harness = tmp_path / "harness.lua"
+    harness.write_text(
+        """
+local function run_file(path)
+  local handlers = {}
+  local mock_wezterm = {
+    home_dir = "C:/Users/test",
+    font = function(x) return x end,
+    truncate_right = function(s, n) return s:sub(1, n) end,
+    on = function(ev, fn) handlers[ev] = fn end,
+    action_callback = function(fn) return fn end,
+    action = setmetatable({}, {
+      __index = function(_, k)
+        return function(...) return { k, ... } end
+      end,
+    }),
+    time = { call_after = function() end },
+    url = { parse = function() return nil end },
+  }
+  package.loaded["wezterm"] = mock_wezterm
+  local cfg = assert(loadfile(path))()
+  local overrides = {}
+  local win = {
+    get_config_overrides = function() return overrides end,
+    set_config_overrides = function(_, ov) overrides = ov end,
+  }
+  return cfg, handlers, function() return overrides end, win
+end
+
+-- 1. Paper Minimal: default Post-it yellow (#fff49a) <-> Meh+E solid white (#ffffff)
+do
+  local cfg, handlers, get_ov, win = run_file([[__PAPER__]])
+  assert(cfg.window_background_opacity == 1.0, "paper opacity")
+  assert(cfg.colors.background == "#fff49a", "paper default post-it bg: " .. tostring(cfg.colors.background))
+  assert(cfg.colors.selection_bg == "#e6d45c", "paper default post-it selection")
+  assert(cfg.colors.tab_bar.background == "#fff49a", "paper default post-it tab bar")
+  assert(cfg.window_frame.active_titlebar_bg == "#fff49a", "paper default post-it titlebar")
+
+  local tab_active = { tab_title = "pwsh", tab_index = 0, is_active = true }
+  local tab_inactive = { tab_title = "nvim", tab_index = 1, is_active = false }
+  local r_act_def = handlers["format-tab-title"](tab_active, {}, {}, cfg, false, 28)
+  local r_inact_def = handlers["format-tab-title"](tab_inactive, {}, {}, cfg, false, 28)
+  assert(r_act_def[1].Background.Color == "#f3e67c", "post-it active tab bg")
+  assert(r_inact_def[1].Background.Color == "#fff49a", "post-it inactive tab bg")
+
+  -- 1st Meh+E -> Minimal White (#ffffff, solid)
+  handlers["toggle-colorscheme"](win, nil)
+  local ov = get_ov()
+  assert(ov.win32_system_backdrop == nil, "paper Meh+E must stay solid (no Acrylic)")
+  assert(ov.colors and ov.colors.background == "#ffffff", "paper Meh+E bg must be #ffffff")
+  assert(ov.colors.cursor_fg == "#ffffff", "paper Meh+E cursor_fg")
+  assert(ov.colors.selection_bg == "#e8e8e8", "paper Meh+E selection_bg")
+  assert(ov.colors.tab_bar.background == "#ffffff", "paper Meh+E tab_bar bg")
+  assert(ov.window_frame and ov.window_frame.active_titlebar_bg == "#ffffff", "paper Meh+E titlebar")
+
+  local eff_cfg = { win32_system_backdrop = "Disable", colors = ov.colors }
+  local r_act_white = handlers["format-tab-title"](tab_active, {}, {}, eff_cfg, false, 28)
+  local r_inact_white = handlers["format-tab-title"](tab_inactive, {}, {}, eff_cfg, false, 28)
+  assert(r_act_white[1].Background.Color == "#f6f6f6", "white active tab bg")
+  assert(r_inact_white[1].Background.Color == "#ffffff", "white inactive tab bg")
+
+  -- 2nd Meh+E -> back to Post-it yellow
+  handlers["toggle-colorscheme"](win, nil)
+  ov = get_ov()
+  assert(ov.colors == nil, "paper 2nd Meh+E resets colors")
+  assert(ov.window_frame == nil, "paper 2nd Meh+E resets window_frame")
+end
+
+-- 2. Gruvbox Dark: default transparent <-> Meh+E frosted Acrylic
+do
+  local cfg, handlers, get_ov, win = run_file([[__GRUV__]])
+  assert(cfg.window_background_opacity == 0.75, "gruvbox opacity")
+  assert(cfg.colors.background == "#1d2021", "gruvbox bg")
+
+  handlers["toggle-colorscheme"](win, nil)
+  local ov = get_ov()
+  assert(ov.win32_system_backdrop == "Acrylic", "gruvbox Meh+E Acrylic")
+  assert(ov.window_background_opacity == 0.78, "gruvbox Meh+E opacity 0.78")
+  assert(ov.colors.background == "#282828", "gruvbox Meh+E surface bg")
+
+  handlers["toggle-colorscheme"](win, nil)
+  ov = get_ov()
+  assert(ov.win32_system_backdrop == nil, "gruvbox 2nd Meh+E resets backdrop")
+  assert(ov.colors == nil, "gruvbox 2nd Meh+E resets colors")
+end
+""".replace("__PAPER__", str(paper_lua)).replace("__GRUV__", str(gruv_lua)),
+        encoding="utf-8",
+    )
+
+    proc = subprocess.run(
+        ["nvim", "--headless", "-u", "NONE", f"+luafile {harness}", "+qa"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode == 0, f"WezTerm toggle Lua test failed:\n{proc.stderr}\n{proc.stdout}"
+
+
 def test_powershell_profile_parses_cleanly_and_exposes_helpers():
     ps_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
     text = ps_path.read_text(encoding="utf-8-sig")
@@ -129,6 +246,26 @@ def test_micro_notepad_settings_and_scoop_package():
     assert cfg["savecursor"] is True
     assert cfg["mkparents"] is True
     assert cfg["statusline"] is True
+
+    bindings_path = REPO_ROOT / "home" / "dot_config" / "micro" / "bindings.json"
+    bindings = json.loads(bindings_path.read_text(encoding="utf-8"))
+    assert bindings["Shift-Enter"] == "InsertNewline"
+    assert bindings["Ctrl-Backspace"] == "DeleteWordLeft"
+
+
+def test_wezterm_process_aware_shift_enter_and_ctrl_backspace():
+    wt_path = REPO_ROOT / "home" / "dot_wezterm.lua"
+    text = wt_path.read_text(encoding="utf-8")
+
+    assert "local function detect_tui_target(pane)" in text
+    assert 'if found["nvim"] or found["vim"] then' in text
+    assert 'key = "Enter"' in text and 'mods = "SHIFT"' in text
+    assert 'key = "Backspace"' in text and 'mods = "CTRL"' in text
+    assert 'act.SendKey({ key = "j", mods = "CTRL" })' in text
+    assert 'act.SendKey({ key = "w", mods = "CTRL" })' in text
+    assert 'act.SendKey({ key = "Backspace", mods = "ALT" })' in text
+    assert 'act.SendKey({ key = "Enter", mods = "SHIFT" })' in text
+    assert 'act.SendKey({ key = "Backspace", mods = "CTRL" })' in text
 
 
 def test_bootstrap_fallback_and_readme_include_micro():
