@@ -483,7 +483,14 @@ def _apply_runtime_target(
                 changed = True
         return changed
 
-    src_text, eol, bom = read_text_preserve(src)
+    if (home_dir / ".config" / "colors" / "palette.local.json").is_file():
+        script_dir = str(Path(__file__).resolve().parent)
+        if script_dir not in sys.path:
+            sys.path.insert(0, script_dir)
+        import palette_runtime as pr
+        src_text, eol, bom = pr.render_active_palette_source(root, target.rel, home_dir)
+    else:
+        src_text, eol, bom = read_text_preserve(src)
     rendered = target.render(src_text, style)
 
     if target.rel == "extras/flow-launcher/Themes/Rose Pine Nebula.xaml":

@@ -195,3 +195,59 @@ def test_palette_switcher_and_native_helpers_wired_to_local_state():
 
     hook = (REPO_ROOT / "home/run_after_99_apply-corners.ps1.tmpl").read_text(encoding="utf-8")
     assert "corners.local.json" in hook and "DOTFILES_SKIP_CORNERS" in hook
+
+
+def test_corner_toggle_preserves_active_local_palette(tmp_path: pathlib.Path):
+    import palette_runtime as pr
+    import sync_palette as sp
+
+    repo, fake_home = _setup_sandbox(tmp_path)
+    # Copy palettes dir + baseline palette.yaml and pin sandbox repo to gruvbox-dark
+    palettes_src = REPO_ROOT / "home/dot_config/colors/palettes"
+    shutil.copytree(palettes_src, repo / "home/dot_config/colors/palettes")
+    shutil.copy2(palettes_src / "gruvbox-dark.yaml", repo / "home/dot_config/colors/palette.yaml")
+    # Re-render the sandbox's corner targets to gruvbox-dark baseline
+    corner_rels = {t.rel for t in sc.TARGETS}
+    sub_targets = [t for t in pt.TARGETS if t.rel in corner_rels]
+    assert sp.main(["--root", str(repo), "--use", "gruvbox-dark"], targets=sub_targets) == 0
+    # Re-seed rendered GlazeWM config from gruvbox-dark baseline
+    glaze_tmpl = (repo / "home/dot_glzr/glazewm/config.yaml.tmpl").read_text(encoding="utf-8")
+    glaze_rendered = glaze_tmpl.replace("{{ .chezmoi.homeDir }}", str(fake_home).replace("\\", "/"))
+    (fake_home / ".glzr/glazewm/config.yaml").write_text(glaze_rendered, encoding="utf-8")
+
+    everforest = pl.load_palette(repo / "home/dot_config/colors/palettes/everforest-dark.yaml")
+    gruvbox = pl.load_palette(repo / "home/dot_config/colors/palettes/gruvbox-dark.yaml")
+    repo_snapshot = {t.rel: (repo / t.rel).read_bytes() for t in sc.TARGETS}
+
+    # Activate everforest-dark at runtime (rounded)
+    assert pr.apply_runtime(repo, "everforest-dark", home_dir=fake_home, files_only=True, write_state=True, targets=sub_targets) == 0
+
+    # Toggle corners to square -> MUST preserve everforest-dark colors, NEVER revert to gruvbox-dark!
+    assert sc.main(["--root", str(repo), "--home", str(fake_home), "--toggle", "--apply", "--files-only"]) == 0
+    assert sc.load_corner_style(fake_home) == "square"
+
+    yasb_css = (fake_home / ".config/yasb/styles.css").read_text(encoding="utf-8")
+    assert everforest["accent"]["rose"] in yasb_css
+    assert gruvbox["accent"]["rose"] not in yasb_css
+    assert yasb_css.count("border-radius: 0px;") == 8
+
+    tacky = (fake_home / ".config/tacky-borders/config.yaml").read_text(encoding="utf-8")
+    assert everforest["accent"]["rose"] in tacky
+    assert gruvbox["accent"]["rose"] not in tacky
+    assert "\n  border_radius: Square\n" in tacky
+
+    flow = (fake_home / "scoop/persist/flow-launcher/UserData/Themes/Rose Pine Nebula.xaml").read_text(encoding="utf-8")
+    assert everforest["accent"]["rose"].lower() in flow.lower()
+    assert '<CornerRadius x:Key="ItemRadius">0</CornerRadius>' in flow
+
+    wh = json.loads(sc.windhawk_runtime_path(fake_home).read_text(encoding="utf-8"))
+    assert wh["palette_name"] == "Everforest Dark"
+    assert "Radius=0" in wh["mods"]["windows-11-notification-center-styler"]["styleConstants"]
+
+    # Toggle back to rounded -> STILL preserves everforest-dark and repo stays untouched
+    assert sc.main(["--root", str(repo), "--home", str(fake_home), "--toggle", "--apply", "--files-only"]) == 0
+    assert sc.load_corner_style(fake_home) == "rounded"
+    assert everforest["accent"]["rose"] in (fake_home / ".config/yasb/styles.css").read_text(encoding="utf-8")
+    assert gruvbox["accent"]["rose"] not in (fake_home / ".config/yasb/styles.css").read_text(encoding="utf-8")
+    for target in sc.TARGETS:
+        assert (repo / target.rel).read_bytes() == repo_snapshot[target.rel]
