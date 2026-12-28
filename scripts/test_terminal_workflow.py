@@ -160,7 +160,7 @@ do
   assert(ov.window_frame == nil, "paper 2nd Meh+E resets window_frame")
 end
 
--- 2. Gruvbox Dark: default transparent <-> Meh+E frosted Acrylic
+-- 2. Gruvbox Dark: default transparent <-> Meh+E frosted Acrylic (Hyprland-style)
 do
   local cfg, handlers, get_ov, win = run_file([[__GRUV__]])
   assert(cfg.window_background_opacity == 0.75, "gruvbox opacity")
@@ -169,12 +169,15 @@ do
   handlers["toggle-colorscheme"](win, nil)
   local ov = get_ov()
   assert(ov.win32_system_backdrop == "Acrylic", "gruvbox Meh+E Acrylic")
-  assert(ov.window_background_opacity == 0.78, "gruvbox Meh+E opacity 0.78")
-  assert(ov.colors.background == "#282828", "gruvbox Meh+E surface bg")
+  assert(ov.window_background_opacity == 0.62, "gruvbox Meh+E opacity 0.62")
+  assert(ov.text_background_opacity == 0.92, "gruvbox Meh+E text_background_opacity 0.92")
+  assert(ov.colors == nil, "gruvbox Meh+E inherits base.background from config.colors")
 
   handlers["toggle-colorscheme"](win, nil)
   ov = get_ov()
   assert(ov.win32_system_backdrop == nil, "gruvbox 2nd Meh+E resets backdrop")
+  assert(ov.window_background_opacity == nil, "gruvbox 2nd Meh+E resets opacity")
+  assert(ov.text_background_opacity == nil, "gruvbox 2nd Meh+E resets text opacity")
   assert(ov.colors == nil, "gruvbox 2nd Meh+E resets colors")
 end
 """.replace("__PAPER__", str(paper_lua)).replace("__GRUV__", str(gruv_lua)),
