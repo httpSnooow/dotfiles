@@ -930,6 +930,7 @@ def test_paper_minimal_light_solid_roundtrip_restores_dark_byte_for_byte(tmp_pat
 
     wez = (tmp_path / "home/dot_wezterm.lua").read_text(encoding="utf-8")
     assert "config.window_background_opacity = 1.0" in wez
+    assert 'config.win32_system_backdrop = "Disable"' in wez
     assert 'local PALETTE_BASE_BG = "#ffffff"' in wez
     assert 'local PALETTE_TERM_BG = "#fff49a"' in wez
     assert 'background = "#ffffff"' in wez

@@ -507,11 +507,19 @@ def render_zen_startpage(text: str, p: dict[str, Any]) -> str:
 def render_wezterm(text: str, p: dict[str, Any]) -> str:
     text = _recolor_with_key(text, WEZTERM_REL, p)
     vis = p.get("visual") or {}
-    opacity = vis.get("wezterm_opacity", 1.0 if p.get("surface_style") == "solid" else 0.75)
+    is_solid = p.get("surface_style", "glass") == "solid"
+    opacity = vis.get("wezterm_opacity", 1.0 if is_solid else 0.62)
     opacity_str = f"{opacity:g}" if "." in f"{opacity:g}" else f"{opacity:.1f}"
-    return re.sub(
+    backdrop = "Disable" if is_solid else "Acrylic"
+    text = re.sub(
         r"(?m)^(config\.window_background_opacity\s*=\s*)[0-9.]+",
         rf"\g<1>{opacity_str}",
+        text,
+        count=1,
+    )
+    return re.sub(
+        r'(?m)^(config\.win32_system_backdrop\s*=\s*)"[^"]+"',
+        rf'\g<1>"{backdrop}"',
         text,
         count=1,
     )

@@ -413,7 +413,7 @@ def test_paper_minimal_light_solid_preset_and_dark_defaults():
         }, preset.name
         vis_no_icon = {k: v for k, v in p["visual"].items() if k != "icon_theme"}
         assert vis_no_icon == {
-            "wezterm_opacity": 0.75,
+            "wezterm_opacity": 0.62,
             "wt_opacity": 70,
             "wt_acrylic": True,
             "ide_color_theme": "Rosé Pine",

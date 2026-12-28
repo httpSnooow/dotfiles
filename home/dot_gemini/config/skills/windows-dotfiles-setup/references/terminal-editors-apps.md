@@ -13,8 +13,8 @@ Referência de caminhos, decisões de performance e integrações da camada de t
   - `max_fps = 60`, `animation_fps = 1` (evita ~5% CPU em idle no fade do cursor), `cursor_blink_ease_{in,out} = "Constant"`.
   - `use_fancy_tab_bar = false`, `hide_tab_bar_if_only_one_tab = true`.
 - **Toggle de fundo (`Ctrl+Shift+Alt+E` / `Meh+E`, evento `toggle-colorscheme`):**
-  - Em temas `glass`/`dark` (`terminal.background == base.background`): alterna entre transparente limpo (`window_background_opacity = 0.75`, `win32_system_backdrop = "Disable"`, fundo `base.background`) e vidro fosco estilo Hyprland (`Acrylic` + `0.62` herdando `base.background` de `config.colors`, `text_background_opacity = 1.0` para manter caps Powerline ``/`` sem costura/contraste com o fundo das células).
-  - Em temas com fundo secundário (`terminal.background != base.background`, como `paper-minimal`): o padrão é `base.{background,surface,overlay}` (branco sólido `#ffffff`) e `Meh+E` alterna para o modo secundário Post-it `terminal.{background,surface,overlay}` (`#fff49a` / `#f3e67c` / `#e6d45c`), sem ativar Acrylic.
+  - Em temas `glass`/`dark` (`terminal.background == base.background`): o padrão é vidro fosco estilo Hyprland (`win32_system_backdrop = "Acrylic"`, `window_background_opacity = 0.62` em `base.background`, `text_background_opacity = 1.0` para manter caps Powerline ``/`` sem costura/contraste com o fundo das células) e `Meh+E` alterna para transparente limpo (`win32_system_backdrop = "Disable"`, `window_background_opacity = 0.75`).
+  - Em temas com fundo secundário (`terminal.background != base.background`, como `paper-minimal`): o padrão é `base.{background,surface,overlay}` (branco sólido `#ffffff`, `win32_system_backdrop = "Disable"`) e `Meh+E` alterna para o modo secundário Post-it `terminal.{background,surface,overlay}` (`#fff49a` / `#f3e67c` / `#e6d45c`), sem ativar Acrylic.
 - **Integrações especiais:**
   - Calcula posição relativa do cursor em pixels para disparar o `glazewm-focus-trail` na troca de painéis/janelas.
   - Links `file://` abrem em split com `nvim -R`.
