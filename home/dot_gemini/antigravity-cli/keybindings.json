@@ -1,4 +1,6 @@
 {
+  "agent_view.focus_left": ["ctrl+p"],
+  "agent_view.focus_right": ["ctrl+t"],
   "bots.reopen_decisions": ["alt+r"],
   "cli.clear_screen": ["ctrl+l"],
   "cli.cycle_mode": ["shift+tab"],
