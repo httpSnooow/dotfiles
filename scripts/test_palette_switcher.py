@@ -176,29 +176,45 @@ def test_switch_palette_wintheme_forwards_warnings_errors_and_nonzero_exit(tmp_p
     assert "apply-windows-theme.ps1" in res_missing.stdout
 
 
-def test_switch_palette_safe_mode_aborts_before_sync_on_home_drift(tmp_path):
-    # Create a fake chezmoi.cmd earlier on PATH that reports genuine drift in a non-palette file
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    chezmoi_shim = bin_dir / "chezmoi.cmd"
-    chezmoi_shim.write_text(
-        "@echo off\r\n"
-        "if \"%1\"==\"status\" (\r\n"
-        "  echo MM AppData/Roaming/kanata/kanata.kbd\r\n"
-        "  exit /b 0\r\n"
-        ")\r\n"
-        "exit /b 0\r\n",
-        encoding="utf-8",
+def test_switch_palette_preserves_unrelated_local_edits(tmp_path):
+    home = tmp_path / "home"
+    settings = home / ".gemini/antigravity-cli/settings.json"
+    settings.parent.mkdir(parents=True)
+    original = b'{"model":"local"}'
+    settings.write_bytes(original)
+    res = _run_switch(
+        [
+            "-Preset", "rose-pine-nebula", "-HomeDir", str(home),
+            "-SkipWindowsTheme", "-SkipWindhawkTheme", "-SkipWallpaper", "-SkipFlowRestart",
+        ],
+        env_extra=_make_clean_chezmoi_env(
+            tmp_path, "MM .gemini/antigravity-cli/settings.json\nMM AppData/Roaming/kanata/kanata.kbd"
+        ),
     )
-    env_override = {"PATH": f"{bin_dir};{os.environ['PATH']}"}
+    assert res.returncode == 0, res.stderr
+    assert settings.read_bytes() == original
+    assert (home / ".gemini/antigravity-cli/themes/palette-sync.json").is_file()
+    state = home / ".config/colors/palette.local.json"
+    assert json.loads(state.read_text(encoding="utf-8"))["preset"] == "rose-pine-nebula"
+
+
+def test_switch_palette_safe_mode_aborts_before_sync_on_palette_drift(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".wezterm.lua").write_text("return {}", encoding="utf-8")
+    env_override = _make_clean_chezmoi_env(
+        tmp_path, "MM .gemini/antigravity-cli/settings.json\nMM .wezterm.lua\nDA .config/colors/palette.yaml"
+    )
 
     # Safe mode (default): MUST abort with exit code 2 BEFORE sync_palette.py
     res = _run_switch(
-        ["-Preset", "gruvbox-dark", "-RepoRoot", str(REPO_ROOT), "-DryRun"],
+        ["-Preset", "gruvbox-dark", "-HomeDir", str(home), "-DryRun"],
         env_extra=env_override,
     )
     assert res.returncode == 2, f"Expected exit 2 on drift, got {res.returncode}\nstdout:\n{res.stdout}\nstderr:\n{res.stderr}"
-    assert "AppData/Roaming/kanata/kanata.kbd" in (res.stderr + res.stdout)
+    assert ".wezterm.lua" in res.stderr
+    assert ".gemini/antigravity-cli/settings.json" not in res.stderr
+    assert ".config/colors/palette.yaml" in res.stderr
     assert "DRY-RUN SYNC:" not in res.stdout
 
     # With -Force: skips pre-flight and proceeds straight to runtime sync

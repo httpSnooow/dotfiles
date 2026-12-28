@@ -239,11 +239,11 @@ try {
             if ($HomeDir) {
                 $filterArgs += @("--home", $HomeDir)
             }
-            $filterArgs += @("--filter-non-local-drift") + $drifted.ToArray()
+            $filterArgs += @("--filter-palette-drift") + $drifted.ToArray()
             $filterRes = Invoke-NativeSeparate -Exe "python" -Arguments $filterArgs
             if ($filterRes.ExitCode -ne 0) {
                 $fErr = if ($filterRes.Stderr.Trim()) { $filterRes.Stderr.Trim() } else { $filterRes.Stdout.Trim() }
-                [Console]::Error.WriteLine("sync_palette.py --filter-non-local-drift failed: $fErr")
+                [Console]::Error.WriteLine("sync_palette.py --filter-palette-drift failed: $fErr")
                 exit 1
             }
             $filtered = New-Object System.Collections.Generic.List[string]

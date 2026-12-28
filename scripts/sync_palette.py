@@ -14,6 +14,7 @@ Out-of-git runtime commands (never modify tracked repo files):
     python scripts/sync_palette.py --set everforest-dark --apply-runtime
     python scripts/sync_palette.py --apply-runtime [--files-only] [--only-if-override]
     python scripts/sync_palette.py --filter-non-local-drift [PATH ...]
+    python scripts/sync_palette.py --filter-palette-drift [PATH ...]
 """
 
 from __future__ import annotations
@@ -62,6 +63,12 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
         help="print only $HOME-relative paths whose drift is NOT purely local palette/corner overlay",
     )
     mode.add_argument(
+        "--filter-palette-drift",
+        nargs="*",
+        metavar="PATH",
+        help="print local conflicts only for managed files written by a palette switch",
+    )
+    mode.add_argument(
         "--classify-status",
         action="store_true",
         help="read `chezmoi status --exclude scripts` lines from stdin and output JSON {conflicts, pending}",
@@ -92,12 +99,15 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
         print(stem or "custom")
         return 0
 
-    if args.filter_non_local_drift is not None:
-        raw_paths = list(args.filter_non_local_drift)
+    palette_only = args.filter_palette_drift is not None
+    raw_paths = args.filter_palette_drift if palette_only else args.filter_non_local_drift
+    if raw_paths is not None:
         if not raw_paths and not sys.stdin.isatty():
             raw_paths = [line.strip() for line in sys.stdin if line.strip()]
         try:
-            filtered = pr.filter_non_local_drift(root, home_override or Path.home(), raw_paths)
+            filtered = pr.filter_non_local_drift(
+                root, home_override or Path.home(), raw_paths, palette_only=palette_only
+            )
         except pl.PaletteError as exc:
             print(f"palette error: {exc}", file=sys.stderr)
             return 1
