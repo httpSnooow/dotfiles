@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
-"""Sync every managed config from dot_config/colors/palette.yaml.
+"""Sync every managed config from dot_config/colors/palette.yaml or runtime overlay.
 
-    python scripts/sync_palette.py                          # write (default)
-    python scripts/sync_palette.py --check                  # exit 1 if any target drifted
+Repo-baseline commands (modify tracked repo files explicitly):
+    python scripts/sync_palette.py                          # sync repo from palette.yaml
+    python scripts/sync_palette.py --check                  # exit 1 if any repo target drifted
     python scripts/sync_palette.py --diff                   # show unified diff, write nothing
     python scripts/sync_palette.py --diff --auto-derived    # preview full auto derivation
-    python scripts/sync_palette.py --list-presets           # list saved palette presets
-    python scripts/sync_palette.py --use coastal-meadow     # activate preset & sync all targets
+    python scripts/sync_palette.py --use coastal-meadow     # update repo baseline to preset
+
+Out-of-git runtime commands (never modify tracked repo files):
+    python scripts/sync_palette.py --status                 # print active local preset stem
+    python scripts/sync_palette.py --list-presets           # list presets (* = active local/repo)
+    python scripts/sync_palette.py --set everforest-dark --apply-runtime
+    python scripts/sync_palette.py --apply-runtime [--files-only] [--only-if-override]
+    python scripts/sync_palette.py --filter-non-local-drift [PATH ...]
 """
 
 from __future__ import annotations
@@ -20,67 +27,119 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import palette_lib as pl  # noqa: E402
+import palette_runtime as pr  # noqa: E402
 import palette_targets as pt  # noqa: E402
 
 PRESET_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
 def _presets_dir(root: Path) -> Path:
-    return root / "home" / "dot_config" / "colors" / "palettes"
+    return pr.presets_dir(root)
 
 
 def list_presets(root: Path) -> list[Path]:
-    d = _presets_dir(root)
-    if not d.is_dir():
-        return []
-    return sorted(p for p in d.glob("*.yaml") if p.is_file())
+    return pr.list_presets(root)
 
 
 def resolve_preset_path(root: Path, name: str) -> Path:
-    stem = name[:-5] if name.endswith(".yaml") else name
-    if not PRESET_NAME_RE.match(stem):
-        raise pl.PaletteError(f"invalid preset name: {name!r}")
-    path = _presets_dir(root) / f"{stem}.yaml"
-    if not path.is_file():
-        avail = ", ".join(p.stem for p in list_presets(root)) or "(none)"
-        raise pl.PaletteError(f"unknown preset {name!r} (available: {avail})")
-    return path
+    return pr.resolve_preset_path(root, name)
 
 
 def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
+    ap.add_argument("--home", type=Path, default=None, help="override $HOME for runtime deployments and local state")
     mode = ap.add_mutually_exclusive_group()
-    mode.add_argument("--write", action="store_true", help="apply changes (default)")
-    mode.add_argument("--check", action="store_true", help="exit 1 if any target is out of sync")
-    mode.add_argument("--diff", action="store_true", help="print diff, write nothing")
+    mode.add_argument("--write", action="store_true", help="apply changes to repo baseline (default)")
+    mode.add_argument("--check", action="store_true", help="exit 1 if any repo target is out of sync")
+    mode.add_argument("--diff", action="store_true", help="print diff against repo baseline, write nothing")
+    mode.add_argument("--status", action="store_true", help="print active local preset stem and exit")
+    mode.add_argument(
+        "--filter-non-local-drift",
+        nargs="*",
+        metavar="PATH",
+        help="print only $HOME-relative paths whose drift is NOT purely local palette/corner overlay",
+    )
     ap.add_argument("--auto-derived", action="store_true", help="preview with derived_mode=auto (only with --diff)")
     ap.add_argument("--respec", metavar="REL", help="regenerate the color spec of a target after a color was added/removed")
     ap.add_argument("--list-presets", action="store_true", help="list available presets under home/dot_config/colors/palettes/")
-    ap.add_argument("--use", metavar="PRESET", help="activate preset from home/dot_config/colors/palettes/<PRESET>.yaml")
+    ap.add_argument("--use", metavar="PRESET", help="activate preset in repo baseline (home/dot_config/colors/palette.yaml)")
+    ap.add_argument("--set", dest="set_preset", metavar="PRESET", help="set out-of-git active preset in ~/.config/colors/palette.local.json")
+    ap.add_argument("--apply-runtime", action="store_true", help="render and deploy active preset directly to runtime paths (never edits repo)")
+    ap.add_argument("--files-only", action="store_true", help="with --apply-runtime: write runtime files only, skip cache rebuilds")
+    ap.add_argument("--only-if-override", action="store_true", help="with --apply-runtime: no-op when no local override differs from repo baseline")
     args = ap.parse_args(argv)
 
     root: Path = args.root
+    home_override: Path | None = args.home
     palette_path = root / "home" / "dot_config" / "colors" / "palette.yaml"
+
+    if args.status:
+        try:
+            _, stem = pr.resolve_active_preset_path(root, home_override)
+        except pl.PaletteError as exc:
+            print(f"palette error: {exc}", file=sys.stderr)
+            return 1
+        print(stem or "custom")
+        return 0
+
+    if args.filter_non_local_drift is not None:
+        raw_paths = list(args.filter_non_local_drift)
+        if not raw_paths and not sys.stdin.isatty():
+            raw_paths = [line.strip() for line in sys.stdin if line.strip()]
+        for p in pr.filter_non_local_drift(root, home_override or Path.home(), raw_paths):
+            print(p)
+        return 0
 
     if args.list_presets:
         presets = list_presets(root)
+        active_stem: str | None = None
         active_core = None
         try:
-            active_p = pl.load_palette(palette_path)
-            active_core = (active_p["base"], active_p["accent"])
+            local_stem = pr.load_local_preset(home_override)
+            if local_stem is not None:
+                active_stem = local_stem.lower()
+            else:
+                active_p = pl.load_palette(palette_path)
+                active_core = (active_p["base"], active_p["accent"])
         except (OSError, pl.PaletteError):
             pass
         for preset in presets:
             marker = " "
-            try:
-                p = pl.load_palette(preset)
-                if active_core == (p["base"], p["accent"]):
+            if active_stem is not None:
+                if preset.stem.lower() == active_stem:
                     marker = "*"
-            except (OSError, pl.PaletteError):
-                pass
+            elif active_core is not None:
+                try:
+                    p = pl.load_palette(preset)
+                    if active_core == (p["base"], p["accent"]):
+                        marker = "*"
+                except (OSError, pl.PaletteError):
+                    pass
             print(f"{marker} {preset.stem}")
         return 0
+
+    if args.set_preset or args.apply_runtime:
+        try:
+            if args.apply_runtime:
+                return pr.apply_runtime(
+                    root,
+                    args.set_preset,
+                    home_dir=home_override,
+                    files_only=args.files_only,
+                    write_state=bool(args.set_preset),
+                    only_if_override=args.only_if_override,
+                    targets=targets,
+                )
+            # --set without --apply-runtime: validate preset and update palette.local.json only
+            preset_path = resolve_preset_path(root, args.set_preset)
+            pl.load_palette(preset_path)
+            pr.write_local_preset(preset_path.stem, home_override)
+            print(f"OK: palette={preset_path.stem}")
+            return 0
+        except pl.PaletteError as exc:
+            print(f"palette error: {exc}", file=sys.stderr)
+            return 1
 
     if args.respec:
         import palette_specgen as sg
