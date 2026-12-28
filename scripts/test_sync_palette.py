@@ -259,22 +259,20 @@ def test_generated_palette_lua_and_power_menu_theme():
     assert theme["base"] == p["base"]["background"]
 
 
-def test_generated_micro_theme_transparent_and_palette_synced(tmp_path):
+def test_generated_micro_theme_postit_independent_of_palette(tmp_path):
     cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     target = next(t for t in pt.TARGETS if t.rel == "home/dot_config/micro/colorschemes/rose-pine-nebula.micro")
     out = target.render("", cur)
 
-    # Default background must be omitted (transparent over WezTerm)
-    assert f'color-link default "{cur["base"]["text"]}"' in out
-    assert f'color-link selection "{cur["base"]["text"]},{cur["base"]["overlay"]}"' in out
-    assert f'color-link statusline "{cur["base"]["subtle"]},{cur["base"]["surface"]}"' in out
-    assert f'color-link special "{cur["accent"]["rose"]}"' in out
+    # Fixed Post-it sticky-note palette: dark ink (#181818) on yellow (#fff49a) independent of active theme
+    assert 'color-link default "#181818,#fff49a"' in out
+    assert 'color-link selection "#181818,#e6d45c"' in out
+    assert 'color-link statusline "#4a4a4a,#f3e67c"' in out
+    assert 'color-link special "bold #262626,#fff49a"' in out
 
-    # Swapping palette must leave zero old core hex colors
+    # Swapping palette must keep micro/pad identical (independent of terminal palette)
     swapped = _swapped_palette(tmp_path, SWAP_DISJOINT)
-    out_swapped = target.render("", swapped)
-    old = pl.flat_hexes(cur, ("base", "accent"))
-    assert not {h for h in re.findall(r"#[0-9a-fA-F]{6}", out_swapped.lower()) if h in old}
+    assert target.render("", swapped) == out
 
 
 def test_generated_antigravity_cli_theme_transparent_and_palette_synced(tmp_path):
@@ -932,12 +930,18 @@ def test_paper_minimal_light_solid_roundtrip_restores_dark_byte_for_byte(tmp_pat
 
     wez = (tmp_path / "home/dot_wezterm.lua").read_text(encoding="utf-8")
     assert "config.window_background_opacity = 1.0" in wez
+    assert 'local PALETTE_BASE_BG = "#ffffff"' in wez
+    assert 'local PALETTE_TERM_BG = "#fff49a"' in wez
     assert 'background = "#ffffff"' in wez
+    assert 'selection_bg = "#e8e8e8"' in wez
     assert 'foreground = "#181818"' in wez
 
     wt = json.loads(_strip_jsonc((tmp_path / "extras/windows-terminal/settings.json").read_text(encoding="utf-8")))
     assert wt["profiles"]["defaults"]["opacity"] == 100
     assert wt["profiles"]["defaults"]["useAcrylic"] is False
+    wt_scheme = next(s for s in wt["schemes"] if s["name"] == "Rose Pine Nebula")
+    assert wt_scheme["background"] == "#ffffff"
+    assert wt_scheme["selectionBackground"] == "#e8e8e8"
 
     for ide in ("Code", "Antigravity IDE", "Cursor"):
         ide_cfg = json.loads(

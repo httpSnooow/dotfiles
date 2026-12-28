@@ -28,6 +28,7 @@ ANSI_BRIGHT_NAMES = (
 )
 ANSI_NAMES = ANSI_NORMAL_NAMES + ANSI_BRIGHT_NAMES
 BAR_NAMES = ("clock", "memory", "cpu", "battery", "weather")
+TERMINAL_NAMES = ("background", "surface", "overlay")
 DERIVED_NAMES = ("glass", "pine_bright", "pine_dark", "rose_bright", "rose_dark", "iris_dark", "text_strong")
 DIFF_NAMES = ("add", "add_emph", "delete", "delete_emph")
 MODES = ("explicit", "auto")
@@ -214,9 +215,12 @@ def delta_e(h1: str, h2: str) -> float:
 def derive(p: dict[str, Any], name: str) -> str:
     b, a = p["base"], p["accent"]
     ansi = p.get("ansi", {})
+    term = p.get("terminal", {})
     mono = p.get("chrome_style", "gradient") == "mono"
     light = p.get("appearance", "dark") == "light"
     bright_delta = -0.08 if light else +0.08
+    term_bg = term.get("background", b["background"])
+    has_custom_term_bg = term_bg not in ("auto", b["background"])
     rules = {
         "derived.glass": lambda: mix(b["background"], b["surface"], 0.55),
         "derived.pine_bright": lambda: shift_lightness(a["pine"], -0.07 if light else +0.09),
@@ -237,6 +241,9 @@ def derive(p: dict[str, Any], name: str) -> str:
         "bar.cpu": lambda: a["rose"] if mono else a["foam"],
         "bar.battery": lambda: a["rose"] if mono else a["pine"],
         "bar.weather": lambda: a["rose"] if mono else a["gold"],
+        "terminal.background": lambda: b["background"],
+        "terminal.surface": lambda: mix(term_bg, b["text"], 0.06) if has_custom_term_bg else b["surface"],
+        "terminal.overlay": lambda: mix(term_bg, b["text"], 0.12) if has_custom_term_bg else b["overlay"],
         "ansi.black": lambda: b["overlay"],
         "ansi.red": lambda: a["love"],
         "ansi.green": lambda: a["pine"],
@@ -391,7 +398,7 @@ def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> di
             "description": meta_desc or "",
         },
     }
-    for section in ("base", "accent", "extra", "ansi", "bar", "derived", "diff", "chrome", "dawn"):
+    for section in ("base", "accent", "extra", "ansi", "bar", "terminal", "derived", "diff", "chrome", "dawn"):
         p[section] = _hexes(data.get(section), section)
 
     missing_base = [k for k in REQUIRED_BASE if k not in p["base"] or p["base"][k] == "auto"]
@@ -421,6 +428,12 @@ def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> di
             value = derive(p, f"bar.{name}")
         p["bar"][name] = value
 
+    for name in TERMINAL_NAMES:
+        value = p["terminal"].get(name, "auto")
+        if value == "auto":
+            value = derive(p, f"terminal.{name}")
+        p["terminal"][name] = value
+
     cursor = p["extra"].get("cursor", "auto")
     p["extra"]["cursor"] = derive(p, "extra.cursor") if (active == "auto" or cursor == "auto") else cursor
     for bname in ("border_active_start", "border_active_end"):
@@ -436,7 +449,7 @@ def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> di
     return p
 
 
-def flat_hexes(p: dict[str, Any], sections: tuple[str, ...] = ("base", "accent", "extra", "ansi", "bar", "derived", "diff", "chrome")) -> set[str]:
+def flat_hexes(p: dict[str, Any], sections: tuple[str, ...] = ("base", "accent", "extra", "ansi", "bar", "terminal", "derived", "diff", "chrome")) -> set[str]:
     return {v for s in sections for v in p[s].values()}
 
 

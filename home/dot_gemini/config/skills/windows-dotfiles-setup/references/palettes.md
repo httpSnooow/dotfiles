@@ -12,7 +12,7 @@ Todas as cores do setup são geradas e sincronizadas a partir de uma única font
   - `gruvbox-dark.yaml` (Gruvbox Dark Hard — acento laranja `#fe8019`, dawn Light Hard)
   - `kanagawa-wave.yaml` (Kanagawa Wave — acento azul cristal `#7e9cd8`, dawn Lotus)
   - `nord.yaml` (Nord Polar Night — acento frost `#88c0d0`, dawn Snow Storm)
-  - `paper-minimal.yaml` (Paper Minimal — branco sólido `#ffffff`, `appearance: light`, `surface_style: solid`, `chrome_style: mono`, prompt minimalista, Explorer sem ícones, wallpaper cinza neutro `#737373`)
+  - `paper-minimal.yaml` (Paper Minimal — branco sólido `#ffffff`, `appearance: light`, `surface_style: solid`, `chrome_style: mono`, modo secundário amarelo estilo Post-it `#fff49a` via `Meh+E` no WezTerm pela seção `terminal:`, prompt minimalista, Explorer sem ícones, wallpaper cinza neutro `#737373`)
   - `rose-pine-nebula.yaml` (Rosé Pine Nebula — acento rose `#bea3c7`, dawn Rosé Pine Dawn)
   - `tokyo-night.yaml` (Tokyo Night — acento azul `#7aa2f7`, dawn Tokyo Night Day)
 - **Wallpapers & Profiles do Wallpaper Engine (versionados no repo):**
@@ -42,6 +42,7 @@ Todas as cores do setup são geradas e sincronizadas a partir de uma única font
   - `accent`: `love` (red/error), `gold` (yellow/warn), `rose` (acento primário/cursor/borda ativa), `pine` (green/ok/git add), `foam` (blue/cyan/info), `iris` (purple/accent2/borda ativa fim)
   - `extra`: `border_inactive` (usado em `tacky-borders`, `glazewm` e `window-animations`), `cursor`
   - `ansi` *(opcional, 16 slots)*: `black..white` e `bright_black..bright_white` — desacopla ANSI Cyan/Blue do acento primário de UI (`accent.rose`); qualquer slot omitido ou `"auto"` deriva de `base` + `accent`
+  - `terminal` *(opcional, 3 slots)*: `background`, `surface`, `overlay` — define fundo secundário do WezTerm no toggle `Meh+E` (usado no `paper-minimal` para alternar branco `#ffffff` ↔ Post-it `#fff49a` / `#f3e67c` / `#e6d45c`); quando omitido ou `"auto"`, herda `base.{background,surface,overlay}` (mantendo o toggle Acrylic padrão)
   - `chrome`: `close`, `minimize`, `maximize` (botões estilo macOS — nunca derivados)
   - `dawn`: variante clara usada nos SVGs light do README e `light-dark()` do Zen Browser
 
@@ -79,7 +80,7 @@ Substituição posicional por regex preservando alpha e caixa (`hex6`, `argb` WP
 ### B. Renderers Programáticos Dedicados
 - `home/AppData/Local/nvim/lua/palette.lua` (gerado do zero — **nunca editar manualmente**)
 - `home/dot_glzr/power-menu/theme.json` (gerado do zero)
-- `home/dot_config/micro/colorschemes/rose-pine-nebula.micro` (gerado do zero — fundo transparente)
+- `home/dot_config/micro/colorschemes/rose-pine-nebula.micro` (gerado do zero — tema fixo Post-it amarelo `#fff49a` com tinta escura `#181818`, independente da paleta do terminal)
 - `home/dot_gemini/antigravity-cli/themes/palette-sync.json` (gerado do zero — tema nativo `"Palette Sync"` do Antigravity CLI com 22 chaves de UI + 13 tokens `code`, `base: "terminal"`, `paintScreen: false` para manter transparência no WezTerm e live auto-reload)
 - `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/settings.json.tmpl` (patch JSONC preservando comentários: `workbench.colorCustomizations`, `editor.tokenColorCustomizations`, `editor.semanticTokenColorCustomizations` e `custom-ui-style.webview.stylesheet`)
 - `extras/windows-terminal/settings.json` (`profiles.defaults.cursorColor` + esquema `"Rose Pine Nebula"`)

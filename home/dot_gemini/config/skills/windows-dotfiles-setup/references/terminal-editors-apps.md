@@ -12,14 +12,14 @@ Referência de caminhos, decisões de performance e integrações da camada de t
   - `config.front_end = "OpenGL"` + `config.prefer_egl = true` — `WebGpu` vazava ~220MB RAM e ~700 handles/janela + half-render em tile; `prefer_egl = false` forçava WGL `atio6axx.dll` com ~475MB RAM.
   - `max_fps = 60`, `animation_fps = 1` (evita ~5% CPU em idle no fade do cursor), `cursor_blink_ease_{in,out} = "Constant"`.
   - `use_fancy_tab_bar = false`, `hide_tab_bar_if_only_one_tab = true`.
-- **Toggle de fundo (`Ctrl+Shift+Alt+E`, evento `toggle-colorscheme`):**
-  - Padrão: transparente limpo (`window_background_opacity = 0.75`, `win32_system_backdrop = "Disable"`, fundo `base.background`).
-  - Secundário (vidro fosco): `Acrylic` + `0.78` usando `base.surface` (evita o double-darkening do DWM que deixava quase preto com `base.background` a `0.88`).
+- **Toggle de fundo (`Ctrl+Shift+Alt+E` / `Meh+E`, evento `toggle-colorscheme`):**
+  - Em temas `glass`/`dark` (`terminal.background == base.background`): alterna entre transparente limpo (`window_background_opacity = 0.75`, `win32_system_backdrop = "Disable"`, fundo `base.background`) e vidro fosco (`Acrylic` + `0.78` usando `base.surface`, evitando o double-darkening do DWM).
+  - Em temas com fundo secundário (`terminal.background != base.background`, como `paper-minimal`): o padrão é `base.{background,surface,overlay}` (branco sólido `#ffffff`) e `Meh+E` alterna para o modo secundário Post-it `terminal.{background,surface,overlay}` (`#fff49a` / `#f3e67c` / `#e6d45c`), sem ativar Acrylic.
 - **Integrações especiais:**
   - Calcula posição relativa do cursor em pixels para disparar o `glazewm-focus-trail` na troca de painéis/janelas.
   - Links `file://` abrem em split com `nvim -R`.
   - Quick Select (`Ctrl+Shift+Space`) configurado para hashes Git, UUIDs, paths Windows e URLs.
-  - **Fix ConPTY (`Shift+Enter` / `Ctrl+Backspace`):** `detect_tui_target(pane)` caminha pela árvore de processos (`get_foreground_process_name` + `get_foreground_process_info`, preservando `nvim`/`vim`) para enviar `Ctrl+J` / `Ctrl+W` ao `agy` (que ativa `ENABLE_VIRTUAL_TERMINAL_INPUT`, onde o `OpenConsole.exe` sem CSI-u degrada ambos) e `Enter` / `Alt+Backspace` ao `micro`, mantendo `SendKey` nativo para `codex` e `pwsh`.
+  - **Fix ConPTY (`Shift+Enter` / `Ctrl+Backspace`):** `detect_tui_target(pane)` caminha pela árvore de processos (`get_foreground_process_name` + `get_foreground_process_info` + fallback `get_title`, preservando `nvim`/`vim`) para enviar `Ctrl+J` / `Ctrl+W` ao `agy` (que ativa `ENABLE_VIRTUAL_TERMINAL_INPUT`, onde o `OpenConsole.exe` sem CSI-u degrada ambos) e `SendString("\r")` / `SendString("\x1b[8;14;127;1;2;1_\x1b[8;14;127;0;2;1_")` (win32-input-mode explícito de `Alt+Backspace` com `uChar=127`) ao `micro`, mantendo `SendKey` nativo para `codex` e `pwsh`.
 
 ### Windows Terminal
 - **Fonte:** `extras/windows-terminal/settings.json` (palette-synced: `cursorColor` + scheme `"Rose Pine Nebula"`).
@@ -43,7 +43,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 | **yazi** | `home/AppData/Roaming/yazi/config/` (`yazi.toml`, `init.lua`, `theme.toml.tmpl`) | `%APPDATA%\yazi\config\` (Yazi 26.9.1; `yazi.toml` registra `mime-ext.local`/`mime-ext.remote` em `prepend_fetchers` e `init.lua` configura `fallback_file1 = false`, evitando `file.exe` MSYS2; `poppler` via Scoop para `pdftoppm`) |
 | **lazygit / lazydocker** | `home/AppData/Local/lazygit/config.yml` · `home/AppData/Roaming/lazydocker/config.yml` | Palette-synced |
 | **gh-dash / posting** | `home/dot_config/gh-dash/config.yml` · `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/rose-pine-nebula.yaml` | Palette-synced |
-| **micro (scratchpad notepad)** | `home/dot_config/micro/{settings.json,bindings.json,colorschemes/rose-pine-nebula.micro}` | `~/.config/micro/` (`pad` abre `~/Documents/scratchpad.md`, tema transparente gerado por `sync_palette.py`, `bindings.json` com `Shift-Enter`→`InsertNewline` e `Ctrl-Backspace`→`DeleteWordLeft`, Scoop `main/micro`) |
+| **micro (scratchpad notepad)** | `home/dot_config/micro/{settings.json,bindings.json,colorschemes/rose-pine-nebula.micro}` | `~/.config/micro/` (`pad` abre `~/Documents/scratchpad.md`, tema fixo Post-it amarelo `#fff49a` com texto `#181818` e `"truecolor": "on"` independente do tema do WezTerm + OSC 11/10/12 em `pad`/`micro` restaurado no `finally`, `bindings.json` com `Shift-Enter`→`InsertNewline` e `F24`/`Ctrl-Backspace`/`Ctrl-OldBackspace`/`Alt-OldBackspace`→`DeleteWordLeft`, Scoop `main/micro`) |
 | **Git & Delta** | `home/dot_gitconfig.tmpl`, `home/dot_gitignore_global`, `home/AppData/Roaming/GitHub CLI/config.yml` | Usa `delta.exe` direto, `histogram`, `zdiff3`, `rerere`, `fsmonitor` |
 | **mpv** | `extras/mpv/{mpv.conf,input.conf,script-opts/{osc,console}.conf}` | `~/scoop/persist/mpv/portable_config/` (`mpv.conf` usa bloco `@palette:start/@palette:end`) |
 | **yt-dlp** | `extras/yt-dlp/yt-dlp.conf` | `~/scoop/persist/yt-dlp/yt-dlp.conf` |

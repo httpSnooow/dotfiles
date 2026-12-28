@@ -32,7 +32,7 @@
  "home/dot_wezterm.lua": [
   [
    "hex6",
-   "base.overlay base.surface accent.rose base.text base.background base.subtle base.muted base.surface = = = base.background base.text accent.rose accent.rose base.background base.overlay base.text ansi.black ansi.red ansi.green ansi.yellow ansi.blue ansi.magenta ansi.cyan ansi.white ansi.bright_black ansi.bright_red ansi.bright_green ansi.bright_yellow ansi.bright_blue ansi.bright_magenta ansi.bright_cyan ansi.bright_white base.background base.background accent.rose base.background base.text base.background base.background ="
+   "base.background base.surface base.overlay terminal.background terminal.surface terminal.overlay accent.rose base.text base.subtle base.muted = = = base.background base.text accent.rose accent.rose base.background base.overlay base.text ansi.black ansi.red ansi.green ansi.yellow ansi.blue ansi.magenta ansi.cyan ansi.white ansi.bright_black ansi.bright_red ansi.bright_green ansi.bright_yellow ansi.bright_blue ansi.bright_magenta ansi.bright_cyan ansi.bright_white base.background base.background accent.rose base.background base.text base.background base.background ="
   ]
  ],
  "home/dot_config/starship.toml": [

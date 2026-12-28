@@ -18,5 +18,6 @@
   "statusline": true,
   "tabsize": 2,
   "tabstospaces": true,
+  "truecolor": "on",
   "wordwrap": true
 }

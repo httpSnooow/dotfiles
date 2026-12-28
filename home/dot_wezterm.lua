@@ -72,8 +72,8 @@ config.show_new_tab_button_in_tab_bar = false
 -- config.tab_bar_at_bottom = true
 
 -- Tokens de fundo/superfície sincronizados pelo palette.yaml (base vs terminal).
--- Em temas com fundo de terminal customizado (ex: Paper Minimal post-it), Meh+E
--- alterna entre o fundo de terminal (PALETTE_TERM_*) e o fundo padrão do tema (PALETTE_BASE_*).
+-- Em temas com fundo de terminal secundário (ex: Paper Minimal post-it), o tema
+-- principal usa PALETTE_BASE_* (branco minimal) e Meh+E alterna para PALETTE_TERM_* (post-it).
 local PALETTE_BASE_BG = "#1d2021" -- base.background
 local PALETTE_BASE_SURFACE = "#282828" -- base.surface
 local PALETTE_BASE_OVERLAY = "#3c3836" -- base.overlay
@@ -114,12 +114,12 @@ wezterm.on("format-tab-title", function(tab, _tabs, _panes, cfg, hover, max_widt
 
   local has_alt_terminal_bg = PALETTE_TERM_BG:lower() ~= PALETTE_BASE_BG:lower()
   local cfg_bg = cfg and cfg.colors and cfg.colors.background
-  local is_base_bg_override = has_alt_terminal_bg and type(cfg_bg) == "string" and cfg_bg:lower() == PALETTE_BASE_BG:lower()
+  local is_alt_bg_override = has_alt_terminal_bg and type(cfg_bg) == "string" and cfg_bg:lower() == PALETTE_TERM_BG:lower()
   local is_frosted = cfg.win32_system_backdrop == "Acrylic"
-  local active_bg = is_base_bg_override and PALETTE_BASE_SURFACE or (is_frosted and PALETTE_BASE_OVERLAY or PALETTE_TERM_SURFACE)
+  local active_bg = is_alt_bg_override and PALETTE_TERM_SURFACE or (is_frosted and PALETTE_BASE_OVERLAY or PALETTE_BASE_SURFACE)
   local active_idx = "#fe8019"
   local active_fg = "#ebdbb2"
-  local inactive_bg = is_base_bg_override and PALETTE_BASE_BG or PALETTE_TERM_BG
+  local inactive_bg = is_alt_bg_override and PALETTE_TERM_BG or PALETTE_BASE_BG
   local inactive_fg = hover and "#bdae93" or "#928374"
 
   if tab.is_active then
@@ -147,28 +147,28 @@ end)
 -- This is where you actually apply your config choices
 --
 
--- background backdrop / paper toggle (Ctrl+Shift+Alt+E / Meh+E):
+-- background backdrop / post-it toggle (Ctrl+Shift+Alt+E / Meh+E):
 -- - temas glass/dark: transparente limpo (0.75 em base.background) <-> vidro fosco (Acrylic + 0.78 em base.surface)
--- - temas com fundo de terminal customizado (ex: Paper Minimal post-it): fundo post-it <-> base.background sólido (branco minimal)
+-- - temas com fundo secundário (ex: Paper Minimal): base.background sólido (branco minimal) <-> terminal.background (amarelo Post-it)
 -- anterior: Acrylic + 0.88 em base.background (ficava quase preto pelo double-darkening do DWM)
 wezterm.on("toggle-colorscheme", function(window, _pane)
   local overrides = window:get_config_overrides() or {}
   if PALETTE_TERM_BG:lower() ~= PALETTE_BASE_BG:lower() then
     local cur_bg = overrides.colors and overrides.colors.background
-    if type(cur_bg) == "string" and cur_bg:lower() == PALETTE_BASE_BG:lower() then
+    if type(cur_bg) == "string" and cur_bg:lower() == PALETTE_TERM_BG:lower() then
       overrides.win32_system_backdrop = nil
       overrides.window_background_opacity = nil
       overrides.text_background_opacity = nil
       overrides.colors = nil
       overrides.window_frame = nil
     else
-      local paper_colors = {}
+      local alt_colors = {}
       for k, v in pairs(config.colors) do
-        paper_colors[k] = v
+        alt_colors[k] = v
       end
-      paper_colors.background = PALETTE_BASE_BG
-      paper_colors.cursor_fg = PALETTE_BASE_BG
-      paper_colors.selection_bg = PALETTE_BASE_OVERLAY
+      alt_colors.background = PALETTE_TERM_BG
+      alt_colors.cursor_fg = PALETTE_TERM_BG
+      alt_colors.selection_bg = PALETTE_TERM_OVERLAY
       if config.colors.tab_bar then
         local tb = {}
         for k, v in pairs(config.colors.tab_bar) do
@@ -182,25 +182,25 @@ wezterm.on("toggle-colorscheme", function(window, _pane)
             tb[k] = v
           end
         end
-        tb.background = PALETTE_BASE_BG
+        tb.background = PALETTE_TERM_BG
         if tb.active_tab then
-          tb.active_tab.bg_color = PALETTE_BASE_BG
+          tb.active_tab.bg_color = PALETTE_TERM_BG
         end
         if tb.inactive_tab then
-          tb.inactive_tab.bg_color = PALETTE_BASE_BG
+          tb.inactive_tab.bg_color = PALETTE_TERM_BG
         end
         if tb.new_tab then
-          tb.new_tab.bg_color = PALETTE_BASE_BG
+          tb.new_tab.bg_color = PALETTE_TERM_BG
         end
-        paper_colors.tab_bar = tb
+        alt_colors.tab_bar = tb
       end
       overrides.win32_system_backdrop = nil
       overrides.window_background_opacity = nil
       overrides.text_background_opacity = nil
-      overrides.colors = paper_colors
+      overrides.colors = alt_colors
       overrides.window_frame = {
         font = config.window_frame.font,
-        active_titlebar_bg = PALETTE_BASE_BG,
+        active_titlebar_bg = PALETTE_TERM_BG,
       }
     end
   elseif overrides.win32_system_backdrop == "Acrylic" then
@@ -438,6 +438,21 @@ local function detect_tui_target(pane)
     walk(info, 0)
   end
 
+  local ok_title, title = pcall(function()
+    return pane:get_title()
+  end)
+  if ok_title and type(title) == "string" and #title > 0 then
+    local name = basename_lower(title)
+    if name == "micro" or name == "nvim" or name == "vim" then
+      found[name] = true
+    else
+      local tl = title:lower()
+      if tl:match("%-%s*micro%s*$") or tl:match("^micro%s+%-") then
+        found["micro"] = true
+      end
+    end
+  end
+
   -- Se nvim/vim estiver aberto (ex.: Ctrl+G dentro do agy), mantém teclas nativas
   if found["nvim"] or found["vim"] then
     return nil
@@ -463,7 +478,7 @@ config.keys = {
         -- Ctrl+J (0x0A) é 100% preservado pelo ConPTY e mapeado em prompt.insert_newline.
         window:perform_action(act.SendKey({ key = "j", mods = "CTRL" }), pane)
       elseif target == "micro" then
-        window:perform_action(act.SendKey({ key = "Enter", mods = "NONE" }), pane)
+        window:perform_action(act.SendString("\r"), pane)
       else
         window:perform_action(act.SendKey({ key = "Enter", mods = "SHIFT" }), pane)
       end
@@ -479,8 +494,10 @@ config.keys = {
         -- Ctrl+W (0x17) é preservado pelo ConPTY e aciona DeleteWordBackward no textarea do agy.
         window:perform_action(act.SendKey({ key = "w", mods = "CTRL" }), pane)
       elseif target == "micro" then
-        -- micro mapeia Alt-Backspace e Alt-CtrlH para DeleteWordLeft por padrão no tcell/Windows.
-        window:perform_action(act.SendKey({ key = "Backspace", mods = "ALT" }), pane)
+        -- Com win32-input-mode (?9001h) ativo no OpenConsole.exe, emite explicitamente
+        -- KEY_EVENT_RECORD de Alt+Backspace (VK_BACK=8, Sc=14, uChar=127/DEL, LEFT_ALT_PRESSED=2),
+        -- acionando o default nativo "Alt-Backspace": "DeleteWordLeft" do micro/tcell.
+        window:perform_action(act.SendString("\x1b[8;14;127;1;2;1_\x1b[8;14;127;0;2;1_"), pane)
       else
         window:perform_action(act.SendKey({ key = "Backspace", mods = "CTRL" }), pane)
       end
@@ -578,12 +595,12 @@ config.colors = {
   -- background = '#3b224c',
   -- background = "#181616", -- vague.nvim bg
   -- background = "#080808", -- almost black
-  background = "#1d2021", -- terminal.background
+  background = "#1d2021", -- base.background
   foreground = "#ebdbb2", -- base.text
   cursor_border = "#fe8019", -- accent.rose
   cursor_bg = "#fe8019", -- accent.rose
-  cursor_fg = "#1d2021", -- terminal.background
-  selection_bg = "#3c3836", -- terminal.overlay
+  cursor_fg = "#1d2021", -- base.background
+  selection_bg = "#3c3836", -- base.overlay
   selection_fg = "#ebdbb2", -- base.text
 
   ansi = {
