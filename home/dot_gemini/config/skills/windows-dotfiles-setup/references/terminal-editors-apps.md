@@ -19,6 +19,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
   - Calcula posição relativa do cursor em pixels para disparar o `glazewm-focus-trail` na troca de painéis/janelas.
   - Links `file://` abrem em split com `nvim -R`.
   - Quick Select (`Ctrl+Shift+Space`) configurado para hashes Git, UUIDs, paths Windows e URLs.
+  - **Fix ConPTY (`Shift+Enter` / `Ctrl+Backspace`):** `detect_tui_target(pane)` caminha pela árvore de processos (`get_foreground_process_name` + `get_foreground_process_info`, preservando `nvim`/`vim`) para enviar `Ctrl+J` / `Ctrl+W` ao `agy` (que ativa `ENABLE_VIRTUAL_TERMINAL_INPUT`, onde o `OpenConsole.exe` sem CSI-u degrada ambos) e `Enter` / `Alt+Backspace` ao `micro`, mantendo `SendKey` nativo para `codex` e `pwsh`.
 
 ### Windows Terminal
 - **Fonte:** `extras/windows-terminal/settings.json` (palette-synced: `cursorColor` + scheme `"Rose Pine Nebula"`).
@@ -42,7 +43,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 | **yazi** | `home/AppData/Roaming/yazi/config/` (`yazi.toml`, `init.lua`, `theme.toml.tmpl`) | `%APPDATA%\yazi\config\` (Yazi 26.9.1; `yazi.toml` registra `mime-ext.local`/`mime-ext.remote` em `prepend_fetchers` e `init.lua` configura `fallback_file1 = false`, evitando `file.exe` MSYS2; `poppler` via Scoop para `pdftoppm`) |
 | **lazygit / lazydocker** | `home/AppData/Local/lazygit/config.yml` · `home/AppData/Roaming/lazydocker/config.yml` | Palette-synced |
 | **gh-dash / posting** | `home/dot_config/gh-dash/config.yml` · `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/rose-pine-nebula.yaml` | Palette-synced |
-| **micro (scratchpad notepad)** | `home/dot_config/micro/{settings.json,colorschemes/rose-pine-nebula.micro}` | `~/.config/micro/` (`pad` abre `~/Documents/scratchpad.md`, tema transparente gerado por `sync_palette.py`, Scoop `main/micro`) |
+| **micro (scratchpad notepad)** | `home/dot_config/micro/{settings.json,bindings.json,colorschemes/rose-pine-nebula.micro}` | `~/.config/micro/` (`pad` abre `~/Documents/scratchpad.md`, tema transparente gerado por `sync_palette.py`, `bindings.json` com `Shift-Enter`→`InsertNewline` e `Ctrl-Backspace`→`DeleteWordLeft`, Scoop `main/micro`) |
 | **Git & Delta** | `home/dot_gitconfig.tmpl`, `home/dot_gitignore_global`, `home/AppData/Roaming/GitHub CLI/config.yml` | Usa `delta.exe` direto, `histogram`, `zdiff3`, `rerere`, `fsmonitor` |
 | **mpv** | `extras/mpv/{mpv.conf,input.conf,script-opts/{osc,console}.conf}` | `~/scoop/persist/mpv/portable_config/` (`mpv.conf` usa bloco `@palette:start/@palette:end`) |
 | **yt-dlp** | `extras/yt-dlp/yt-dlp.conf` | `~/scoop/persist/yt-dlp/yt-dlp.conf` |
