@@ -41,9 +41,11 @@ config.cell_width = 1.0
 -- config.font = wezterm.font("M+ 1m")
 -- config.font = wezterm.font("Hack Regular")
 -- config.cell_width = 0.9
--- anterior: config.window_background_opacity = 0.84 (anteriormente 0.7)
-config.window_background_opacity = 0.75
-config.win32_system_backdrop = "Disable"
+-- anterior: config.window_background_opacity = 0.75 + win32_system_backdrop = "Disable" (agora modo secundário via Meh+E)
+config.window_background_opacity = 0.62
+config.win32_system_backdrop = "Acrylic"
+-- Manter 1.0: valores < 1.0 escurecem o fundo das células enquanto os glifos Powerline (caps /) ficam em 100%, criando costura nas pills
+config.text_background_opacity = 1.0
 -- anterior: config.prefer_egl = false (forçava WGL atio6axx.dll com ~475MB Priv e ~210MB VRAM em 1 painel)
 config.prefer_egl = true
 -- config.font_size = 13.0
@@ -148,9 +150,9 @@ end)
 --
 
 -- background backdrop / post-it toggle (Ctrl+Shift+Alt+E / Meh+E):
--- - temas glass/dark: transparente limpo (0.75 em base.background) <-> vidro fosco Hyprland (Acrylic + 0.62 em base.background, text_bg 1.0)
+-- - temas glass/dark: vidro fosco Hyprland (Acrylic + 0.62 em base.background, text_bg 1.0) <-> transparente limpo (0.75 em base.background, sem Acrylic)
 -- - temas com fundo secundário (ex: Paper Minimal): base.background sólido (branco minimal) <-> terminal.background (amarelo Post-it)
--- anterior: Acrylic + 0.78 em base.surface (e antes 0.88 em base.background; ficava quase opaco pelo double-darkening do DWM)
+-- anterior: transparente limpo (0.75, Disable) era o principal e Acrylic + 0.62 o secundário
 wezterm.on("toggle-colorscheme", function(window, _pane)
   local overrides = window:get_config_overrides() or {}
   if PALETTE_TERM_BG:lower() ~= PALETTE_BASE_BG:lower() then
@@ -203,16 +205,15 @@ wezterm.on("toggle-colorscheme", function(window, _pane)
         active_titlebar_bg = PALETTE_TERM_BG,
       }
     end
-  elseif overrides.win32_system_backdrop == "Acrylic" then
+  elseif overrides.win32_system_backdrop == "Disable" then
     overrides.win32_system_backdrop = nil
     overrides.window_background_opacity = nil
     overrides.text_background_opacity = nil
     overrides.colors = nil
   else
-    overrides.win32_system_backdrop = "Acrylic"
-    overrides.window_background_opacity = 0.62
-    -- Manter 1.0: valores < 1.0 escurecem o fundo das células enquanto os glifos Powerline (caps /) ficam em 100%, criando costura nas pills
-    overrides.text_background_opacity = 1.0
+    overrides.win32_system_backdrop = "Disable"
+    overrides.window_background_opacity = 0.75
+    overrides.text_background_opacity = nil
     overrides.colors = nil
   end
   window:set_config_overrides(overrides)
@@ -566,7 +567,7 @@ config.keys = {
   {
     key = "o",
     mods = "CTRL|ALT",
-    -- toggling opacity: 1.0 (opaco focado, sem Acrylic) <-> padrão da config (0.75)
+    -- toggling opacity: 1.0 (opaco focado, sem Acrylic) <-> padrão da config (Acrylic + 0.62)
     action = wezterm.action_callback(function(window, _)
       local overrides = window:get_config_overrides() or {}
       if overrides.window_background_opacity == 1.0 then
@@ -576,7 +577,7 @@ config.keys = {
         overrides.colors = nil
       else
         overrides.window_background_opacity = 1.0
-        overrides.win32_system_backdrop = nil
+        overrides.win32_system_backdrop = "Disable"
         overrides.text_background_opacity = nil
         overrides.colors = nil
       end
