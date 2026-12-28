@@ -196,10 +196,18 @@ def test_fastfetch_halfblock_fallback_alignment_and_no_osc1337():
     assert "\x1b]1337;" not in proc.stdout, "Fallback mode must not emit iTerm2 image escapes"
     assert "▀" in proc.stdout and "█" in proc.stdout
 
-    # Verify logo column offset stays compact (<= 28 cols) and does not double-count config width=20
+    # Verify logo column offset stays compact (<= 28 cols) and does not double-count config width=20.
+    # Older fastfetch versions emit cursor-right (\x1b[NC); newer versions print the logo inline per row
+    # and align module values via CHA (\x1b[NG). Support both representations cleanly.
     offsets = [int(m) for m in re.findall(r"\x1b\[(\d+)C", proc.stdout)]
-    assert offsets, "Expected cursor-right alignment offsets in fallback output"
-    assert max(offsets) <= 28, f"Fallback offset too wide (logo width likely double-counted): {offsets}"
+    if offsets:
+        assert max(offsets) <= 28, f"Fallback offset too wide (logo width likely double-counted): {offsets}"
+    else:
+        plain_lines = [ANSI_RE.sub("", ln) for ln in proc.stdout.splitlines()]
+        title_line = next((ln for ln in plain_lines if "gui@httpSnooow" in ln), None)
+        assert title_line is not None, "Expected telemetry title line alongside fallback logo"
+        col = title_line.index("gui@httpSnooow")
+        assert 18 <= col <= 28, f"Fallback logo column offset out of expected compact range (18..28): got {col}"
 
 
 def test_profile_ps1_dispatches_png_and_halfblock_fallback():
