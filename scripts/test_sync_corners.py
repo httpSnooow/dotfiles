@@ -193,7 +193,7 @@ def test_palette_switcher_and_native_helpers_wired_to_local_state():
         src = (REPO_ROOT / helper_rel).read_text(encoding="utf-8")
         assert "corners.local.json" in src, f"{helper_rel} missing corners.local.json corner preference hook"
 
-    hook = (REPO_ROOT / "home/run_after_99_apply-corners.ps1.tmpl").read_text(encoding="utf-8")
+    hook = (REPO_ROOT / "home/run_after_zz99_apply-corners.ps1.tmpl").read_text(encoding="utf-8")
     assert "corners.local.json" in hook and "DOTFILES_SKIP_CORNERS" in hook
 
 

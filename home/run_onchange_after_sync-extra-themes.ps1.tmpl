@@ -450,21 +450,55 @@ if (Test-ComponentChanged "codex") {
     }
 }
 
-# 16. Native Windows Theme & Adaptive Bibata Cursor (zero-UAC, synced with palette.yaml)
+# Helper: ensure runtime Windows/Windhawk theme configs exist when local palette or square corners override baseline
+$script:RuntimeOverlayRendered = $false
+function Ensure-LocalRuntimeThemeConfigs {
+    $localPalettePath = Join-Path $env:USERPROFILE ".config\colors\palette.local.json"
+    $localCornersPath = Join-Path $env:USERPROFILE ".config\colors\corners.local.json"
+    $hasLocalPalette = Test-Path -LiteralPath $localPalettePath
+    $hasSquareCorners = $false
+    if (Test-Path -LiteralPath $localCornersPath) {
+        try {
+            $cObj = Get-Content -LiteralPath $localCornersPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($cObj -and "$($cObj.style)".Trim().ToLowerInvariant() -eq "square") { $hasSquareCorners = $true }
+        } catch {
+        }
+    }
+    if (-not ($hasLocalPalette -or $hasSquareCorners)) {
+        return $false
+    }
+    if (-not $script:RuntimeOverlayRendered) {
+        $syncPy = Join-Path $repoRoot "scripts\sync_palette.py"
+        if (Test-Path -LiteralPath $syncPy) {
+            $null = Invoke-NativeCommand -Exe "python" -Arguments @($syncPy, "--root", $repoRoot, "--apply-runtime", "--files-only")
+            $script:RuntimeOverlayRendered = $true
+        }
+    }
+    return $true
+}
+
+# 16. Native Windows Theme & Adaptive Bibata Cursor (zero-UAC, synced with palette.yaml or palette.local.json)
 if ($env:DOTFILES_SKIP_WINTHEME -ne "1") {
     $winThemeScript = Join-Path $extrasRoot "windows-themes\apply-windows-theme.ps1"
     $winThemeCfg = Join-Path $extrasRoot "windows-themes\windows-theme.json"
     $winThemeFile = Join-Path $extrasRoot "windows-themes\Custom.theme"
+    $rtWinCfg = Join-Path $stateDir "windows-theme.runtime.json"
+    $rtWinTheme = Join-Path $stateDir "Custom.runtime.theme"
+    $cursorCfgPath = if (Test-Path -LiteralPath $rtWinCfg) { $rtWinCfg } else { $winThemeCfg }
     $expectedCursorTheme = "Bibata-Modern-Ice"
-    if (Test-Path $winThemeCfg) {
+    if (Test-Path $cursorCfgPath) {
         try {
-            $wtParsed = Get-Content -LiteralPath $winThemeCfg -Raw -Encoding UTF8 | ConvertFrom-Json
+            $wtParsed = Get-Content -LiteralPath $cursorCfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($wtParsed -and $wtParsed.cursor_theme) { $expectedCursorTheme = [string]$wtParsed.cursor_theme }
         } catch {
         }
     }
     $bibataPointer = Join-Path $env:USERPROFILE ".local\share\cursors\$expectedCursorTheme\$expectedCursorTheme-Regular-Windows\Pointer.cur"
     if ((Test-Path $winThemeScript) -and (Test-ComponentChanged "wintheme" @($bibataPointer))) {
+        if (Ensure-LocalRuntimeThemeConfigs) {
+            if (Test-Path -LiteralPath $rtWinCfg) { $winThemeCfg = $rtWinCfg }
+            if (Test-Path -LiteralPath $rtWinTheme) { $winThemeFile = $rtWinTheme }
+        }
         try {
             & $winThemeScript -ConfigPath $winThemeCfg -ThemePath $winThemeFile -RepoRoot $repoRoot
             $state["wintheme"] = $hashes["wintheme"]
@@ -474,7 +508,7 @@ if ($env:DOTFILES_SKIP_WINTHEME -ne "1") {
     }
 }
 
-# 16b. Windhawk WinUI 3 / XAML + DWM Tint + Icon Redirect (zero-UAC, synced with palette.yaml)
+# 16b. Windhawk WinUI 3 / XAML + DWM Tint + Icon Redirect (zero-UAC, synced with palette.yaml or palette.local.json)
 if ($env:DOTFILES_SKIP_WINDHAWK_THEME -eq "1") {
     if ($env:DOTFILES_WINDHAWK_THEME_MANAGED -eq "1") {
         $state["windhawktheme"] = $hashes["windhawktheme"]
@@ -482,22 +516,28 @@ if ($env:DOTFILES_SKIP_WINDHAWK_THEME -eq "1") {
 } else {
     $whThemeScript = Join-Path $extrasRoot "windhawk\apply-windhawk-theme.ps1"
     $whThemeCfg = Join-Path $extrasRoot "windhawk\windhawk-theme.json"
-    if ((Test-Path $whThemeScript) -and (Test-Path $whThemeCfg) -and (Test-ComponentChanged "windhawktheme")) {
-        try {
-            $global:LASTEXITCODE = 0
-            $whOut = & $whThemeScript -ConfigPath $whThemeCfg 2>&1
-            $whCode = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
-            $whText = (@($whOut) | ForEach-Object { "$_" }) -join "`n"
-            $aclMissing = $whText -match "Windhawk ACL not configured"
-            if ($whCode -eq 0 -and -not $aclMissing) {
-                $state["windhawktheme"] = $hashes["windhawktheme"]
-            } elseif ($aclMissing) {
-                Write-Warning "Windhawk theme sync skipped (ACL not configured yet; run extras\windhawk\setup-palette-sync-acl.ps1 as Admin once)."
-            } else {
-                Write-Warning "Windhawk theme sync exited with code ${whCode}: $whText"
+    if ((Test-Path $whThemeScript) -and (Test-ComponentChanged "windhawktheme")) {
+        if (Ensure-LocalRuntimeThemeConfigs) {
+            $rtWhCfg = Join-Path $stateDir "windhawk-theme.runtime.json"
+            if (Test-Path -LiteralPath $rtWhCfg) { $whThemeCfg = $rtWhCfg }
+        }
+        if (Test-Path $whThemeCfg) {
+            try {
+                $global:LASTEXITCODE = 0
+                $whOut = & $whThemeScript -ConfigPath $whThemeCfg 2>&1
+                $whCode = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
+                $whText = (@($whOut) | ForEach-Object { "$_" }) -join "`n"
+                $aclMissing = $whText -match "Windhawk ACL not configured"
+                if ($whCode -eq 0 -and -not $aclMissing) {
+                    $state["windhawktheme"] = $hashes["windhawktheme"]
+                } elseif ($aclMissing) {
+                    Write-Warning "Windhawk theme sync skipped (ACL not configured yet; run extras\windhawk\setup-palette-sync-acl.ps1 as Admin once)."
+                } else {
+                    Write-Warning "Windhawk theme sync exited with code ${whCode}: $whText"
+                }
+            } catch {
+                Write-Warning "Windhawk theme sync failed: $($_.Exception.Message)"
             }
-        } catch {
-            Write-Warning "Windhawk theme sync failed: $($_.Exception.Message)"
         }
     }
 }

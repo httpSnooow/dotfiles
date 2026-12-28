@@ -1,0 +1,27 @@
+#Requires -Version 5.1
+# Re-applies local out-of-git palette preference (~/.config/colors/palette.local.json)
+# after manual `chezmoi apply` (runs after sync-extra-themes.ps1 and before zz99_apply-corners.ps1).
+# Single-pass composed with corners.local.json; no-op in <10ms when no local override is active.
+
+if ($env:DOTFILES_SKIP_PALETTE -eq "1") {
+    return
+}
+
+$localPalettePath = Join-Path $env:USERPROFILE ".config\colors\palette.local.json"
+if (-not (Test-Path -LiteralPath $localPalettePath)) {
+    return
+}
+
+$repoRoot = {{ .chezmoi.workingTree | quote }}
+$syncScript = Join-Path $repoRoot "scripts\sync_palette.py"
+if (-not (Test-Path -LiteralPath $syncScript)) {
+    return
+}
+
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+    & python $syncScript --root $repoRoot --apply-runtime --files-only --only-if-override 2>&1 | Out-Null
+} finally {
+    $ErrorActionPreference = $prevEap
+}
