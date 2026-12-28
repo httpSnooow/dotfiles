@@ -28,9 +28,9 @@ prepend_fetchers = [
 
 [opener]
 edit = [
-  { run = 'nvim "%*"', block = true, desc = "nvim", for = "windows" },
-  { run = 'code "%*"', orphan = true, desc = "VS Code", for = "windows" },
+  { run = 'nvim %s', block = true, desc = "nvim", for = "windows" },
+  { run = 'code %s', orphan = true, desc = "VS Code", for = "windows" },
 ]
 open = [
-  { run = 'start "" "%1"', orphan = true, desc = "Open", for = "windows" },
+  { run = 'start "" %s1', orphan = true, desc = "Open", for = "windows" },
 ]

@@ -7,6 +7,7 @@ import pathlib
 import re
 import shutil
 import subprocess
+import tomllib
 
 import pytest
 
@@ -138,3 +139,23 @@ def test_bootstrap_fallback_and_readme_include_micro():
     assert 'Name = "micro"' in bootstrap_text
     assert f"all {pkg_count} CLI/desktop packages" in readme_text
     assert f"({pkg_count} packages)" in readme_text
+
+
+def test_yazi_openers_use_unified_placeholders():
+    yazi_path = REPO_ROOT / "home" / "AppData" / "Roaming" / "yazi" / "config" / "yazi.toml"
+    cfg = tomllib.loads(yazi_path.read_text(encoding="utf-8"))
+
+    opener = cfg["opener"]
+    edit_runs = [entry["run"] for entry in opener["edit"]]
+    open_runs = [entry["run"] for entry in opener["open"]]
+
+    assert "nvim %s" in edit_runs
+    assert "code %s" in edit_runs
+    assert 'start "" %s1' in open_runs
+
+    for group_entries in opener.values():
+        for entry in group_entries:
+            cmd = entry["run"]
+            assert "%*" not in cmd, f"Legacy Windows placeholder %* breaks Yazi 26+: {cmd}"
+            assert "%1" not in cmd, f"Legacy Windows placeholder %1 breaks Yazi 26+: {cmd}"
+            assert '"%s' not in cmd, f"Do not quote Yazi %s/%s1 placeholders manually: {cmd}"
