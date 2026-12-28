@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import json
 import subprocess
 import uuid
@@ -827,7 +828,16 @@ def test_apply_performance_exclusions_zero_uac_hkcu(hkcu_engine_writable):
     assert _read_reg_value(rf"{sub}\Mods\prevent-focus-stealing", "Include")[0] == "electron.exe|brave.exe|chrome.exe"
 
 
+def _is_admin() -> bool:
+    return bool(ctypes.windll.shell32.IsUserAnAdmin())
+
+
 def test_apply_performance_exclusions_warns_cleanly_on_defender_without_admin(hkcu_engine_writable):
+    src = PERF_EXCLUSIONS_SCRIPT.read_text(encoding="utf-8")
+    assert "Test-WindhawkIsAdministrator" in src
+    assert "WARN: Windows Defender exclusions skipped" in src
+    if _is_admin():
+        pytest.skip("Requires non-elevated session (elevated runner would execute Defender branch)")
     reg_root, sub = hkcu_engine_writable
     res = _run_pwsh(["-File", str(PERF_EXCLUSIONS_SCRIPT), "-RegistryRoot", reg_root])
     assert res.returncode == 0, res.stderr + res.stdout

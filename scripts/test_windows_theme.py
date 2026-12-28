@@ -363,7 +363,13 @@ def test_apply_windows_theme_dry_run_dark_and_light(tmp_path):
         p = pl.load_palette(PALETTES_DIR / preset_name)
         cfg_file = tmp_path / f"{preset_name}.json"
         theme_file = tmp_path / f"{preset_name}.theme"
-        cfg_file.write_text(pt.render_windows_theme_json("", p), encoding="utf-8")
+        data = json.loads(pt.render_windows_theme_json("", p))
+        # Point msstyles_active at the repo-versioned AYU file so dry-run stays hermetic
+        # on clean CI runners without C:\Windows\Resources\Themes\AYU or ProgramData ACLs.
+        repo_msstyles = WIN_THEMES / "AYU" / Path(data["msstyles_active"]).name
+        assert repo_msstyles.is_file(), f"Missing repo visual style: {repo_msstyles}"
+        data["msstyles_active"] = str(repo_msstyles)
+        cfg_file.write_text(json.dumps(data), encoding="utf-8")
         theme_file.write_text(pt.render_windows_custom_theme("", p), encoding="utf-8")
 
         res = _run_applier(["-ConfigPath", str(cfg_file), "-ThemePath", str(theme_file), "-DryRun", "-ForceVisualStyle"])
