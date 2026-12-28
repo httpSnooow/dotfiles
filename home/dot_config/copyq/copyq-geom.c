@@ -101,15 +101,17 @@ static DWORD resolve_border_color(DWORD fallback) {
     while (*p) {
         if (strncmp(p, key, klen) == 0) {
             const char *hx = p + klen;
-            int d0 = hex_nibble(hx[0]), d1 = hex_nibble(hx[1]);
-            int d2 = hex_nibble(hx[2]), d3 = hex_nibble(hx[3]);
-            int d4 = hex_nibble(hx[4]), d5 = hex_nibble(hx[5]);
-            if (d0 >= 0 && d1 >= 0 && d2 >= 0 && d3 >= 0 && d4 >= 0 && d5 >= 0) {
-                DWORD r = (DWORD)((d0 << 4) | d1);
-                DWORD g = (DWORD)((d2 << 4) | d3);
-                DWORD b = (DWORD)((d4 << 4) | d5);
-                result = (b << 16) | (g << 8) | r;
-                break;
+            if ((size_t)((buf + read) - hx) >= 6) {
+                int d0 = hex_nibble(hx[0]), d1 = hex_nibble(hx[1]);
+                int d2 = hex_nibble(hx[2]), d3 = hex_nibble(hx[3]);
+                int d4 = hex_nibble(hx[4]), d5 = hex_nibble(hx[5]);
+                if (d0 >= 0 && d1 >= 0 && d2 >= 0 && d3 >= 0 && d4 >= 0 && d5 >= 0) {
+                    DWORD r = (DWORD)((d0 << 4) | d1);
+                    DWORD g = (DWORD)((d2 << 4) | d3);
+                    DWORD b = (DWORD)((d4 << 4) | d5);
+                    result = (b << 16) | (g << 8) | r;
+                    break;
+                }
             }
         }
         const char *nl = strchr(p, '\n');

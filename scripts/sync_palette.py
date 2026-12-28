@@ -80,6 +80,9 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
         except pl.PaletteError as exc:
             print(f"palette error: {exc}", file=sys.stderr)
             return 1
+        except ValueError as exc:
+            print(f"overlay error: {exc}", file=sys.stderr)
+            return 1
         print(stem or "custom")
         return 0
 
@@ -87,7 +90,12 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
         raw_paths = list(args.filter_non_local_drift)
         if not raw_paths and not sys.stdin.isatty():
             raw_paths = [line.strip() for line in sys.stdin if line.strip()]
-        for p in pr.filter_non_local_drift(root, home_override or Path.home(), raw_paths):
+        try:
+            filtered = pr.filter_non_local_drift(root, home_override or Path.home(), raw_paths)
+        except pl.PaletteError as exc:
+            print(f"palette error: {exc}", file=sys.stderr)
+            return 1
+        for p in filtered:
             print(p)
         return 0
 
@@ -98,11 +106,15 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
         try:
             local_stem = pr.load_local_preset(home_override)
             if local_stem is not None:
+                pr.resolve_preset_path(root, local_stem)
                 active_stem = local_stem.lower()
             else:
                 active_p = pl.load_palette(palette_path)
                 active_core = (active_p["base"], active_p["accent"])
-        except (OSError, pl.PaletteError):
+        except pl.PaletteError as exc:
+            print(f"palette error: {exc}", file=sys.stderr)
+            return 1
+        except OSError:
             pass
         for preset in presets:
             marker = " "
@@ -139,6 +151,9 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
             return 0
         except pl.PaletteError as exc:
             print(f"palette error: {exc}", file=sys.stderr)
+            return 1
+        except ValueError as exc:
+            print(f"overlay error: {exc}", file=sys.stderr)
             return 1
 
     if args.respec:

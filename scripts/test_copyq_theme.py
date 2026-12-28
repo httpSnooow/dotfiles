@@ -141,6 +141,7 @@ def test_copyq_geom_reads_border_color_dynamically_from_runtime_ini(tmp_path: pa
     assert "resolve_border_color" in c_src
     assert r"\\.config\\copyq\\rose-pine-nebula.ini" in c_src
     assert "num_sel_fg=#" in c_src
+    assert "(size_t)((buf + read) - hx) >= 6" in c_src
     assert "ctx.borderColorRef = resolve_border_color(" in c_src
 
     apply_src = APPLY_PATH.read_text(encoding="utf-8")

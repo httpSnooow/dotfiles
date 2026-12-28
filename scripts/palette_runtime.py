@@ -429,8 +429,6 @@ def apply_runtime(
         preset_path = resolve_preset_path(root, preset)
         palette = pl.load_palette(preset_path)
         active_stem: str | None = preset_path.stem
-        if write_state:
-            write_local_preset(active_stem, home_dir)
     else:
         local_stem = load_local_preset(home_dir)
         if only_if_override:
@@ -440,7 +438,10 @@ def apply_runtime(
         preset_path, active_stem = resolve_active_preset_path(root, home_dir)
         palette = pl.load_palette(preset_path)
 
+    # Validate peer corner state BEFORE mutating palette.local.json (atomic cross-overlay validation)
     corner_style = sc.load_corner_style(home_dir)
+    if preset is not None and write_state and active_stem is not None:
+        write_local_preset(active_stem, home_dir)
     corner_by_rel = {t.rel: t for t in sc.TARGETS}
 
     errors = 0
@@ -541,11 +542,9 @@ def filter_non_local_drift(root: Path, home_dir: Path, drifted_paths: list[str])
     """Return only paths whose diff from repo source is NOT solely explained by local palette/corner overlays."""
     import sync_corners as sc
 
-    try:
-        preset_path, _ = resolve_active_preset_path(root, home_dir)
-        palette = pl.load_palette(preset_path)
-    except (OSError, pl.PaletteError):
-        return [p.strip() for p in drifted_paths if p.strip()]
+    # Let PaletteError propagate so callers distinguish corrupt palette.local.json from manual $HOME drift
+    preset_path, _ = resolve_active_preset_path(root, home_dir)
+    palette = pl.load_palette(preset_path)
 
     try:
         corner_style = sc.load_corner_style(home_dir)

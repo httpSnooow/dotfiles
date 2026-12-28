@@ -251,3 +251,18 @@ def test_corner_toggle_preserves_active_local_palette(tmp_path: pathlib.Path):
     assert gruvbox["accent"]["rose"] not in (fake_home / ".config/yasb/styles.css").read_text(encoding="utf-8")
     for target in sc.TARGETS:
         assert (repo / target.rel).read_bytes() == repo_snapshot[target.rel]
+
+
+def test_corner_toggle_atomic_when_palette_json_corrupt(tmp_path: pathlib.Path, capsys):
+    repo, fake_home = _setup_sandbox(tmp_path)
+    sc.write_corner_style("rounded", fake_home)
+    pal_state = fake_home / ".config/colors/palette.local.json"
+    pal_state.parent.mkdir(parents=True, exist_ok=True)
+    pal_state.write_text("{corrupt palette json", encoding="utf-8")
+
+    rc = sc.main(["--root", str(repo), "--home", str(fake_home), "--toggle", "--apply", "--files-only"])
+    err = capsys.readouterr().err
+    assert rc == 1
+    assert "palette" in err.lower()
+    # corners.local.json must NOT have been mutated to square on failure
+    assert sc.load_corner_style(fake_home) == "rounded"

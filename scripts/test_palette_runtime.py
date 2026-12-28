@@ -307,6 +307,8 @@ def test_chezmoi_after_hooks_ordering_and_syntax():
     assert "DOTFILES_SKIP_PALETTE" in pal_text
     assert "palette.local.json" in pal_text
     assert "--apply-runtime" in pal_text and "--only-if-override" in pal_text
+    assert "--files-only" not in pal_text
+    assert "$LASTEXITCODE" in pal_text and "Write-Warning" in pal_text
 
     cor_text = cor_hook.read_text(encoding="utf-8")
     assert "DOTFILES_SKIP_CORNERS" in cor_text
@@ -316,6 +318,8 @@ def test_chezmoi_after_hooks_ordering_and_syntax():
     assert "palette.local.json" in extra_text
     assert "windows-theme.runtime.json" in extra_text
     assert "windhawk-theme.runtime.json" in extra_text
+    ensure_block = extra_text[extra_text.index("function Ensure-LocalRuntimeThemeConfigs") : extra_text.index("# 16. Native Windows Theme")]
+    assert ".ExitCode -ne 0" in ensure_block and "return $false" in ensure_block and "Write-Warning" in ensure_block
 
     pwsh = shutil.which("pwsh") or shutil.which("powershell")
     if pwsh:
@@ -329,3 +333,47 @@ def test_chezmoi_after_hooks_ordering_and_syntax():
             rendered = hook_path.read_text(encoding="utf-8").replace('{{ .chezmoi.workingTree | quote }}', '"C:\\repo"')
             res = subprocess.run([pwsh, "-NoProfile", "-Command", ps_check], input=rendered, capture_output=True, text=True, check=False)
             assert res.returncode == 0, f"PS AST error in {hook_path.name}:\n{res.stderr}"
+
+
+def test_apply_runtime_atomic_when_corners_json_corrupt(tmp_path: pathlib.Path, capsys):
+    repo, fake_home = _setup_sandbox(tmp_path, full_optional_dirs=False)
+    pr.write_local_preset("gruvbox-dark", fake_home)
+    corners_path = fake_home / ".config/colors/corners.local.json"
+    corners_path.write_text("{corrupt corners json", encoding="utf-8")
+    capsys.readouterr()
+
+    rc = sp.main([
+        "--root", str(repo),
+        "--home", str(fake_home),
+        "--set", "everforest-dark",
+        "--apply-runtime",
+        "--files-only",
+    ])
+    err = capsys.readouterr().err
+    assert rc == 1
+    assert "corners.local.json" in err or "corner" in err.lower()
+    # palette.local.json must NOT have been mutated to everforest-dark on failure
+    assert pr.load_local_preset(fake_home) == "gruvbox-dark"
+
+
+def test_filter_and_list_presets_fail_nonzero_on_corrupt_local_state(tmp_path: pathlib.Path, capsys):
+    repo, fake_home = _setup_sandbox(tmp_path, full_optional_dirs=False)
+    state_path = fake_home / ".config/colors/palette.local.json"
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state_path.write_text("{corrupt palette json", encoding="utf-8")
+    capsys.readouterr()
+
+    rc_filter = sp.main([
+        "--root", str(repo),
+        "--home", str(fake_home),
+        "--filter-non-local-drift",
+        ".wezterm.lua",
+    ])
+    err_filter = capsys.readouterr().err
+    assert rc_filter == 1
+    assert "palette error:" in err_filter
+
+    rc_list = sp.main(["--root", str(repo), "--home", str(fake_home), "--list-presets"])
+    err_list = capsys.readouterr().err
+    assert rc_list == 1
+    assert "palette error:" in err_list

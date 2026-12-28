@@ -241,13 +241,16 @@ try {
             }
             $filterArgs += @("--filter-non-local-drift") + $drifted.ToArray()
             $filterRes = Invoke-NativeSeparate -Exe "python" -Arguments $filterArgs
-            if ($filterRes.ExitCode -eq 0) {
-                $filtered = New-Object System.Collections.Generic.List[string]
-                foreach ($p in $filterRes.StdoutLines) {
-                    if ($p.Trim()) { $filtered.Add($p.Trim()) }
-                }
-                $drifted = $filtered
+            if ($filterRes.ExitCode -ne 0) {
+                $fErr = if ($filterRes.Stderr.Trim()) { $filterRes.Stderr.Trim() } else { $filterRes.Stdout.Trim() }
+                [Console]::Error.WriteLine("sync_palette.py --filter-non-local-drift failed: $fErr")
+                exit 1
             }
+            $filtered = New-Object System.Collections.Generic.List[string]
+            foreach ($p in $filterRes.StdoutLines) {
+                if ($p.Trim()) { $filtered.Add($p.Trim()) }
+            }
+            $drifted = $filtered
         }
         if ($drifted.Count -gt 0) {
             $sample = ($drifted | Select-Object -First 5) -join ", "

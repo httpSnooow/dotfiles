@@ -261,6 +261,27 @@ def test_switch_palette_never_modifies_repo_files(tmp_path):
         assert (fake_repo / rel).read_bytes() == before, f"Repo file {rel} modified by switch_palette.ps1!"
 
 
+def test_switch_palette_surfaces_corrupt_local_palette_error(tmp_path):
+    fake_home = tmp_path / "home"
+    corrupt_state = fake_home / ".config" / "colors" / "palette.local.json"
+    corrupt_state.parent.mkdir(parents=True, exist_ok=True)
+    corrupt_state.write_text("{corrupt json", encoding="utf-8")
+
+    env = _make_clean_chezmoi_env(tmp_path, status_stdout="MM .wezterm.lua")
+    res = _run_switch(
+        [
+            "-Preset", "gruvbox-dark",
+            "-RepoRoot", str(REPO_ROOT),
+            "-HomeDir", str(fake_home),
+            "-SkipWallpaper",
+            "-DryRun",
+        ],
+        env_extra=env,
+    )
+    assert res.returncode == 1, f"Expected exit 1 on corrupt palette.local.json, got {res.returncode}\nstdout={res.stdout}\nstderr={res.stderr}"
+    assert "palette error:" in (res.stderr + res.stdout).lower()
+
+
 def test_switch_palette_wallpaper_modes_and_precedence(tmp_path):
     fake_we = tmp_path / "wallpaper64.exe"
     fake_we.write_text("", encoding="utf-8")
