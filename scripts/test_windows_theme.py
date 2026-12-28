@@ -137,6 +137,7 @@ def test_render_windows_theme_json_dark_preset_byte_orders_and_schema():
     assert data["lock_screen_hygiene"] == {
         "disable_spotlight_overlay": 1,
         "disable_lock_widgets": 1,
+        "disable_lock_notifications": 1,
     }
     assert data["msstyles_dark"].endswith("AYU - Dark (Night) NA.msstyles")
     assert data["msstyles_light"].endswith("AYU - Light NA.msstyles")
@@ -174,8 +175,15 @@ def test_render_windows_theme_json_dark_preset_byte_orders_and_schema():
         "MenuHeight": "-255",
     }
     assert data["lock_screen"]["wallpaper_cache_path"].endswith(r"\lockscreen\everforest-dark.jpg")
+    assert data["lock_screen"]["clock_style"] == "macos"
+    assert data["lock_screen"]["clock_alignment"] == "topCenter"
     assert data["lock_screen"]["ansi_color_preset"] == "green"
     assert data["lock_screen"]["minimalist_font_family"] == "Inter"
+    assert data["lock_screen"]["minimalist_liquid_glass"] == 82
+    assert data["lock_screen"]["logon_disable_acrylic"] == 0
+    assert data["lock_screen"]["disable_lock_app_notifications"] == 1
+    assert data["lock_screen"]["render"]["enabled"] is True
+    assert data["lock_screen"]["render"]["blur_radius"] == 5.5
 
 
 def test_render_windows_theme_json_light_solid_and_all_presets_contrast_and_ramp():
@@ -486,7 +494,9 @@ def test_chezmoi_onchange_hook_wires_wintheme_hashes_and_env_guards():
         "extras/windows-themes/Custom.theme",
         "extras/windows-themes/apply-windows-theme.ps1",
         "extras/windows-themes/apply-bibata-cursor.ps1",
+        "extras/windows-themes/apply-lockscreen-theme.ps1",
         "scripts/msstyles_recolor.py",
+        "scripts/render_lockscreen_wallpaper.py",
     ):
         assert hook.count(rel) >= 2, f"{rel} must appear in both header comment and $hashes['wintheme']"
     assert 'Test-ComponentChanged "wintheme"' in hook
@@ -539,3 +549,92 @@ def test_windows_theme_includes_explorer_compact_mode(tmp_path: Path):
     )
     assert proc.returncode == 0, proc.stderr + proc.stdout
     assert "DRY-RUN EXPLORER: UseCompactMode=1" in proc.stdout
+
+
+def test_render_lockscreen_wallpaper_preserves_source_and_supports_overrides(tmp_path: Path):
+    import render_lockscreen_wallpaper as rlw
+    from PIL import Image
+
+    src_dir = tmp_path / "pictures"
+    out_dir = tmp_path / "lockscreen_cache"
+    src_dir.mkdir()
+    out_dir.mkdir()
+
+    desktop_wp = src_dir / "desktop.jpg"
+    custom_lock = src_dir / "custom-lock.png"
+    Image.new("RGB", (640, 360), (180, 120, 160)).save(desktop_wp, format="JPEG", quality=95)
+    Image.new("RGB", (640, 360), (40, 80, 140)).save(custom_lock, format="PNG")
+    desktop_bytes_before = desktop_wp.read_bytes()
+
+    p = pl.load_palette(PALETTES_DIR / "everforest-dark.yaml")
+    cfg = json.loads(pt.render_windows_theme_json("", p))
+    cfg["wallpaper_static"] = str(desktop_wp)
+    cfg_path = tmp_path / "wt.json"
+    cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+
+    # 1. Default render uses desktop_wp as read-only input, never modifies it
+    stale = out_dir / "everforest-dark-ls-00000000.jpg"
+    stale.write_bytes(b"stale")
+    rc = rlw.main(["--config", str(cfg_path), "--overrides", str(tmp_path / "none.json"), "--output-dir", str(out_dir)])
+    assert rc == 0
+    assert desktop_wp.read_bytes() == desktop_bytes_before  # Alt+Tab source wallpaper untouched
+    assert not stale.exists()
+    rendered = list(out_dir.glob("everforest-dark-ls-*.jpg"))
+    assert len(rendered) == 1
+    with Image.open(rendered[0]) as im:
+        assert im.size == (640, 360)
+        # Vignette + top scrim darkens corners more than center
+        center_luma = sum(im.getpixel((320, 220)))
+        corner_luma = sum(im.getpixel((5, 5)))
+        assert corner_luma < center_luma
+
+    # 2. Per-preset lockscreen override in wallpapers.local.json takes precedence
+    ov_path = tmp_path / "wallpapers.local.json"
+    ov_path.write_text(json.dumps({"everforest-dark": {"lockscreen": str(custom_lock)}}), encoding="utf-8")
+    resolved = rlw.resolve_lockscreen_source(cfg, overrides_path=ov_path)
+    assert resolved == custom_lock
+
+    # 3. Global _lockscreen override acts as fallback when preset has no explicit lockscreen
+    ov_path.write_text(json.dumps({"_lockscreen": str(custom_lock)}), encoding="utf-8")
+    resolved_global = rlw.resolve_lockscreen_source(cfg, overrides_path=ov_path)
+    assert resolved_global == custom_lock
+
+
+def test_apply_lockscreen_theme_dry_run_clock_and_policies(tmp_path: Path):
+    script = WIN_THEMES / "apply-lockscreen-theme.ps1"
+    for preset_name, expected_glass, expected_acrylic in (
+        ("everforest-dark.yaml", "82", "follow HKCU EnableTransparency"),
+        ("paper-minimal.yaml", "0", "DisableAcrylicBackgroundOnLogon=1"),
+    ):
+        p = pl.load_palette(PALETTES_DIR / preset_name)
+        cfg = json.loads(pt.render_windows_theme_json("", p))
+        cfg_path = tmp_path / f"{preset_name}.json"
+        cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+
+        proc = subprocess.run(
+            [
+                PWSH,
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(script),
+                "-ConfigPath",
+                str(cfg_path),
+                "-RepoRoot",
+                str(REPO_ROOT),
+                "-ApplyClockStyler",
+                "-ApplyLogonPolicies",
+                "-DryRun",
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr + proc.stdout
+        assert "DRY-RUN LOCKSCREEN-WP (RENDER):" in proc.stdout
+        assert f"style=macos align=topCenter offset=40 sec=off font=Inter/semibold" in proc.stdout
+        assert f"glass={expected_glass}" in proc.stdout
+        assert "DisableLockScreenAppNotifications=1" in proc.stdout
+        assert expected_acrylic in proc.stdout

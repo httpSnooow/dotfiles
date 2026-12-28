@@ -45,13 +45,35 @@
   "wallpaper_static": "%USERPROFILE%\\Pictures\\wallpapers\\gruvbox-dark.jpg",
   "lock_screen_hygiene": {
     "disable_spotlight_overlay": 1,
-    "disable_lock_widgets": 1
+    "disable_lock_widgets": 1,
+    "disable_lock_notifications": 1
   },
   "lock_screen": {
     "wallpaper_cache_path": "%ProgramData%\\chezmoi-theme-sync\\lockscreen\\gruvbox-dark.jpg",
+    "clock_style": "macos",
+    "clock_alignment": "topCenter",
+    "vertical_offset": 40,
+    "show_seconds": "off",
+    "show_date_capsule": 1,
+    "hide_default_widgets": 1,
+    "show_battery_status": 0,
     "ansi_color_preset": "amber",
     "minimalist_text_color": "#ebdbb2",
-    "minimalist_font_family": "Inter"
+    "minimalist_font_family": "Inter",
+    "minimalist_font_weight": "semibold",
+    "minimalist_liquid_glass": 82,
+    "minimalist_show_shadow": 1,
+    "minimalist_vertical_stretch": 175,
+    "logon_disable_acrylic": 0,
+    "disable_lock_app_notifications": 1,
+    "render": {
+      "enabled": true,
+      "blur_radius": 5.5,
+      "vignette_strength": 0.34,
+      "top_scrim_strength": 0.24,
+      "tint_hex": "#1d2021",
+      "tint_strength": 0.06
+    }
   },
   "accent": {
     "hex": "#fe8019",

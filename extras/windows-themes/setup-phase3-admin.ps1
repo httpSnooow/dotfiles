@@ -9,16 +9,20 @@
          and HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP (additive user
          SetValue ACL) so Lock Screen wallpapers sync 100% zero-UAC on every Alt+Shift+T.
       3. Syncs Admin-only lock-screen-clock-styler (preserving LockApp.exe fail-closed ACL)
-         with clean palette-neutral "white" ANSI preset (or active preset with -UseActiveAnsiColor).
+         with macOS Liquid Glass + Inter font + active palette text color (or -ClockStyle override)
+         and applies HKLM Lock/Logon policies (disable lock app notifications + palette-aware logon blur).
 .EXAMPLE
     # Run once from an elevated PowerShell:
     & "C:\Users\forro\.local\share\chezmoi\extras\windows-themes\setup-phase3-admin.ps1"
+    # Or only update Lock Screen clock & policies (skip Nilesoft):
+    & "C:\Users\forro\.local\share\chezmoi\extras\windows-themes\setup-phase3-admin.ps1" -SkipNilesoft
 #>
 param(
     [string]$TargetUser = $env:USERNAME,
+    [string]$ClockStyle = "",
     [switch]$SkipNilesoft,
     [switch]$SkipLockScreen,
-    [switch]$UseActiveAnsiColor,
+    [switch]$UseNeutralClockColor,
     [switch]$DryRun
 )
 
@@ -37,6 +41,10 @@ if (-not $DryRun -and -not (Test-IsAdmin)) {
 
 $targetAccount = if ($TargetUser -match '\\') { $TargetUser } else { "$env:USERDOMAIN\$TargetUser" }
 $targetSid = (New-Object System.Security.Principal.NTAccount($targetAccount)).Translate([System.Security.Principal.SecurityIdentifier])
+
+# Resolve active runtime windows-theme JSON (follows out-of-git Alt+Shift+T palette if present)
+$runtimeCfg = Join-Path $env:LOCALAPPDATA "chezmoi-theme-sync\windows-theme.runtime.json"
+$activeCfgPath = if (Test-Path -LiteralPath $runtimeCfg) { $runtimeCfg } else { Join-Path $PSScriptRoot "windows-theme.json" }
 
 # ---------------------------------------------------------------------------
 # 1. Nilesoft Shell (Hyprland compact context menu synced with palette & corners)
@@ -78,14 +86,25 @@ if (-not $SkipNilesoft) {
 }
 
 # ---------------------------------------------------------------------------
-# 2. Lock Screen Wallpaper ProgramData Cache + PersonalizationCSP additive ACL
+# 2. Lock Screen Wallpaper ProgramData Cache + PersonalizationCSP ACL + Clock & Logon Policies
 # ---------------------------------------------------------------------------
 if (-not $SkipLockScreen) {
     $lsDir = "C:\ProgramData\chezmoi-theme-sync\lockscreen"
     $cspSub = "SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP"
+    $applyLs = Join-Path $PSScriptRoot "apply-lockscreen-theme.ps1"
+
+    $lsArgs = @{
+        ConfigPath         = $activeCfgPath
+        RepoRoot           = $RepoRoot
+        ApplyClockStyler   = $true
+        ApplyLogonPolicies = $true
+    }
+    if ($ClockStyle) { $lsArgs["ClockStyle"] = $ClockStyle }
+    if ($UseNeutralClockColor) { $lsArgs["UseNeutralClockColor"] = $true }
 
     if ($DryRun) {
-        Write-Output "DRY-RUN LOCKSCREEN: mkdir $lsDir + icacls (${TargetUser}:M, Everyone:RX, AppPackages:RX) + additive SetValue ACL on HKLM:\$cspSub + apply-lockscreen-theme.ps1"
+        Write-Output "DRY-RUN LOCKSCREEN: mkdir $lsDir + icacls (${TargetUser}:M, Everyone:RX, AppPackages:RX) + additive SetValue ACL on HKLM:\$cspSub"
+        & $applyLs @lsArgs -DryRun
     } else {
         New-Item -ItemType Directory -Force -Path $lsDir | Out-Null
         & icacls $lsDir /grant "${TargetUser}:(OI)(CI)M" /grant "*S-1-1-0:(OI)(CI)RX" /grant "*S-1-15-2-1:(OI)(CI)RX" /grant "*S-1-15-2-2:(OI)(CI)RX" | Out-Null
@@ -117,33 +136,8 @@ if (-not $SkipLockScreen) {
             $cspKey.Close()
         }
 
-        # Apply active Lock Screen wallpaper + Admin-only lock-screen-clock-styler
-        $applyLs = Join-Path $PSScriptRoot "apply-lockscreen-theme.ps1"
-        if ($UseActiveAnsiColor) {
-            & $applyLs -ApplyClockStyler
-        } else {
-            # Default to universal palette-neutral "white" on ANSI Shadow clock so LockApp.exe
-            # stays 100% Admin-only while harmonizing with all 9 dark & light palettes.
-            & $applyLs
-            $modSub = "SOFTWARE\Windhawk\Engine\Mods\lock-screen-clock-styler"
-            $mk = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($modSub, $true)
-            $sk = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("$modSub\Settings", $true)
-            if ($mk -and $sk) {
-                try {
-                    $sk.SetValue("ansiSettings.colorPreset", "white", [Microsoft.Win32.RegistryValueKind]::String)
-                    $sk.SetValue("minimalistSettings.fontFamily", "Inter", [Microsoft.Win32.RegistryValueKind]::String)
-                    $sk.SetValue("hideDefaultWidgets", 1, [Microsoft.Win32.RegistryValueKind]::DWord)
-                    $nowUnix = [int64][DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-                    $curSct = [int64]($mk.GetValue("SettingsChangeTime", 0))
-                    if ($nowUnix -le $curSct) { $nowUnix = $curSct + 1 }
-                    $mk.SetValue("SettingsChangeTime", [BitConverter]::ToInt32([BitConverter]::GetBytes([uint32]$nowUnix), 0), [Microsoft.Win32.RegistryValueKind]::DWord)
-                    Write-Output "OK: lock-screen-clock-styler set to universal palette-neutral 'white' ANSI preset"
-                } finally {
-                    $sk.Close()
-                    $mk.Close()
-                }
-            }
-        }
+        # Apply active Lock Screen rendered wallpaper + Admin-only lock-screen-clock-styler + HKLM logon policies
+        & $applyLs @lsArgs
     }
 }
 
