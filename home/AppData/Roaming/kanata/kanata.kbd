@@ -1,33 +1,54 @@
 ;; Configuração do Kanata
 ;; Toque rápido (< 200ms) no Caps Lock -> Esc
 ;; Segurar (>= 200ms) o Caps Lock      -> Caps Lock normal (ativa/desativa maiúsculas)
-;; Shift direito                       -> Meh (RCtrl + LAlt + LShift)
+;; Shift direito                       -> Layer Meh (mousemaster F13-F18 + WezTerm RCtrl + LAlt + LShift)
 ;; Atalho de emergência para fechar o Kanata: LCtrl + Espaço + Esc
 
 (defcfg
-  ;; Mantém desativado para o Kanata interceptar APENAS as teclas mapeadas
+  ;; Mantém desativado para o Kanata interceptar APENAS as teclas declaradas em defsrc
   ;; e não conflitar com hooks globais do GlazeWM / PowerToys / Flow Launcher
   process-unmapped-keys no
-  ;; Desativa a sincronização de keystates via GetAsyncKeyState (bug no winIOv2 v1.12.0):
-  ;; ao segurar RShift (@meh), o auto-repeat dispara falso-positivo em LAlt ("Unexpected keycode
-  ;; is pressed in kanata but not in Windows. Clearing kanata states: LAlt"), limpa o estado
-  ;; interno do Kanata e impede a soltura de RCtrl+LAlt+LShift ao soltar RShift.
-  windows-sync-keystates no
+  ;; Reabilitado: como RShift agora usa layer-while-held (sem manter LAlt segurado),
+  ;; o bug de bitmask 0b10000 do mousemaster v96 não mata mais LAlt pelas costas do Kanata,
+  ;; e o Kanata volta a auto-corrigir keystates caso o foco mude para janelas elevadas.
+  windows-sync-keystates yes
 )
 
 (defsrc
   caps rsft
+  e f g h m s v spc ;
 )
 
 (defalias
   ;; (tap-hold <tap-timeout-ms> <hold-timeout-ms> <tap-action> <hold-action>)
-  ;; Dica: se um dia quiser segurar = Ctrl, troque para: (tap-hold-press 200 200 esc lctl)
   esc_caps (tap-hold 0 200 esc caps)
-  ;; Usa rctl em vez de lctl: continua sendo Meh (Ctrl+Alt+Shift) em todos os apps,
-  ;; mas permite o mousemaster distinguir Meh de LCtrl+LShift (contornando o bug de lalt injetado no mousemaster v96)
-  meh (multi rctl lalt lsft)
+
+  ;; Layer dedicada para Meh: segurar RShift não injeta nenhum modificador no Windows,
+  ;; eliminando (1) o bug 0b10000 do mousemaster v96 que injetava -LAlt a cada 1s e
+  ;; (2) entradas acidentais em Alt Menu Mode (SC_KEYMENU) em janelas sem barra de título.
+  meh      (layer-while-held meh)
+
+  ;; Chords atômicos para o WezTerm (pressiona e solta em ~1ms com LCtrl envolvendo LAlt,
+  ;; nunca dispara "Stuck key detected: leftalt" no mousemaster nem menu modal do Windows).
+  meh_e    (macro C-A-S-e)
+  meh_h    (macro C-A-S-h)
+  meh_v    (macro C-A-S-v)
 )
 
 (deflayer base
   @esc_caps @meh
+  _ _ _ _ _ _ _ _ _
+)
+
+;; Mapeamento da layer Meh (segurar RShift):
+;;   f   : f13 (mousemaster Hint Grid)
+;;   spc : f14 (mousemaster UI Hints)
+;;   m   : f15 (mousemaster Normal Mode)
+;;   g   : f16 (mousemaster Bisection Grid)
+;;   s   : f17 (mousemaster Screen Selection)
+;;   ;   : f18 (mousemaster Position History)
+;;   e/h/v : WezTerm (toggle-colorscheme / split right / split down)
+(deflayer meh
+  _ _
+  @meh_e f13 f16 @meh_h f15 f17 @meh_v f14 f18
 )

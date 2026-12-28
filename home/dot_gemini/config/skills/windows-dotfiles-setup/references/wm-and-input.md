@@ -70,17 +70,19 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
 - **Binário:** `%LOCALAPPDATA%\Microsoft\WinGet\Links\kanata_windows_gui_winIOv2_x64.exe` (WinGet `jtroo.kanata_gui`)
 - **Mapeamentos:**
   - `Caps Lock`: tap (`<200ms`) → `Esc` · hold (`>=200ms`) → `Caps Lock`
-  - `Right Shift`: `@meh` = `(multi rctl lalt lsft)`
+  - `Right Shift`: `(layer-while-held meh)` — **layer dedicada** (não segura `LAlt` no Windows):
+    - `f / spc / m / g / s / ;` → `f13`–`f18` para o `mousemaster`
+    - `e / h / v` → `(macro C-A-S-e/h/v)` (chord atômico ~1ms para o WezTerm)
   - **Atalho de emergência para fechar Kanata:** `LCtrl + Espaço + Esc`
 - **Invariantes críticos (bugs resolvidos em `kanata.kbd`):**
-  - `process-unmapped-keys no` — evita conflito com hooks do GlazeWM / PowerToys / Flow Launcher.
-  - `windows-sync-keystates no` — contorna bug do `winIOv2 v1.12.0` onde auto-repeat do `RShift` disparava falso-positivo em `LAlt` e deixava modificadores do `Meh` presos (`ddafbb8`).
-  - Usa **`rctl`** em vez de `lctl` no `meh` — permite ao `mousemaster v96` distinguir `Meh` de `LCtrl+LShift`.
+  - `process-unmapped-keys no` — intercepta apenas `caps`, `rsft` e as 9 teclas da layer `meh`, evitando conflito com hooks do GlazeWM / PowerToys / Flow Launcher.
+  - **Por que `layer-while-held meh` + `F13`–`F18` + `macro C-A-S-*` (em vez de segurar `(multi rctl lalt lsft)`):** o `mousemaster v96` tem um bug de bitmask em `WindowsPlatform.java:628` (`(info.flags & 0b10000)` testa `LLKHF_INJECTED` achando que é `LLKHF_ALTDOWN = 0b100000`), descartando todo `LAlt` injetado e disparando `Stuck key detected: leftalt -> injecting release` a cada 1s. Isso matava o `LAlt` no meio do `Meh` (quebrando `Meh+E/H/V` no WezTerm) e deixava `LAlt` dessincronizado (entrando em `SC_KEYMENU` modal no WezTerm sem barra de título até apertar `Esc`). Com a layer dedicada, `LAlt` nunca fica segurado e `windows-sync-keystates yes` volta a funcionar normalmente.
+  - `FilterKeys` hotkey de 8s no `RShift` (`HKCU:\Control Panel\Accessibility\Keyboard Response` `Flags` sem bit `0x04`) desativada.
 
 ### mousemaster
 - **Fonte:** `home/dot_config/mousemaster/mousemaster.properties` (palette-synced)
 - **Binário:** `~/.local/bin/mousemaster/mousemaster.exe`
-- **Modos via `Meh` (`RShift`):** `Meh+F` (Hint Grid), `Meh+Space` (UI Hints), `Meh+M` (Normal Mode HJKL, segurar `F1` mostra cheatsheet), `Meh+G` (Bisection Grid), `Meh+S` (trocar monitor), `Meh+;` (histórico).
+- **Modos via `Meh` (`RShift` → `F13`–`F18`, com fallback físico `LCtrl+LAlt+LShift`):** `Meh+F` (`f13`, Hint Grid), `Meh+Space` (`f14`, UI Hints), `Meh+M` (`f15`, Normal Mode HJKL, segurar `F1` mostra cheatsheet), `Meh+G` (`f16`, Bisection Grid), `Meh+S` (`f17`, trocar monitor), `Meh+;` (`f18`, histórico — protegido por `^{ispositionhistoryempty}` para nunca prender o teclado quando vazio).
 
 ### AutoHideMouseCursor
 - **Binário:** `~/.local/bin/AutoHideMouseCursor/AutoHideMouseCursor.exe -bg`
