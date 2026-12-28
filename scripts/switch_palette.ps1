@@ -1,12 +1,13 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Safe-mode palette switcher orchestrator:
-    pre-flight drift check -> sync_palette.py --use -> chezmoi apply -> surgical hot-reload -> Wallpaper Engine.
+    Out-of-git safe-mode palette switcher orchestrator:
+    pre-flight drift check -> sync_palette.py --set --apply-runtime -> surgical hot-reload -> Wallpaper Engine.
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Preset,
     [string]$RepoRoot = "",
+    [string]$HomeDir = "",
     [string]$LocalWallpapersPath = "",
     [string]$WallpaperEngineExe = "",
     [string]$WorkshopDir = "",
@@ -26,11 +27,14 @@ try {
 } catch {
 }
 
+$effectiveHome = if ($HomeDir) { $HomeDir } else { $env:USERPROFILE }
+$effectiveLocalApp = if ($HomeDir) { Join-Path $HomeDir "AppData\Local" } else { $env:LOCALAPPDATA }
+
 if (-not $RepoRoot) {
     $RepoRoot = Split-Path -Parent $PSScriptRoot
 }
 if (-not $LocalWallpapersPath) {
-    $LocalWallpapersPath = Join-Path $env:USERPROFILE ".config\colors\wallpapers.local.json"
+    $LocalWallpapersPath = Join-Path $effectiveHome ".config\colors\wallpapers.local.json"
 }
 
 $presetStem = if ($Preset.EndsWith(".yaml", [System.StringComparison]::OrdinalIgnoreCase)) { $Preset.Substring(0, $Preset.Length - 5) } else { $Preset }
@@ -101,6 +105,16 @@ function Invoke-NativeSeparate {
         }
     } finally {
         $proc.Dispose()
+    }
+}
+
+function Test-IsElevated {
+    try {
+        $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $pr = [Security.Principal.WindowsPrincipal]::new($id)
+        return $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    } catch {
+        return $false
     }
 }
 
@@ -182,6 +196,9 @@ print(json.dumps(meta["wallpaper"], ensure_ascii=True))
     }
 }
 
+$syncScript = Join-Path $RepoRoot "scripts\sync_palette.py"
+$runtimeSyncDir = Join-Path $effectiveLocalApp "chezmoi-theme-sync"
+
 $mutex = New-Object System.Threading.Mutex($false, "Local\GlazeWMPaletteSwitch_ApplyLock")
 $hasLock = $false
 try {
@@ -195,23 +212,7 @@ try {
         exit 1
     }
 
-    # Detect local out-of-git corner preference (~/.config/colors/corners.local.json)
-    $cornersScript = Join-Path $RepoRoot "scripts\sync_corners.py"
-    $localCornersPath = Join-Path $env:USERPROFILE ".config\colors\corners.local.json"
-    $activeCornerStyle = "rounded"
-    if (Test-Path -LiteralPath $localCornersPath) {
-        try {
-            $cObj = Get-Content -LiteralPath $localCornersPath -Raw -Encoding UTF8 | ConvertFrom-Json
-            if ($cObj -and "$($cObj.style)".Trim().ToLowerInvariant() -eq "square") {
-                $activeCornerStyle = "square"
-            }
-        } catch {
-            $activeCornerStyle = "rounded"
-        }
-    }
-    $hasCornerOnlyDrift = $false
-
-    # Step 2: Safe-mode pre-flight drift check (column 0 of chezmoi status)
+    # Step 2: Safe-mode pre-flight drift check (ignores pure local palette/corner overlays)
     if (-not $Force) {
         if ($DryRun) {
             Write-Output "DRY-RUN PREFLIGHT: chezmoi status --exclude scripts"
@@ -233,16 +234,17 @@ try {
                 $drifted.Add($line.Substring(2).Trim())
             }
         }
-        if ($drifted.Count -gt 0 -and $activeCornerStyle -eq "square" -and (Test-Path -LiteralPath $cornersScript)) {
-            $filterArgs = @($cornersScript, "--root", $RepoRoot, "--filter-non-corner-drift") + $drifted.ToArray()
+        if ($drifted.Count -gt 0 -and (Test-Path -LiteralPath $syncScript)) {
+            $filterArgs = @($syncScript, "--root", $RepoRoot)
+            if ($HomeDir) {
+                $filterArgs += @("--home", $HomeDir)
+            }
+            $filterArgs += @("--filter-non-local-drift") + $drifted.ToArray()
             $filterRes = Invoke-NativeSeparate -Exe "python" -Arguments $filterArgs
             if ($filterRes.ExitCode -eq 0) {
                 $filtered = New-Object System.Collections.Generic.List[string]
                 foreach ($p in $filterRes.StdoutLines) {
                     if ($p.Trim()) { $filtered.Add($p.Trim()) }
-                }
-                if ($filtered.Count -eq 0) {
-                    $hasCornerOnlyDrift = $true
                 }
                 $drifted = $filtered
             }
@@ -255,61 +257,30 @@ try {
         }
     }
 
-    # Step 3: Sync palette SSOT
-    $syncScript = Join-Path $RepoRoot "scripts\sync_palette.py"
+    # Step 3: Out-of-git runtime palette apply (single-pass composed with corners.local.json; zero repo writes)
+    $syncArgs = @($syncScript, "--root", $RepoRoot)
+    if ($HomeDir) {
+        $syncArgs += @("--home", $HomeDir)
+    }
+    $syncArgs += @("--set", $presetStem, "--apply-runtime")
     if ($DryRun) {
-        Write-Output "DRY-RUN SYNC: python `"$syncScript`" --use $presetStem"
+        Write-Output "DRY-RUN SYNC: python `"$syncScript`" --root `"$RepoRoot`" --set $presetStem --apply-runtime"
     } else {
-        $syncRes = Invoke-Native -Exe "python" -Arguments @($syncScript, "--use", $presetStem)
+        $syncRes = Invoke-Native -Exe "python" -Arguments $syncArgs
         if ($syncRes.ExitCode -ne 0) {
             [Console]::Error.WriteLine("sync_palette.py failed:`n$($syncRes.Output)")
             exit 1
         }
     }
 
-    # Step 4: chezmoi apply (suppress wintheme, windhawktheme & corners hooks here; later steps own execution)
-    $applyFlag = if ($Force -or $hasCornerOnlyDrift) { "--force" } else { "--no-tty" }
-    if ($DryRun) {
-        Write-Output "DRY-RUN APPLY: chezmoi apply $applyFlag"
-    } else {
-        $prevSkipWT = $env:DOTFILES_SKIP_WINTHEME
-        $prevSkipWH = $env:DOTFILES_SKIP_WINDHAWK_THEME
-        $prevManagedWH = $env:DOTFILES_WINDHAWK_THEME_MANAGED
-        $prevSkipCorners = $env:DOTFILES_SKIP_CORNERS
-        try {
-            $env:DOTFILES_SKIP_WINTHEME = "1"
-            $env:DOTFILES_SKIP_WINDHAWK_THEME = "1"
-            $env:DOTFILES_SKIP_CORNERS = "1"
-            if (-not $SkipWindhawkTheme) {
-                $env:DOTFILES_WINDHAWK_THEME_MANAGED = "1"
-            } else {
-                Remove-Item Env:DOTFILES_WINDHAWK_THEME_MANAGED -ErrorAction SilentlyContinue
-            }
-            $applyRes = Invoke-Native -Exe "chezmoi" -Arguments @("apply", $applyFlag)
-        } finally {
-            if ($null -eq $prevSkipWT) { Remove-Item Env:DOTFILES_SKIP_WINTHEME -ErrorAction SilentlyContinue } else { $env:DOTFILES_SKIP_WINTHEME = $prevSkipWT }
-            if ($null -eq $prevSkipWH) { Remove-Item Env:DOTFILES_SKIP_WINDHAWK_THEME -ErrorAction SilentlyContinue } else { $env:DOTFILES_SKIP_WINDHAWK_THEME = $prevSkipWH }
-            if ($null -eq $prevManagedWH) { Remove-Item Env:DOTFILES_WINDHAWK_THEME_MANAGED -ErrorAction SilentlyContinue } else { $env:DOTFILES_WINDHAWK_THEME_MANAGED = $prevManagedWH }
-            if ($null -eq $prevSkipCorners) { Remove-Item Env:DOTFILES_SKIP_CORNERS -ErrorAction SilentlyContinue } else { $env:DOTFILES_SKIP_CORNERS = $prevSkipCorners }
-        }
-        if ($applyRes.ExitCode -ne 0) {
-            [Console]::Error.WriteLine("chezmoi apply failed:`n$($applyRes.Output)")
-            exit 1
-        }
-        # Step 4b: Re-apply local corner overlay to runtime files before Steps 5-8c reload apps once
-        if ($activeCornerStyle -eq "square" -and (Test-Path -LiteralPath $cornersScript)) {
-            $cRes = Invoke-Native -Exe "python" -Arguments @($cornersScript, "--root", $RepoRoot, "--set", "square", "--apply", "--files-only")
-            if ($cRes.ExitCode -ne 0) {
-                Write-Output "WARN: sync_corners.py runtime overlay failed: $($cRes.Output)"
-            }
-        }
-    }
+    # Skip live desktop process reloads when running in an isolated -HomeDir sandbox
+    $isSandbox = [bool]$HomeDir
 
     # Step 5: tacky-borders IPC reload
-    $tbExe = Join-Path $env:USERPROFILE ".glzr\tacky-borders\tacky-borders.exe"
+    $tbExe = Join-Path $effectiveHome ".glzr\tacky-borders\tacky-borders.exe"
     if ($DryRun) {
         Write-Output "DRY-RUN RELOAD: tacky-borders.exe reload"
-    } elseif ((Test-Path -LiteralPath $tbExe) -and (Get-Process -Name "tacky-borders" -ErrorAction SilentlyContinue)) {
+    } elseif (-not $isSandbox -and (Test-Path -LiteralPath $tbExe) -and (Get-Process -Name "tacky-borders" -ErrorAction SilentlyContinue)) {
         $tbRes = Invoke-Native -Exe $tbExe -Arguments @("reload")
         if ($tbRes.ExitCode -ne 0) {
             Write-Output "WARN: tacky-borders reload failed: $($tbRes.Output)"
@@ -319,7 +290,7 @@ try {
     # Step 6: GlazeWM IPC reload-config (never kill/restart GlazeWM)
     if ($DryRun) {
         Write-Output "DRY-RUN RELOAD: glazewm command wm-reload-config"
-    } elseif (Get-Process -Name "glazewm" -ErrorAction SilentlyContinue) {
+    } elseif (-not $isSandbox -and (Get-Process -Name "glazewm" -ErrorAction SilentlyContinue)) {
         $glazeCmd = Get-Command glazewm -ErrorAction SilentlyContinue
         if ($glazeCmd) {
             $gRes = Invoke-Native -Exe $glazeCmd.Source -Arguments @("command", "wm-reload-config")
@@ -330,10 +301,10 @@ try {
     }
 
     # Step 7: glazewm-window-animations surgical restart
-    $winAnimExe = Join-Path $env:USERPROFILE ".glzr\window-animations\glazewm-window-animations.exe"
+    $winAnimExe = Join-Path $effectiveHome ".glzr\window-animations\glazewm-window-animations.exe"
     if ($DryRun) {
         Write-Output "DRY-RUN RELOAD: glazewm-window-animations --stop && start"
-    } elseif ((Test-Path -LiteralPath $winAnimExe) -and (Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue)) {
+    } elseif (-not $isSandbox -and (Test-Path -LiteralPath $winAnimExe) -and (Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue)) {
         try {
             $null = Invoke-Native -Exe $winAnimExe -Arguments @("--stop")
             $waited = 0
@@ -353,10 +324,10 @@ try {
 
     # Step 8: Flow Launcher background restart (reloads XAML theme without stealing focus)
     if (-not $SkipFlowRestart) {
-        $flowExe = Join-Path $env:USERPROFILE "scoop\apps\flow-launcher\current\Flow.Launcher.exe"
+        $flowExe = Join-Path $effectiveHome "scoop\apps\flow-launcher\current\Flow.Launcher.exe"
         if ($DryRun) {
             Write-Output "DRY-RUN RELOAD: Flow.Launcher restart"
-        } elseif ((Test-Path -LiteralPath $flowExe) -and (Get-Process -Name "Flow.Launcher" -ErrorAction SilentlyContinue)) {
+        } elseif (-not $isSandbox -and (Test-Path -LiteralPath $flowExe) -and (Get-Process -Name "Flow.Launcher" -ErrorAction SilentlyContinue)) {
             try {
                 Stop-Process -Name "Flow.Launcher" -Force -ErrorAction SilentlyContinue
                 Start-Sleep -Milliseconds 200
@@ -367,11 +338,33 @@ try {
         }
     }
 
+    # Step 8a: CopyQ live theme + DWM border reload (non-elevated only)
+    if ($DryRun) {
+        Write-Output "DRY-RUN RELOAD: CopyQ loadTheme + copyq-geom"
+    } elseif (-not $isSandbox -and -not (Test-IsElevated) -and (Get-Process -Name "copyq" -ErrorAction SilentlyContinue)) {
+        try {
+            $scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $effectiveHome "scoop" }
+            $copyqExe = Join-Path $scoopRoot "apps\copyq\current\copyq.exe"
+            $copyqIni = Join-Path $effectiveHome ".config\copyq\rose-pine-nebula.ini"
+            if ((Test-Path -LiteralPath $copyqExe) -and (Test-Path -LiteralPath $copyqIni)) {
+                $null = Invoke-Native -Exe $copyqExe -Arguments @("eval", "loadTheme(arguments[1])", "--", $copyqIni)
+            }
+            $geomExe = Join-Path $effectiveLocalApp "copyq-nebula\copyq-geom.exe"
+            if (Test-Path -LiteralPath $geomExe) {
+                $null = Invoke-Native -Exe $geomExe -Arguments @("640", "460")
+            }
+        } catch {
+            Write-Output "WARN: CopyQ reload failed: $($_.Exception.Message)"
+        }
+    }
+
     # Step 8b: Native Windows theme sync (Accent, Dark/Light, Transparency, Win32 colors, silent .msstyles, Bibata cursor)
     if (-not $SkipWindowsTheme) {
         $wtScript = Join-Path $RepoRoot "extras\windows-themes\apply-windows-theme.ps1"
-        $wtCfg = Join-Path $RepoRoot "extras\windows-themes\windows-theme.json"
-        $wtTheme = Join-Path $RepoRoot "extras\windows-themes\Custom.theme"
+        $wtRuntimeCfg = Join-Path $runtimeSyncDir "windows-theme.runtime.json"
+        $wtRuntimeTheme = Join-Path $runtimeSyncDir "Custom.runtime.theme"
+        $wtCfg = if (Test-Path -LiteralPath $wtRuntimeCfg) { $wtRuntimeCfg } else { Join-Path $RepoRoot "extras\windows-themes\windows-theme.json" }
+        $wtTheme = if (Test-Path -LiteralPath $wtRuntimeTheme) { $wtRuntimeTheme } else { Join-Path $RepoRoot "extras\windows-themes\Custom.theme" }
         if ($DryRun) {
             Write-Output "DRY-RUN WINTHEME: apply-windows-theme.ps1"
         } elseif (-not (Test-Path -LiteralPath $wtScript)) {
@@ -413,13 +406,8 @@ try {
     # Step 8c: Windhawk WinUI 3 / XAML + DWM tint + Icon Redirect sync (zero-UAC)
     if (-not $SkipWindhawkTheme) {
         $whScript = Join-Path $RepoRoot "extras\windhawk\apply-windhawk-theme.ps1"
-        $whCfg = Join-Path $RepoRoot "extras\windhawk\windhawk-theme.json"
-        if ($activeCornerStyle -eq "square") {
-            $whRuntimeCfg = Join-Path $env:LOCALAPPDATA "chezmoi-theme-sync\windhawk-theme.runtime.json"
-            if (Test-Path -LiteralPath $whRuntimeCfg) {
-                $whCfg = $whRuntimeCfg
-            }
-        }
+        $whRuntimeCfg = Join-Path $runtimeSyncDir "windhawk-theme.runtime.json"
+        $whCfg = if (Test-Path -LiteralPath $whRuntimeCfg) { $whRuntimeCfg } else { Join-Path $RepoRoot "extras\windhawk\windhawk-theme.json" }
         if ($DryRun) {
             Write-Output "DRY-RUN WINDHAWK: apply-windhawk-theme.ps1"
         } elseif (-not (Test-Path -LiteralPath $whScript)) {
