@@ -63,23 +63,25 @@ def test_switch_palette_dry_run_default_safe_mode_plan(tmp_path):
     assert res.returncode == 0, res.stderr
     out = res.stdout
 
-    # Required ordered pipeline steps
+    # Required ordered pipeline steps (out-of-git runtime overlay — no chezmoi apply!)
     steps = [
         "DRY-RUN PREFLIGHT: chezmoi status --exclude scripts",
         "DRY-RUN SYNC: python",
         "sync_palette.py",
-        "--use gruvbox-dark",
-        "DRY-RUN APPLY: chezmoi apply --no-tty",
+        "--set gruvbox-dark --apply-runtime",
         "DRY-RUN RELOAD: tacky-borders.exe reload",
         "DRY-RUN RELOAD: glazewm command wm-reload-config",
         "DRY-RUN RELOAD: glazewm-window-animations",
         "DRY-RUN RELOAD: Flow.Launcher",
+        "DRY-RUN RELOAD: CopyQ",
         "DRY-RUN WINTHEME: apply-windows-theme.ps1",
+        "DRY-RUN WINDHAWK: apply-windhawk-theme.ps1",
     ]
     positions = [out.find(s) for s in steps]
     for s, pos in zip(steps, positions):
         assert pos >= 0, f"Missing expected step {s!r} in:\n{out}"
     assert positions == sorted(positions), f"Steps out of order in:\n{out}"
+    assert "chezmoi apply" not in out.lower(), f"Runtime switch must not invoke chezmoi apply:\n{out}"
 
     # Anti-goals: never kill GlazeWM, Kanata, mousemaster, or YASB
     low = out.lower()
@@ -107,10 +109,10 @@ def test_switch_palette_skip_windows_theme_flag(tmp_path):
     assert res.returncode == 0, res.stderr
     assert "DRY-RUN WINTHEME:" not in res.stdout
 
-    # Review Focus #5: switch_palette.ps1 suppresses onchange hook around chezmoi apply without premature state commit
     text = SWITCH_SCRIPT.read_text(encoding="utf-8")
-    assert "DOTFILES_SKIP_WINTHEME" in text
-    assert "DOTFILES_WINTHEME_MANAGED" not in text
+    assert "windows-theme.runtime.json" in text
+    assert "Custom.runtime.theme" in text
+    assert "windhawk-theme.runtime.json" in text
     assert "[switch]$SkipWindowsTheme" in text
     assert "[switch]$UseBaseVisualStyle" in text
     assert "RepoRoot" in text and "UseBaseVisualStyle" in text
@@ -175,14 +177,14 @@ def test_switch_palette_wintheme_forwards_warnings_errors_and_nonzero_exit(tmp_p
 
 
 def test_switch_palette_safe_mode_aborts_before_sync_on_home_drift(tmp_path):
-    # Create a fake chezmoi.cmd earlier on PATH that reports destination drift in column 0
+    # Create a fake chezmoi.cmd earlier on PATH that reports genuine drift in a non-palette file
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     chezmoi_shim = bin_dir / "chezmoi.cmd"
     chezmoi_shim.write_text(
         "@echo off\r\n"
         "if \"%1\"==\"status\" (\r\n"
-        "  echo MM AppData/Roaming/Code/User/settings.json\r\n"
+        "  echo MM AppData/Roaming/kanata/kanata.kbd\r\n"
         "  exit /b 0\r\n"
         ")\r\n"
         "exit /b 0\r\n",
@@ -196,17 +198,67 @@ def test_switch_palette_safe_mode_aborts_before_sync_on_home_drift(tmp_path):
         env_extra=env_override,
     )
     assert res.returncode == 2, f"Expected exit 2 on drift, got {res.returncode}\nstdout:\n{res.stdout}\nstderr:\n{res.stderr}"
-    assert "AppData/Roaming/Code/User/settings.json" in (res.stderr + res.stdout)
+    assert "AppData/Roaming/kanata/kanata.kbd" in (res.stderr + res.stdout)
     assert "DRY-RUN SYNC:" not in res.stdout
 
-    # With -Force: skips pre-flight and plans chezmoi apply --force
+    # With -Force: skips pre-flight and proceeds straight to runtime sync
     forced = _run_switch(
         ["-Preset", "gruvbox-dark", "-RepoRoot", str(REPO_ROOT), "-Force", "-SkipWallpaper", "-DryRun"],
         env_extra=env_override,
     )
     assert forced.returncode == 0, forced.stderr
     assert "DRY-RUN PREFLIGHT:" not in forced.stdout
-    assert "DRY-RUN APPLY: chezmoi apply --force" in forced.stdout
+    assert "DRY-RUN SYNC:" in forced.stdout
+    assert "chezmoi apply" not in forced.stdout.lower()
+
+
+def test_switch_palette_never_modifies_repo_files(tmp_path):
+    fake_repo = tmp_path / "repo"
+    fake_home = tmp_path / "home"
+    fake_home.mkdir()
+    (fake_repo / "home" / "dot_config" / "colors" / "palettes").mkdir(parents=True)
+    shutil.copy2(
+        REPO_ROOT / "home" / "dot_config" / "colors" / "palettes" / "gruvbox-dark.yaml",
+        fake_repo / "home" / "dot_config" / "colors" / "palette.yaml",
+    )
+    shutil.copy2(
+        REPO_ROOT / "home" / "dot_config" / "colors" / "palettes" / "everforest-dark.yaml",
+        fake_repo / "home" / "dot_config" / "colors" / "palettes" / "everforest-dark.yaml",
+    )
+    (fake_repo / "scripts").mkdir(parents=True)
+    # Stub sync_palette.py verifies --set everforest-dark --apply-runtime --home <fake_home>
+    (fake_repo / "scripts" / "sync_palette.py").write_text(
+        "import json, pathlib, sys\n"
+        "args = sys.argv[1:]\n"
+        "assert '--set' in args and 'everforest-dark' in args and '--apply-runtime' in args, args\n"
+        "assert '--home' in args, args\n"
+        "h = pathlib.Path(args[args.index('--home') + 1])\n"
+        "p = h / '.config' / 'colors' / 'palette.local.json'\n"
+        "p.parent.mkdir(parents=True, exist_ok=True)\n"
+        "p.write_text(json.dumps({'preset': 'everforest-dark'}), encoding='utf-8')\n",
+        encoding="utf-8",
+    )
+    snapshot = {p.relative_to(fake_repo): p.read_bytes() for p in fake_repo.rglob("*") if p.is_file()}
+
+    res = _run_switch(
+        [
+            "-Preset", "everforest-dark",
+            "-RepoRoot", str(fake_repo),
+            "-HomeDir", str(fake_home),
+            "-Force",
+            "-SkipWallpaper",
+            "-SkipFlowRestart",
+            "-SkipWindowsTheme",
+            "-SkipWindhawkTheme",
+        ],
+        env_extra=_make_clean_chezmoi_env(tmp_path),
+    )
+    assert res.returncode == 0, f"stdout:\n{res.stdout}\nstderr:\n{res.stderr}"
+    assert json.loads((fake_home / ".config" / "colors" / "palette.local.json").read_text(encoding="utf-8")) == {
+        "preset": "everforest-dark"
+    }
+    for rel, before in snapshot.items():
+        assert (fake_repo / rel).read_bytes() == before, f"Repo file {rel} modified by switch_palette.ps1!"
 
 
 def test_switch_palette_wallpaper_modes_and_precedence(tmp_path):
