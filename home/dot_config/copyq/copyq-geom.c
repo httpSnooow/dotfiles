@@ -56,6 +56,70 @@ static DWORD resolve_corner_preference(void) {
     return (strstr(buf, "\"square\"") != NULL) ? 1 : 2; /* 1 = DWMWCP_DONOTROUND, 2 = DWMWCP_ROUND */
 }
 
+static int hex_nibble(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return 10 + (c - 'a');
+    if (c >= 'A' && c <= 'F') return 10 + (c - 'A');
+    return -1;
+}
+
+static DWORD resolve_border_color(DWORD fallback) {
+    WCHAR home[MAX_PATH];
+    DWORD len = GetEnvironmentVariableW(L"USERPROFILE", home, MAX_PATH);
+    if (len == 0 || len >= MAX_PATH - 48) return fallback;
+    WCHAR path[MAX_PATH];
+    _snwprintf(path, MAX_PATH, L"%s\\.config\\copyq\\rose-pine-nebula.ini", home);
+    path[MAX_PATH - 1] = L'\0';
+    HANDLE fh = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                            NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (fh == INVALID_HANDLE_VALUE) return fallback;
+
+    LARGE_INTEGER sz;
+    if (!GetFileSizeEx(fh, &sz) || sz.QuadPart <= 0 || sz.QuadPart > 262144) {
+        CloseHandle(fh);
+        return fallback;
+    }
+    DWORD cap = (DWORD)sz.QuadPart;
+    char *buf = (char *)malloc(cap + 1);
+    if (!buf) {
+        CloseHandle(fh);
+        return fallback;
+    }
+    DWORD read = 0;
+    BOOL ok = ReadFile(fh, buf, cap, &read, NULL);
+    CloseHandle(fh);
+    if (!ok || read == 0) {
+        free(buf);
+        return fallback;
+    }
+    buf[read] = '\0';
+
+    DWORD result = fallback;
+    const char *p = buf;
+    const char *key = "num_sel_fg=#";
+    const size_t klen = 12;
+    while (*p) {
+        if (strncmp(p, key, klen) == 0) {
+            const char *hx = p + klen;
+            int d0 = hex_nibble(hx[0]), d1 = hex_nibble(hx[1]);
+            int d2 = hex_nibble(hx[2]), d3 = hex_nibble(hx[3]);
+            int d4 = hex_nibble(hx[4]), d5 = hex_nibble(hx[5]);
+            if (d0 >= 0 && d1 >= 0 && d2 >= 0 && d3 >= 0 && d4 >= 0 && d5 >= 0) {
+                DWORD r = (DWORD)((d0 << 4) | d1);
+                DWORD g = (DWORD)((d2 << 4) | d3);
+                DWORD b = (DWORD)((d4 << 4) | d5);
+                result = (b << 16) | (g << 8) | r;
+                break;
+            }
+        }
+        const char *nl = strchr(p, '\n');
+        if (!nl) break;
+        p = nl + 1;
+    }
+    free(buf);
+    return result;
+}
+
 static int is_copyq_process(DWORD pid) {
     HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
     if (!proc) return 0;
@@ -368,7 +432,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int nShowC
 
     /* Pre-position & pre-size CopyQ's HWND while still hidden, plus apply DWM corner preference & border. */
     WindowCtx ctx;
-    ctx.borderColorRef = borderColor;
+    ctx.borderColorRef = resolve_border_color(borderColor);
     ctx.cornerPref = resolve_corner_preference();
     ctx.x = physX;
     ctx.y = physY;

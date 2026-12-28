@@ -134,3 +134,31 @@ def test_copyq_ecosystem_integration():
     tmpl = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
     assert 'dot_config/copyq/rose-pine-nebula.ini' in tmpl
     assert 'Test-ComponentChanged "copyq"' in tmpl
+
+
+def test_copyq_geom_reads_border_color_dynamically_from_runtime_ini(tmp_path: pathlib.Path):
+    c_src = (COPYQ_DIR / "copyq-geom.c").read_text(encoding="utf-8")
+    assert "resolve_border_color" in c_src
+    assert r"\\.config\\copyq\\rose-pine-nebula.ini" in c_src
+    assert "num_sel_fg=#" in c_src
+    assert "ctx.borderColorRef = resolve_border_color(" in c_src
+
+    apply_src = APPLY_PATH.read_text(encoding="utf-8")
+    # C# fallback inside apply.ps1 must also read num_sel_fg dynamically from rose-pine-nebula.ini
+    fallback_idx = apply_src.index("copyq-geom-fallback.cs")
+    fallback_block = apply_src[fallback_idx : apply_src.index("'@ | Set-Content", fallback_idx)]
+    assert "rose-pine-nebula.ini" in fallback_block
+    assert "num_sel_fg=#" in fallback_block
+
+    gcc = shutil.which("gcc")
+    if gcc:
+        out_exe = tmp_path / "copyq-geom-test.exe"
+        res = subprocess.run(
+            [gcc, "-O2", "-mwindows", str(COPYQ_DIR / "copyq-geom.c"), "-o", str(out_exe),
+             "-luser32", "-lkernel32", "-ldwmapi", "-lws2_32"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res.returncode == 0, f"gcc failed:\n{res.stderr}"
+        assert out_exe.is_file()

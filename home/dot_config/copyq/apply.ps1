@@ -69,6 +69,21 @@ internal static class Program {
         int maxW = args.Length >= 1 ? int.Parse(args[0]) : 640;
         int maxH = args.Length >= 2 ? int.Parse(args[1]) : 460;
         int borderColor = args.Length >= 3 ? unchecked((int)uint.Parse(args[2])) : 0x00C7A3BE;
+        try {
+            string iniPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "copyq", "rose-pine-nebula.ini");
+            if (System.IO.File.Exists(iniPath)) {
+                foreach (string line in System.IO.File.ReadAllLines(iniPath)) {
+                    if (line.StartsWith("num_sel_fg=#", StringComparison.Ordinal) && line.Length >= 18) {
+                        string hx = line.Substring(12, 6);
+                        int r = Convert.ToInt32(hx.Substring(0, 2), 16);
+                        int g = Convert.ToInt32(hx.Substring(2, 2), 16);
+                        int b = Convert.ToInt32(hx.Substring(4, 2), 16);
+                        borderColor = (b << 16) | (g << 8) | r;
+                        break;
+                    }
+                }
+            }
+        } catch { }
         var procs = Process.GetProcessesByName("copyq");
         if (procs.Length > 0) {
             var pids = new System.Collections.Generic.HashSet<uint>();
