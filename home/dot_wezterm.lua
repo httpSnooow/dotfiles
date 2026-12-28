@@ -148,7 +148,7 @@ end)
 --
 
 -- background backdrop / post-it toggle (Ctrl+Shift+Alt+E / Meh+E):
--- - temas glass/dark: transparente limpo (0.75 em base.background) <-> vidro fosco Hyprland (Acrylic + 0.62 em base.background, text_bg 0.92)
+-- - temas glass/dark: transparente limpo (0.75 em base.background) <-> vidro fosco Hyprland (Acrylic + 0.62 em base.background, text_bg 1.0)
 -- - temas com fundo secundário (ex: Paper Minimal): base.background sólido (branco minimal) <-> terminal.background (amarelo Post-it)
 -- anterior: Acrylic + 0.78 em base.surface (e antes 0.88 em base.background; ficava quase opaco pelo double-darkening do DWM)
 wezterm.on("toggle-colorscheme", function(window, _pane)
@@ -211,7 +211,8 @@ wezterm.on("toggle-colorscheme", function(window, _pane)
   else
     overrides.win32_system_backdrop = "Acrylic"
     overrides.window_background_opacity = 0.62
-    overrides.text_background_opacity = 0.92
+    -- Manter 1.0: valores < 1.0 escurecem o fundo das células enquanto os glifos Powerline (caps /) ficam em 100%, criando costura nas pills
+    overrides.text_background_opacity = 1.0
     overrides.colors = nil
   end
   window:set_config_overrides(overrides)

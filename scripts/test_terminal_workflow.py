@@ -170,7 +170,7 @@ do
   local ov = get_ov()
   assert(ov.win32_system_backdrop == "Acrylic", "gruvbox Meh+E Acrylic")
   assert(ov.window_background_opacity == 0.62, "gruvbox Meh+E opacity 0.62")
-  assert(ov.text_background_opacity == 0.92, "gruvbox Meh+E text_background_opacity 0.92")
+  assert(ov.text_background_opacity == 1.0, "gruvbox Meh+E keeps text_background_opacity 1.0 for Powerline pills")
   assert(ov.colors == nil, "gruvbox Meh+E inherits base.background from config.colors")
 
   handlers["toggle-colorscheme"](win, nil)
