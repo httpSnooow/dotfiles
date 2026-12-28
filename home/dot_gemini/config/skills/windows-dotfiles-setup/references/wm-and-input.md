@@ -96,7 +96,7 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
   - **Instalação:** Scoop (`~/scoop/apps/copyq/current/copyq.exe`).
   - **Fonte:** `home/dot_config/copyq/` (`rose-pine-nebula.ini`, `nebula-items.css`, `copyq-geom.c` que ancora perto do cursor, `apply.ps1`).
   - **Atenção:** `apply.ps1` precisa de sessão **não-elevada**; se `chezmoi apply` rodou como Admin, execute `& "$HOME\.config\copyq\apply.ps1"` manualmente. Teste: `scripts/test_copyq_theme.py`.
-- **Flameshot (`PrintScreen` / `Ctrl+PrintScreen`):** Scoop, config `home/AppData/Roaming/flameshot/flameshot.ini.tmpl` (palette-synced).
+- **Flameshot (`PrintScreen` / `Ctrl+PrintScreen`):** Scoop (build portátil v15 lê `~/scoop/apps/flameshot/current/bin/flameshot.ini`), config `home/AppData/Roaming/flameshot/flameshot.ini.tmpl` (palette-synced) espelhada automaticamente para `bin\flameshot.ini` pelo componente `flameshot` em `run_onchange_after`.
 - **QuickLook:** Scoop, ignorado no GlazeWM e tacky-borders.
 
 ## 7. PowerToys, Windhawk & Windows Themes

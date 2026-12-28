@@ -35,10 +35,10 @@ def _humanize_glaze_cmd(cmd: str) -> str:
         return "Open power menu (wlogout)"
     if "glazewm-palette-switcher.exe" in c:
         return "Open palette switcher (theme picker + Ctrl+B square/rounded borders)"
-    if "glazewm-scratchpad.exe" in c:
+    if "glazewm-scratchpad-send.exe" in c or "glazewm-scratchpad.exe" in c:
         action = c.split()[-1]
         return "Scratchpad toggle" if action == "toggle" else "Scratchpad stash focused window"
-    if "glazewm-wezterm-launcher.exe" in c:
+    if "glazewm-wezterm-launcher.exe" in c or "wezterm-gui.exe" in c:
         return "Launch WezTerm (tiling)"
     if "flameshot" in c:
         return f"Screenshot ({c.split('flameshot', 1)[1].strip()})"
@@ -252,19 +252,14 @@ def score_entry(entry: dict[str, str], terms: list[str]) -> int:
 def query(raw_query: str) -> list[dict[str, Any]]:
     terms = [t for t in raw_query.lower().split() if t]
     scored: list[tuple[int, dict[str, str]]] = []
-    entries = collect_entries()
-    strong_matches = [
-        entry for entry in entries
-        if all(
-            term in f"{entry['keys']} {entry['title']} {entry['source']}".lower()
-            for term in terms
-        )
-    ]
-    if strong_matches:
-        entries = strong_matches
-    for entry in entries:
+    for entry in collect_entries():
         s = score_entry(entry, terms)
         if s > 0:
+            if terms and all(
+                term in f"{entry['keys']} {entry['title']} {entry['source']}".lower()
+                for term in terms
+            ):
+                s += 20
             scored.append((s, entry))
     scored.sort(key=lambda pair: (-pair[0], pair[1]["source"], pair[1]["keys"]))
     results = []

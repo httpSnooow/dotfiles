@@ -29,6 +29,7 @@
 #   windhawkexcl:  {{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-performance-exclusions.ps1") | sha256sum }}
 #   nilesoft:   {{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/theme.nss") | sha256sum }}
 #   wallpapers: {{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}
+#   flameshot:  {{ include "AppData/Roaming/flameshot/flameshot.ini.tmpl" | sha256sum }}
 
 $ErrorActionPreference = "Stop"
 
@@ -79,6 +80,7 @@ $hashes = @{
     windhawkexcl  = {{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-performance-exclusions.ps1") | sha256sum | quote }}
     nilesoft      = {{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/theme.nss") | sha256sum | quote }}
     wallpapers = "{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}"
+    flameshot  = {{ include "AppData/Roaming/flameshot/flameshot.ini.tmpl" | sha256sum | quote }}
 }
 
 function Test-ComponentChanged([string]$key, [string[]]$mustExistPaths = @()) {
@@ -554,6 +556,29 @@ if (Test-ComponentChanged "wallpapers") {
             Write-Warning "Wallpaper Engine profile sync failed: $($_.Exception.Message)"
         }
     }
+}
+
+# 18. Flameshot Scoop portable-mode sync (Flameshot v15 portable build reads bin\flameshot.ini next to flameshot.exe)
+$scoopRootFs = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $env:USERPROFILE "scoop" }
+$fsPortableIni = Join-Path $scoopRootFs "apps\flameshot\current\bin\flameshot.ini"
+$fsAppDataIni = Join-Path $env:APPDATA "flameshot\flameshot.ini"
+$fsExe = Join-Path $scoopRootFs "apps\flameshot\current\bin\flameshot.exe"
+$fsNeedsSync = (Test-Path -LiteralPath $fsAppDataIni) -and (Test-Path -LiteralPath (Split-Path $fsPortableIni -Parent)) -and (
+    (Test-ComponentChanged "flameshot" @($fsPortableIni)) -or
+    (-not (Test-Path -LiteralPath $fsPortableIni)) -or
+    ((Get-Item -LiteralPath $fsPortableIni).Length -eq 0)
+)
+if ($fsNeedsSync) {
+    $fsWasRunning = $null -ne (Get-Process -Name "flameshot" -ErrorAction SilentlyContinue)
+    if ($fsWasRunning) {
+        Stop-Process -Name "flameshot" -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 250
+    }
+    Copy-Item -LiteralPath $fsAppDataIni -Destination $fsPortableIni -Force
+    if ($fsWasRunning -and (Test-Path -LiteralPath $fsExe)) {
+        Start-Process -FilePath $fsExe
+    }
+    $state["flameshot"] = $hashes["flameshot"]
 }
 
 New-Item -ItemType Directory -Force $stateDir | Out-Null
