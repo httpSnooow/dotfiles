@@ -1,6 +1,7 @@
 #Requires -Version 5.1
 # Re-applies local out-of-git corner preference (~/.config/colors/corners.local.json)
-# after manual `chezmoi apply` when the user is in `square` mode (no-op in <5ms when `rounded`).
+# after manual `chezmoi apply` (runs strictly after sync-extra-themes.ps1 and zz98_apply-palette.ps1).
+# No-op in <5ms when `rounded`.
 
 if ($env:DOTFILES_SKIP_CORNERS -eq "1") {
     return

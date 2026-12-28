@@ -279,3 +279,53 @@ def test_list_presets_and_status_reflect_local_override(tmp_path: pathlib.Path, 
     lines = capsys.readouterr().out.splitlines()
     assert "* everforest-dark" in lines
     assert "  gruvbox-dark" in lines
+
+
+def test_chezmoi_after_hooks_ordering_and_syntax():
+    import subprocess
+
+    home_dir = REPO_ROOT / "home"
+    assert not (home_dir / "run_after_99_apply-corners.ps1.tmpl").exists(), (
+        "Old run_after_99_apply-corners.ps1.tmpl must be replaced by run_after_zz99_apply-corners.ps1.tmpl"
+    )
+    pal_hook = home_dir / "run_after_zz98_apply-palette.ps1.tmpl"
+    cor_hook = home_dir / "run_after_zz99_apply-corners.ps1.tmpl"
+    extra_hook = home_dir / "run_onchange_after_sync-extra-themes.ps1.tmpl"
+    assert pal_hook.is_file()
+    assert cor_hook.is_file()
+    assert extra_hook.is_file()
+
+    # Chezmoi strips run_after_ / run_onchange_after_ and .tmpl, then sorts alphabetically
+    order = sorted([
+        "sync-extra-themes.ps1",
+        "zz98_apply-palette.ps1",
+        "zz99_apply-corners.ps1",
+    ])
+    assert order == ["sync-extra-themes.ps1", "zz98_apply-palette.ps1", "zz99_apply-corners.ps1"]
+
+    pal_text = pal_hook.read_text(encoding="utf-8")
+    assert "DOTFILES_SKIP_PALETTE" in pal_text
+    assert "palette.local.json" in pal_text
+    assert "--apply-runtime" in pal_text and "--only-if-override" in pal_text
+
+    cor_text = cor_hook.read_text(encoding="utf-8")
+    assert "DOTFILES_SKIP_CORNERS" in cor_text
+    assert "corners.local.json" in cor_text
+
+    extra_text = extra_hook.read_text(encoding="utf-8")
+    assert "palette.local.json" in extra_text
+    assert "windows-theme.runtime.json" in extra_text
+    assert "windhawk-theme.runtime.json" in extra_text
+
+    pwsh = shutil.which("pwsh") or shutil.which("powershell")
+    if pwsh:
+        ps_check = (
+            "$errs = $null; "
+            "$raw = [Console]::In.ReadToEnd(); "
+            "[void][System.Management.Automation.Language.Parser]::ParseInput($raw, [ref]$null, [ref]$errs); "
+            "if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }"
+        )
+        for hook_path in (pal_hook, cor_hook):
+            rendered = hook_path.read_text(encoding="utf-8").replace('{{ .chezmoi.workingTree | quote }}', '"C:\\repo"')
+            res = subprocess.run([pwsh, "-NoProfile", "-Command", ps_check], input=rendered, capture_output=True, text=True, check=False)
+            assert res.returncode == 0, f"PS AST error in {hook_path.name}:\n{res.stderr}"
