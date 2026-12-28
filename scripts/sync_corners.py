@@ -990,6 +990,25 @@ def apply_runtime(
     if not files_only and errors == 0:
         _reload_phase2(root, home, wh_runtime)
 
+    # Record runtime SHA-256 hashes of deployed $HOME corner targets for 3-way status classification
+    try:
+        script_dir = str(Path(__file__).resolve().parent)
+        if script_dir not in sys.path:
+            sys.path.insert(0, script_dir)
+        import palette_runtime as pr
+
+        updates: dict[str, str] = {}
+        for target in targets:
+            hr = _home_relative_path(target.rel)
+            if hr is None:
+                continue
+            dst = home.joinpath(*hr.split("/"))
+            if dst.is_file():
+                updates[hr] = pr._hash_normalized_text(read_text_preserve(dst)[0])
+        pr.record_runtime_hashes(home_dir, updates)
+    except Exception:
+        pass
+
     return 1 if errors else 0
 
 

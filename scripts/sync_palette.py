@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import json
 import re
 import sys
 from pathlib import Path
@@ -60,6 +61,11 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
         metavar="PATH",
         help="print only $HOME-relative paths whose drift is NOT purely local palette/corner overlay",
     )
+    mode.add_argument(
+        "--classify-status",
+        action="store_true",
+        help="read `chezmoi status --exclude scripts` lines from stdin and output JSON {conflicts, pending}",
+    )
     ap.add_argument("--auto-derived", action="store_true", help="preview with derived_mode=auto (only with --diff)")
     ap.add_argument("--respec", metavar="REL", help="regenerate the color spec of a target after a color was added/removed")
     ap.add_argument("--list-presets", action="store_true", help="list available presets under home/dot_config/colors/palettes/")
@@ -97,6 +103,16 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
             return 1
         for p in filtered:
             print(p)
+        return 0
+
+    if args.classify_status:
+        raw_lines = [line.rstrip("\r\n") for line in sys.stdin if line.rstrip("\r\n")]
+        try:
+            classified = pr.classify_chezmoi_status(root, home_override or Path.home(), raw_lines)
+        except pl.PaletteError as exc:
+            print(f"palette error: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(classified, ensure_ascii=True))
         return 0
 
     if args.list_presets:
