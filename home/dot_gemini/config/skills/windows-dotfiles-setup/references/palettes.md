@@ -21,7 +21,8 @@ Todas as cores do setup são geradas e sincronizadas a partir de uma única font
 - **Override local de Wallpaper Engine (fora do Git):** `~/.config/colors/wallpapers.local.json` (mapeia `<preset-id>` → `profile` / `playlist` / `file` / `monitors` / `preview`)
 - **Switcher Visual (`Alt+Shift+T`) e Orquestrador:**
   - `home/dot_glzr/palette-switcher/` (`glazewm-palette-switcher.exe` — modal C# WinForms estilo `rofi`/`walker` com busca fuzzy, swatches, preview de thumbnail do Wallpaper Engine / mini-desktop GDI+ e live preview de bordas via `tacky-borders set-color`)
-  - `scripts/switch_palette.ps1` — orquestrador safe-mode (mutex + pre-flight `chezmoi status` + `sync_palette.py --use` + `chezmoi apply --no-tty` + hot-reload cirúrgico de `tacky-borders`, `glazewm`, `window-animations`, `Flow.Launcher` + `wallpaper64.exe -control`)
+  - `scripts/switch_palette.ps1` usa `chezmoi status --exclude scripts` e `sync_palette.py --filter-palette-drift`. Só bloqueia edições locais em `.config/colors/palette.yaml` e nos arquivos de `home/` registrados em `palette_targets.TARGETS`. Mudar o modelo em `.gemini/antigravity-cli/settings.json` não impede a troca. A verificação geral dos dotfiles continua independente.
+  - A troca executa `sync_palette.py --set <preset> --apply-runtime` e recarrega os aplicativos e o Wallpaper Engine. O seletor preserva a paleta do repositório e dispensa `chezmoi apply`.
 - **Motor Python (`scripts/`):**
   - `scripts/sync_palette.py` — CLI principal
   - `scripts/palette_lib.py` — parser, validação e derivação automática (`derived_mode: auto`)

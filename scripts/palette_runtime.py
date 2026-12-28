@@ -638,8 +638,14 @@ def _render_expected_home_file(
     return expected
 
 
-def filter_non_local_drift(root: Path, home_dir: Path, drifted_paths: list[str]) -> list[str]:
-    """Return only paths whose diff from repo source is NOT solely explained by local palette/corner overlays."""
+def filter_non_local_drift(
+    root: Path,
+    home_dir: Path,
+    drifted_paths: list[str],
+    *,
+    palette_only: bool = False,
+) -> list[str]:
+    """Return genuine local edits, optionally limited to managed files written by a palette switch."""
     import sync_corners as sc
 
     # Let PaletteError propagate so callers distinguish corrupt palette.local.json from manual $HOME drift
@@ -671,13 +677,15 @@ def filter_non_local_drift(root: Path, home_dir: Path, drifted_paths: list[str])
         norm = _normalize_home_rel(raw)
         if not norm:
             continue
+        norm_low = norm.lower()
+        if palette_only and norm_low != ".config/colors/palette.yaml" and norm_low not in palette_by_home_rel:
+            continue
 
         disk_path = home_dir.joinpath(*norm.split("/"))
         if not disk_path.is_file():
             genuine.append(raw.strip())
             continue
 
-        norm_low = norm.lower()
         try:
             disk_text, _, _ = pt.read_text_preserve(disk_path)
         except OSError:
