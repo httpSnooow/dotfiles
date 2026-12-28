@@ -91,9 +91,9 @@ python scripts/sync_palette.py --check
 # Rodar suíte de testes do setup (13 arquivos test_*.py)
 pytest scripts/
 
-# Conferir diff e aplicar no $HOME + disparar run_onchange_after
-chezmoi diff
-chezmoi apply -v
+# Conferir status real (filtrando paleta/cantos locais) e aplicar com segurança
+dots-status   # ou: scripts/dotfiles-sync.ps1 -Action Status
+dots-apply    # ou: scripts/dotfiles-sync.ps1 -Action Apply (-VerboseApply / -Force)
 
 # Status Git do repositório de dotfiles
 git -C C:\Users\forro\.local\share\chezmoi status

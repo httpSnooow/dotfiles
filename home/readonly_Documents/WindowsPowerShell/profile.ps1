@@ -59,3 +59,18 @@ function fetch {
         & $ffExe -c $ffConfig --logo-type none @args
     }
 }
+
+# Safe-mode wrappers around chezmoi status/apply (aware of palette.local.json + corners.local.json)
+function dots-status {
+    $script = [System.IO.Path]::Combine($env:USERPROFILE, ".local\share\chezmoi\scripts\dotfiles-sync.ps1")
+    if ([System.IO.File]::Exists($script)) {
+        & $script -Action Status @args
+    }
+}
+
+function dots-apply {
+    $script = [System.IO.Path]::Combine($env:USERPROFILE, ".local\share\chezmoi\scripts\dotfiles-sync.ps1")
+    if ([System.IO.File]::Exists($script)) {
+        & $script -Action Apply @args
+    }
+}

@@ -8,6 +8,7 @@ baseline palette (including ``README.md`` and the 14 showcase SVGs).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -66,6 +67,44 @@ def runtime_sync_dir(home_dir: Path | None = None) -> Path:
     else:
         local_app = home_dir / "AppData" / "Local"
     return local_app / "chezmoi-theme-sync"
+
+
+def runtime_hashes_path(home_dir: Path | None = None) -> Path:
+    return runtime_sync_dir(home_dir) / "runtime-hashes.json"
+
+
+def _hash_normalized_text(text: str) -> str:
+    return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+
+
+def load_runtime_hashes(home_dir: Path | None = None) -> dict[str, str]:
+    path = runtime_hashes_path(home_dir)
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return {str(k).lower(): str(v) for k, v in data.items() if isinstance(k, str) and isinstance(v, str)}
+    except (OSError, json.JSONDecodeError):
+        pass
+    return {}
+
+
+def record_runtime_hashes(home_dir: Path | None, updates: dict[str, str]) -> None:
+    if not updates:
+        return
+    current = load_runtime_hashes(home_dir)
+    changed = False
+    for rel, digest in updates.items():
+        key = rel.strip().replace("\\", "/").lstrip("/").lower()
+        if current.get(key) != digest:
+            current[key] = digest
+            changed = True
+    if not changed and runtime_hashes_path(home_dir).is_file():
+        return
+    path = runtime_hashes_path(home_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(dict(sorted(current.items())), indent=2) + "\n", encoding="utf-8")
 
 
 def _scoop_dir(home_dir: Path | None) -> Path:
@@ -446,9 +485,13 @@ def apply_runtime(
 
     errors = 0
     bat_changed = False
+    recorded_hashes: dict[str, str] = {}
 
     try:
         _deploy_palette_yaml(preset_path, home)
+        pal_dst = home / ".config" / "colors" / "palette.yaml"
+        if pal_dst.is_file():
+            recorded_hashes[".config/colors/palette.yaml"] = _hash_normalized_text(pt.read_text_preserve(pal_dst)[0])
     except (OSError, pl.PaletteError) as exc:
         print(f"ERROR    home/dot_config/colors/palette.yaml: {exc}", file=sys.stderr)
         errors += 1
@@ -495,10 +538,13 @@ def apply_runtime(
         try:
             if target.rel.startswith("home/"):
                 dst = _home_target_path(target.rel, home)
+                home_rel = _home_relative_path(target.rel)
                 if dst is not None and _write_if_changed(dst, rendered, eol, bom):
                     print(f"RUNTIME  {target.rel}")
                     if target.rel == "home/dot_config/bat/themes/Rose-Pine-Nebula.tmTheme":
                         bat_changed = True
+                if home_rel is not None and dst is not None and dst.is_file():
+                    recorded_hashes[home_rel] = _hash_normalized_text(rendered)
 
                 # CopyQ Scoop theme stylesheet mirror
                 if target.rel == "home/dot_config/copyq/nebula-items.css":
@@ -528,6 +574,11 @@ def apply_runtime(
         print(f"ERROR    .codex/config.toml: {exc}", file=sys.stderr)
         errors += 1
 
+    try:
+        record_runtime_hashes(home_dir, recorded_hashes)
+    except OSError:
+        pass
+
     if bat_changed and not files_only and home_dir is None:
         _rebuild_bat_cache(home)
 
@@ -535,8 +586,57 @@ def apply_runtime(
 
 
 # ---------------------------------------------------------------------------
-# Unified safe-mode drift filter (ignores pure palette + corner diffs)
+# Unified safe-mode drift filter & 3-way chezmoi status classifier
 # ---------------------------------------------------------------------------
+
+def _normalize_home_rel(raw: str) -> str:
+    norm = raw.strip().replace("\\", "/")
+    if norm.startswith("./"):
+        norm = norm[2:]
+    return norm.lstrip("/")
+
+
+def _render_expected_home_file(
+    root: Path,
+    home_dir: Path,
+    norm_low: str,
+    preset_path: Path,
+    palette: dict[str, Any],
+    corner_style: str,
+    palette_by_home_rel: dict[str, pt.Target],
+    corner_by_home_rel: dict[str, Any],
+    corner_by_rel: dict[str, Any],
+) -> str | None:
+    if norm_low == ".config/colors/palette.yaml":
+        return _expected_palette_yaml_text(preset_path, home_dir)
+
+    pal_target = palette_by_home_rel.get(norm_low)
+    cor_target = corner_by_home_rel.get(norm_low)
+    if pal_target is None and cor_target is None:
+        return None
+
+    rel = pal_target.rel if pal_target is not None else cor_target.rel
+    src = root / rel
+    if src.is_file():
+        src_text, _, _ = pt.read_text_preserve(src)
+    elif pal_target is not None and pal_target.create:
+        src_text = ""
+    else:
+        return None
+
+    expected = src_text
+    if pal_target is not None:
+        expected = (
+            pal_target.render_root(root, expected, palette)
+            if pal_target.render_root
+            else pal_target.render(expected, palette)
+        )
+    if rel.endswith(".tmpl"):
+        expected = _expand_chezmoi_template(expected, root, home_dir)
+    if corner_style == "square" and rel in corner_by_rel:
+        expected = corner_by_rel[rel].render(expected, "square")
+    return expected
+
 
 def filter_non_local_drift(root: Path, home_dir: Path, drifted_paths: list[str]) -> list[str]:
     """Return only paths whose diff from repo source is NOT solely explained by local palette/corner overlays."""
@@ -550,6 +650,8 @@ def filter_non_local_drift(root: Path, home_dir: Path, drifted_paths: list[str])
         corner_style = sc.load_corner_style(home_dir)
     except sc.CornerSyncError:
         corner_style = "rounded"
+
+    recorded_hashes = load_runtime_hashes(home_dir)
 
     palette_by_home_rel: dict[str, pt.Target] = {}
     for t in pt.TARGETS:
@@ -566,10 +668,7 @@ def filter_non_local_drift(root: Path, home_dir: Path, drifted_paths: list[str])
 
     genuine: list[str] = []
     for raw in drifted_paths:
-        norm = raw.strip().replace("\\", "/")
-        if norm.startswith("./"):
-            norm = norm[2:]
-        norm = norm.lstrip("/")
+        norm = _normalize_home_rel(raw)
         if not norm:
             continue
 
@@ -585,45 +684,109 @@ def filter_non_local_drift(root: Path, home_dir: Path, drifted_paths: list[str])
             genuine.append(raw.strip())
             continue
 
-        if norm_low == ".config/colors/palette.yaml":
-            expected_pal = _expected_palette_yaml_text(preset_path, home_dir)
-            if disk_text != expected_pal:
-                genuine.append(raw.strip())
-            continue
-
-        pal_target = palette_by_home_rel.get(norm_low)
-        cor_target = corner_by_home_rel.get(norm_low)
-        if pal_target is None and cor_target is None:
-            genuine.append(raw.strip())
-            continue
-
-        rel = pal_target.rel if pal_target is not None else cor_target.rel  # type: ignore[union-attr]
-        src = root / rel
-        if src.is_file():
-            src_text, _, _ = pt.read_text_preserve(src)
-        elif pal_target is not None and pal_target.create:
-            src_text = ""
-        else:
-            genuine.append(raw.strip())
-            continue
-
         try:
-            expected = src_text
-            if pal_target is not None:
-                expected = (
-                    pal_target.render_root(root, expected, palette)
-                    if pal_target.render_root
-                    else pal_target.render(expected, palette)
-                )
-            if rel.endswith(".tmpl"):
-                expected = _expand_chezmoi_template(expected, root, home_dir)
-            if corner_style == "square" and rel in corner_by_rel:
-                expected = corner_by_rel[rel].render(expected, "square")
+            expected = _render_expected_home_file(
+                root, home_dir, norm_low, preset_path, palette, corner_style,
+                palette_by_home_rel, corner_by_home_rel, corner_by_rel,
+            )
         except (pl.PaletteError, sc.CornerSyncError, ValueError, json.JSONDecodeError):
             genuine.append(raw.strip())
             continue
 
-        if disk_text != expected:
+        if expected is None:
             genuine.append(raw.strip())
+            continue
+
+        if disk_text == expected:
+            continue
+
+        # If $HOME still matches the exact SHA-256 written by our last runtime overlay,
+        # the diff came from a repo edit (pending apply), NOT a manual $HOME edit.
+        recorded_digest = recorded_hashes.get(norm_low)
+        if recorded_digest is not None and _hash_normalized_text(disk_text) == recorded_digest:
+            continue
+
+        genuine.append(raw.strip())
 
     return genuine
+
+
+def classify_chezmoi_status(root: Path, home_dir: Path, status_lines: list[str]) -> dict[str, list[str]]:
+    """Classify `chezmoi status --exclude scripts` lines into genuine $HOME conflicts vs pending repo updates."""
+    import sync_corners as sc
+
+    preset_path, _ = resolve_active_preset_path(root, home_dir)
+    palette = pl.load_palette(preset_path)
+
+    try:
+        corner_style = sc.load_corner_style(home_dir)
+    except sc.CornerSyncError:
+        corner_style = "rounded"
+
+    recorded_hashes = load_runtime_hashes(home_dir)
+
+    palette_by_home_rel: dict[str, pt.Target] = {}
+    for t in pt.TARGETS:
+        hr = _home_relative_path(t.rel)
+        if hr is not None:
+            palette_by_home_rel[hr.lower()] = t
+
+    corner_by_rel = {t.rel: t for t in sc.TARGETS}
+    corner_by_home_rel: dict[str, sc.CornerTarget] = {}
+    for ct in sc.TARGETS:
+        hr = _home_relative_path(ct.rel)
+        if hr is not None:
+            corner_by_home_rel[hr.lower()] = ct
+
+    conflicts: list[str] = []
+    pending: list[str] = []
+
+    for line in status_lines:
+        if len(line) < 3:
+            continue
+        col0 = line[0]
+        col1 = line[1]
+        raw_path = line[2:].strip()
+        norm = _normalize_home_rel(raw_path)
+        if not norm:
+            continue
+        norm_low = norm.lower()
+
+        # Column 0 == ' ': pure repo -> $HOME pending update (no local $HOME edit)
+        if col0 == " ":
+            if col1 != " ":
+                pending.append(raw_path)
+            continue
+
+        # Column 0 != ' ': check whether $HOME matches expected runtime overlay or last recorded runtime hash
+        disk_path = home_dir.joinpath(*norm.split("/"))
+        if not disk_path.is_file():
+            conflicts.append(raw_path)
+            continue
+
+        try:
+            disk_text, _, _ = pt.read_text_preserve(disk_path)
+            expected = _render_expected_home_file(
+                root, home_dir, norm_low, preset_path, palette, corner_style,
+                palette_by_home_rel, corner_by_home_rel, corner_by_rel,
+            )
+        except (OSError, pl.PaletteError, sc.CornerSyncError, ValueError, json.JSONDecodeError):
+            conflicts.append(raw_path)
+            continue
+
+        if expected is None:
+            conflicts.append(raw_path)
+            continue
+
+        if disk_text == expected:
+            # Pure local palette/corner overlay in sync with current repo -> silent
+            continue
+
+        recorded_digest = recorded_hashes.get(norm_low)
+        if recorded_digest is not None and _hash_normalized_text(disk_text) == recorded_digest:
+            # $HOME untouched since our overlay wrote it; repo source changed -> pending apply
+            pending.append(raw_path)
+        else:
+            conflicts.append(raw_path)
+
+    return {"conflicts": conflicts, "pending": pending}
