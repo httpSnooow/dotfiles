@@ -321,37 +321,95 @@ def test_apply_system_font_substitute_roundtrip_and_icon_guard(tmp_path):
     _assert_pwsh_syntax(script)
 
     backup = tmp_path / "font-sub-backup.json"
-    probe = r"""
-$reg = 'HKCU:\Software\chezmoi-test-font-substitutes'
-Remove-Item $reg -Recurse -Force -ErrorAction SilentlyContinue
-try {
-    New-Item $reg -Force | Out-Null
-    Set-ItemProperty $reg -Name 'Segoe UI' -Value 'OrigUI' -Type String
-    Set-ItemProperty $reg -Name 'Segoe Fluent Icons' -Value 'Segoe Fluent Icons' -Type String
+    user_fonts = tmp_path / "user-fonts"
+    sys_fonts = tmp_path / "sys-fonts"
+    user_fonts.mkdir()
+    sys_fonts.mkdir()
+    for fname in (
+        "Inter-Light.ttf",
+        "Inter-Regular.ttf",
+        "Inter-Italic.ttf",
+        "Inter-Medium.ttf",
+        "Inter-SemiBold.ttf",
+        "Inter-Bold.ttf",
+        "Inter-BoldItalic.ttf",
+    ):
+        (user_fonts / fname).write_bytes(b"TTF-DUMMY-" + fname.encode("ascii"))
 
-    & '__SCRIPT__' -RegistryPath $reg -BackupPath '__BACKUP__' -SkipFontCheck
+    probe = r"""
+$regSub = 'HKCU:\Software\chezmoi-test-font-substitutes'
+$regFnt = 'HKCU:\Software\chezmoi-test-fonts'
+$regWm  = 'HKCU:\Software\chezmoi-test-windowmetrics'
+Remove-Item $regSub, $regFnt, $regWm -Recurse -Force -ErrorAction SilentlyContinue
+try {
+    New-Item $regSub -Force | Out-Null
+    Set-ItemProperty $regSub -Name 'Segoe UI' -Value 'OrigUI' -Type String
+    Set-ItemProperty $regSub -Name 'MS Shell Dlg 2' -Value 'Tahoma' -Type String
+    Set-ItemProperty $regSub -Name 'Segoe Fluent Icons' -Value 'Segoe Fluent Icons' -Type String
+
+    New-Item $regFnt -Force | Out-Null
+    Set-ItemProperty $regFnt -Name 'Segoe UI (TrueType)' -Value 'segoeui.ttf' -Type String
+    Set-ItemProperty $regFnt -Name 'Segoe UI Variable (TrueType)' -Value 'SegUIVar.ttf' -Type String
+    Set-ItemProperty $regFnt -Name 'Segoe Fluent Icons (TrueType)' -Value 'SegoeIcons.ttf' -Type String
+    Set-ItemProperty $regFnt -Name 'Segoe UI Emoji (TrueType)' -Value 'seguiemj.ttf' -Type String
+
+    New-Item $regWm -Force | Out-Null
+    # Construct valid 92-byte LOGFONTW with lfHeight=-15 and face='Segoe UI'
+    $lf = New-Object byte[] 92
+    [Array]::Copy([BitConverter]::GetBytes(-15), 0, $lf, 0, 4)
+    $faceBytes = [System.Text.Encoding]::Unicode.GetBytes('Segoe UI')
+    [Array]::Copy($faceBytes, 0, $lf, 28, $faceBytes.Length)
+    foreach ($k in @('CaptionFont','IconFont','MenuFont','MessageFont','SmCaptionFont','StatusFont')) {
+        Set-ItemProperty $regWm -Name $k -Value $lf -Type Binary
+    }
+
+    & '__SCRIPT__' -RegistryPath $regSub -FontsRegistryPath $regFnt -SystemFontsDir '__SYSFONTS__' -UserFontsDir '__USERFONTS__' -WindowMetricsPath $regWm -BackupPath '__BACKUP__'
     if ($LASTEXITCODE -ne 0) { throw "apply failed: $LASTEXITCODE" }
 
-    & '__SCRIPT__' -RegistryPath $reg -BackupPath '__BACKUP__' -VerifyOnly
+    & '__SCRIPT__' -RegistryPath $regSub -FontsRegistryPath $regFnt -SystemFontsDir '__SYSFONTS__' -UserFontsDir '__USERFONTS__' -WindowMetricsPath $regWm -BackupPath '__BACKUP__' -VerifyOnly
     if ($LASTEXITCODE -ne 0) { throw "verify failed: $LASTEXITCODE" }
 
-    $p = Get-ItemProperty $reg
-    if ($p.'Segoe UI' -ne 'Inter') { throw "Segoe UI != Inter" }
-    if ($p.'Segoe UI Variable' -ne 'Inter') { throw "Segoe UI Variable != Inter" }
-    if ($p.'Segoe Fluent Icons' -ne 'Segoe Fluent Icons') { throw "Icon font was modified!" }
+    $pSub = Get-ItemProperty $regSub
+    if ($pSub.'Segoe UI' -ne 'Inter') { throw "Segoe UI != Inter" }
+    if ($pSub.'Segoe UI Variable' -ne 'Inter') { throw "Segoe UI Variable != Inter" }
+    if ($pSub.'MS Shell Dlg 2' -ne 'Inter') { throw "MS Shell Dlg 2 != Inter" }
+    if ($pSub.'Segoe Fluent Icons' -ne 'Segoe Fluent Icons') { throw "Icon font substitute was modified!" }
 
-    & '__SCRIPT__' -RegistryPath $reg -BackupPath '__BACKUP__' -Revert
+    $pFnt = Get-ItemProperty $regFnt
+    if ($pFnt.'Segoe UI (TrueType)' -ne '') { throw "Segoe UI (TrueType) was not cleared!" }
+    if ($pFnt.'Segoe UI Variable (TrueType)' -ne '') { throw "Segoe UI Variable (TrueType) was not cleared!" }
+    if ($pFnt.'Inter (TrueType)' -ne 'Inter-Regular.ttf') { throw "Inter (TrueType) not registered in Fonts!" }
+    if ($pFnt.'Segoe Fluent Icons (TrueType)' -ne 'SegoeIcons.ttf') { throw "Icon font registration was modified!" }
+    if ($pFnt.'Segoe UI Emoji (TrueType)' -ne 'seguiemj.ttf') { throw "Emoji font registration was modified!" }
+    if (-not (Test-Path (Join-Path '__SYSFONTS__' 'Inter-Regular.ttf'))) { throw "Inter-Regular.ttf not copied to SystemFontsDir!" }
+
+    $pWm = Get-ItemProperty $regWm
+    $msgBytes = $pWm.MessageFont
+    if ([BitConverter]::ToInt32($msgBytes, 0) -ne -15) { throw "LOGFONTW lfHeight corrupted!" }
+    $msgFace = ([System.Text.Encoding]::Unicode.GetString($msgBytes, 28, 64) -split [char]0)[0]
+    if ($msgFace -ne 'Inter') { throw "WindowMetrics.MessageFont != Inter (got '$msgFace')" }
+
+    & '__SCRIPT__' -RegistryPath $regSub -FontsRegistryPath $regFnt -SystemFontsDir '__SYSFONTS__' -UserFontsDir '__USERFONTS__' -WindowMetricsPath $regWm -BackupPath '__BACKUP__' -Revert
     if ($LASTEXITCODE -ne 0) { throw "revert failed: $LASTEXITCODE" }
 
-    $p2 = Get-ItemProperty $reg
-    if ($p2.'Segoe UI' -ne 'OrigUI') { throw "Segoe UI not restored to OrigUI" }
-    if ($null -ne $p2.PSObject.Properties['Segoe UI Variable']) { throw "Added substitute not removed on revert" }
-    if ($p2.'Segoe Fluent Icons' -ne 'Segoe Fluent Icons') { throw "Icon font changed on revert" }
+    $pSub2 = Get-ItemProperty $regSub
+    if ($pSub2.'Segoe UI' -ne 'OrigUI') { throw "Segoe UI not restored to OrigUI" }
+    if ($pSub2.'MS Shell Dlg 2' -ne 'Tahoma') { throw "MS Shell Dlg 2 not restored to Tahoma" }
+    if ($null -ne $pSub2.PSObject.Properties['Segoe UI Variable']) { throw "Added substitute not removed on revert" }
+    if ($pSub2.'Segoe Fluent Icons' -ne 'Segoe Fluent Icons') { throw "Icon font changed on revert" }
+
+    $pFnt2 = Get-ItemProperty $regFnt
+    if ($pFnt2.'Segoe UI (TrueType)' -ne 'segoeui.ttf') { throw "Segoe UI (TrueType) not restored!" }
+    if ($pFnt2.'Segoe UI Variable (TrueType)' -ne 'SegUIVar.ttf') { throw "Segoe UI Variable (TrueType) not restored!" }
+
+    $pWm2 = Get-ItemProperty $regWm
+    $msgFace2 = ([System.Text.Encoding]::Unicode.GetString($pWm2.MessageFont, 28, 64) -split [char]0)[0]
+    if ($msgFace2 -ne 'Segoe UI') { throw "WindowMetrics.MessageFont not restored to Segoe UI (got '$msgFace2')" }
     exit 0
 } finally {
-    Remove-Item $reg -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $regSub, $regFnt, $regWm -Recurse -Force -ErrorAction SilentlyContinue
 }
-""".replace("__SCRIPT__", str(script)).replace("__BACKUP__", str(backup))
+""".replace("__SCRIPT__", str(script)).replace("__BACKUP__", str(backup)).replace("__SYSFONTS__", str(sys_fonts)).replace("__USERFONTS__", str(user_fonts))
     proc = subprocess.run([PWSH, "-NoProfile", "-Command", probe], capture_output=True, text=True, check=False)
     assert proc.returncode == 0, proc.stderr + proc.stdout
 

@@ -817,7 +817,7 @@ namespace GlazeWindowAnimations
                     g.DrawRectangle(borderPen, 2, 2, w - 5, h - 5);
                 }
 
-                using (Font font = new Font("Segoe UI", 20f, FontStyle.Bold))
+                using (Font font = new Font("Inter", 20f, FontStyle.Bold))
                 using (SolidBrush textBrush = new SolidBrush(Color.FromArgb(235, 232, 244)))
                 using (StringFormat sf = new StringFormat())
                 {
