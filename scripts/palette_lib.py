@@ -361,7 +361,132 @@ def _resolve_visual(raw: Any, appearance: str, surface_style: str) -> dict[str, 
     }
 
 
-def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> dict[str, Any]:
+def _resolve_derived_sections(p: dict[str, Any], active_mode: str) -> dict[str, Any]:
+    def resolve(section: str, names: tuple[str, ...]) -> None:
+        for name in names:
+            value = p[section].get(name, "auto")
+            if active_mode == "auto" or value == "auto":
+                value = derive(p, f"{section}.{name}")
+            p[section][name] = value
+
+    resolve("derived", DERIVED_NAMES)
+    resolve("diff", DIFF_NAMES)
+
+    for name in ANSI_NORMAL_NAMES + ANSI_BRIGHT_NAMES:
+        value = p["ansi"].get(name, "auto")
+        if value == "auto":
+            value = derive(p, f"ansi.{name}")
+        p["ansi"][name] = value
+
+    for name in BAR_NAMES:
+        value = p["bar"].get(name, "auto")
+        if value == "auto":
+            value = derive(p, f"bar.{name}")
+        p["bar"][name] = value
+
+    for name in TERMINAL_NAMES:
+        value = p["terminal"].get(name, "auto")
+        if value == "auto":
+            value = derive(p, f"terminal.{name}")
+        p["terminal"][name] = value
+
+    cursor = p["extra"].get("cursor", "auto")
+    p["extra"]["cursor"] = derive(p, "extra.cursor") if (active_mode == "auto" or cursor == "auto") else cursor
+    for bname in ("border_active_start", "border_active_end"):
+        bval = p["extra"].get(bname, "auto")
+        if bval == "auto":
+            bval = derive(p, f"extra.{bname}")
+        p["extra"][bname] = bval
+    if "border_inactive" in p["extra"] and p["extra"]["border_inactive"] == "auto":
+        raise PaletteError("extra.border_inactive cannot be auto")
+
+    for name, value in DEFAULT_CHROME.items():
+        p["chrome"].setdefault(name, value)
+    return p
+
+
+def synthesize_light_variant(p: dict[str, Any]) -> dict[str, Any]:
+    """Synthesize a full ``appearance: light`` palette from a dark preset's ``dawn`` block.
+
+    Presets that are already natively ``appearance: light`` (e.g. ``paper-minimal``)
+    are returned as a shallow-cloned copy without modifying their tokens.
+    """
+    if p.get("appearance", "dark") == "light":
+        return json.loads(json.dumps(p))
+
+    dawn = p.get("dawn")
+    if not isinstance(dawn, dict):
+        raise PaletteError("cannot synthesize light variant: palette has no 'dawn' section")
+
+    required_dawn = ("background", "surface", "overlay", "muted", "subtle", "text", "love", "gold", "rose", "pine", "foam")
+    missing = [k for k in required_dawn if not dawn.get(k)]
+    iris_val = dawn.get("iris_text") or dawn.get("iris_border") or dawn.get("iris")
+    if not iris_val:
+        missing.append("iris_text")
+    if missing:
+        raise PaletteError(f"cannot synthesize light variant: missing dawn tokens {missing}")
+
+    surface_style = p.get("surface_style", "glass")
+    is_solid = surface_style == "solid"
+    orig_vis = p.get("visual") if isinstance(p.get("visual"), dict) else {}
+    vis_light = dict(orig_vis)
+    vis_light["ide_color_theme"] = "Default Light Modern"
+    vis_light["icon_theme"] = None
+    if not is_solid:
+        vis_light["wezterm_opacity"] = max(float(orig_vis.get("wezterm_opacity", 0.7)), 0.90)
+        vis_light["wt_opacity"] = max(int(orig_vis.get("wt_opacity", 82)), 90)
+        vis_light["ide_glassit_alpha"] = max(int(orig_vis.get("ide_glassit_alpha", 200)), 245)
+
+    orig_meta = p.get("meta") if isinstance(p.get("meta"), dict) else {}
+    orig_name = str(orig_meta.get("name") or "").strip()
+    light_name = f"{orig_name} (Light)" if orig_name and "(Light)" not in orig_name else (orig_name or "Light")
+
+    out: dict[str, Any] = {
+        "derived_mode": "auto",
+        "chrome_style": p.get("chrome_style", "gradient"),
+        "appearance": "light",
+        "surface_style": surface_style,
+        "visual": vis_light,
+        "meta": {
+            "name": light_name,
+            "description": str(orig_meta.get("description") or ""),
+        },
+        "base": {
+            "background": dawn["background"],
+            "surface": dawn["surface"],
+            "overlay": dawn["overlay"],
+            "muted": dawn["muted"],
+            "subtle": dawn["subtle"],
+            "text": dawn["text"],
+        },
+        "accent": {
+            "love": dawn["love"],
+            "gold": dawn["gold"],
+            "rose": dawn["rose"],
+            "pine": dawn["pine"],
+            "foam": dawn["foam"],
+            "iris": iris_val,
+        },
+        "extra": {
+            "border_inactive": dawn["overlay"],
+            "cursor": "auto",
+            "border_active_start": "auto",
+            "border_active_end": "auto",
+        },
+        "ansi": {},
+        "bar": {},
+        "terminal": {},
+        "derived": {},
+        "diff": {},
+        "chrome": dict(p.get("chrome", DEFAULT_CHROME)),
+        "dawn": dict(dawn),
+    }
+    return _resolve_derived_sections(out, "auto")
+
+
+def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None, variant: str | None = None) -> dict[str, Any]:
+    if variant is not None and variant not in APPEARANCES:
+        raise PaletteError(f"variant must be one of {APPEARANCES}, got {variant!r}")
     data = _parse_yaml(Path(path).read_text(encoding="utf-8"))
     file_mode = str(data.get("derived_mode", "explicit"))
     if file_mode not in MODES:
@@ -406,46 +531,9 @@ def load_palette(path: Path | str = DEFAULT_PATH, mode: str | None = None) -> di
     if missing_base or missing_accent:
         raise PaletteError(f"missing core tokens — base: {missing_base}, accent: {missing_accent}")
 
-    def resolve(section: str, names: tuple[str, ...]) -> None:
-        for name in names:
-            value = p[section].get(name, "auto")
-            if active == "auto" or value == "auto":
-                value = derive(p, f"{section}.{name}")
-            p[section][name] = value
-
-    resolve("derived", DERIVED_NAMES)
-    resolve("diff", DIFF_NAMES)
-
-    for name in ANSI_NORMAL_NAMES + ANSI_BRIGHT_NAMES:
-        value = p["ansi"].get(name, "auto")
-        if value == "auto":
-            value = derive(p, f"ansi.{name}")
-        p["ansi"][name] = value
-
-    for name in BAR_NAMES:
-        value = p["bar"].get(name, "auto")
-        if value == "auto":
-            value = derive(p, f"bar.{name}")
-        p["bar"][name] = value
-
-    for name in TERMINAL_NAMES:
-        value = p["terminal"].get(name, "auto")
-        if value == "auto":
-            value = derive(p, f"terminal.{name}")
-        p["terminal"][name] = value
-
-    cursor = p["extra"].get("cursor", "auto")
-    p["extra"]["cursor"] = derive(p, "extra.cursor") if (active == "auto" or cursor == "auto") else cursor
-    for bname in ("border_active_start", "border_active_end"):
-        bval = p["extra"].get(bname, "auto")
-        if bval == "auto":
-            bval = derive(p, f"extra.{bname}")
-        p["extra"][bname] = bval
-    if "border_inactive" in p["extra"] and p["extra"]["border_inactive"] == "auto":
-        raise PaletteError("extra.border_inactive cannot be auto")
-
-    for name, value in DEFAULT_CHROME.items():
-        p["chrome"].setdefault(name, value)
+    _resolve_derived_sections(p, active)
+    if variant == "light":
+        return synthesize_light_variant(p)
     return p
 
 

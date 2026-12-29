@@ -12,7 +12,10 @@ namespace GlazeOsd
     public enum OsdKind
     {
         Volume,
-        Brightness
+        Brightness,
+        Mic,
+        CapsLock,
+        Mode
     }
 
     public sealed class OsdOverlayForm : Form
@@ -48,6 +51,8 @@ namespace GlazeOsd
         private int _targetPercent;
         private float _displayPercent;
         private bool _muted;
+        private string _statusLabel = string.Empty;
+        private bool _isStatusOnly;
 
         private bool _visibleState;
         private double _showStartMs;
@@ -120,16 +125,44 @@ namespace GlazeOsd
         public void ShowOsd(OsdKind kind, int percent, bool muted)
         {
             if (IsDisposed) return;
-            percent = Math.Max(0, Math.Min(100, percent));
+            percent = OsdTheme.ClampPercent(percent);
 
             bool wasHidden = !_visibleState;
             _kind = kind;
             _targetPercent = percent;
             _muted = muted;
+            _isStatusOnly = false;
+            _statusLabel = string.Empty;
 
             if (wasHidden)
             {
                 _displayPercent = percent;
+                _showStartMs = _clock.Elapsed.TotalMilliseconds;
+                _currentAlpha = 0.0;
+                PositionOnActiveMonitor();
+                ShowWindow(Handle, SwShowNoActivate);
+                SetWindowPos(Handle, HwndTopMost, 0, 0, 0, 0, SwpNoActivate | SwpNoMove | SwpNoSize | SwpShowWindow);
+                _visibleState = true;
+            }
+
+            _lastUpdateMs = _clock.Elapsed.TotalMilliseconds;
+            if (!_animTimer.Enabled)
+                _animTimer.Start();
+            RenderFrame((byte)Math.Round(Math.Max(0.15, _currentAlpha) * 255.0));
+        }
+
+        public void ShowStatusOsd(OsdKind kind, string label, bool alertState)
+        {
+            if (IsDisposed) return;
+
+            bool wasHidden = !_visibleState;
+            _kind = kind;
+            _muted = alertState;
+            _isStatusOnly = true;
+            _statusLabel = label ?? string.Empty;
+
+            if (wasHidden)
+            {
                 _showStartMs = _clock.Elapsed.TotalMilliseconds;
                 _currentAlpha = 0.0;
                 PositionOnActiveMonitor();
@@ -254,60 +287,87 @@ namespace GlazeOsd
                         g.DrawPath(borderPen, path);
                     }
 
-                    // Layout: [icon 24px] [gap 10px] [bar flex] [gap 10px] [label 36px]
-                    float padX = 14f * scale;
-                    float iconBoxW = 22f * scale;
-                    float labelBoxW = 36f * scale;
-                    float gap = 10f * scale;
-                    float barX = padX + iconBoxW + gap;
-                    float barW = Math.Max(40f * scale, Width - barX - gap - labelBoxW - padX);
-                    float barH = 6f * scale;
-                    float barY = (Height - barH) / 2f;
-                    float barRadius = _isSquare ? 0f : barH / 2f;
-
-                    Color accentCol = _muted
-                        ? _theme.Love
-                        : (_kind == OsdKind.Brightness ? _theme.Gold : _theme.Rose);
-
-                    // Icon
-                    string glyph = ResolveGlyph();
-                    using (Font iconFont = CreatePreferredFont(new[] { "JetBrainsMono NFP", "JetBrainsMono NF", "Segoe Fluent Icons", "Segoe UI" }, 13.5f * scale, FontStyle.Regular))
-                    using (SolidBrush iconBrush = new SolidBrush(_muted ? _theme.Love : accentCol))
-                    using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    if (_isStatusOnly)
                     {
-                        RectangleF iconRect = new RectangleF(padX, 0f, iconBoxW, Height);
-                        g.DrawString(glyph, iconFont, iconBrush, iconRect, sf);
-                    }
+                        Color badgeAccent = ResolveStatusAccent();
+                        string statusGlyph = ResolveGlyph();
+                        float sPadX = 16f * scale;
+                        float sIconW = 24f * scale;
+                        float sGap = 8f * scale;
 
-                    // Progress track
-                    RectangleF trackRect = new RectangleF(barX, barY, barW, barH);
-                    using (GraphicsPath trackPath = CreateRoundedRect(trackRect, barRadius))
-                    using (SolidBrush trackBrush = new SolidBrush(Color.FromArgb(200, _theme.Overlay)))
-                    {
-                        g.FillPath(trackBrush, trackPath);
-                    }
-
-                    // Progress fill
-                    float fillRatio = _muted ? 0f : Math.Max(0f, Math.Min(1f, _displayPercent / 100f));
-                    float fillW = barW * fillRatio;
-                    if (fillW >= 1.5f)
-                    {
-                        RectangleF fillRect = new RectangleF(barX, barY, fillW, barH);
-                        using (GraphicsPath fillPath = CreateRoundedRect(fillRect, Math.Min(barRadius, fillW / 2f)))
-                        using (SolidBrush fillBrush = new SolidBrush(accentCol))
+                        using (Font iconFont = CreatePreferredFont(new[] { "JetBrainsMono NFP", "JetBrainsMono NF", "Segoe Fluent Icons", "Segoe UI" }, 14f * scale, FontStyle.Regular))
+                        using (SolidBrush iconBrush = new SolidBrush(badgeAccent))
+                        using (StringFormat isf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                         {
-                            g.FillPath(fillBrush, fillPath);
+                            RectangleF iconRect = new RectangleF(sPadX, 0f, sIconW, Height);
+                            g.DrawString(statusGlyph, iconFont, iconBrush, iconRect, isf);
+                        }
+
+                        using (Font textFont = CreatePreferredFont(new[] { "JetBrainsMono NFP", "Inter", "Segoe UI" }, 11.5f * scale, FontStyle.Bold))
+                        using (SolidBrush textBrush = new SolidBrush(_muted ? badgeAccent : _theme.Text))
+                        using (StringFormat tsf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+                        {
+                            RectangleF txtRect = new RectangleF(sPadX + sIconW + sGap, 0f, Width - (sPadX * 2f + sIconW + sGap), Height);
+                            g.DrawString(_statusLabel, textFont, textBrush, txtRect, tsf);
                         }
                     }
-
-                    // Percentage / Muted text
-                    string pctText = _muted ? "mute" : (Math.Round(_displayPercent).ToString() + "%");
-                    using (Font textFont = CreatePreferredFont(new[] { "JetBrainsMono NFP", "Inter", "Segoe UI" }, 9.5f * scale, FontStyle.Bold))
-                    using (SolidBrush textBrush = new SolidBrush(_muted ? _theme.Muted : _theme.Text))
-                    using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center })
+                    else
                     {
-                        RectangleF labelRect = new RectangleF(barX + barW + gap, 0f, labelBoxW, Height);
-                        g.DrawString(pctText, textFont, textBrush, labelRect, sf);
+                        // Layout: [icon 24px] [gap 10px] [bar flex] [gap 10px] [label 36px]
+                        float padX = 14f * scale;
+                        float iconBoxW = 22f * scale;
+                        float labelBoxW = 36f * scale;
+                        float gap = 10f * scale;
+                        float barX = padX + iconBoxW + gap;
+                        float barW = Math.Max(40f * scale, Width - barX - gap - labelBoxW - padX);
+                        float barH = 6f * scale;
+                        float barY = (Height - barH) / 2f;
+                        float barRadius = _isSquare ? 0f : barH / 2f;
+
+                        Color accentCol = _muted
+                            ? _theme.Love
+                            : (_kind == OsdKind.Brightness ? _theme.Gold : _theme.Rose);
+
+                        // Icon
+                        string glyph = ResolveGlyph();
+                        using (Font iconFont = CreatePreferredFont(new[] { "JetBrainsMono NFP", "JetBrainsMono NF", "Segoe Fluent Icons", "Segoe UI" }, 13.5f * scale, FontStyle.Regular))
+                        using (SolidBrush iconBrush = new SolidBrush(_muted ? _theme.Love : accentCol))
+                        using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                        {
+                            RectangleF iconRect = new RectangleF(padX, 0f, iconBoxW, Height);
+                            g.DrawString(glyph, iconFont, iconBrush, iconRect, sf);
+                        }
+
+                        // Progress track
+                        RectangleF trackRect = new RectangleF(barX, barY, barW, barH);
+                        using (GraphicsPath trackPath = CreateRoundedRect(trackRect, barRadius))
+                        using (SolidBrush trackBrush = new SolidBrush(Color.FromArgb(200, _theme.Overlay)))
+                        {
+                            g.FillPath(trackBrush, trackPath);
+                        }
+
+                        // Progress fill
+                        float fillRatio = _muted ? 0f : Math.Max(0f, Math.Min(1f, _displayPercent / 100f));
+                        float fillW = barW * fillRatio;
+                        if (fillW >= 1.5f)
+                        {
+                            RectangleF fillRect = new RectangleF(barX, barY, fillW, barH);
+                            using (GraphicsPath fillPath = CreateRoundedRect(fillRect, Math.Min(barRadius, fillW / 2f)))
+                            using (SolidBrush fillBrush = new SolidBrush(accentCol))
+                            {
+                                g.FillPath(fillBrush, fillPath);
+                            }
+                        }
+
+                        // Percentage / Muted text
+                        string pctText = _muted ? "mute" : (Math.Round(_displayPercent).ToString() + "%");
+                        using (Font textFont = CreatePreferredFont(new[] { "JetBrainsMono NFP", "Inter", "Segoe UI" }, 9.5f * scale, FontStyle.Bold))
+                        using (SolidBrush textBrush = new SolidBrush(_muted ? _theme.Muted : _theme.Text))
+                        using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center })
+                        {
+                            RectangleF labelRect = new RectangleF(barX + barW + gap, 0f, labelBoxW, Height);
+                            g.DrawString(pctText, textFont, textBrush, labelRect, sf);
+                        }
                     }
                 }
 
@@ -315,10 +375,27 @@ namespace GlazeOsd
             }
         }
 
+        private Color ResolveStatusAccent()
+        {
+            if (_kind == OsdKind.Mic)
+                return _muted ? _theme.Love : _theme.Pine;
+            if (_kind == OsdKind.CapsLock)
+                return _muted ? _theme.Gold : _theme.Subtle;
+            if (_kind == OsdKind.Mode)
+                return _muted ? _theme.Iris : _theme.Pine;
+            return _theme.Rose;
+        }
+
         private string ResolveGlyph()
         {
             if (_kind == OsdKind.Brightness)
                 return "\uf185";
+            if (_kind == OsdKind.Mic)
+                return _muted ? "\uf131" : "\uf130";
+            if (_kind == OsdKind.CapsLock)
+                return "\uf062";
+            if (_kind == OsdKind.Mode)
+                return "\uf013";
             if (_muted || _targetPercent <= 0)
                 return "\uf026";
             if (_targetPercent < 50)

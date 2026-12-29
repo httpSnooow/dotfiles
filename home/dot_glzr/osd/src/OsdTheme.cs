@@ -17,6 +17,8 @@ namespace GlazeOsd
         public string RoseHex { get; private set; }
         public string LoveHex { get; private set; }
         public string GoldHex { get; private set; }
+        public string PineHex { get; private set; }
+        public string IrisHex { get; private set; }
         public string SurfaceStyle { get; private set; }
 
         public Color Base { get; private set; }
@@ -28,6 +30,8 @@ namespace GlazeOsd
         public Color Rose { get; private set; }
         public Color Love { get; private set; }
         public Color Gold { get; private set; }
+        public Color Pine { get; private set; }
+        public Color Iris { get; private set; }
 
         public bool IsSolid
         {
@@ -46,6 +50,8 @@ namespace GlazeOsd
             t.RoseHex = "#fe8019";
             t.LoveHex = "#fb4934";
             t.GoldHex = "#fabd2f";
+            t.PineHex = "#b8bb26";
+            t.IrisHex = "#d3869b";
             t.SurfaceStyle = "glass";
             t.RefreshColors();
             return t;
@@ -86,6 +92,8 @@ namespace GlazeOsd
                 t.RoseHex = PickHex(map, "rose", t.RoseHex);
                 t.LoveHex = PickHex(map, "love", t.LoveHex);
                 t.GoldHex = PickHex(map, "gold", t.GoldHex);
+                t.PineHex = PickHex(map, "pine", t.PineHex);
+                t.IrisHex = PickHex(map, "iris", t.IrisHex);
 
                 object styleRaw;
                 if (map.TryGetValue("surfaceStyle", out styleRaw) && styleRaw is string)
@@ -127,6 +135,13 @@ namespace GlazeOsd
             return false;
         }
 
+        public static int ClampPercent(int value)
+        {
+            if (value < 0) return 0;
+            if (value > 100) return 100;
+            return value;
+        }
+
         public static float ClampVolume(float value)
         {
             if (float.IsNaN(value) || value < 0f) return 0f;
@@ -151,6 +166,8 @@ namespace GlazeOsd
             Rose = ColorTranslator.FromHtml(RoseHex);
             Love = ColorTranslator.FromHtml(LoveHex);
             Gold = ColorTranslator.FromHtml(GoldHex);
+            Pine = ColorTranslator.FromHtml(PineHex);
+            Iris = ColorTranslator.FromHtml(IrisHex);
         }
 
         private static string PickHex(Dictionary<string, object> map, string key, string fallback)

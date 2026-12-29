@@ -140,15 +140,43 @@ def load_local_preset(home_dir: Path | None = None) -> str | None:
     return stem
 
 
-def write_local_preset(preset: str, home_dir: Path | None = None) -> Path:
+def load_local_variant(home_dir: Path | None = None) -> str:
+    state_path = local_state_path(home_dir)
+    if not state_path.is_file():
+        return "dark"
+    try:
+        data = json.loads(state_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise pl.PaletteError(f"invalid {state_path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise pl.PaletteError(f"invalid {state_path}: expected JSON object")
+    raw = data.get("variant")
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return "dark"
+    if not isinstance(raw, str) or raw.strip().lower() not in pl.APPEARANCES:
+        raise pl.PaletteError(f"invalid variant {raw!r} in {state_path}")
+    return raw.strip().lower()
+
+
+def write_local_preset(preset: str, home_dir: Path | None = None, variant: str | None = None) -> Path:
     stem = preset[:-5] if preset.endswith(".yaml") else preset
     if not PRESET_NAME_RE.match(stem):
         raise pl.PaletteError(f"invalid preset name: {preset!r}")
+    norm_variant: str | None = None
+    if variant is not None:
+        v = variant.strip().lower()
+        if v and v not in pl.APPEARANCES:
+            raise pl.PaletteError(f"invalid variant: {variant!r}")
+        if v == "light":
+            norm_variant = "light"
     state_path = local_state_path(home_dir)
     eol, bom = "\n", False
     if state_path.is_file():
         _, eol, bom = pt.read_text_preserve(state_path)
-    payload = json.dumps({"preset": stem}, indent=2) + "\n"
+    obj: dict[str, Any] = {"preset": stem}
+    if norm_variant == "light":
+        obj["variant"] = "light"
+    payload = json.dumps(obj, indent=2) + "\n"
     pt.write_text_preserve(state_path, payload, eol, bom)
     return state_path
 
@@ -253,7 +281,8 @@ def render_active_palette_source(
     if target is None:
         return text, eol, bom
     active_path, _ = resolve_active_preset_path(root, home_dir)
-    palette = pl.load_palette(active_path)
+    variant = load_local_variant(home_dir)
+    palette = pl.load_palette(active_path, variant=variant)
     rendered = target.render_root(root, text, palette) if target.render_root else target.render(text, palette)
     return rendered, eol, bom
 
@@ -453,6 +482,7 @@ def apply_runtime(
     root: Path,
     preset: str | None = None,
     *,
+    variant: str | None = None,
     home_dir: Path | None = None,
     files_only: bool = False,
     write_state: bool = False,
@@ -463,24 +493,30 @@ def apply_runtime(
     import sync_corners as sc
 
     home = home_dir or Path.home()
+    effective_variant = variant.strip().lower() if isinstance(variant, str) and variant.strip() else load_local_variant(home_dir)
+    if effective_variant not in pl.APPEARANCES:
+        raise pl.PaletteError(f"invalid variant: {variant!r}")
 
     if preset is not None:
         preset_path = resolve_preset_path(root, preset)
-        palette = pl.load_palette(preset_path)
+        palette = pl.load_palette(preset_path, variant=effective_variant)
         active_stem: str | None = preset_path.stem
     else:
         local_stem = load_local_preset(home_dir)
         if only_if_override:
             baseline_stem = detect_baseline_preset_stem(root)
-            if local_stem is None or (baseline_stem is not None and local_stem.lower() == baseline_stem.lower()):
+            if (
+                effective_variant != "light"
+                and (local_stem is None or (baseline_stem is not None and local_stem.lower() == baseline_stem.lower()))
+            ):
                 return 0
         preset_path, active_stem = resolve_active_preset_path(root, home_dir)
-        palette = pl.load_palette(preset_path)
+        palette = pl.load_palette(preset_path, variant=effective_variant)
 
     # Validate peer corner state BEFORE mutating palette.local.json (atomic cross-overlay validation)
     corner_style = sc.load_corner_style(home_dir)
-    if preset is not None and write_state and active_stem is not None:
-        write_local_preset(active_stem, home_dir)
+    if write_state and active_stem is not None:
+        write_local_preset(active_stem, home_dir, variant=effective_variant)
     corner_by_rel = {t.rel: t for t in sc.TARGETS}
 
     errors = 0
@@ -650,7 +686,8 @@ def filter_non_local_drift(
 
     # Let PaletteError propagate so callers distinguish corrupt palette.local.json from manual $HOME drift
     preset_path, _ = resolve_active_preset_path(root, home_dir)
-    palette = pl.load_palette(preset_path)
+    variant = load_local_variant(home_dir)
+    palette = pl.load_palette(preset_path, variant=variant)
 
     try:
         corner_style = sc.load_corner_style(home_dir)
@@ -724,7 +761,8 @@ def classify_chezmoi_status(root: Path, home_dir: Path, status_lines: list[str])
     import sync_corners as sc
 
     preset_path, _ = resolve_active_preset_path(root, home_dir)
-    palette = pl.load_palette(preset_path)
+    variant = load_local_variant(home_dir)
+    palette = pl.load_palette(preset_path, variant=variant)
 
     try:
         corner_style = sc.load_corner_style(home_dir)

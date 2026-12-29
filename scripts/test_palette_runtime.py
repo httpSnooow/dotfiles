@@ -377,3 +377,75 @@ def test_filter_and_list_presets_fail_nonzero_on_corrupt_local_state(tmp_path: p
     err_list = capsys.readouterr().err
     assert rc_list == 1
     assert "palette error:" in err_list
+
+
+def test_synthesize_light_variant_works_for_all_presets():
+    palettes_dir = REPO_ROOT / "home" / "dot_config" / "colors" / "palettes"
+    for preset in sorted(palettes_dir.glob("*.yaml")):
+        p_dark = pl.load_palette(preset)
+        p_light = pl.load_palette(preset, variant="light")
+        assert p_light["appearance"] == "light"
+        if p_dark["appearance"] == "light":
+            assert p_light["base"] == p_dark["base"]
+        else:
+            assert p_light["base"]["background"] == p_dark["dawn"]["background"]
+            assert p_light["base"]["text"] == p_dark["dawn"]["text"]
+            assert p_light["accent"]["rose"] == p_dark["dawn"]["rose"]
+            assert "(Light)" in p_light["meta"]["name"]
+            assert p_light["visual"]["ide_color_theme"] == "Default Light Modern"
+            assert p_light["visual"]["icon_theme"] is None
+            wh = json.loads(pt.render_windhawk_theme_json("", p_light))
+            assert wh["appearance"] == "light"
+            assert wh["mods"]["translucent-windows"]["dwords"]["ImmersiveDarkTitle"] == 0
+            assert wh["mods"]["alt-tab-flip-3d"]["dwords"]["dimOpacity"] == 12
+            assert wh["mods"]["modern-run-dialog-ui"]["strings"]["appearanceGroup.colorMode"] == "light"
+            wt = json.loads(pt.render_windows_theme_json("", p_light))
+            assert wt["appearance"] == "light"
+            assert wt["apps_use_light_theme"] == 1
+
+
+def test_runtime_light_variant_roundtrip_corners_and_drift_filter(tmp_path: pathlib.Path):
+    repo, fake_home = _setup_sandbox(tmp_path, full_optional_dirs=True)
+    rc = sp.main([
+        "--root", str(repo),
+        "--home", str(fake_home),
+        "--set", "rose-pine-nebula",
+        "--variant", "light",
+        "--apply-runtime",
+        "--files-only",
+    ])
+    assert rc == 0
+    assert pr.load_local_preset(fake_home) == "rose-pine-nebula"
+    assert pr.load_local_variant(fake_home) == "light"
+
+    p_light = pl.load_palette(repo / "home/dot_config/colors/palettes/rose-pine-nebula.yaml", variant="light")
+    wez = (fake_home / ".wezterm.lua").read_text(encoding="utf-8")
+    assert p_light["base"]["background"] in wez.lower()
+
+    wh = json.loads((pr.runtime_sync_dir(fake_home) / "windhawk-theme.runtime.json").read_text(encoding="utf-8"))
+    assert wh["appearance"] == "light"
+
+    # Toggle corners to square -> MUST preserve light variant
+    assert sc.main(["--root", str(repo), "--home", str(fake_home), "--set", "square", "--apply", "--files-only"]) == 0
+    wh_sq = json.loads((pr.runtime_sync_dir(fake_home) / "windhawk-theme.runtime.json").read_text(encoding="utf-8"))
+    assert wh_sq["appearance"] == "light"
+    assert wh_sq["mods"]["modern-run-dialog-ui"]["dwords"]["appearanceGroup.customCornerRadius"] == 0
+
+    all_managed_home = [
+        pr._home_relative_path(t.rel) for t in pt.TARGETS if t.rel.startswith("home/")
+    ] + [".config/colors/palette.yaml", ".config/yasb/config.yaml"]
+    all_managed_home = [p for p in all_managed_home if p is not None]
+    assert pr.filter_non_local_drift(repo, fake_home, all_managed_home) == []
+
+    # Toggle variant back to dark -> palette.local.json omits variant key cleanly
+    assert sp.main([
+        "--root", str(repo),
+        "--home", str(fake_home),
+        "--toggle-variant",
+        "--apply-runtime",
+        "--files-only",
+    ]) == 0
+    assert pr.load_local_variant(fake_home) == "dark"
+    raw_state = json.loads((fake_home / ".config/colors/palette.local.json").read_text(encoding="utf-8"))
+    assert raw_state == {"preset": "rose-pine-nebula"}
+

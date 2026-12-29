@@ -49,8 +49,10 @@ namespace GlazePaletteSwitcher
         private readonly Font _fontFooterBold;
         private readonly Font _fontEmpty;
         private bool _squareCorners;
+        private bool _lightVariant;
         private bool _usingDwmRoundCorners;
         private bool _hoveredCornerToggle;
+        private bool _hoveredVariantToggle;
         private bool _applyingCorners;
         private string _cornerStatusText;
         private bool _cornerStatusIsError;
@@ -83,6 +85,7 @@ namespace GlazePaletteSwitcher
 
         // Cached layout rects (computed on resize / paint)
         private Rectangle _searchRect;
+        private Rectangle _variantToggleRect;
         private Rectangle _cornerToggleRect;
         private Rectangle _listRect;
         private Rectangle _previewRect;
@@ -113,6 +116,7 @@ namespace GlazePaletteSwitcher
 
             _scale = ResolveMonitorScale(fgHwnd);
             _squareCorners = IsSquareCornerMode();
+            _lightVariant = IsLightVariantMode();
             _fontFamilyName = ResolveFontFamilyName();
             _fontSearch = new Font(_fontFamilyName, 11f, FontStyle.Regular, GraphicsUnit.Point);
             _fontSearchPlaceholder = new Font(_fontFamilyName, 11f, FontStyle.Italic, GraphicsUnit.Point);
@@ -245,6 +249,12 @@ namespace GlazePaletteSwitcher
                     ToggleCornersAsync();
                 return true;
             }
+            if (keyData == (Keys.Control | Keys.L))
+            {
+                if (_controller.Mode != SwitcherMode.Applying && !_applyingCorners)
+                    ToggleVariantMode();
+                return true;
+            }
             if (_applyingCorners)
                 return true;
             string keyName = MapKeyData(keyData);
@@ -288,14 +298,17 @@ namespace GlazePaletteSwitcher
             if (_controller.Mode == SwitcherMode.Applying || _applyingCorners)
                 return;
             bool overCorner = _cornerToggleRect.Contains(e.X, e.Y);
-            int idx = overCorner ? -1 : HitTestRow(e.X, e.Y);
+            bool overVariant = _variantToggleRect.Contains(e.X, e.Y);
+            int idx = (overCorner || overVariant) ? -1 : HitTestRow(e.X, e.Y);
             bool cornerChanged = overCorner != _hoveredCornerToggle;
+            bool variantChanged = overVariant != _hoveredVariantToggle;
             bool rowChanged = idx != _hoveredIndex;
-            if (cornerChanged || rowChanged)
+            if (cornerChanged || variantChanged || rowChanged)
             {
                 _hoveredCornerToggle = overCorner;
+                _hoveredVariantToggle = overVariant;
                 _hoveredIndex = idx;
-                Cursor = (overCorner || idx >= 0) ? Cursors.Hand : Cursors.Default;
+                Cursor = (overCorner || overVariant || idx >= 0) ? Cursors.Hand : Cursors.Default;
                 if (idx >= 0)
                     HandleOutcome(_controller.SelectIndex(idx));
                 else
@@ -315,6 +328,11 @@ namespace GlazePaletteSwitcher
             }
             if (e.Button == MouseButtons.Left)
             {
+                if (_variantToggleRect.Contains(e.X, e.Y))
+                {
+                    ToggleVariantMode();
+                    return;
+                }
                 if (_cornerToggleRect.Contains(e.X, e.Y))
                 {
                     ToggleCornersAsync();
@@ -324,6 +342,17 @@ namespace GlazePaletteSwitcher
                 if (idx >= 0)
                     HandleOutcome(_controller.HandleClick(idx));
             }
+        }
+
+        private void ToggleVariantMode()
+        {
+            _lightVariant = !_lightVariant;
+            _cornerStatusIsError = false;
+            _cornerStatusText = _lightVariant
+                ? "Modo Claro (Dawn) ativado — pressione Enter para aplicar"
+                : "Modo Escuro ativado — pressione Enter para aplicar";
+            _cornerNoticeTicks = 6;
+            Invalidate();
         }
 
         private void HandleOutcome(SwitcherOutcome outcome)
@@ -523,6 +552,8 @@ namespace GlazePaletteSwitcher
                     sb.Append(scriptPath);
                     sb.Append("\" -Preset \"");
                     sb.Append(preset.Id);
+                    sb.Append("\" -Variant \"");
+                    sb.Append(_lightVariant ? "light" : "dark");
                     sb.Append("\" -RepoRoot \"");
                     sb.Append(_repoRoot);
                     sb.Append("\"");
@@ -798,7 +829,7 @@ namespace GlazePaletteSwitcher
             int textStartX = _searchRect.Left + S(44);
             // Offset placeholder slightly right so blinking caret at textStartX never overlaps the first italic glyph
             int drawX = hasQuery ? textStartX : textStartX + S(6);
-            int textWidth = Math.Max(S(120), _cornerToggleRect.Left - S(12) - drawX);
+            int textWidth = Math.Max(S(100), _variantToggleRect.Left - S(10) - drawX);
             Rectangle textRect = new Rectangle(drawX, _searchRect.Top, textWidth, _searchRect.Height);
             using (SolidBrush tb = new SolidBrush(textColor))
             using (StringFormat sf = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
@@ -819,6 +850,59 @@ namespace GlazePaletteSwitcher
                         g.DrawLine(caretPen, caretX, _searchRect.Top + S(14), caretX, _searchRect.Bottom - S(14));
                     }
                 }
+            }
+
+            // Interactive Dark/Light variant toggle pill (clickable + Ctrl+L)
+            Color varBg = (_hoveredVariantToggle || _lightVariant)
+                ? Color.FromArgb(_hoveredVariantToggle ? 46 : 30, t.Gold)
+                : t.Overlay;
+            Color varBorder = (_hoveredVariantToggle || _lightVariant)
+                ? Color.FromArgb(_hoveredVariantToggle ? 220 : 150, t.Gold)
+                : Color.FromArgb(90, t.Muted);
+            using (GraphicsPath vp = CreateRoundedRect(_variantToggleRect, S(8)))
+            using (SolidBrush vbBg = new SolidBrush(varBg))
+            using (Pen vPen = new Pen(varBorder, 1f))
+            {
+                g.FillPath(vbBg, vp);
+                g.DrawPath(vPen, vp);
+            }
+
+            int vIconSize = S(9);
+            RectangleF vIconRect = new RectangleF(
+                _variantToggleRect.Left + S(9),
+                _variantToggleRect.Top + (_variantToggleRect.Height - vIconSize) * 0.5f,
+                vIconSize,
+                vIconSize);
+            using (Pen vIconPen = new Pen(_lightVariant ? t.Gold : t.Iris, Math.Max(1.4f, 1.5f * _scale)))
+            using (SolidBrush vIconFill = new SolidBrush(_lightVariant ? t.Gold : t.Iris))
+            {
+                if (_lightVariant)
+                    g.FillEllipse(vIconFill, vIconRect);
+                else
+                    g.DrawEllipse(vIconPen, vIconRect);
+            }
+
+            string varLabel = _lightVariant ? "Claro" : "Escuro";
+            Rectangle vLblRect = new Rectangle(
+                _variantToggleRect.Left + S(23),
+                _variantToggleRect.Top,
+                _variantToggleRect.Width - S(46),
+                _variantToggleRect.Height);
+            using (SolidBrush vLblBrush = new SolidBrush((_hoveredVariantToggle || _lightVariant) ? t.Text : t.Subtle))
+            using (StringFormat vsf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString(varLabel, _fontBadge, vLblBrush, vLblRect, vsf);
+            }
+
+            Rectangle vKeyRect = new Rectangle(
+                _variantToggleRect.Right - S(26),
+                _variantToggleRect.Top,
+                S(20),
+                _variantToggleRect.Height);
+            using (SolidBrush vKeyBrush = new SolidBrush(_hoveredVariantToggle ? t.Gold : t.Muted))
+            using (StringFormat vksf = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString("^L", _fontPill, vKeyBrush, vKeyRect, vksf);
             }
 
             // Interactive corner-style toggle pill (clickable + Ctrl+B)
@@ -1261,7 +1345,7 @@ namespace GlazePaletteSwitcher
                 return;
             }
 
-            string hint = "\u2191\u2193 / Ctrl+J/K navegar  \u00b7  Ctrl+B bordas  \u00b7  Enter aplicar  \u00b7  Esc sair";
+            string hint = "\u2191\u2193 / ^J^K navegar  \u00b7  ^L claro/escuro  \u00b7  ^B bordas  \u00b7  Enter aplicar  \u00b7  Esc sair";
             using (SolidBrush hb = new SolidBrush(t.Subtle))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
@@ -1281,8 +1365,10 @@ namespace GlazePaletteSwitcher
 
             _searchRect = new Rectangle(0, 0, w, searchH);
             int badgeLeft = _searchRect.Right - S(96);
-            int toggleW = S(162);
+            int toggleW = S(156);
+            int variantW = S(104);
             _cornerToggleRect = new Rectangle(badgeLeft - S(8) - toggleW, _searchRect.Top + S(13), toggleW, S(24));
+            _variantToggleRect = new Rectangle(_cornerToggleRect.Left - S(8) - variantW, _searchRect.Top + S(13), variantW, S(24));
             _listRect = new Rectangle(0, bodyTop, listW, bodyH);
             _previewRect = new Rectangle(listW, bodyTop, w - listW, bodyH);
             _footerRect = new Rectangle(0, h - footerH, w, footerH);
@@ -1453,6 +1539,23 @@ namespace GlazePaletteSwitcher
                     return trimmed;
             }
             return text.Trim();
+        }
+
+        private static bool IsLightVariantMode()
+        {
+            try
+            {
+                string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                string path = Path.Combine(home, ".config", "colors", "palette.local.json");
+                if (!File.Exists(path))
+                    return false;
+                string raw = File.ReadAllText(path);
+                return raw.IndexOf("\"light\"", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static bool IsSquareCornerMode()

@@ -916,6 +916,8 @@ def render_osd_theme(_text: str, p: dict[str, Any]) -> str:
         "rose": a["rose"],
         "love": a["love"],
         "gold": a["gold"],
+        "pine": a["pine"],
+        "iris": a["iris"],
         "surfaceStyle": p.get("surface_style", "glass"),
     }
     return json.dumps(data, indent=2) + "\n"
