@@ -40,6 +40,8 @@ def _humanize_glaze_cmd(cmd: str) -> str:
         return "Open power menu (wlogout)"
     if "glazewm-palette-switcher.exe" in c:
         return "Open palette switcher (theme picker + Ctrl+B square/rounded borders)"
+    if "glazewm-workspace-overview.exe" in c:
+        return "Open Workspace Overview (hyprexpo grid + Tab fuzzy window jumper)"
     if "glazewm-scratchpad-send.exe" in c or "glazewm-scratchpad.exe" in c:
         action = c.split()[-1].lower()
         if action == "toggle":

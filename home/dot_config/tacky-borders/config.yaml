@@ -139,6 +139,10 @@ window_rules:
     enabled: False
 
   - match: Process
+    name: "glazewm-workspace-overview"
+    enabled: False
+
+  - match: Process
     name: "glazewm-power-menu"
     enabled: False
 

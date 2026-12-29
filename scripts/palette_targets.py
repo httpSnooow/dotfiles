@@ -1039,6 +1039,26 @@ def render_osd_theme(_text: str, p: dict[str, Any]) -> str:
     return json.dumps(data, indent=2) + "\n"
 
 
+def render_overview_theme(_text: str, p: dict[str, Any]) -> str:
+    b, a = p["base"], p["accent"]
+    data = {
+        "base": b["background"],
+        "surface": b["surface"],
+        "overlay": b["overlay"],
+        "muted": b["muted"],
+        "subtle": b["subtle"],
+        "text": b["text"],
+        "rose": a["rose"],
+        "love": a["love"],
+        "gold": a["gold"],
+        "pine": a["pine"],
+        "foam": a["foam"],
+        "iris": a["iris"],
+        "surfaceStyle": p.get("surface_style", "glass"),
+    }
+    return json.dumps(data, indent=2) + "\n"
+
+
 def render_focus_trail(text: str, p: dict[str, Any]) -> str:
     data = json.loads(text)
     data["color"] = p["extra"]["cursor"]
@@ -2061,6 +2081,7 @@ TARGETS.extend([
     Target("extras/powertoys/CmdPal/settings.json", render_cmdpal),
     Target("home/dot_glzr/focus-trail/config.json", render_focus_trail),
     Target("home/dot_glzr/osd/theme.json", render_osd_theme, create=True),
+    Target("home/dot_glzr/workspace-overview/theme.json", render_overview_theme, create=True),
     Target("home/dot_glzr/window-animations/config.json", render_window_animations),
     Target("home/dot_agy-powerline/statusline.config.json", render_agy_powerline),
     Target("home/dot_config/zen/vimium-options.json", render_vimium),
