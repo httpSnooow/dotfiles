@@ -321,6 +321,72 @@ def test_micro_notepad_settings_and_scoop_package():
     assert bindings["F24"] == "DeleteWordLeft"
 
 
+def test_wezterm_angle_resize_repaint_workaround(tmp_path):
+    """Ensure window-resized schedules a debounced lightweight repaint (no config reload)."""
+    wt_path = REPO_ROOT / "home" / "dot_wezterm.lua"
+    text = wt_path.read_text(encoding="utf-8")
+    assert 'wezterm.on("window-resized"' in text
+    assert 'window:set_right_status("\\226\\128\\139")' in text
+    assert 'window:set_right_status("")' in text
+
+    if not shutil.which("nvim"):
+        pytest.skip("nvim not available")
+
+    harness = tmp_path / "resize_harness.lua"
+    harness.write_text(
+        """
+local handlers = {}
+local scheduled = {}
+local mock_wezterm = {
+  home_dir = "C:/Users/test",
+  font = function(x) return x end,
+  truncate_right = function(s, n) return s:sub(1, n) end,
+  on = function(ev, fn) handlers[ev] = fn end,
+  action_callback = function(fn) return fn end,
+  action = setmetatable({}, {
+    __index = function(_, k) return function(...) return { k, ... } end end,
+  }),
+  time = { call_after = function(delay, fn) table.insert(scheduled, { delay = delay, fn = fn }) end },
+  url = { parse = function() return nil end },
+}
+package.loaded["wezterm"] = mock_wezterm
+assert(loadfile([[__WEZ__]]))()
+
+local status_calls = {}
+local override_calls = 0
+local win = {
+  window_id = function() return 42 end,
+  set_right_status = function(_, s) table.insert(status_calls, s) end,
+  set_config_overrides = function() override_calls = override_calls + 1 end,
+}
+
+assert(type(handlers["window-resized"]) == "function", "window-resized handler missing")
+-- Two rapid resizes: first timer must be superseded (debounced), second clears to ""
+handlers["window-resized"](win, nil)
+handlers["window-resized"](win, nil)
+assert(#scheduled == 2, "expected 2 scheduled callbacks")
+assert(scheduled[2].delay <= 0.02, "repaint delay should stay <= 20ms")
+
+scheduled[1].fn()
+assert(#status_calls == 2, "stale callback must not clear right_status early")
+scheduled[2].fn()
+assert(#status_calls == 3, "latest callback must clear right_status")
+assert(status_calls[1] == "\\226\\128\\139" and status_calls[2] == "\\226\\128\\139" and status_calls[3] == "")
+assert(override_calls == 0, "must not call set_config_overrides (avoids 300ms reload lag)")
+""".replace("__WEZ__", str(wt_path)),
+        encoding="utf-8",
+    )
+
+    proc = subprocess.run(
+        ["nvim", "--headless", "-u", "NONE", f"+luafile {harness}", "+qa"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode == 0, f"WezTerm resize Lua test failed:\n{proc.stderr}\n{proc.stdout}"
+
+
 def test_wezterm_process_aware_shift_enter_and_ctrl_backspace():
     wt_path = REPO_ROOT / "home" / "dot_wezterm.lua"
     text = wt_path.read_text(encoding="utf-8")

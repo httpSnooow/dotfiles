@@ -9,7 +9,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 - **Shell padrão:** `pwsh.exe` (PowerShell 7) · **Fonte:** `JetBrainsMono Nerd Font` (`12.0`, carregada do DirectWrite em `C:\Windows\Fonts`, sem `font_dirs`)
 - **Otimizações críticas já validadas (não regredir):**
   - `local config = {}` em vez de `wezterm.config_builder()` (economiza ~326ms no cold start).
-  - `config.front_end = "OpenGL"` + `config.prefer_egl = true` — `WebGpu` vazava ~220MB RAM e ~700 handles/janela + half-render em tile; `prefer_egl = false` forçava WGL `atio6axx.dll` com ~475MB RAM.
+  - `config.front_end = "OpenGL"` + `config.prefer_egl = true` — `WebGpu` vazava ~220MB RAM e ~700 handles/janela + half-render em tile; `prefer_egl = false` forçava WGL `atio6axx.dll` com ~475MB RAM. Inclui handler `window-resized` que alterna `set_right_status` com U+200B/vazio (`8ms`) para forçar um 2º repaint imediato após o swapchain DXGI do ANGLE redimensionar no `eglSwapBuffers()` (evita ~470ms de render parcial no tile), combinado com `--position=-32000,-32000` no `Alt+Enter` do GlazeWM para eliminar o flash inicial `980×664`.
   - `max_fps = 60`, `animation_fps = 1` (evita ~5% CPU em idle no fade do cursor), `cursor_blink_ease_{in,out} = "Constant"`.
   - `use_fancy_tab_bar = false`, `hide_tab_bar_if_only_one_tab = true`.
 - **Toggle de fundo (`Ctrl+Shift+Alt+E` / `Meh+E`, evento `toggle-colorscheme`):**

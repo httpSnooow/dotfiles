@@ -765,5 +765,33 @@ wezterm.on("window-focus-changed", function(window, pane)
   end)
 end)
 
+-- ANGLE/EGL (Windows D3D11) 1-frame swapchain resize lag workaround:
+-- ANGLE só redimensiona o backbuffer DXGI durante eglSwapBuffers(), então o 1º paint
+-- após o GlazeWM encaixar/redimensionar o tile ainda desenha no backbuffer antigo (980x664).
+-- Alternar brevemente o right_status com U+200B (invisível, sem reload de config) força um
+-- 2º NeedRepaint imediato (~65ms) em vez de ficar congelado ~470ms até o prompt do pwsh.
+local _angle_resize_seq = {}
+wezterm.on("window-resized", function(window, _pane)
+  local ok_id, win_id = pcall(function()
+    return window:window_id()
+  end)
+  if not ok_id or not win_id then
+    return
+  end
+  local seq = (_angle_resize_seq[win_id] or 0) + 1
+  _angle_resize_seq[win_id] = seq
+  pcall(function()
+    window:set_right_status("\226\128\139")
+  end)
+  wezterm.time.call_after(0.008, function()
+    if _angle_resize_seq[win_id] ~= seq then
+      return
+    end
+    pcall(function()
+      window:set_right_status("")
+    end)
+  end)
+end)
+
 -- and finally, return the configuration to wezterm
 return config
