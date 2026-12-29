@@ -37,6 +37,7 @@ EXPECTED_MODS = (
     "winui-context-menu-animation",
     "alt-tab-flip-3d",
     "modern-run-dialog-ui",
+    "mond-desktop-clock",
     "icon-resource-redirect",
 )
 
@@ -135,6 +136,13 @@ def test_windhawk_theme_schema_all_presets(preset_path: Path):
     assert rd["dwords"]["appearanceGroup.customCornerRadius"] == 10
     assert rd["strings"]["layoutGroup.dialogPosition"] == "center"
     assert rd["dwords"]["historyBehaviorGroup.ctrlEnterSwitchesPrivileges"] == 1
+
+    mc = cfg["mods"]["mond-desktop-clock"]
+    assert mc["strings"]["dayCustomFontFamily"] == "Inter"
+    assert mc["strings"]["timeCustomFontFamily"] == "Inter"
+    assert mc["strings"]["dayTextColor"] == f"#{p['base']['text'][1:].upper()}"
+    assert mc["strings"]["dayShadowOffset"] == ("0" if is_solid else "2")
+    assert mc["dwords"]["timeFormat24"] == 1
 
     ir = cfg["mods"]["icon-resource-redirect"]
     assert "|themes/icons/" in ir["strings"]["iconTheme"]
@@ -257,7 +265,7 @@ $root = 'HKCU:\Software\chezmoi-test-windhawk-types'
 $subRoot = 'Software\chezmoi-test-windhawk-types'
 Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 try {
-    foreach ($m in @('translucent-windows','windows-11-file-explorer-styler','windows-11-settings-styler','windows-11-notification-center-styler','windows-11-start-menu-styler','windows-11-taskbar-styler','taskbar-elastic-pill','winui-context-menu-animation','alt-tab-flip-3d','modern-run-dialog-ui','icon-resource-redirect')) {
+    foreach ($m in @('translucent-windows','windows-11-file-explorer-styler','windows-11-settings-styler','windows-11-notification-center-styler','windows-11-start-menu-styler','windows-11-taskbar-styler','taskbar-elastic-pill','winui-context-menu-animation','alt-tab-flip-3d','modern-run-dialog-ui','mond-desktop-clock','icon-resource-redirect')) {
         New-Item "$root\$m\Settings" -Force | Out-Null
         Set-ItemProperty "$root\$m" -Name Disabled -Value 0 -Type DWord
         Set-ItemProperty "$root\$m" -Name SettingsChangeTime -Value 100 -Type DWord

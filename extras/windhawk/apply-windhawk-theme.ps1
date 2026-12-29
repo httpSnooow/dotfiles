@@ -40,6 +40,7 @@ $Whitelist = @(
     "winui-context-menu-animation",
     "alt-tab-flip-3d",
     "modern-run-dialog-ui",
+    "mond-desktop-clock",
     "icon-resource-redirect"
 )
 

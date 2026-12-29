@@ -30,6 +30,7 @@
         --line-strong: rgba(248, 242, 245, 0.14);
         --line-focus: rgba(190, 163, 199, 0.42);
         --glass: rgba(26, 23, 32, 0.82);
+        --sp-radius-scale: 1;
 
         --font-sans: "Inter Variable", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
         --font-mono: "JetBrainsMono NF", "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, monospace;
@@ -59,6 +60,28 @@
         background-image:
           radial-gradient(640px circle at 18% 14%, rgba(196, 167, 231, 0.05), transparent 65%),
           radial-gradient(560px circle at 84% 86%, rgba(156, 207, 216, 0.04), transparent 65%);
+      }
+
+      body[data-surface="solid"] {
+        background-image: none;
+      }
+
+      body[data-surface="solid"] .cmd-form,
+      body[data-surface="solid"] .space-card {
+        background: var(--surface);
+        box-shadow: none;
+      }
+
+      body[data-surface="solid"] .cmd-form:focus-within {
+        box-shadow: 0 0 0 1px var(--rose);
+      }
+
+      body[data-appearance="light"] .cmd-form {
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+      }
+
+      body[data-appearance="light"] .cmd-form:focus-within {
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--rose);
       }
 
       .shell {
@@ -101,7 +124,7 @@
         align-items: center;
         background: var(--surface);
         border: 1px solid var(--line);
-        border-radius: 8px;
+        border-radius: calc(8px * var(--sp-radius-scale));
         overflow: hidden;
       }
 
@@ -226,7 +249,7 @@
         align-items: center;
         background: var(--glass);
         border: 1px solid var(--line-strong);
-        border-radius: 12px;
+        border-radius: calc(12px * var(--sp-radius-scale));
         padding: 4px 14px;
         box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
         transition: border-color 0.14s ease, box-shadow 0.14s ease;
@@ -270,7 +293,7 @@
         color: var(--subtle);
         background: var(--overlay);
         border: 1px solid var(--line);
-        border-radius: 6px;
+        border-radius: calc(6px * var(--sp-radius-scale));
         padding: 2px 7px;
         user-select: none;
       }
@@ -301,11 +324,16 @@
       .space-card {
         background: var(--glass);
         border: 1px solid var(--line);
-        border-radius: 12px;
+        border-radius: calc(12px * var(--sp-radius-scale));
         padding: 14px 14px 12px;
         display: flex;
         flex-direction: column;
         gap: 10px;
+        transition: border-color 0.14s ease;
+      }
+
+      .space-card.focused-space {
+        border-color: var(--line-focus);
       }
 
       .space-header {
@@ -349,7 +377,7 @@
         align-items: center;
         justify-content: space-between;
         padding: 6px 8px;
-        border-radius: 7px;
+        border-radius: calc(7px * var(--sp-radius-scale));
         color: var(--subtle);
         text-decoration: none;
         font-size: 13px;
@@ -392,7 +420,7 @@
       .kbd {
         display: inline-block;
         padding: 1px 5px;
-        border-radius: 4px;
+        border-radius: calc(4px * var(--sp-radius-scale));
         background: var(--surface);
         border: 1px solid var(--line);
         color: var(--subtle);
@@ -405,7 +433,7 @@
       }
     </style>
   </head>
-  <body>
+  <body data-surface="glass" data-appearance="dark">
     <main class="shell">
       <header class="status-strip">
         <div class="status-left">
@@ -517,12 +545,13 @@
             <li><a href="https://www.reddit.com"><span>Reddit</span><span class="link-hint">r</span></a></li>
             <li><a href="https://chatgpt.com"><span>ChatGPT</span><span class="link-hint">gpt</span></a></li>
             <li><a href="https://claude.ai"><span>Claude</span><span class="link-hint">ai</span></a></li>
+            <li><a href="https://gemini.google.com"><span>Gemini</span><span class="link-hint">gem</span></a></li>
           </ul>
         </article>
       </section>
 
       <footer class="footer">
-        <span><span class="kbd">/</span> focus search · <span class="kbd">Alt+Click</span> glance · <span class="kbd">Ctrl+Alt+1..4</span> spaces</span>
+        <span><span class="kbd">/</span> search · <span class="kbd">Esc</span> · <span class="kbd">1-4</span> spaces · <span class="kbd">hjkl</span> nav · <span class="kbd">Alt+Click</span> glance</span>
         <span>palette.yaml · offline</span>
       </footer>
     </main>
@@ -562,7 +591,8 @@
           in: ["LinkedIn", "https://www.linkedin.com/in/gedo"],
           thm: ["TryHackMe", "https://tryhackme.com"],
           gpt: ["ChatGPT", "https://chatgpt.com"],
-          ai: ["Claude", "https://claude.ai"]
+          ai: ["Claude", "https://claude.ai"],
+          gem: ["Gemini", "https://gemini.google.com"]
         };
 
         const clockEl = document.getElementById("clock-label");
@@ -650,16 +680,64 @@
           window.location.href = ENGINES.g[1] + encodeURIComponent(raw);
         });
 
+        const spaceCards = Array.from(document.querySelectorAll(".space-card"));
+        let activeCardIdx = -1;
+        let activeLinkIdx = 0;
+
+        const focusSpaceLink = (cardIdx, linkIdx) => {
+          if (cardIdx < 0 || cardIdx >= spaceCards.length) return;
+          spaceCards.forEach((c, i) => c.classList.toggle("focused-space", i === cardIdx));
+          const links = Array.from(spaceCards[cardIdx].querySelectorAll(".link-list a"));
+          if (!links.length) return;
+          activeCardIdx = cardIdx;
+          activeLinkIdx = Math.max(0, Math.min(links.length - 1, linkIdx));
+          links[activeLinkIdx].focus();
+        };
+
         document.addEventListener("keydown", (event) => {
-          if (event.key === "/" && document.activeElement !== inputEl) {
+          const inInput = document.activeElement === inputEl;
+          if ((event.key === "/" || (!inInput && event.key === "i")) && !event.ctrlKey && !event.altKey && !event.metaKey) {
             event.preventDefault();
+            spaceCards.forEach((c) => c.classList.remove("focused-space"));
+            activeCardIdx = -1;
             inputEl.focus();
             inputEl.select();
-          } else if (event.key === "Escape" && document.activeElement === inputEl) {
-            inputEl.value = "";
-            badgeEl.textContent = "/";
-            badgeEl.classList.remove("active");
-            inputEl.blur();
+            return;
+          }
+          if (event.key === "Escape") {
+            if (inInput) {
+              inputEl.value = "";
+              badgeEl.textContent = "/";
+              badgeEl.classList.remove("active");
+              inputEl.blur();
+            } else {
+              spaceCards.forEach((c) => c.classList.remove("focused-space"));
+              activeCardIdx = -1;
+              if (document.activeElement && typeof document.activeElement.blur === "function") {
+                document.activeElement.blur();
+              }
+            }
+            return;
+          }
+          if (inInput || event.ctrlKey || event.altKey || event.metaKey) return;
+
+          if (event.key >= "1" && event.key <= "4") {
+            event.preventDefault();
+            focusSpaceLink(Number(event.key) - 1, 0);
+          } else if (event.key === "j" || event.key === "ArrowDown") {
+            event.preventDefault();
+            focusSpaceLink(activeCardIdx < 0 ? 0 : activeCardIdx, activeCardIdx < 0 ? 0 : activeLinkIdx + 1);
+          } else if (event.key === "k" || event.key === "ArrowUp") {
+            event.preventDefault();
+            focusSpaceLink(activeCardIdx < 0 ? 0 : activeCardIdx, activeCardIdx < 0 ? 0 : activeLinkIdx - 1);
+          } else if (event.key === "l" || event.key === "ArrowRight") {
+            event.preventDefault();
+            const nextCard = activeCardIdx < 0 ? 0 : (activeCardIdx + 1) % spaceCards.length;
+            focusSpaceLink(nextCard, activeLinkIdx);
+          } else if (event.key === "h" || event.key === "ArrowLeft") {
+            event.preventDefault();
+            const prevCard = activeCardIdx < 0 ? spaceCards.length - 1 : (activeCardIdx - 1 + spaceCards.length) % spaceCards.length;
+            focusSpaceLink(prevCard, activeLinkIdx);
           }
         });
       })();

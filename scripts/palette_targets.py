@@ -561,6 +561,20 @@ def render_zen_startpage(text: str, p: dict[str, Any]) -> str:
         raise PaletteError(
             f"expected exactly one #palette-label span in {ZEN_STARTPAGE_REL}, found {count}"
         )
+    appearance = p.get("appearance", "dark")
+    surface = p.get("surface_style", "glass")
+    new_text = re.sub(
+        r'(<meta name="color-scheme" content=")(?:dark|light)(" />)',
+        rf"\g<1>{appearance}\g<2>",
+        new_text,
+        count=1,
+    )
+    new_text = re.sub(
+        r'(<body\s+data-surface=")(?:glass|solid)("\s+data-appearance=")(?:dark|light)(">)',
+        rf"\g<1>{surface}\g<2>{appearance}\g<3>",
+        new_text,
+        count=1,
+    )
     return new_text
 
 
@@ -1441,6 +1455,7 @@ WINDHAWK_WHITELIST: tuple[str, ...] = (
     "winui-context-menu-animation",
     "alt-tab-flip-3d",
     "modern-run-dialog-ui",
+    "mond-desktop-clock",
     "icon-resource-redirect",
 )
 
@@ -1485,6 +1500,8 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
     bg = b["background"][1:].upper()
     surface = b["surface"][1:].upper()
     overlay = b["overlay"][1:].upper()
+    text_col = b["text"][1:].upper()
+    subtle_col = b["subtle"][1:].upper()
     rose = a["rose"][1:].upper()
 
     blur_hex = f"FF{bg}" if is_solid else f"A8{bg}"
@@ -1746,6 +1763,47 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                 "appearanceGroup.customCornerRadius": r_run_outer,
                 "historyBehaviorGroup.closeOnClickOutside": 1,
                 "historyBehaviorGroup.ctrlEnterSwitchesPrivileges": 1,
+            },
+            "styleConstants": [],
+            "controlStyles": [],
+            "themeResourceVariables": [],
+        },
+        "mond-desktop-clock": {
+            "strings": {
+                "mainHeading": "time",
+                "alignment": "center",
+                "monitorMode": "primary",
+                "dayFontFamily": "custom",
+                "dayCustomFontFamily": "Inter",
+                "dateFontFamily": "custom",
+                "dateCustomFontFamily": "Inter",
+                "timeFontFamily": "custom",
+                "timeCustomFontFamily": "Inter",
+                "dayTextColor": f"#{text_col}",
+                "dateTextColor": f"#{subtle_col}",
+                "timeTextColor": f"#{text_col}",
+                "dayShadowColor": f"#{bg}",
+                "dateShadowColor": f"#{bg}",
+                "timeShadowColor": f"#{bg}",
+                "dayShadowOffset": "0" if is_solid else "2",
+                "dateShadowOffset": "0" if is_solid else "2",
+                "timeShadowOffset": "0" if is_solid else "2",
+            },
+            "dwords": {
+                "timeFormat24": 1,
+                "showSeconds": 0,
+                "showWeekday": 1,
+                "showDate": 1,
+                "showTime": 1,
+                "dayFontSize": 48,
+                "dateFontSize": 15,
+                "timeFontSize": 18,
+                "dayLetterSpacing": 16,
+                "dateLetterSpacing": 3,
+                "timeLetterSpacing": 3,
+                "gapDayToDate": 18,
+                "gapDateToTime": 12,
+                "lockWidgetPosition": 1,
             },
             "styleConstants": [],
             "controlStyles": [],

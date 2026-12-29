@@ -14,6 +14,7 @@
     "winui-context-menu-animation",
     "alt-tab-flip-3d",
     "modern-run-dialog-ui",
+    "mond-desktop-clock",
     "icon-resource-redirect"
   ],
   "mods": {
@@ -262,6 +263,47 @@
         "appearanceGroup.customCornerRadius": 10,
         "historyBehaviorGroup.closeOnClickOutside": 1,
         "historyBehaviorGroup.ctrlEnterSwitchesPrivileges": 1
+      },
+      "styleConstants": [],
+      "controlStyles": [],
+      "themeResourceVariables": []
+    },
+    "mond-desktop-clock": {
+      "strings": {
+        "mainHeading": "time",
+        "alignment": "center",
+        "monitorMode": "primary",
+        "dayFontFamily": "custom",
+        "dayCustomFontFamily": "Inter",
+        "dateFontFamily": "custom",
+        "dateCustomFontFamily": "Inter",
+        "timeFontFamily": "custom",
+        "timeCustomFontFamily": "Inter",
+        "dayTextColor": "#F8F2F5",
+        "dateTextColor": "#908CAA",
+        "timeTextColor": "#F8F2F5",
+        "dayShadowColor": "#0C0B0F",
+        "dateShadowColor": "#0C0B0F",
+        "timeShadowColor": "#0C0B0F",
+        "dayShadowOffset": "2",
+        "dateShadowOffset": "2",
+        "timeShadowOffset": "2"
+      },
+      "dwords": {
+        "timeFormat24": 1,
+        "showSeconds": 0,
+        "showWeekday": 1,
+        "showDate": 1,
+        "showTime": 1,
+        "dayFontSize": 48,
+        "dateFontSize": 15,
+        "timeFontSize": 18,
+        "dayLetterSpacing": 16,
+        "dateLetterSpacing": 3,
+        "timeLetterSpacing": 3,
+        "gapDayToDate": 18,
+        "gapDateToTime": 12,
+        "lockWidgetPosition": 1
       },
       "styleConstants": [],
       "controlStyles": [],

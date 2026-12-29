@@ -210,11 +210,11 @@
  "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css": [
   [
    "hex6",
-   "base.background base.surface base.background base.text base.subtle accent.foam accent.iris accent.love accent.gold accent.foam accent.pine accent.pine accent.foam base.background base.surface base.overlay base.background base.surface base.surface base.overlay base.text base.subtle base.muted base.background base.text base.background base.background base.surface base.background base.surface accent.foam accent.iris base.background base.surface base.surface base.text base.subtle accent.foam base.background base.background base.surface base.overlay base.surface base.text base.subtle base.muted accent.foam accent.iris base.background base.surface base.overlay base.text base.subtle accent.foam base.background base.surface base.overlay base.background base.surface base.text base.subtle"
+   "base.background base.surface base.background base.text base.subtle accent.foam accent.iris accent.love accent.gold accent.foam accent.pine accent.pine accent.foam base.background base.surface base.overlay base.background base.surface base.surface base.overlay base.text base.subtle base.muted base.background base.text base.background base.background base.surface base.background base.surface accent.foam accent.iris base.background base.surface base.surface base.text base.subtle accent.foam base.background base.background base.surface base.overlay base.surface base.text base.subtle base.muted accent.foam accent.iris base.background base.surface base.overlay base.text base.subtle accent.foam base.background base.surface base.overlay base.background base.surface base.text base.subtle base.background base.surface base.surface base.overlay base.text base.subtle base.background base.surface base.text base.background base.surface base.text base.subtle base.background base.surface base.surface base.overlay base.overlay base.text base.subtle accent.foam base.background base.surface base.surface base.overlay base.text base.subtle accent.foam accent.iris base.background base.surface base.surface base.overlay base.text base.subtle accent.foam accent.rose base.surface"
   ],
   [
    "css_rgba",
-   "base.overlay accent.rose base.text base.text accent.rose base.overlay base.text base.text accent.rose base.text base.text accent.rose"
+   "base.overlay accent.rose base.text base.text accent.rose base.overlay base.text base.text accent.rose base.text base.text accent.rose accent.rose accent.rose base.text base.text"
   ]
  ],
  "home/dot_config/zen/startpage/index.html": [
@@ -224,7 +224,7 @@
   ],
   [
    "css_rgba",
-   "base.text base.text accent.rose base.surface accent.iris accent.foam = = accent.rose accent.rose"
+   "base.text base.text accent.rose base.surface accent.iris accent.foam = = = = accent.rose accent.rose"
   ]
  ],
  "home/dot_config/copyq/rose-pine-nebula.ini": [
