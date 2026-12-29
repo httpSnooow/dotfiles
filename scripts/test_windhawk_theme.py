@@ -629,3 +629,186 @@ try {
 """.replace("__SCRIPT__", str(HYPRLAND_PROFILE_SCRIPT))
     res2 = _run_pwsh(["-Command", probe])
     assert res2.returncode == 0, res2.stderr + res2.stdout
+
+
+APPROVER_SCRIPT = REPO / "extras" / "windhawk" / "approve-windhawk-prompts.ps1"
+
+
+def test_apply_dry_run_reports_prompt_approver_and_tracks_hash(tmp_path: Path):
+    assert APPROVER_SCRIPT.is_file()
+    cfg_path = _write_preset_windhawk_json(tmp_path, "gruvbox-dark")
+
+    res_on = _run_pwsh(["-File", str(APPLY_SCRIPT), "-ConfigPath", str(cfg_path), "-DryRun"])
+    assert res_on.returncode == 0, res_on.stderr + res_on.stdout
+    assert "DRY-RUN PROMPTS: approve-windhawk-prompts.ps1" in res_on.stdout
+
+    res_off = _run_pwsh(
+        ["-File", str(APPLY_SCRIPT), "-ConfigPath", str(cfg_path), "-DryRun", "-NoAutoApprovePrompts"]
+    )
+    assert res_off.returncode == 0, res_off.stderr + res_off.stdout
+    assert "DRY-RUN PROMPTS:" not in res_off.stdout
+
+    hook_text = HOOK_TMPL.read_text(encoding="utf-8")
+    assert "extras/windhawk/approve-windhawk-prompts.ps1" in hook_text
+
+
+def test_approve_prompts_clicks_yes_on_real_taskdialog(tmp_path: Path):
+    assert APPROVER_SCRIPT.is_file()
+    state_dir = tmp_path / "state"
+    probe = r"""
+$code = @"
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+public static class WhTaskDialogTestHost {
+    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+    struct ACTCTX {
+        public int cbSize;
+        public uint dwFlags;
+        public string lpSource;
+        public ushort wProcessorArchitecture;
+        public ushort wLangId;
+        public string lpAssemblyDirectory;
+        public string lpResourceName;
+        public string lpApplicationName;
+        public IntPtr hModule;
+    }
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode)] static extern IntPtr CreateActCtx(ref ACTCTX pActCtx);
+    [DllImport("kernel32.dll")] static extern bool ActivateActCtx(IntPtr hActCtx, out IntPtr lpCookie);
+    [DllImport("kernel32.dll")] static extern bool DeactivateActCtx(uint dwFlags, IntPtr ulCookie);
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode)] static extern IntPtr LoadLibrary(string name);
+    [DllImport("kernel32.dll", CharSet=CharSet.Ansi)] static extern IntPtr GetProcAddress(IntPtr hMod, string proc);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+    delegate int TaskDialogDelegate(IntPtr hwndOwner, IntPtr hInstance,
+        [MarshalAs(UnmanagedType.LPWStr)] string pszWindowTitle,
+        [MarshalAs(UnmanagedType.LPWStr)] string pszMainInstruction,
+        [MarshalAs(UnmanagedType.LPWStr)] string pszContent,
+        int dwCommonButtons, IntPtr pszIcon, out int pnButton);
+
+    public static int Result = -1;
+    private static Thread _t;
+    private static string _manifest;
+
+    public static void Start(string title) {
+        _manifest = Path.Combine(Path.GetTempPath(), "wh_td_test_" + Guid.NewGuid().ToString("N") + ".manifest");
+        File.WriteAllText(_manifest, "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><assembly xmlns=\"urn:schemas-microsoft-com:asm.v1\" manifestVersion=\"1.0\"><dependency><dependentAssembly><assemblyIdentity type=\"win32\" name=\"Microsoft.Windows.Common-Controls\" version=\"6.0.0.0\" processorArchitecture=\"*\" publicKeyToken=\"6595b64144ccf1df\" language=\"*\"/></dependentAssembly></dependency></assembly>");
+        var ctx = new ACTCTX { cbSize = Marshal.SizeOf(typeof(ACTCTX)), lpSource = _manifest };
+        IntPtr act = CreateActCtx(ref ctx);
+        _t = new Thread(() => {
+            IntPtr cookie;
+            ActivateActCtx(act, out cookie);
+            try {
+                IntPtr mod = LoadLibrary("comctl32.dll");
+                IntPtr p = GetProcAddress(mod, "TaskDialog");
+                var fn = (TaskDialogDelegate)Marshal.GetDelegateForFunctionPointer(p, typeof(TaskDialogDelegate));
+                int btn;
+                fn(IntPtr.Zero, IntPtr.Zero, title, null, "Test clear icon cache prompt", 0x0002 | 0x0004, IntPtr.Zero, out btn);
+                Result = btn;
+            } finally {
+                DeactivateActCtx(0, cookie);
+            }
+        });
+        _t.SetApartmentState(ApartmentState.STA);
+        _t.Start();
+    }
+
+    public static int Finish(string title) {
+        if (_t != null && !_t.Join(4000)) {
+            IntPtr h = FindWindow("#32770", title);
+            if (h != IntPtr.Zero) PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero);
+            _t.Join(1000);
+        }
+        try { if (_manifest != null) File.Delete(_manifest); } catch {}
+        return Result;
+    }
+}
+"@
+Add-Type -TypeDefinition $code
+$title = 'Resource Redirect - Windhawk'
+[WhTaskDialogTestHost]::Start($title)
+try {
+    $out = & '__APPROVER__' -TimeoutSeconds 5 -PollMs 40 -AllowedProcessIds @($PID) -StateDir '__STATE__' -MutexName '' -ExitAfterFirst 2>&1
+    $outText = (@($out) | ForEach-Object { "$_" }) -join "`n"
+    Write-Output $outText
+} finally {
+    $btn = [WhTaskDialogTestHost]::Finish($title)
+}
+Write-Output "BTN=$btn"
+if ($btn -ne 6) { throw "Expected IDYES (6), got $btn" }
+if ($outText -notlike "*APPROVED: 'Resource Redirect - Windhawk' (kind=TaskDialog*") { throw "Missing APPROVED log: $outText" }
+exit 0
+""".replace("__APPROVER__", str(APPROVER_SCRIPT)).replace("__STATE__", str(state_dir))
+    res = _run_pwsh(["-Command", probe])
+    assert res.returncode == 0, res.stderr + res.stdout
+
+
+def test_approve_prompts_clicks_yes_on_messagebox_and_ignores_unlisted_title(tmp_path: Path):
+    assert APPROVER_SCRIPT.is_file()
+    state_dir = tmp_path / "state"
+    probe = r"""
+$code = @"
+using System;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+public static class WhMsgBoxTestHost {
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+    public static int ListedResult = -1;
+    public static int UnlistedResult = -1;
+    private static Thread _tListed;
+    private static Thread _tUnlisted;
+
+    public static void StartBoth(string listedTitle, string unlistedTitle) {
+        _tUnlisted = new Thread(() => { UnlistedResult = MessageBoxW(IntPtr.Zero, "Unlisted", unlistedTitle, 0x00000004); });
+        _tUnlisted.Start();
+        _tListed = new Thread(() => { ListedResult = MessageBoxW(IntPtr.Zero, "Listed", listedTitle, 0x00000004); });
+        _tListed.Start();
+    }
+
+    public static bool IsUnlistedStillAlive() {
+        return _tUnlisted != null && _tUnlisted.IsAlive;
+    }
+
+    public static void Cleanup(string listedTitle, string unlistedTitle) {
+        foreach (string title in new[] { listedTitle, unlistedTitle }) {
+            for (int i = 0; i < 10; i++) {
+                IntPtr h = FindWindow("#32770", title);
+                if (h == IntPtr.Zero) break;
+                PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero);
+                Thread.Sleep(50);
+            }
+        }
+        if (_tListed != null) _tListed.Join(1500);
+        if (_tUnlisted != null) _tUnlisted.Join(1500);
+    }
+}
+"@
+Add-Type -TypeDefinition $code
+$listed = 'Windows 11 File Explorer Styler - Windhawk'
+$unlisted = 'Unrelated Dialog Title - Do Not Click'
+[WhMsgBoxTestHost]::StartBoth($listed, $unlisted)
+try {
+    $out = & '__APPROVER__' -TimeoutSeconds 3 -PollMs 40 -AllowedProcessIds @($PID) -StateDir '__STATE__' -MutexName '' -ExitAfterFirst 2>&1
+    $outText = (@($out) | ForEach-Object { "$_" }) -join "`n"
+    Write-Output $outText
+    Start-Sleep -Milliseconds 150
+    $unlistedAlive = [WhMsgBoxTestHost]::IsUnlistedStillAlive()
+} finally {
+    [WhMsgBoxTestHost]::Cleanup($listed, $unlisted)
+}
+$listedRes = [WhMsgBoxTestHost]::ListedResult
+Write-Output "LISTED=$listedRes UNLISTED_ALIVE=$unlistedAlive"
+if ($listedRes -ne 6) { throw "Expected listed MessageBox IDYES (6), got $listedRes" }
+if (-not $unlistedAlive) { throw "Unlisted dialog was unexpectedly closed/clicked!" }
+if ($outText -notlike "*APPROVED: 'Windows 11 File Explorer Styler - Windhawk' (kind=MessageBox*") { throw "Missing APPROVED log: $outText" }
+exit 0
+""".replace("__APPROVER__", str(APPROVER_SCRIPT)).replace("__STATE__", str(state_dir))
+    res = _run_pwsh(["-Command", probe])
+    assert res.returncode == 0, res.stderr + res.stdout

@@ -17,6 +17,7 @@ param(
     [switch]$SkipFlowRestart,
     [switch]$SkipWindowsTheme,
     [switch]$SkipWindhawkTheme,
+    [switch]$NoAutoApproveWindhawkPrompts,
     [switch]$UseBaseVisualStyle,
     [switch]$DryRun
 )
@@ -433,7 +434,11 @@ try {
         } else {
             try {
                 $global:LASTEXITCODE = 0
-                $whRecords = & $whScript -ConfigPath $whCfg *>&1
+                $whArgs = @{ ConfigPath = $whCfg }
+                if ($NoAutoApproveWindhawkPrompts) {
+                    $whArgs["NoAutoApprovePrompts"] = $true
+                }
+                $whRecords = & $whScript @whArgs *>&1
                 $whCode = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
                 foreach ($rec in @($whRecords)) {
                     if ($rec -is [System.Management.Automation.ErrorRecord]) {
