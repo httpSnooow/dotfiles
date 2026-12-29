@@ -419,6 +419,45 @@ namespace GlazePaletteSwitcher.Tests
                 "Single-line error kept as-is");
         }
 
+        private static void Test_WallpaperPickerController_DiscoverFilterAndOverride()
+        {
+            string tmpDir = Path.Combine(Path.GetTempPath(), "wp-picker-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tmpDir);
+            try
+            {
+                string wpA = Path.Combine(tmpDir, "gruvbox-dark.jpg");
+                string wpB = Path.Combine(tmpDir, "tokyo-night.png");
+                string txt = Path.Combine(tmpDir, "notes.txt");
+                File.WriteAllBytes(wpA, new byte[2048]);
+                File.WriteAllBytes(wpB, new byte[4096]);
+                File.WriteAllText(txt, "ignore me");
+
+                string localJson = Path.Combine(tmpDir, "wallpapers.local.json");
+                File.WriteAllText(localJson, "{\"catppuccin-mocha\":{\"file\":\"" + wpB.Replace("\\", "\\\\") + "\"}}");
+                string ov = WallpaperPickerController.ReadActiveOverridePath(localJson, "catppuccin-mocha");
+                AssertEqual(wpB, ov, "Reads override path for active preset");
+
+                List<WallpaperEntry> found = WallpaperPickerController.Discover(tmpDir, ov);
+                AssertEqual(2, found.Count, "Finds only image files");
+                AssertEqual("Gruvbox Dark", found[0].DisplayName, "Formats display name");
+                AssertEqual(true, found[1].IsActive, "Marks active override");
+
+                WallpaperPickerController ctrl = new WallpaperPickerController(found);
+                AssertEqual(1, ctrl.SelectedIndex, "Pre-selects active wallpaper");
+                AssertEqual(SwitcherOutcomeKind.SelectionChanged, ctrl.HandleChar('g'), "Filter by 'g'");
+                AssertEqual(SwitcherOutcomeKind.SelectionChanged, ctrl.HandleChar('r'), "Filter by 'gr'");
+                AssertEqual(1, ctrl.FilteredEntries.Count, "Filters to Gruvbox Dark");
+                AssertEqual(SwitcherOutcomeKind.ApplyRequested, ctrl.HandleKey("Enter"), "Enter requests apply");
+                AssertEqual(SwitcherOutcomeKind.SelectionChanged, ctrl.HandleKey("Escape"), "First Esc clears query");
+                AssertEqual(2, ctrl.FilteredEntries.Count, "Restores all entries");
+                AssertEqual(SwitcherOutcomeKind.Close, ctrl.HandleKey("Escape"), "Second Esc closes wallpaper mode");
+            }
+            finally
+            {
+                try { Directory.Delete(tmpDir, true); } catch { }
+            }
+        }
+
         public static int Main(string[] args)
         {
             Run("Test_ShiftLightness_MatchesPythonPaletteLib", Test_ShiftLightness_MatchesPythonPaletteLib);
@@ -432,6 +471,7 @@ namespace GlazePaletteSwitcher.Tests
             Run("Test_BorderPreviewClient_DebounceCoalescesAndRestoreIsIdempotent", Test_BorderPreviewClient_DebounceCoalescesAndRestoreIsIdempotent);
             Run("Test_BorderPreviewClient_CancelPendingAndSyncRestore", Test_BorderPreviewClient_CancelPendingAndSyncRestore);
             Run("Test_SwitcherController_FormatInlineErrorIncludesDetailLine", Test_SwitcherController_FormatInlineErrorIncludesDetailLine);
+            Run("Test_WallpaperPickerController_DiscoverFilterAndOverride", Test_WallpaperPickerController_DiscoverFilterAndOverride);
 
             Console.WriteLine(string.Format("TOTAL: {0} passed, {1} failed", _passed, _failed));
             return _failed == 0 ? 0 : 1;

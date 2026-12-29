@@ -70,6 +70,17 @@ internal static class RunTests
         AssertEq(DndController.ProfileUnrestricted, DndController.ComputeNextToggleProfile(DndController.ProfilePriorityOnly), "toggle priority -> off");
         AssertEq(DndController.ProfileUnrestricted, DndController.ComputeNextToggleProfile(DndController.ProfileAlarmsOnly), "toggle alarms -> off");
 
+        AssertEq(2700, NightLightController.ClampKelvin(1200), "clamp min kelvin");
+        AssertEq(6500, NightLightController.ClampKelvin(9000), "clamp max kelvin");
+        AssertEq(0, NightLightController.KelvinToWarmthPercent(6500), "6500K -> 0% warmth");
+        AssertEq(100, NightLightController.KelvinToWarmthPercent(2700), "2700K -> 100% warmth");
+        ushort[] idRamp = NightLightController.BuildGammaRamp(6500);
+        AssertEq((ushort)65535, idRamp[255], "identity R255");
+        AssertEq((ushort)65535, idRamp[511], "identity G255");
+        AssertEq((ushort)65535, idRamp[767], "identity B255");
+        ushort[] warmRamp = NightLightController.BuildGammaRamp(3800);
+        AssertEq(true, warmRamp[767] < warmRamp[511] && warmRamp[511] < warmRamp[255], "warm ramp reduces B < G < R");
+
         if (_failed > 0)
         {
             Console.Error.WriteLine("{0} test(s) failed.", _failed);

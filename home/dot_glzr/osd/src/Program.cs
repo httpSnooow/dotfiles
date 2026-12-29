@@ -20,6 +20,9 @@ namespace GlazeOsd
         private const int HotkeyBrightDown = 5;
         private const int HotkeyBrightUp = 6;
         private const int HotkeyDndToggle = 7;
+        private const int HotkeyNightToggle = 8;
+        private const int HotkeyNightWarmer = 9;
+        private const int HotkeyNightCooler = 10;
 
         private const uint ModAlt = 0x0001;
         private const uint ModControl = 0x0002;
@@ -30,6 +33,8 @@ namespace GlazeOsd
         private const uint VkVolumeUp = 0xAF;
         private const uint VkM = 0x4D;
         private const uint VkN = 0x4E;
+        private const uint VkF9 = 0x78;
+        private const uint VkF10 = 0x79;
         private const uint VkF11 = 0x7A;
         private const uint VkF12 = 0x7B;
         private const int VkCapital = 0x14;
@@ -148,6 +153,9 @@ namespace GlazeOsd
         {
             OsdTheme theme = OsdTheme.LoadFromFile(themePath);
             bool isSquare = OsdTheme.LoadIsSquareCorners(cornersPath);
+            string nightStatePath = Path.Combine(Path.GetDirectoryName(cornersPath) ?? string.Empty, "nightlight.local.json");
+            NightLightController nightLight = new NightLightController(nightStatePath);
+            nightLight.ApplyPersistedIfEnabled();
 
             using (OsdOverlayForm form = new OsdOverlayForm(theme, isSquare))
             using (AudioController audio = new AudioController())
@@ -161,6 +169,9 @@ namespace GlazeOsd
                 bool hkBrightDown = RegisterHotKey(handle, HotkeyBrightDown, ModControl | ModAlt, VkF11);
                 bool hkBrightUp = RegisterHotKey(handle, HotkeyBrightUp, ModControl | ModAlt, VkF12);
                 bool hkDnd = RegisterHotKey(handle, HotkeyDndToggle, ModAlt | ModShift, VkN);
+                bool hkNightToggle = RegisterHotKey(handle, HotkeyNightToggle, ModControl | ModAlt, VkN);
+                bool hkNightWarm = RegisterHotKey(handle, HotkeyNightWarmer, ModControl | ModAlt, VkF9);
+                bool hkNightCool = RegisterHotKey(handle, HotkeyNightCooler, ModControl | ModAlt, VkF10);
 
                 form.HotkeyPressed += delegate(int id)
                 {
@@ -179,6 +190,21 @@ namespace GlazeOsd
                         bool dndOn;
                         if (DndController.ToggleDnd(out dndOn))
                             form.ShowStatusOsd(OsdKind.Dnd, dndOn ? "DND ON" : "DND OFF", dndOn);
+                    }
+                    else if (id == HotkeyNightToggle)
+                    {
+                        bool nlOn;
+                        int k;
+                        if (nightLight.Toggle(out nlOn, out k))
+                            form.ShowStatusOsd(OsdKind.NightLight, nlOn ? ("NIGHT " + k + "K") : "DAY 6500K", nlOn);
+                    }
+                    else if (id == HotkeyNightWarmer || id == HotkeyNightCooler)
+                    {
+                        int delta = (id == HotkeyNightWarmer) ? -NightLightController.StepKelvin : NightLightController.StepKelvin;
+                        bool nlOn;
+                        int k;
+                        if (nightLight.Step(delta, out nlOn, out k))
+                            form.ShowOsd(OsdKind.NightLight, NightLightController.KelvinToWarmthPercent(k), false, k + "K");
                     }
                     else if (id == HotkeyBrightDown || id == HotkeyBrightUp)
                     {
@@ -285,6 +311,9 @@ namespace GlazeOsd
                         if (hkBrightDown) UnregisterHotKey(handle, HotkeyBrightDown);
                         if (hkBrightUp) UnregisterHotKey(handle, HotkeyBrightUp);
                         if (hkDnd) UnregisterHotKey(handle, HotkeyDndToggle);
+                        if (hkNightToggle) UnregisterHotKey(handle, HotkeyNightToggle);
+                        if (hkNightWarm) UnregisterHotKey(handle, HotkeyNightWarmer);
+                        if (hkNightCool) UnregisterHotKey(handle, HotkeyNightCooler);
                         if (brightnessWatcher != null)
                         {
                             try { brightnessWatcher.Stop(); brightnessWatcher.Dispose(); } catch { }
