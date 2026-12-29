@@ -52,7 +52,10 @@ def test_yasb_waybar_lean_widgets_and_styles():
         ("glazewm_binding_mode", "glazewm.binding_mode.GlazewmBindingModeWidget"),
         ("media", "yasb.media.MediaWidget"),
         ("systray", "yasb.systray.SystrayWidget"),
+        ("notifications", "yasb.notifications.NotificationsWidget"),
+        ("dnd", "yasb.dnd.DndWidget"),
         ("wifi", "yasb.wifi.WifiWidget"),
+        ("microphone", "yasb.microphone.MicrophoneWidget"),
         ("volume", "yasb.volume.VolumeWidget"),
     ):
         assert f'- "{widget_id}"' in cfg, f"Missing widget in bar layout: {widget_id}"
@@ -63,8 +66,8 @@ def test_yasb_waybar_lean_widgets_and_styles():
     assert "controls_hide: true" in cfg
     assert "show_in_popup: true" in cfg
     assert "show_unpinned: false" in cfg
+    assert 'keys: "alt+n"' in cfg
     assert "{ethernet_icon}" not in cfg, "YASB WifiWidget uses {wifi_icon} placeholder inside ethernet_label"
-    assert "yasb.notifications" not in cfg
 
     for selector in (
         ".glazewm-tiling-direction",
@@ -72,8 +75,13 @@ def test_yasb_waybar_lean_widgets_and_styles():
         ".media-widget",
         ".systray",
         ".systray-popup",
+        ".notification-widget",
+        ".notification-menu",
+        ".dnd-widget",
         ".wifi-widget",
         ".wifi-menu",
+        ".microphone-widget",
+        ".microphone-menu",
         ".volume-widget",
         ".audio-menu",
         ".media-menu",

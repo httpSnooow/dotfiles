@@ -71,6 +71,7 @@
       "blur_radius": 5.5,
       "vignette_strength": 0.34,
       "top_scrim_strength": 0.24,
+      "top_scrim_hex": "#0c0b0f",
       "tint_hex": "#0c0b0f",
       "tint_strength": 0.06
     }

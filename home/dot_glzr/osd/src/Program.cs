@@ -19,14 +19,17 @@ namespace GlazeOsd
         private const int HotkeyMicMute = 4;
         private const int HotkeyBrightDown = 5;
         private const int HotkeyBrightUp = 6;
+        private const int HotkeyDndToggle = 7;
 
         private const uint ModAlt = 0x0001;
         private const uint ModControl = 0x0002;
+        private const uint ModShift = 0x0004;
 
         private const uint VkVolumeMute = 0xAD;
         private const uint VkVolumeDown = 0xAE;
         private const uint VkVolumeUp = 0xAF;
         private const uint VkM = 0x4D;
+        private const uint VkN = 0x4E;
         private const uint VkF11 = 0x7A;
         private const uint VkF12 = 0x7B;
         private const int VkCapital = 0x14;
@@ -157,6 +160,7 @@ namespace GlazeOsd
                 bool hkMic = RegisterHotKey(handle, HotkeyMicMute, ModControl | ModAlt, VkM);
                 bool hkBrightDown = RegisterHotKey(handle, HotkeyBrightDown, ModControl | ModAlt, VkF11);
                 bool hkBrightUp = RegisterHotKey(handle, HotkeyBrightUp, ModControl | ModAlt, VkF12);
+                bool hkDnd = RegisterHotKey(handle, HotkeyDndToggle, ModAlt | ModShift, VkN);
 
                 form.HotkeyPressed += delegate(int id)
                 {
@@ -170,6 +174,12 @@ namespace GlazeOsd
                         form.ShowOsd(OsdKind.Volume, pct, muted);
                     else if (id == HotkeyMicMute && audio.ToggleMicMute(out muted))
                         form.ShowStatusOsd(OsdKind.Mic, muted ? "MIC MUTED" : "MIC LIVE", muted);
+                    else if (id == HotkeyDndToggle)
+                    {
+                        bool dndOn;
+                        if (DndController.ToggleDnd(out dndOn))
+                            form.ShowStatusOsd(OsdKind.Dnd, dndOn ? "DND ON" : "DND OFF", dndOn);
+                    }
                     else if (id == HotkeyBrightDown || id == HotkeyBrightUp)
                     {
                         int delta = (id == HotkeyBrightUp) ? BrightnessStep : -BrightnessStep;
@@ -274,6 +284,7 @@ namespace GlazeOsd
                         if (hkMic) UnregisterHotKey(handle, HotkeyMicMute);
                         if (hkBrightDown) UnregisterHotKey(handle, HotkeyBrightDown);
                         if (hkBrightUp) UnregisterHotKey(handle, HotkeyBrightUp);
+                        if (hkDnd) UnregisterHotKey(handle, HotkeyDndToggle);
                         if (brightnessWatcher != null)
                         {
                             try { brightnessWatcher.Stop(); brightnessWatcher.Dispose(); } catch { }

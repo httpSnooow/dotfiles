@@ -44,7 +44,10 @@ bars:
         - "media"
       right:
         - "systray"
+        - "notifications"
+        - "dnd"
         - "wifi"
+        - "microphone"
         - "volume"
         - "memory"
         - "cpu"
@@ -88,14 +91,15 @@ widgets:
   media:
     type: "yasb.media.MediaWidget"
     options:
-      label: "<span class='icon'>\udb80\udf87</span> {title} - {artist}"
-      label_alt: "<span class='icon'>\udb80\udf87</span> {title}"
+      label: "\udb80\udf87 {title} - {artist}"
+      label_alt: "\udb80\udf87 {title}"
       hide_empty: true
       controls_hide: true
       show_thumbnail: false
       max_field_size:
-        label: 28
-        label_alt: 42
+        label: 36
+        label_alt: 46
+        truncate_whole_label: true
       media_menu:
         blur: true
         round_corners: true
@@ -109,6 +113,74 @@ widgets:
         on_left: "toggle_media_menu"
         on_middle: "do_nothing"
         on_right: "toggle_label"
+
+  notifications:
+    type: "yasb.notifications.NotificationsWidget"
+    options:
+      label: "<span class='icon'>\uf0f3</span> {count}"
+      label_alt: "<span class='icon'>\uf0f3</span> {count} new"
+      hide_empty: false
+      tooltip: true
+      icons:
+        new: "\uf0f3"
+        dnd_on: "\uf1f6"
+        dnd_off: "\uf0f3"
+        dismiss: "\uf00d"
+      menu:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+        offset_top: 6
+        offset_left: 0
+      keybindings:
+        - keys: "alt+n"
+          action: "toggle_menu"
+      callbacks:
+        on_left: "toggle_menu"
+        on_middle: "clear_notifications"
+        on_right: "toggle_notification"
+
+  dnd:
+    type: "yasb.dnd.DndWidget"
+    options:
+      label: "<span class='icon'>{icon}</span>"
+      label_alt: "<span class='icon'>{icon}</span> {status}"
+      tooltip: true
+      default_active_mode: "priority"
+      icons:
+        disabled: "\uf0f3"
+        priority: "\uf1f6"
+        alarms: "\uf0a2"
+      callbacks:
+        on_left: "toggle_status"
+        on_middle: "toggle_label"
+        on_right: "cycle_status"
+
+  microphone:
+    type: "yasb.microphone.MicrophoneWidget"
+    options:
+      label: "<span class='icon'>{icon}</span>"
+      label_alt: "<span class='icon'>{icon}</span> {level}"
+      mute_text: "muted"
+      tooltip: true
+      scroll_step: 2
+      icons:
+        normal: "\uf130"
+        muted: "\uf131"
+      mic_menu:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+      callbacks:
+        on_left: "toggle_mic_menu"
+        on_middle: "toggle_label"
+        on_right: "toggle_mute"
 
   systray:
     type: "yasb.systray.SystrayWidget"

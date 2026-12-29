@@ -63,6 +63,13 @@ internal static class RunTests
 
         AssertEq(false, GlazeModeWatcher.TryParseBindingModesEvent("{\"data\":{\"eventType\":\"focus_changed\"}}", out modeLabel), "ignore non-mode event");
 
+        AssertEq(false, DndController.IsDndProfile(DndController.ProfileUnrestricted), "unrestricted not dnd");
+        AssertEq(true, DndController.IsDndProfile(DndController.ProfilePriorityOnly), "priority is dnd");
+        AssertEq(true, DndController.IsDndProfile(DndController.ProfileAlarmsOnly), "alarms is dnd");
+        AssertEq(DndController.ProfilePriorityOnly, DndController.ComputeNextToggleProfile(DndController.ProfileUnrestricted), "toggle off -> priority");
+        AssertEq(DndController.ProfileUnrestricted, DndController.ComputeNextToggleProfile(DndController.ProfilePriorityOnly), "toggle priority -> off");
+        AssertEq(DndController.ProfileUnrestricted, DndController.ComputeNextToggleProfile(DndController.ProfileAlarmsOnly), "toggle alarms -> off");
+
         if (_failed > 0)
         {
             Console.Error.WriteLine("{0} test(s) failed.", _failed);

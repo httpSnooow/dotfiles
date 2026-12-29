@@ -777,14 +777,22 @@ def render_vencord_css(text: str, p: dict[str, Any]) -> str:
 def render_yasb_styles(text: str, p: dict[str, Any]) -> str:
     text = _recolor_with_key(text, YASB_CSS_REL, p)
     is_solid = p.get("surface_style", "glass") == "solid"
-    text = _sub_rgba_alpha_in_block(text, r"\.widget \.widget-container", r"background-color:", "0.98" if is_solid else "0.68")
-    text = _sub_rgba_alpha_in_block(text, r"\.widget \.widget-container", r"border:", "0.95" if is_solid else "0.55")
-    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-workspaces \.ws-btn", r"background-color:", "0.98" if is_solid else "0.68")
-    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-workspaces \.ws-btn", r"border:", "0.95" if is_solid else "0.45")
-    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-workspaces \.ws-btn:hover", r"background-color:", "1" if is_solid else "0.82")
-    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-workspaces \.ws-btn\.active_populated,\s*\.glazewm-workspaces \.ws-btn\.active_empty", r"background-color:", "1" if is_solid else "0.85")
+    is_light = p.get("appearance", "dark") == "light"
+    pill_bg = "0.98" if is_solid else ("0.88" if is_light else "0.78")
+    pill_border = "0.95" if is_solid else ("0.78" if is_light else "0.65")
+    ws_border = "0.95" if is_solid else ("0.72" if is_light else "0.55")
+    hover_bg = "1" if is_solid else ("0.95" if is_light else "0.88")
+    active_bg = "1" if is_solid else ("0.96" if is_light else "0.90")
+    text = _sub_rgba_alpha_in_block(text, r"\.widget \.widget-container", r"background-color:", pill_bg)
+    text = _sub_rgba_alpha_in_block(text, r"\.widget \.widget-container", r"border:", pill_border)
+    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-workspaces \.ws-btn", r"background-color:", pill_bg)
+    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-workspaces \.ws-btn", r"border:", ws_border)
+    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-workspaces \.ws-btn:hover", r"background-color:", hover_bg)
+    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-workspaces \.ws-btn\.active_populated,\s*\.glazewm-workspaces \.ws-btn\.active_empty", r"background-color:", active_bg)
+    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-tiling-direction \.btn", r"background-color:", pill_bg)
+    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-tiling-direction \.btn", r"border:", ws_border)
     text = _sub_rgba_alpha_in_block(text, r"\.tooltip", r"background-color:", "0.99" if is_solid else "0.94")
-    text = _sub_rgba_alpha_in_block(text, r"\.calendar,\s*\.weather-card", r"background-color:", "0.99" if is_solid else "0.92")
+    text = _sub_rgba_alpha_in_block(text, r"\.calendar,\s*\.weather-card", r"background-color:", "0.99" if is_solid else "0.94")
     return text
 
 
@@ -1446,7 +1454,8 @@ def _windows_theme_data(p: dict[str, Any]) -> dict[str, Any]:
                 "enabled": True,
                 "blur_radius": 2.0 if is_solid else 5.5,
                 "vignette_strength": 0.16 if is_light else 0.34,
-                "top_scrim_strength": 0.12 if is_light else 0.24,
+                "top_scrim_strength": 0.42 if is_light else 0.24,
+                "top_scrim_hex": "#101018" if is_light else b["background"].lower(),
                 "tint_hex": b["background"].lower(),
                 "tint_strength": 0.03 if is_light else 0.06,
             },

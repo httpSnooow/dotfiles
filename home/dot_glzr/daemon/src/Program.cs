@@ -27,6 +27,9 @@ namespace GlazeDaemon
         [DllImport("user32.dll")]
         private static extern bool SetProcessDPIAware();
 
+        [DllImport("kernel32.dll")]
+        private static extern bool SetProcessWorkingSetSize(IntPtr hProcess, IntPtr dwMinimumWorkingSetSize, IntPtr dwMaximumWorkingSetSize);
+
         [STAThread]
         public static int Main(string[] args)
         {
@@ -79,6 +82,7 @@ namespace GlazeDaemon
                 Log("Starting glazewm-daemon (PID=" + Process.GetCurrentProcess().Id + ", modules=" + specs.Count + ")");
 
                 using (ModuleSupervisor supervisor = new ModuleSupervisor(specs, Log, WriteStatusSnapshot))
+                using (System.Threading.Timer trimTimer = new System.Threading.Timer(delegate { TrimProcessMemory(); }, null, 12000, 300000))
                 {
                     AppDomain.CurrentDomain.ProcessExit += delegate { try { stopEvt.Set(); } catch { } };
                     supervisor.Start();
@@ -179,6 +183,22 @@ namespace GlazeDaemon
                 catch
                 {
                 }
+            }
+        }
+
+        private static void TrimProcessMemory()
+        {
+            try
+            {
+                GC.Collect(2, GCCollectionMode.Optimized);
+                GC.WaitForPendingFinalizers();
+                using (Process proc = Process.GetCurrentProcess())
+                {
+                    SetProcessWorkingSetSize(proc.Handle, new IntPtr(-1), new IntPtr(-1));
+                }
+            }
+            catch
+            {
             }
         }
 

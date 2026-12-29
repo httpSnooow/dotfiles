@@ -103,6 +103,14 @@ window_rules:
     enabled: False
 
   - match: Process
+    name: "glazewm-smart-focus"
+    enabled: False
+
+  - match: Process
+    name: "glazewm-smart-focus-send"
+    enabled: False
+
+  - match: Process
     name: "glazewm-scratchpad"
     enabled: False
 
