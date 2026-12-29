@@ -463,6 +463,25 @@ local function detect_tui_target(pane)
   return nil
 end
 
+-- Encaminha Ctrl+Shift+Setas/Home/End ao micro via win32-input-mode (?9001h) para
+-- permitir seleção de texto no pad sem conflitar com o padrão do WezTerm
+-- (ActivatePaneDirection nas setas), preservando o comportamento padrão nos demais apps.
+local function micro_ctrl_shift_nav(key, pane_dir, win32_seq)
+  return {
+    key = key,
+    mods = "CTRL|SHIFT",
+    action = wezterm.action_callback(function(window, pane)
+      if detect_tui_target(pane) == "micro" then
+        window:perform_action(act.SendString(win32_seq), pane)
+      elseif pane_dir then
+        window:perform_action(act.ActivatePaneDirection(pane_dir), pane)
+      else
+        window:perform_action(act.SendKey({ key = key, mods = "CTRL|SHIFT" }), pane)
+      end
+    end),
+  }
+end
+
 -- keymaps
 config.keys = {
   {
@@ -500,6 +519,13 @@ config.keys = {
       end
     end),
   },
+  -- Ctrl+Shift+Setas/Home/End no micro/pad (Cs=280: LEFT_CTRL_PRESSED|SHIFT_PRESSED|ENHANCED_KEY)
+  micro_ctrl_shift_nav("LeftArrow", "Left", "\x1b[37;75;0;1;280;1_\x1b[37;75;0;0;280;1_"),
+  micro_ctrl_shift_nav("RightArrow", "Right", "\x1b[39;77;0;1;280;1_\x1b[39;77;0;0;280;1_"),
+  micro_ctrl_shift_nav("UpArrow", "Up", "\x1b[38;72;0;1;280;1_\x1b[38;72;0;0;280;1_"),
+  micro_ctrl_shift_nav("DownArrow", "Down", "\x1b[40;80;0;1;280;1_\x1b[40;80;0;0;280;1_"),
+  micro_ctrl_shift_nav("Home", nil, "\x1b[36;71;0;1;280;1_\x1b[36;71;0;0;280;1_"),
+  micro_ctrl_shift_nav("End", nil, "\x1b[35;79;0;1;280;1_\x1b[35;79;0;0;280;1_"),
   {
     key = "E",
     mods = "CTRL|SHIFT|ALT",

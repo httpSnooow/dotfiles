@@ -2,6 +2,12 @@
   "Alt-OldBackspace": "DeleteWordLeft",
   "Ctrl-Backspace": "DeleteWordLeft",
   "Ctrl-OldBackspace": "DeleteWordLeft",
+  "Ctrl-Shift-Down": "SelectToEnd",
+  "Ctrl-Shift-End": "SelectToEnd",
+  "Ctrl-Shift-Home": "SelectToStart",
+  "Ctrl-Shift-Left": "SelectWordLeft",
+  "Ctrl-Shift-Right": "SelectWordRight",
+  "Ctrl-Shift-Up": "SelectToStart",
   "F24": "DeleteWordLeft",
   "Shift-Enter": "InsertNewline"
 }

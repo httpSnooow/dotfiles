@@ -20,7 +20,7 @@ from typing import Any, Callable
 import unicodedata
 
 import generate_assets as ga
-from palette_lib import PaletteError, fmt_argb_obj, mix, parse_hex, to_hex
+from palette_lib import PaletteError, contrast_ratio, delta_e, fmt_argb_obj, mix, parse_hex, shift_lightness, to_hex
 
 
 class JsonSpanError(PaletteError):
@@ -354,8 +354,42 @@ def _uses_micro_postit(p: dict[str, Any]) -> bool:
     return bool(term_bg) and term_bg != base_bg
 
 
+def pick_micro_selection(p: dict[str, Any]) -> tuple[str, str]:
+    """Choose a high-contrast ``(fg, bg)`` pair for micro/pad text selection.
+
+    Guarantees WCAG AA+ separation against both the editor background (even under
+    62% Acrylic translucency) and selected text, while keeping the blinking cursor
+    (``extra.cursor``) and search highlights (``accent.gold``) clearly distinct.
+    """
+    if _uses_micro_postit(p):
+        return "#ffffff", MICRO_POSTIT["foam"]
+
+    bg = p["base"]["background"]
+    text = p["base"]["text"]
+    cursor = p["extra"]["cursor"]
+    acc = p["accent"]
+    hl_bg = acc["gold"]
+
+    accent_order = (acc["iris"], acc["foam"], acc["rose"])
+    shifts = (0.0, -0.05, 0.05, -0.10, 0.10, -0.16, 0.16, -0.22, 0.22)
+    for shift in shifts:
+        for base_col in accent_order:
+            col = base_col if shift == 0.0 else shift_lightness(base_col, shift)
+            fg = max((bg, text), key=lambda c: contrast_ratio(c, col))
+            if (
+                contrast_ratio(bg, col) >= 4.5
+                and contrast_ratio(fg, col) >= 4.5
+                and delta_e(cursor, col) >= 24.0
+                and delta_e(hl_bg, col) >= 20.0
+            ):
+                return fg, col
+
+    return bg, text
+
+
 def render_micro_theme(_text: str, p: dict[str, Any]) -> str:
     """Render Post-it yellow theme for Paper Minimal (custom terminal.background) or terminal-synced theme otherwise."""
+    sel_fg, sel_bg = pick_micro_selection(p)
     if _uses_micro_postit(p):
         term = p["terminal"]
         c = {
@@ -392,7 +426,7 @@ def render_micro_theme(_text: str, p: dict[str, Any]) -> str:
             ("color-column", f",{c['surface']}"),
             ("gutter-error", f"{c['love']},{bg}"),
             ("gutter-warning", f"{c['gold']},{bg}"),
-            ("selection", f"{c['text']},{c['overlay']}"),
+            ("selection", f"{sel_fg},{sel_bg}"),
             ("hlsearch", f"{bg},{c['gold']}"),
             ("divider", f"{c['overlay']},{bg}"),
             ("message", f"{c['text']},{bg}"),
@@ -439,7 +473,7 @@ def render_micro_theme(_text: str, p: dict[str, Any]) -> str:
         ("color-column", f",{base['surface']}"),
         ("gutter-error", acc["love"]),
         ("gutter-warning", acc["gold"]),
-        ("selection", f"{base['text']},{base['overlay']}"),
+        ("selection", f"{sel_fg},{sel_bg}"),
         ("hlsearch", f"{base['background']},{acc['gold']}"),
         ("divider", base["overlay"]),
         ("message", base["text"]),

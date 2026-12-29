@@ -208,6 +208,23 @@ def delta_e(h1: str, h2: str) -> float:
     return math.dist(_lab(h1), _lab(h2))
 
 
+def relative_luminance(h: str) -> float:
+    """WCAG 2.1 relative luminance in ``[0.0, 1.0]``."""
+    def lin(v: int) -> float:
+        c = v / 255.0
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (lin(v) for v in parse_hex(h))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(h1: str, h2: str) -> float:
+    """WCAG 2.1 contrast ratio in ``[1.0, 21.0]``."""
+    l1, l2 = relative_luminance(h1), relative_luminance(h2)
+    hi, lo = max(l1, l2), min(l1, l2)
+    return (hi + 0.05) / (lo + 0.05)
+
+
 # ---------------------------------------------------------------------------
 # Derivation (spec: "Deterministic auto derivation rules")
 # ---------------------------------------------------------------------------

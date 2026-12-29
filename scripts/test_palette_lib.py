@@ -442,3 +442,13 @@ def test_invalid_appearance_surface_and_visual_raise(tmp_path):
         with pytest.raises(pl.PaletteError):
             pl.load_palette(f)
 
+
+def test_relative_luminance_and_contrast_ratio():
+    assert pl.relative_luminance("#000000") == pytest.approx(0.0)
+    assert pl.relative_luminance("#ffffff") == pytest.approx(1.0)
+    assert pl.contrast_ratio("#000000", "#ffffff") == pytest.approx(21.0)
+    assert pl.contrast_ratio("#ffffff", "#000000") == pytest.approx(21.0)
+    assert pl.contrast_ratio("#1e1e2e", "#1e1e2e") == pytest.approx(1.0)
+    assert pl.contrast_ratio("#0c0b0f", "#9ccfd8") > 10.0
+
+
