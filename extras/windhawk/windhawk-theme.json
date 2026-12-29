@@ -46,7 +46,7 @@
     "windows-11-file-explorer-styler": {
       "strings": {
         "theme": "TintedGlass",
-        "backgroundTranslucentEffect": "acrylic",
+        "backgroundTranslucentEffect": "acrylicblur",
         "backgroundTranslucentEffectRegion": ""
       },
       "dwords": {

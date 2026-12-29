@@ -1564,7 +1564,7 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
         "windows-11-file-explorer-styler": {
             "strings": {
                 "theme": "TintedGlass",
-                "backgroundTranslucentEffect": "none" if is_solid else "acrylic",
+                "backgroundTranslucentEffect": "none" if is_solid else "acrylicblur",
                 "backgroundTranslucentEffectRegion": "",
             },
             "dwords": {
