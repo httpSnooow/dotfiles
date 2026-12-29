@@ -4,7 +4,7 @@ general:
   startup_commands:
     # anterior: - "shell-exec zebar" (~824 MB WS em 14 processos WebView2 -> migrado para YASB ~110 MB em 1 processo)
     - "shell-exec C:/Program Files/YASB/yasb.exe"
-    # Unified C# daemon host (single CLR hosting focus-trail, auto-tiling, smart-focus, scratchpad, window-animations, osd & inactive-dim)
+    # Unified C# daemon host (single CLR hosting focus-trail, auto-tiling, smart-focus, scratchpad, window-animations, osd, inactive-dim & idle-daemon)
     - "shell-exec {{ .chezmoi.homeDir }}/.glzr/daemon/glazewm-daemon.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/.glzr/tacky-borders/tacky-borders.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flameshot/current/bin/flameshot.exe"
@@ -13,8 +13,8 @@ general:
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/quicklook/current/QuickLook.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/.local/bin/AutoHideMouseCursor/AutoHideMouseCursor.exe -bg"
     # mousemaster sobe antes do Kanata para o hook WH_KEYBOARD_LL do Kanata (LIFO) ficar na frente
-    # e consumir o RShift físico antes do mousemaster ver +rightshift fantasma; -Xmx64m limita heap GraalVM
-    - "shell-exec --hide-window {{ .chezmoi.homeDir }}/.local/bin/mousemaster/mousemaster.exe -Xmx64m --configuration-file={{ .chezmoi.homeDir }}/.config/mousemaster/mousemaster.properties --pause-on-error=false"
+    # e consumir o RShift físico antes do mousemaster ver +rightshift fantasma; -Xmx32m reduz footprint GraalVM
+    - "shell-exec --hide-window {{ .chezmoi.homeDir }}/.local/bin/mousemaster/mousemaster.exe -Xmx32m --configuration-file={{ .chezmoi.homeDir }}/.config/mousemaster/mousemaster.properties --pause-on-error=false"
     - "shell-exec {{ .chezmoi.homeDir }}/AppData/Local/Microsoft/WinGet/Links/kanata_windows_gui_winIOv2_x64.exe --cfg {{ .chezmoi.homeDir }}/AppData/Roaming/kanata/kanata.kbd"
   shutdown_commands:
     # anterior: - "shell-exec --hide-window taskkill /IM zebar.exe /F"
@@ -162,6 +162,7 @@ window_rules:
       - window_process: {equals: "glazewm-window-animations-send"}
       - window_process: {equals: "glazewm-osd"}
       - window_process: {equals: "glazewm-inactive-dim"}
+      - window_process: {equals: "glazewm-idle-daemon"}
       - window_process: {equals: "glazewm-power-menu"}
       - window_process: {equals: "glazewm-palette-switcher"}
       - window_process: {equals: "tacky-borders"}

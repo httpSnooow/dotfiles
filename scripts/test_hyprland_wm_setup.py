@@ -76,6 +76,7 @@ def test_glazewm_hyprland_parity_config():
     assert 'bindings: ["alt+x"]' in glaze_text
     assert 'window_process: {equals: "glazewm-osd"}' in glaze_text
     assert 'window_process: {equals: "glazewm-inactive-dim"}' in glaze_text
+    assert 'window_process: {equals: "glazewm-idle-daemon"}' in glaze_text
     assert 'window_process: {equals: "glazewm-power-menu"}' in glaze_text
     assert 'window_process: {equals: "zebar"}' not in glaze_text
     assert "glazewm-scratchpad-send.exe toggle" in glaze_text
@@ -219,6 +220,23 @@ def test_inactive_dim_plugin_sources_tracked_without_runtime_artifacts():
 
     for pattern in ("*.exe", "*.pdb", "*.log"):
         for bad in id_root.rglob(pattern):
+            raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
+
+
+def test_idle_daemon_plugin_sources_tracked_without_runtime_artifacts():
+    idle_root = REPO_ROOT / "home" / "dot_glzr" / "idle-daemon"
+    for rel in (
+        "build.ps1",
+        "config.json",
+        "src/IdleModels.cs",
+        "src/IdleSystemBridge.cs",
+        "src/Program.cs",
+        "tests/RunTests.cs",
+    ):
+        assert (idle_root / rel).is_file(), f"Missing tracked idle-daemon file: {rel}"
+
+    for pattern in ("*.exe", "*.pdb", "*.log"):
+        for bad in idle_root.rglob(pattern):
             raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
 
 

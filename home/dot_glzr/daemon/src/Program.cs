@@ -30,6 +30,15 @@ namespace GlazeDaemon
         [DllImport("kernel32.dll")]
         private static extern bool SetProcessWorkingSetSize(IntPtr hProcess, IntPtr dwMinimumWorkingSetSize, IntPtr dwMaximumWorkingSetSize);
 
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr hObject);
+
+        private const uint PROCESS_SET_QUOTA = 0x0100;
+        private static readonly string[] AuxiliaryTrimTargets = new[] { "Flow.Launcher", "mousemaster", "copyq", "flameshot" };
+
         [STAThread]
         public static int Main(string[] args)
         {
@@ -122,6 +131,9 @@ namespace GlazeDaemon
             if (opts.IsModuleEnabled("inactive-dim"))
                 list.Add(new ModuleSpec("inactive-dim", ct => GlazeInactiveDim.Program.RunHosted(Path.Combine(root, "inactive-dim"), ct)));
 
+            if (opts.IsModuleEnabled("idle-daemon"))
+                list.Add(new ModuleSpec("idle-daemon", ct => GlazeIdleDaemon.Program.RunHosted(Path.Combine(root, "idle-daemon"), ct)));
+
             return list;
         }
 
@@ -202,6 +214,30 @@ namespace GlazeDaemon
             }
             catch
             {
+            }
+
+            // Gently trim cold startup/UI working set pages on user-owned WM auxiliaries (zero-UAC)
+            for (int i = 0; i < AuxiliaryTrimTargets.Length; i++)
+            {
+                try
+                {
+                    Process[] procs = Process.GetProcessesByName(AuxiliaryTrimTargets[i]);
+                    for (int j = 0; j < procs.Length; j++)
+                    {
+                        using (Process p = procs[j])
+                        {
+                            IntPtr h = OpenProcess(PROCESS_SET_QUOTA, false, p.Id);
+                            if (h != IntPtr.Zero)
+                            {
+                                try { SetProcessWorkingSetSize(h, new IntPtr(-1), new IntPtr(-1)); }
+                                finally { CloseHandle(h); }
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                }
             }
         }
 
