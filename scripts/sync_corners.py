@@ -733,6 +733,8 @@ def _reload_phase1(home_dir: Path) -> None:
 
 
 def _reload_window_animations(home_dir: Path) -> None:
+    if _process_running("glazewm-daemon.exe"):
+        return
     exe = home_dir / ".glzr" / "window-animations" / "glazewm-window-animations.exe"
     if not exe.is_file():
         return

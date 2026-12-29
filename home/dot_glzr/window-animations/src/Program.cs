@@ -39,6 +39,63 @@ namespace GlazeWindowAnimations
         [DllImport("winmm.dll")]
         private static extern uint timeEndPeriod(uint uPeriod);
 
+        public static void RunHosted(string moduleDir, CancellationToken stopToken)
+        {
+            _logPath = Path.Combine(moduleDir, "window-animations.log");
+            string configPath = Path.Combine(moduleDir, "config.json");
+
+            bool createdNew;
+            using (Mutex mutex = new Mutex(true, SingleInstanceMutexName, out createdNew))
+            {
+                if (!createdNew)
+                    return;
+
+                using (FileSystemWatcher watcher = TryWatchConfig(configPath))
+                {
+                    while (!stopToken.IsCancellationRequested)
+                    {
+                        AnimationConfig config = AnimationConfig.LoadFromFile(configPath);
+                        RunDaemon(config, stopToken);
+                        if (!stopToken.IsCancellationRequested)
+                            Thread.Sleep(60);
+                    }
+                }
+            }
+        }
+
+        private static FileSystemWatcher TryWatchConfig(string configPath)
+        {
+            try
+            {
+                string dir = Path.GetDirectoryName(configPath);
+                string file = Path.GetFileName(configPath);
+                if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(file) || !Directory.Exists(dir))
+                    return null;
+                FileSystemWatcher w = new FileSystemWatcher(dir, file);
+                w.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.CreationTime;
+                FileSystemEventHandler onChange = delegate
+                {
+                    IntPtr h = FindWindowExW(HWND_MESSAGE, IntPtr.Zero, null, IpcWindowTitle);
+                    if (h != IntPtr.Zero)
+                        PostMessageW(h, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                };
+                w.Changed += onChange;
+                w.Created += onChange;
+                w.Renamed += delegate
+                {
+                    IntPtr h = FindWindowExW(HWND_MESSAGE, IntPtr.Zero, null, IpcWindowTitle);
+                    if (h != IntPtr.Zero)
+                        PostMessageW(h, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                };
+                w.EnableRaisingEvents = true;
+                return w;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         [STAThread]
         public static int Main(string[] args)
         {
@@ -115,12 +172,12 @@ namespace GlazeWindowAnimations
                 if (!createdNew)
                     return 0;
 
-                RunDaemon(config);
+                RunDaemon(config, CancellationToken.None);
                 return 0;
             }
         }
 
-        private static void RunDaemon(AnimationConfig config)
+        private static void RunDaemon(AnimationConfig config, CancellationToken stopToken)
         {
             timeBeginPeriod(1);
             AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
@@ -133,6 +190,12 @@ namespace GlazeWindowAnimations
                 using (AnimationEngine engine = new AnimationEngine(config, ipc, hider, sprites, Log))
                 using (IpcMessageWindow ipcWindow = new IpcMessageWindow(IpcWindowTitle, engine))
                 using (EventAbortWatcher abortWatcher = new EventAbortWatcher(config.IpcUri, ipcWindow.Handle, Log))
+                using (stopToken.Register(delegate
+                {
+                    IntPtr h = ipcWindow.Handle;
+                    if (h != IntPtr.Zero)
+                        PostMessageW(h, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                }))
                 {
                     _globalHider = hider;
 
@@ -145,7 +208,8 @@ namespace GlazeWindowAnimations
 
                     Task.Run(async () => await ipc.WarmConnectAsync(CancellationToken.None).ConfigureAwait(false));
 
-                    Application.Run();
+                    if (!stopToken.IsCancellationRequested)
+                        Application.Run();
                     _globalHider = null;
                 }
             }

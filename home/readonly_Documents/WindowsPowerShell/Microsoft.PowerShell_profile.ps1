@@ -298,11 +298,39 @@ function lg    { & $script:__lgExe @args }
 function ld    { & $script:__ldExe @args }
 function ghd   { & $script:__ghExe dash @args }
 function api   { posting @args }
-function script:__Invoke-MicroPostIt {
+function script:__Get-MicroOscOverride {
+    $cfgRoot = if ($env:MICRO_CONFIG_HOME) { $env:MICRO_CONFIG_HOME } else { [System.IO.Path]::Combine($env:USERPROFILE, ".config", "micro") }
+    $themePath = [System.IO.Path]::Combine($cfgRoot, "colorschemes", "rose-pine-nebula.micro")
+    if (-not [System.IO.File]::Exists($themePath)) { return $null }
+    try {
+        $sr = [System.IO.File]::OpenText($themePath)
+        try {
+            for ($i = 0; $i -lt 4; $i++) {
+                $line = $sr.ReadLine()
+                if ($null -eq $line) { break }
+                if ($line -match '^#\s*osc-override:\s*bg=#([0-9a-fA-F]{6})\s+fg=#([0-9a-fA-F]{6})\s+cursor=#([0-9a-fA-F]{6})\s*$') {
+                    $bg = $Matches[1].ToLowerInvariant()
+                    $fg = $Matches[2].ToLowerInvariant()
+                    $cur = $Matches[3].ToLowerInvariant()
+                    return @{
+                        Bg     = "rgb:$($bg.Substring(0,2))/$($bg.Substring(2,2))/$($bg.Substring(4,2))"
+                        Fg     = "rgb:$($fg.Substring(0,2))/$($fg.Substring(2,2))/$($fg.Substring(4,2))"
+                        Cursor = "rgb:$($cur.Substring(0,2))/$($cur.Substring(2,2))/$($cur.Substring(4,2))"
+                    }
+                }
+            }
+        } finally {
+            $sr.Dispose()
+        }
+    } catch {
+    }
+    return $null
+}
+function script:__Invoke-Micro {
     param([string[]]$MicroArgs)
     $prevWtSession = $env:WT_SESSION
     $hadWtSession = Test-Path Env:WT_SESSION
-    $useOsc = -not [Console]::IsOutputRedirected
+    $osc = if (-not [Console]::IsOutputRedirected) { script:__Get-MicroOscOverride } else { $null }
     $esc = [char]27
     $bel = [char]7
     try {
@@ -311,13 +339,13 @@ function script:__Invoke-MicroPostIt {
         if (-not $hadWtSession) {
             $env:WT_SESSION = "wezterm"
         }
-        # Pinta fundo/padding, tinta e cursor estilo Post-it (amarelo/preto) independente do tema do WezTerm
-        if ($useOsc) {
-            [Console]::Write("${esc}]11;rgb:ff/f4/9a${bel}${esc}]10;rgb:18/18/18${bel}${esc}]12;rgb:26/26/26${bel}")
+        # Pinta fundo/padding, tinta e cursor estilo Post-it somente quando o tema ativo do micro pede osc-override (ex.: Paper Minimal)
+        if ($null -ne $osc) {
+            [Console]::Write("${esc}]11;$($osc.Bg)${bel}${esc}]10;$($osc.Fg)${bel}${esc}]12;$($osc.Cursor)${bel}")
         }
         & $script:__microExe @MicroArgs
     } finally {
-        if ($useOsc) {
+        if ($null -ne $osc) {
             [Console]::Write("${esc}]111${bel}${esc}]110${bel}${esc}]112${bel}")
         }
         if ($hadWtSession) {
@@ -327,16 +355,16 @@ function script:__Invoke-MicroPostIt {
         }
     }
 }
-function micro { script:__Invoke-MicroPostIt -MicroArgs $args }
+function micro { script:__Invoke-Micro -MicroArgs $args }
 function pad {
     if ($args.Count -eq 0) {
         $padDir = [System.IO.Path]::Combine($env:USERPROFILE, "Documents")
         if (-not [System.IO.Directory]::Exists($padDir)) {
             [void][System.IO.Directory]::CreateDirectory($padDir)
         }
-        script:__Invoke-MicroPostIt -MicroArgs @([System.IO.Path]::Combine($padDir, "scratchpad.md"))
+        script:__Invoke-Micro -MicroArgs @([System.IO.Path]::Combine($padDir, "scratchpad.md"))
     } else {
-        script:__Invoke-MicroPostIt -MicroArgs $args
+        script:__Invoke-Micro -MicroArgs $args
     }
 }
 function cx    { codex @args }

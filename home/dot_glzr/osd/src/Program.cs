@@ -48,6 +48,24 @@ namespace GlazeOsd
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
+        public static void RunHosted(string moduleDir, CancellationToken stopToken)
+        {
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string themePath = Path.Combine(moduleDir, "theme.json");
+            string cornersPath = Path.Combine(home, ".config", "colors", "corners.local.json");
+
+            bool createdNew;
+            using (Mutex mutex = new Mutex(true, InstanceMutexName, out createdNew))
+            using (EventWaitHandle stopEvt = new EventWaitHandle(false, EventResetMode.ManualReset, StopEventName))
+            {
+                if (!createdNew)
+                    return;
+
+                stopEvt.Reset();
+                RunOsdLoop(themePath, cornersPath, stopEvt, stopToken);
+            }
+        }
+
         [STAThread]
         public static int Main(string[] args)
         {
@@ -118,119 +136,133 @@ namespace GlazeOsd
                 stopEvt.Reset();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                RunOsdLoop(themePath, cornersPath, stopEvt, CancellationToken.None);
+            }
+            return 0;
+        }
 
-                OsdTheme theme = OsdTheme.LoadFromFile(themePath);
-                bool isSquare = OsdTheme.LoadIsSquareCorners(cornersPath);
+        private static void RunOsdLoop(string themePath, string cornersPath, EventWaitHandle stopEvt, CancellationToken stopToken)
+        {
+            OsdTheme theme = OsdTheme.LoadFromFile(themePath);
+            bool isSquare = OsdTheme.LoadIsSquareCorners(cornersPath);
 
-                using (OsdOverlayForm form = new OsdOverlayForm(theme, isSquare))
-                using (AudioController audio = new AudioController())
-                using (GlazeModeWatcher modeWatcher = new GlazeModeWatcher())
+            using (OsdOverlayForm form = new OsdOverlayForm(theme, isSquare))
+            using (AudioController audio = new AudioController())
+            using (GlazeModeWatcher modeWatcher = new GlazeModeWatcher())
+            {
+                IntPtr handle = form.Handle; // force HWND creation for hotkeys & BeginInvoke
+                bool hkUp = RegisterHotKey(handle, HotkeyVolUp, 0, VkVolumeUp);
+                bool hkDown = RegisterHotKey(handle, HotkeyVolDown, 0, VkVolumeDown);
+                bool hkMute = RegisterHotKey(handle, HotkeyVolMute, 0, VkVolumeMute);
+                bool hkMic = RegisterHotKey(handle, HotkeyMicMute, ModControl | ModAlt, VkM);
+                bool hkBrightDown = RegisterHotKey(handle, HotkeyBrightDown, ModControl | ModAlt, VkF11);
+                bool hkBrightUp = RegisterHotKey(handle, HotkeyBrightUp, ModControl | ModAlt, VkF12);
+
+                form.HotkeyPressed += delegate(int id)
                 {
-                    IntPtr handle = form.Handle; // force HWND creation for hotkeys & BeginInvoke
-                    bool hkUp = RegisterHotKey(handle, HotkeyVolUp, 0, VkVolumeUp);
-                    bool hkDown = RegisterHotKey(handle, HotkeyVolDown, 0, VkVolumeDown);
-                    bool hkMute = RegisterHotKey(handle, HotkeyVolMute, 0, VkVolumeMute);
-                    bool hkMic = RegisterHotKey(handle, HotkeyMicMute, ModControl | ModAlt, VkM);
-                    bool hkBrightDown = RegisterHotKey(handle, HotkeyBrightDown, ModControl | ModAlt, VkF11);
-                    bool hkBrightUp = RegisterHotKey(handle, HotkeyBrightUp, ModControl | ModAlt, VkF12);
-
-                    form.HotkeyPressed += delegate(int id)
+                    int pct;
+                    bool muted;
+                    if (id == HotkeyVolUp && audio.StepVolume(VolumeStep, out pct, out muted))
+                        form.ShowOsd(OsdKind.Volume, pct, muted);
+                    else if (id == HotkeyVolDown && audio.StepVolume(-VolumeStep, out pct, out muted))
+                        form.ShowOsd(OsdKind.Volume, pct, muted);
+                    else if (id == HotkeyVolMute && audio.ToggleMute(out pct, out muted))
+                        form.ShowOsd(OsdKind.Volume, pct, muted);
+                    else if (id == HotkeyMicMute && audio.ToggleMicMute(out muted))
+                        form.ShowStatusOsd(OsdKind.Mic, muted ? "MIC MUTED" : "MIC LIVE", muted);
+                    else if (id == HotkeyBrightDown || id == HotkeyBrightUp)
                     {
-                        int pct;
-                        bool muted;
-                        if (id == HotkeyVolUp && audio.StepVolume(VolumeStep, out pct, out muted))
-                            form.ShowOsd(OsdKind.Volume, pct, muted);
-                        else if (id == HotkeyVolDown && audio.StepVolume(-VolumeStep, out pct, out muted))
-                            form.ShowOsd(OsdKind.Volume, pct, muted);
-                        else if (id == HotkeyVolMute && audio.ToggleMute(out pct, out muted))
-                            form.ShowOsd(OsdKind.Volume, pct, muted);
-                        else if (id == HotkeyMicMute && audio.ToggleMicMute(out muted))
-                            form.ShowStatusOsd(OsdKind.Mic, muted ? "MIC MUTED" : "MIC LIVE", muted);
-                        else if (id == HotkeyBrightDown || id == HotkeyBrightUp)
+                        int delta = (id == HotkeyBrightUp) ? BrightnessStep : -BrightnessStep;
+                        ThreadPool.QueueUserWorkItem(delegate
                         {
-                            int delta = (id == HotkeyBrightUp) ? BrightnessStep : -BrightnessStep;
-                            ThreadPool.QueueUserWorkItem(delegate
+                            int bPct;
+                            if (DdcBrightnessController.StepActiveMonitorBrightness(delta, out bPct))
                             {
-                                int bPct;
-                                if (DdcBrightnessController.StepActiveMonitorBrightness(delta, out bPct))
+                                try
                                 {
-                                    try
-                                    {
-                                        if (!form.IsDisposed && form.IsHandleCreated)
-                                            form.BeginInvoke(new Action(delegate { form.ShowOsd(OsdKind.Brightness, bPct, false); }));
-                                    }
-                                    catch { }
+                                    if (!form.IsDisposed && form.IsHandleCreated)
+                                        form.BeginInvoke(new Action(delegate { form.ShowOsd(OsdKind.Brightness, bPct, false); }));
                                 }
-                            });
-                        }
-                    };
-
-                    audio.VolumeChanged += delegate(int pct, bool muted)
-                    {
-                        try
-                        {
-                            if (!form.IsDisposed && form.IsHandleCreated)
-                                form.BeginInvoke(new Action(delegate { form.ShowOsd(OsdKind.Volume, pct, muted); }));
-                        }
-                        catch { }
-                    };
-
-                    audio.MicMuteChanged += delegate(bool muted)
-                    {
-                        try
-                        {
-                            if (!form.IsDisposed && form.IsHandleCreated)
-                                form.BeginInvoke(new Action(delegate { form.ShowStatusOsd(OsdKind.Mic, muted ? "MIC MUTED" : "MIC LIVE", muted); }));
-                        }
-                        catch { }
-                    };
-
-                    modeWatcher.ModeChanged += delegate(string modeLabel)
-                    {
-                        try
-                        {
-                            if (!form.IsDisposed && form.IsHandleCreated)
-                            {
-                                bool isSpecial = !string.IsNullOrEmpty(modeLabel);
-                                string text = isSpecial ? ("MODE: " + modeLabel) : "MODE: NORMAL";
-                                form.BeginInvoke(new Action(delegate { form.ShowStatusOsd(OsdKind.Mode, text, isSpecial); }));
+                                catch { }
                             }
-                        }
-                        catch { }
-                    };
-                    modeWatcher.Start();
+                        });
+                    }
+                };
 
-                    bool lastCapsOn = (GetKeyState(VkCapital) & 1) != 0;
-                    System.Windows.Forms.Timer capsTimer = new System.Windows.Forms.Timer { Interval = 200 };
-                    capsTimer.Tick += delegate
+                audio.VolumeChanged += delegate(int pct, bool muted)
+                {
+                    try
                     {
-                        bool nowCaps = (GetKeyState(VkCapital) & 1) != 0;
-                        if (nowCaps != lastCapsOn)
+                        if (!form.IsDisposed && form.IsHandleCreated)
+                            form.BeginInvoke(new Action(delegate { form.ShowOsd(OsdKind.Volume, pct, muted); }));
+                    }
+                    catch { }
+                };
+
+                audio.MicMuteChanged += delegate(bool muted)
+                {
+                    try
+                    {
+                        if (!form.IsDisposed && form.IsHandleCreated)
+                            form.BeginInvoke(new Action(delegate { form.ShowStatusOsd(OsdKind.Mic, muted ? "MIC MUTED" : "MIC LIVE", muted); }));
+                    }
+                    catch { }
+                };
+
+                modeWatcher.ModeChanged += delegate(string modeLabel)
+                {
+                    try
+                    {
+                        if (!form.IsDisposed && form.IsHandleCreated)
                         {
-                            lastCapsOn = nowCaps;
-                            form.ShowStatusOsd(OsdKind.CapsLock, nowCaps ? "CAPS LOCK ON" : "CAPS LOCK OFF", nowCaps);
+                            bool isSpecial = !string.IsNullOrEmpty(modeLabel);
+                            string text = isSpecial ? ("MODE: " + modeLabel) : "MODE: NORMAL";
+                            form.BeginInvoke(new Action(delegate { form.ShowStatusOsd(OsdKind.Mode, text, isSpecial); }));
                         }
-                    };
-                    capsTimer.Start();
+                    }
+                    catch { }
+                };
+                modeWatcher.Start();
 
-                    ManagementEventWatcher brightnessWatcher = TryStartBrightnessWatcher(form);
-                    FileSystemWatcher themeWatcher = TryWatchFile(themePath, delegate { ReloadStyle(form, themePath, cornersPath); });
-                    FileSystemWatcher cornersWatcher = TryWatchFile(cornersPath, delegate { ReloadStyle(form, themePath, cornersPath); });
+                bool lastCapsOn = (GetKeyState(VkCapital) & 1) != 0;
+                System.Windows.Forms.Timer capsTimer = new System.Windows.Forms.Timer { Interval = 200 };
+                capsTimer.Tick += delegate
+                {
+                    bool nowCaps = (GetKeyState(VkCapital) & 1) != 0;
+                    if (nowCaps != lastCapsOn)
+                    {
+                        lastCapsOn = nowCaps;
+                        form.ShowStatusOsd(OsdKind.CapsLock, nowCaps ? "CAPS LOCK ON" : "CAPS LOCK OFF", nowCaps);
+                    }
+                };
+                capsTimer.Start();
 
+                ManagementEventWatcher brightnessWatcher = TryStartBrightnessWatcher(form);
+                FileSystemWatcher themeWatcher = TryWatchFile(themePath, delegate { ReloadStyle(form, themePath, cornersPath); });
+                FileSystemWatcher cornersWatcher = TryWatchFile(cornersPath, delegate { ReloadStyle(form, themePath, cornersPath); });
+
+                Action requestExit = delegate
+                {
+                    try
+                    {
+                        if (!form.IsDisposed && form.IsHandleCreated)
+                            form.BeginInvoke(new Action(delegate { Application.ExitThread(); }));
+                    }
+                    catch { }
+                };
+
+                using (stopToken.Register(requestExit))
+                {
                     ThreadPool.QueueUserWorkItem(delegate
                     {
-                        stopEvt.WaitOne();
-                        try
-                        {
-                            if (!form.IsDisposed && form.IsHandleCreated)
-                                form.BeginInvoke(new Action(delegate { Application.ExitThread(); }));
-                        }
-                        catch { }
+                        WaitHandle.WaitAny(new WaitHandle[] { stopEvt, stopToken.WaitHandle });
+                        requestExit();
                     });
 
                     try
                     {
-                        Application.Run();
+                        if (!stopToken.IsCancellationRequested)
+                            Application.Run();
                     }
                     finally
                     {
@@ -251,7 +283,6 @@ namespace GlazeOsd
                     }
                 }
             }
-            return 0;
         }
 
         private static void ReloadStyle(OsdOverlayForm form, string themePath, string cornersPath)
