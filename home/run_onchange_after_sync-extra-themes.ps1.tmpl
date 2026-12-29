@@ -27,7 +27,8 @@
 #   wintheme:   {{ include (joinPath .chezmoi.workingTree "extras/windows-themes/windows-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/Custom.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-windows-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-inter-font.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-lockscreen-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "scripts/msstyles_recolor.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "scripts/render_lockscreen_wallpaper.py") | sha256sum }}
 #   windhawktheme: {{ include (joinPath .chezmoi.workingTree "extras/windhawk/windhawk-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-windhawk-theme.ps1") | sha256sum }}
 #   windhawkexcl:  {{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-performance-exclusions.ps1") | sha256sum }}
-#   nilesoft:   {{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/theme.nss") | sha256sum }}
+#   nilesoft:     {{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/theme.nss") | sha256sum }}
+#   nilesoftmenu: {{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/shell.nss") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/modify.nss") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/hyprland-actions.nss") | sha256sum }}
 #   wallpapers: {{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}
 #   flameshot:  {{ include "AppData/Roaming/flameshot/flameshot.ini.tmpl" | sha256sum }}
 
@@ -79,6 +80,7 @@ $hashes = @{
     windhawktheme = "{{ include (joinPath .chezmoi.workingTree "extras/windhawk/windhawk-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-windhawk-theme.ps1") | sha256sum }}"
     windhawkexcl  = {{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-performance-exclusions.ps1") | sha256sum | quote }}
     nilesoft      = {{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/theme.nss") | sha256sum | quote }}
+    nilesoftmenu  = "{{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/shell.nss") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/modify.nss") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/hyprland-actions.nss") | sha256sum }}"
     wallpapers = "{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}"
     flameshot  = {{ include "AppData/Roaming/flameshot/flameshot.ini.tmpl" | sha256sum | quote }}
 }
@@ -583,6 +585,30 @@ if (Test-ComponentChanged "nilesoft") {
             Write-Warning "Nilesoft Shell theme sync skipped (ACL not granted on theme.nss yet; run extras\windows-themes\setup-phase3-admin.ps1 as Admin once)."
         } catch {
             Write-Warning "Nilesoft Shell theme sync failed: $($_.Exception.Message)"
+        }
+    }
+}
+
+# 16e. Nilesoft Shell curated menu sync (shell.nss, modify.nss, hyprland-actions.nss)
+if (Test-ComponentChanged "nilesoftmenu") {
+    $nsRoot = "C:\Program Files\Nilesoft Shell"
+    if (Test-Path $nsRoot) {
+        $nsMenuPairs = @(
+            @{ Src = (Join-Path $extrasRoot "nilesoft-shell\shell.nss");                    Dst = (Join-Path $nsRoot "shell.nss") },
+            @{ Src = (Join-Path $extrasRoot "nilesoft-shell\imports\modify.nss");           Dst = (Join-Path $nsRoot "imports\modify.nss") },
+            @{ Src = (Join-Path $extrasRoot "nilesoft-shell\imports\hyprland-actions.nss"); Dst = (Join-Path $nsRoot "imports\hyprland-actions.nss") }
+        )
+        try {
+            foreach ($pair in $nsMenuPairs) {
+                if (Test-Path $pair.Src) {
+                    Copy-Item -LiteralPath $pair.Src -Destination $pair.Dst -Force
+                }
+            }
+            $state["nilesoftmenu"] = $hashes["nilesoftmenu"]
+        } catch [System.UnauthorizedAccessException] {
+            Write-Warning "Nilesoft Shell curated menu sync skipped (ACL not granted on shell.nss/imports yet; run extras\windows-themes\setup-phase3-admin.ps1 -SkipLockScreen as Admin once)."
+        } catch {
+            Write-Warning "Nilesoft Shell curated menu sync failed: $($_.Exception.Message)"
         }
     }
 }

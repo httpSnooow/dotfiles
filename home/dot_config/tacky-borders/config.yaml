@@ -91,10 +91,6 @@ window_rules:
     enabled: False
 
   - match: Process
-    name: "zebar"
-    enabled: False
-
-  - match: Process
     name: "yasb"
     enabled: False
 
@@ -116,6 +112,10 @@ window_rules:
 
   - match: Process
     name: "glazewm-window-animations-send"
+    enabled: False
+
+  - match: Process
+    name: "glazewm-osd"
     enabled: False
 
   - match: Process

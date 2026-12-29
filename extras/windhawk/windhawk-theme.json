@@ -12,6 +12,8 @@
     "windows-11-taskbar-styler",
     "taskbar-elastic-pill",
     "winui-context-menu-animation",
+    "alt-tab-flip-3d",
+    "modern-run-dialog-ui",
     "icon-resource-redirect"
   ],
   "mods": {
@@ -228,6 +230,38 @@
         "cornerRadius.enabled": 1,
         "cornerRadius.radius": 8,
         "cornerRadius.smallRadius": 4
+      },
+      "styleConstants": [],
+      "controlStyles": [],
+      "themeResourceVariables": []
+    },
+    "alt-tab-flip-3d": {
+      "strings": {
+        "background": "blur"
+      },
+      "dwords": {
+        "blurAmount": 18,
+        "dimOpacity": 25
+      },
+      "styleConstants": [],
+      "controlStyles": [],
+      "themeResourceVariables": []
+    },
+    "modern-run-dialog-ui": {
+      "strings": {
+        "appearanceGroup.themePreset": "windows_blur",
+        "appearanceGroup.colorMode": "dark",
+        "appearanceGroup.customBgColor": "#1D2021",
+        "appearanceGroup.innerCornerRadius": "6",
+        "windowBordersGroup.customBorderColor": "#3C3836",
+        "windowBordersGroup.windowBorderMode": "default",
+        "layoutGroup.dialogPosition": "center",
+        "layoutGroup.dialogLayout": "fluent"
+      },
+      "dwords": {
+        "appearanceGroup.customCornerRadius": 10,
+        "historyBehaviorGroup.closeOnClickOutside": 1,
+        "historyBehaviorGroup.ctrlEnterSwitchesPrivileges": 1
       },
       "styleConstants": [],
       "controlStyles": [],

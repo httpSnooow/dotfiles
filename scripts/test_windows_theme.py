@@ -283,6 +283,36 @@ def test_nilesoft_theme_nss_generated_and_respects_corners():
     assert "opacity = 100" in nss_light
 
 
+def test_nilesoft_curated_menu_files_and_hooks():
+    ns_dir = REPO_ROOT / "extras" / "nilesoft-shell"
+    shell_nss = (ns_dir / "shell.nss").read_text(encoding="utf-8")
+    modify_nss = (ns_dir / "imports" / "modify.nss").read_text(encoding="utf-8")
+    actions_nss = (ns_dir / "imports" / "hyprland-actions.nss").read_text(encoding="utf-8")
+
+    assert "import 'imports/theme.nss'" in shell_nss
+    assert "import 'imports/modify.nss'" in shell_nss
+    assert "import 'imports/hyprland-actions.nss'" in shell_nss
+    for removed in ("develop.nss", "goto.nss", "taskbar.nss", "file-manage.nss", "terminal.nss"):
+        assert removed not in shell_nss, f"Bloat import {removed} should not be in curated shell.nss"
+
+    assert "id.open_powershell_window_here" in modify_nss
+    assert "Open in WezTerm" in actions_nss
+    assert "Open in Yazi" in actions_nss
+    assert "Edit in Neovim" in actions_nss
+    assert "Open in Antigravity IDE" in actions_nss
+    assert "Open in VS Code" in actions_nss
+    assert "Copy Path" in actions_nss
+
+    setup_txt = (WIN_THEMES / "setup-phase3-admin.ps1").read_text(encoding="utf-8")
+    for rel in ("shell.nss", "modify.nss", "hyprland-actions.nss"):
+        assert rel in setup_txt, f"setup-phase3-admin.ps1 missing deployment/ACL for {rel}"
+
+    hook_txt = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
+    assert "nilesoftmenu" in hook_txt
+    assert "extras/nilesoft-shell/shell.nss" in hook_txt
+    assert "extras/nilesoft-shell/imports/hyprland-actions.nss" in hook_txt
+
+
 def test_apply_bibata_cursor_supports_ice_and_classic_and_idempotency(tmp_path):
     script = WIN_THEMES / "apply-bibata-cursor.ps1"
     _assert_pwsh_syntax(script)

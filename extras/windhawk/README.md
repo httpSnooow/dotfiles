@@ -7,7 +7,7 @@ O Windhawk armazena:
 Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 
 ## Mods salvos (53 mods — 30 ativos, 23 desativados)
-- `alt-tab-flip-3d` *(snappy: `showDelay=0`, `animationDuration=200`, `blurAmount=18`)*
+- `alt-tab-flip-3d` *(palette-synced; snappy: `showDelay=0`, `animationDuration=200`, `blur`/`wallpaper` + `dimOpacity`)*
 - `cursor-motion-blur` *(desativado)*
 - `custom-corner-radius` *(desativado)*
 - `dark-menus` *(`AppMode=AllowDark`, segue `AppsUseLightTheme` para menus Win32)*
@@ -25,7 +25,7 @@ Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 - `local@komorebi-async-animations` *(desativado — legado Komorebi)*
 - `lock-screen-clock-styler` *(Admin-only)*
 - `macos-minimize-animation` *(desativado)*
-- `modern-run-dialog-ui` *(desativado)*
+- `modern-run-dialog-ui` *(palette + corner-synced, Spotlight centered `fluent` + `Ctrl+Enter` Admin)*
 - `modernize-folder-picker-dialog`
 - `mond-desktop-clock` *(desativado)*
 - `no-focus-rectangle` *(remove `DrawFocusRect` pontilhado)*
@@ -76,17 +76,17 @@ reg import ".\extras\windhawk\mods-settings.reg"
 
 3. Reinicie o Windhawk — todos os 53 mods e suas configurações/temas serão restaurados.
 
-4. **(One-time como Administrador — Recomendado)** Habilite o controle completo sem UAC (`windhawk-ctl.ps1`) para todos os mods **não-críticos** instalados + `Engine\Settings\Exclude` (também cobre os 9 mods visuais da sincronia de paletas/cantos `Alt+Shift+T` / `Ctrl+B`, mantendo `uxtheme-hook`, `lock-screen-clock-styler`, `custom-corner-radius`, `wobbly-windows` e `C:\ProgramData\Windhawk` blindados como Admin-only):
+4. **(One-time como Administrador — Recomendado)** Habilite o controle completo sem UAC (`windhawk-ctl.ps1`) para todos os mods **não-críticos** instalados + `Engine\Settings\Exclude` (também cobre os 11 mods visuais da sincronia de paletas/cantos `Alt+Shift+T` / `Ctrl+B`, mantendo `uxtheme-hook`, `lock-screen-clock-styler`, `custom-corner-radius`, `wobbly-windows` e `C:\ProgramData\Windhawk` blindados como Admin-only):
 
 ```powershell
 & ".\extras\windhawk\setup-windhawk-ctl-acl.ps1"
 & ".\extras\windhawk\setup-windhawk-ctl-acl.ps1" -VerifyOnly
 ```
 
-*(Perfil mínimo alternativo: se quiser liberar escrita apenas nos 9 mods visuais do `Alt+Shift+T`, use `.\extras\windhawk\setup-palette-sync-acl.ps1`. Para revogar a ACL expandida preservando os 9 mods de paleta, rode `.\extras\windhawk\setup-windhawk-ctl-acl.ps1 -Revoke` como Admin.)*
+*(Perfil mínimo alternativo: se quiser liberar escrita apenas nos 11 mods visuais do `Alt+Shift+T`, use `.\extras\windhawk\setup-palette-sync-acl.ps1`. Para revogar a ACL expandida preservando os 11 mods de paleta, rode `.\extras\windhawk\setup-windhawk-ctl-acl.ps1 -Revoke` como Admin.)*
 
 Depois disso:
-- **`apply-windhawk-theme.ps1`** (acionado automaticamente pelo `switch_palette.ps1` / `chezmoi apply` / `sync_corners.py`) aplica `windhawk-theme.json` nos 9 mods visuais sem UAC (incluindo `WindowGlass` taskbar, `NoCommandBar` no Explorer, `taskbar-elastic-pill` e `winui-context-menu-animation`).
+- **`apply-windhawk-theme.ps1`** (acionado automaticamente pelo `switch_palette.ps1` / `chezmoi apply` / `sync_corners.py`) aplica `windhawk-theme.json` nos 11 mods visuais sem UAC (incluindo `WindowGlass` taskbar, `NoCommandBar` no Explorer, `taskbar-elastic-pill`, `winui-context-menu-animation`, `alt-tab-flip-3d` e `modern-run-dialog-ui`).
 - **`windhawk-ctl.ps1`** gerencia qualquer mod não-crítico sem UAC (`list`, `get`, `enable`, `disable`, `set-setting`, `delete-setting`, `set-mod-filter`, `get-engine-exclude`, `set-engine-exclude`, `rollback`, `export-backup`), com snapshot JSON automático, `-DryRun`, `-Canary` (watchdog + rollback automático) e bloqueio *fail-closed* contra `LibraryFileName`, `Engine\Settings\Include`, `InjectIntoCriticalProcesses` e processos críticos (`winlogon`, `logonui`, `LockApp`, `dwm`, `csrss`, `lsass`).
 - **`apply-hyprland-mod-profile.ps1`** e **`apply-performance-exclusions.ps1 -SkipDefender`** também rodam sem UAC.
 

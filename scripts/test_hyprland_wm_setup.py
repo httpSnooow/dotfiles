@@ -30,9 +30,10 @@ def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam(palette, all
     assert "type: Glow" in tb_text
     assert "opacity: 0.45" in tb_text
 
-    # Overlays & launchers ignored
-    for ignored in ('"glazewm-focus-trail"', '"glazewm-power-menu"', '"zebar"', '"Flow.Launcher"', '"copyq"', '"AutoHideMouseCursor"', '"mousemaster"'):
+    # Overlays & launchers ignored (zebar removed; glazewm-osd covered)
+    for ignored in ('"glazewm-focus-trail"', '"glazewm-osd"', '"glazewm-power-menu"', '"yasb"', '"Flow.Launcher"', '"copyq"', '"AutoHideMouseCursor"', '"mousemaster"'):
         assert ignored in tb_text, f"tacky-borders missing ignore rule for {ignored}"
+    assert 'name: "zebar"' not in tb_text, "stale zebar rule should be removed from tacky-borders"
 
 
 def test_glazewm_hyprland_parity_config():
@@ -70,7 +71,9 @@ def test_glazewm_hyprland_parity_config():
     assert "focus --prev-active-workspace-on-monitor" in glaze_text
     assert "glazewm-power-menu.exe" in glaze_text
     assert 'bindings: ["alt+x"]' in glaze_text
+    assert 'window_process: {equals: "glazewm-osd"}' in glaze_text
     assert 'window_process: {equals: "glazewm-power-menu"}' in glaze_text
+    assert 'window_process: {equals: "zebar"}' not in glaze_text
     assert "glazewm-scratchpad.exe --daemon" in glaze_text
     assert "glazewm-scratchpad-send.exe toggle" in glaze_text
     assert "glazewm-scratchpad-send.exe stash" in glaze_text

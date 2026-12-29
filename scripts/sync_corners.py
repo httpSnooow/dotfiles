@@ -383,6 +383,14 @@ def render_windhawk_theme(text: str, style: str) -> str:
     cm_dwords["cornerRadius.radius"] = 0 if is_square else 8
     cm_dwords["cornerRadius.smallRadius"] = 0 if is_square else 4
 
+    rd = mods.get("modern-run-dialog-ui", {})
+    rd_dwords = rd.get("dwords", {})
+    rd_strings = rd.get("strings", {})
+    if "appearanceGroup.customCornerRadius" not in rd_dwords or "appearanceGroup.innerCornerRadius" not in rd_strings:
+        raise CornerSyncError("windhawk modern-run-dialog-ui corner radius keys not found")
+    rd_dwords["appearanceGroup.customCornerRadius"] = 0 if is_square else 10
+    rd_strings["appearanceGroup.innerCornerRadius"] = "0" if is_square else "6"
+
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
@@ -726,26 +734,30 @@ def _reload_phase1(home_dir: Path) -> None:
 
 def _reload_window_animations(home_dir: Path) -> None:
     exe = home_dir / ".glzr" / "window-animations" / "glazewm-window-animations.exe"
-    if not exe.is_file() or not _process_running("glazewm-window-animations.exe"):
+    if not exe.is_file():
         return
-    p = _spawn_hidden([str(exe), "--stop"])
-    if p:
-        try:
-            p.wait(timeout=1.0)
-        except subprocess.TimeoutExpired:
-            pass
-    deadline = time.monotonic() + 0.5
-    while time.monotonic() < deadline and _process_running("glazewm-window-animations.exe"):
-        time.sleep(0.05)
-    if _process_running("glazewm-window-animations.exe"):
-        subprocess.run(
-            ["taskkill", "/IM", "glazewm-window-animations.exe", "/F"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=CREATE_NO_WINDOW,
-            check=False,
-        )
-        time.sleep(0.1)
+    running = _process_running("glazewm-window-animations.exe")
+    if not running and not _process_running("glazewm.exe"):
+        return
+    if running:
+        p = _spawn_hidden([str(exe), "--stop"])
+        if p:
+            try:
+                p.wait(timeout=1.0)
+            except subprocess.TimeoutExpired:
+                pass
+        deadline = time.monotonic() + 1.0
+        while time.monotonic() < deadline and _process_running("glazewm-window-animations.exe"):
+            time.sleep(0.05)
+        if _process_running("glazewm-window-animations.exe"):
+            subprocess.run(
+                ["taskkill", "/IM", "glazewm-window-animations.exe", "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=CREATE_NO_WINDOW,
+                check=False,
+            )
+        time.sleep(0.15)
     _spawn_hidden([str(exe)])
 
 

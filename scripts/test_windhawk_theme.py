@@ -35,6 +35,8 @@ EXPECTED_MODS = (
     "windows-11-taskbar-styler",
     "taskbar-elastic-pill",
     "winui-context-menu-animation",
+    "alt-tab-flip-3d",
+    "modern-run-dialog-ui",
     "icon-resource-redirect",
 )
 
@@ -119,6 +121,20 @@ def test_windhawk_theme_schema_all_presets(preset_path: Path):
     assert cm["dwords"]["cornerRadius.enabled"] == 1
     assert cm["dwords"]["cornerRadius.radius"] == 8
     assert cm["dwords"]["cornerRadius.smallRadius"] == 4
+
+    at = cfg["mods"]["alt-tab-flip-3d"]
+    assert at["strings"]["background"] == ("wallpaper" if is_solid else "blur")
+    assert at["dwords"]["blurAmount"] == (0 if is_solid else 18)
+    assert at["dwords"]["dimOpacity"] == (12 if is_light else 25)
+
+    rd = cfg["mods"]["modern-run-dialog-ui"]
+    assert rd["strings"]["appearanceGroup.themePreset"] == ("fluent_solid" if is_solid else "windows_blur")
+    assert rd["strings"]["appearanceGroup.colorMode"] == ("light" if is_light else "dark")
+    assert rd["strings"]["appearanceGroup.customBgColor"] == f"#{bg_hex}"
+    assert rd["strings"]["appearanceGroup.innerCornerRadius"] == "6"
+    assert rd["dwords"]["appearanceGroup.customCornerRadius"] == 10
+    assert rd["strings"]["layoutGroup.dialogPosition"] == "center"
+    assert rd["dwords"]["historyBehaviorGroup.ctrlEnterSwitchesPrivileges"] == 1
 
     ir = cfg["mods"]["icon-resource-redirect"]
     assert "|themes/icons/" in ir["strings"]["iconTheme"]
@@ -241,7 +257,7 @@ $root = 'HKCU:\Software\chezmoi-test-windhawk-types'
 $subRoot = 'Software\chezmoi-test-windhawk-types'
 Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 try {
-    foreach ($m in @('translucent-windows','windows-11-file-explorer-styler','windows-11-settings-styler','windows-11-notification-center-styler','windows-11-start-menu-styler','windows-11-taskbar-styler','taskbar-elastic-pill','winui-context-menu-animation','icon-resource-redirect')) {
+    foreach ($m in @('translucent-windows','windows-11-file-explorer-styler','windows-11-settings-styler','windows-11-notification-center-styler','windows-11-start-menu-styler','windows-11-taskbar-styler','taskbar-elastic-pill','winui-context-menu-animation','alt-tab-flip-3d','modern-run-dialog-ui','icon-resource-redirect')) {
         New-Item "$root\$m\Settings" -Force | Out-Null
         Set-ItemProperty "$root\$m" -Name Disabled -Value 0 -Type DWord
         Set-ItemProperty "$root\$m" -Name SettingsChangeTime -Value 100 -Type DWord
@@ -280,6 +296,18 @@ try {
     $cm = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\winui-context-menu-animation\Settings", $false)
     if ($cm.GetValue('cornerRadius.radius') -ne 8) { throw "context-menu cornerRadius.radius != 8" }
     $cm.Close()
+
+    $at = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\alt-tab-flip-3d\Settings", $false)
+    if ($at.GetValue('background') -ne 'blur') { throw "alt-tab background != blur" }
+    if ($at.GetValue('blurAmount') -ne 18) { throw "alt-tab blurAmount != 18" }
+    if ($at.GetValue('dimOpacity') -ne 25) { throw "alt-tab dimOpacity != 25" }
+    $at.Close()
+
+    $rd = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\modern-run-dialog-ui\Settings", $false)
+    if ($rd.GetValue('appearanceGroup.customBgColor') -ne '#1D2021') { throw "run-dialog customBgColor != #1D2021" }
+    if ($rd.GetValue('appearanceGroup.customCornerRadius') -ne 10) { throw "run-dialog customCornerRadius != 10" }
+    if ($rd.GetValue('appearanceGroup.innerCornerRadius') -ne '6') { throw "run-dialog innerCornerRadius != 6" }
+    $rd.Close()
 
     $feMod = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$subRoot\windows-11-file-explorer-styler", $false)
     if ([int64]$feMod.GetValue('SettingsChangeTime') -le 100) { throw "SettingsChangeTime not incremented" }
