@@ -16,11 +16,13 @@ modify(mode=mode.multiple
 	vis=vis.remove)
 
 // Remove redundant stock terminal entries (replaced by WezTerm in hyprland-actions.nss)
-modify(where=str.equals(this.name, ["open in terminal", "open linux shell here", "abrir no terminal"])
-	vis=vis.remove)
+modify(type='*' find="open in terminal|open linux shell here|abrir no terminal" vis=vis.remove)
+
+// Remove noisy third-party shell extensions (Git GUI/Bash, TreeSize, AMD Adrenalin, stock VS Code entry)
+modify(type='*' find="open git*|*treesize*|*amd software*|abrir com code|open with code" vis=vis.remove)
 
 // Keep Recycle Bin empty action prominent on desktop
-modify(type="recyclebin" where=window.is_desktop and this.id==id.empty_recycle_bin pos=1 sep)
+modify(type="recyclebin" where=wnd.is_desktop and this.id==id.empty_recycle_bin pos=1 sep)
 
 // Group Pin/Unpin items cleanly
 modify(find="unpin*" pos="bottom" menu="Pin/Unpin")
