@@ -759,6 +759,30 @@ namespace GlazeWindowAnimations.Tests
                 AssertTrue(rebased.ComputeRawProgress(161, cfg) < 0.12, "first 16ms frame stays near start");
             });
 
+            Run("WorkspaceAnimation_ConfigCliAndSlideDirection", delegate
+            {
+                AnimationConfig cfg = AnimationConfig.LoadFromJson(
+                    "{\"workspaceAnimation\":{\"enabled\":true,\"durationMs\":140,\"slideFraction\":0.25,\"fade\":false}}");
+                AssertEqual(true, cfg.WorkspaceAnimEnabled, "ws enabled");
+                AssertEqual(140, cfg.WorkspaceAnimDurationMs, "ws duration");
+                AssertNear(0.25, cfg.WorkspaceSlideFraction, 1e-6, "ws slideFraction");
+                AssertEqual(false, cfg.WorkspaceFade, "ws fade");
+
+                CliOptions ws3 = CliOptions.ParseArgs(new string[] { "ws3" }, "c.json");
+                AssertEqual(false, ws3.DaemonMode, "ws3 disables daemon");
+                AssertTrue(ws3.WorkspaceTargetCode.HasValue, "ws3 has target");
+                AssertEqual(3, ws3.WorkspaceTargetCode.Value, "ws3 code");
+                AssertEqual("command focus --workspace 3", CliOptions.WorkspaceTargetToGlazeCommand(3), "ws3 cmd");
+
+                CliOptions wsNext = CliOptions.ParseArgs(new string[] { "next" }, "c.json");
+                AssertEqual(CliOptions.WsTargetNext, wsNext.WorkspaceTargetCode.Value, "next code");
+                AssertEqual("command focus --next-active-workspace-on-monitor", CliOptions.WorkspaceTargetToGlazeCommand(CliOptions.WsTargetNext), "next cmd");
+
+                AssertEqual(1, AnimationEngine.ComputeWorkspaceSlideDirection("1", "3", 3), "1 -> 3 slides right-to-left");
+                AssertEqual(-1, AnimationEngine.ComputeWorkspaceSlideDirection("4", "2", 2), "4 -> 2 slides left-to-right");
+                AssertEqual(-1, AnimationEngine.ComputeWorkspaceSlideDirection("S", "A", CliOptions.WsTargetPrev), "prev fallback");
+            });
+
             Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "\nSummary: {0} passed, {1} failed.", _passed, _failed));
             return _failed == 0 ? 0 : 1;
         }

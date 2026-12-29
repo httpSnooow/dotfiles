@@ -119,6 +119,9 @@ namespace GlazeDaemon
             if (opts.IsModuleEnabled("osd"))
                 list.Add(new ModuleSpec("osd", ct => GlazeOsd.Program.RunHosted(Path.Combine(root, "osd"), ct)));
 
+            if (opts.IsModuleEnabled("inactive-dim"))
+                list.Add(new ModuleSpec("inactive-dim", ct => GlazeInactiveDim.Program.RunHosted(Path.Combine(root, "inactive-dim"), ct)));
+
             return list;
         }
 

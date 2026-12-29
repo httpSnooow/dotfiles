@@ -133,9 +133,13 @@ namespace GlazeScratchpad
                 return currentState ?? new ScratchpadState();
             }
 
-            ScratchpadPlan plan = options.Action == ScratchpadAction.Stash
-                ? ScratchpadEngine.PlanStash(tree, currentState, options)
-                : ScratchpadEngine.PlanToggle(tree, currentState, options);
+            ScratchpadPlan plan;
+            if (options.Action == ScratchpadAction.Stash)
+                plan = ScratchpadEngine.PlanStash(tree, currentState, options);
+            else if (options.Action == ScratchpadAction.ToggleNamed)
+                plan = ScratchpadEngine.PlanToggleNamed(tree, currentState, options);
+            else
+                plan = ScratchpadEngine.PlanToggle(tree, currentState, options);
 
             for (int i = 0; i < plan.Commands.Count; i++)
             {

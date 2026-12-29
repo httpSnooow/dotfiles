@@ -1,0 +1,41 @@
+{
+  "enabled": true,
+  "inactiveOpacity": 0.90,
+  "ipcUri": "ws://127.0.0.1:6123",
+  "skipFullscreen": true,
+  "skipProcesses": [
+    "wezterm-gui",
+    "mpv",
+    "vlc",
+    "obs64",
+    "obs",
+    "yasb",
+    "tacky-borders",
+    "Flow.Launcher",
+    "copyq",
+    "flameshot",
+    "QuickLook",
+    "mousemaster",
+    "AutoHideMouseCursor",
+    "glazewm-daemon",
+    "glazewm-osd",
+    "glazewm-power-menu",
+    "glazewm-palette-switcher",
+    "glazewm-window-animations",
+    "glazewm-focus-trail",
+    "glazewm-inactive-dim"
+  ],
+  "skipTitleKeywords": [
+    "YouTube",
+    "Twitch",
+    "Netflix",
+    "Prime Video",
+    "Disney+",
+    "HBO",
+    "Crunchyroll",
+    "Picture-in-Picture",
+    "Google Meet",
+    "Zoom",
+    "Microsoft Teams"
+  ]
+}

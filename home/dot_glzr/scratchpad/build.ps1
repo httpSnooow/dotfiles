@@ -26,7 +26,7 @@ if ($Test) {
             ForEach-Object { $_.FullName }
     }
     $TestFile = Join-Path $Root "tests\RunTests.cs"
-    $TestExe = Join-Path $Root "tests\RunTests.exe"
+    $TestExe = Join-Path $env:TEMP "GlazeScratchpadTests.exe"
 
     $ArgsList = @("/nologo", "/target:exe", "/debug+", "/out:$TestExe") + $Refs + $LogicFiles + @($TestFile)
     & $Csc @ArgsList

@@ -49,6 +49,10 @@ namespace GlazeWindowAnimations
         public uint ActiveBorderEndArgb { get; set; }
         public uint InactiveBorderArgb { get; set; }
         public bool HideTackyBorders { get; set; }
+        public bool WorkspaceAnimEnabled { get; set; }
+        public int WorkspaceAnimDurationMs { get; set; }
+        public double WorkspaceSlideFraction { get; set; }
+        public bool WorkspaceFade { get; set; }
         public string IpcUri { get; set; }
         public HashSet<string> SkipProcesses { get; set; }
         public Dictionary<string, double> ProcessOpacity { get; set; }
@@ -92,6 +96,10 @@ namespace GlazeWindowAnimations
                 ActiveBorderEndArgb = 0xFF1132AAu,
                 InactiveBorderArgb = 0x881B313Cu,
                 HideTackyBorders = true,
+                WorkspaceAnimEnabled = true,
+                WorkspaceAnimDurationMs = 155,
+                WorkspaceSlideFraction = 0.22,
+                WorkspaceFade = true,
                 IpcUri = "ws://127.0.0.1:6123",
                 SkipProcesses = new HashSet<string>(StringComparer.OrdinalIgnoreCase),
                 ProcessOpacity = defaultOpacity
@@ -201,6 +209,31 @@ namespace GlazeWindowAnimations
 
                 if (TryGetString(root, "ipcUri", out strVal) && !string.IsNullOrWhiteSpace(strVal))
                     cfg.IpcUri = strVal.Trim();
+
+                object wsAnimObj;
+                if (TryGetValueIgnoreCase(root, "workspaceAnimation", out wsAnimObj))
+                {
+                    Dictionary<string, object> wsDict = wsAnimObj as Dictionary<string, object>;
+                    if (wsDict != null)
+                    {
+                        bool wsEn;
+                        if (TryGetBool(wsDict, "enabled", out wsEn))
+                            cfg.WorkspaceAnimEnabled = wsEn;
+
+                        int wsDur;
+                        if (TryGetInt(wsDict, "durationMs", out wsDur))
+                            cfg.WorkspaceAnimDurationMs = ClampInt(wsDur, 40, 600);
+
+                        object fracObj;
+                        double wsFrac;
+                        if (TryGetValueIgnoreCase(wsDict, "slideFraction", out fracObj) && TryToDouble(fracObj, out wsFrac))
+                            cfg.WorkspaceSlideFraction = ClampDouble(wsFrac, 0.05, 1.0);
+
+                        bool wsFade;
+                        if (TryGetBool(wsDict, "fade", out wsFade))
+                            cfg.WorkspaceFade = wsFade;
+                    }
+                }
 
                 if (TryGetString(root, "stretchMode", out strVal))
                 {
@@ -442,6 +475,7 @@ namespace GlazeWindowAnimations
         public bool StopMode { get; set; }
         public bool RestoreMode { get; set; }
         public MoveDirection? Direction { get; set; }
+        public int? WorkspaceTargetCode { get; set; }
         public string ConfigPath { get; set; }
         public string IpcUriOverride { get; set; }
 
@@ -454,6 +488,7 @@ namespace GlazeWindowAnimations
                 StopMode = false,
                 RestoreMode = false,
                 Direction = null,
+                WorkspaceTargetCode = null,
                 ConfigPath = defaultConfigPath,
                 IpcUriOverride = null
             };
@@ -504,6 +539,15 @@ namespace GlazeWindowAnimations
                     opts.Direction = parsedDir;
                     opts.DaemonMode = false;
                 }
+                else
+                {
+                    int wsCode;
+                    if (TryParseWorkspaceTarget(arg, out wsCode))
+                    {
+                        opts.WorkspaceTargetCode = wsCode;
+                        opts.DaemonMode = false;
+                    }
+                }
             }
 
             return opts;
@@ -550,6 +594,58 @@ namespace GlazeWindowAnimations
                 case MoveDirection.Down: return "down";
                 default: return "left";
             }
+        }
+
+        public const int WsTargetNext = 101;
+        public const int WsTargetPrev = 102;
+        public const int WsTargetRecent = 103;
+
+        public static bool TryParseWorkspaceTarget(string value, out int code)
+        {
+            code = 0;
+            if (string.IsNullOrWhiteSpace(value))
+                return false;
+
+            string s = value.Trim();
+            if (s.StartsWith("ws", StringComparison.OrdinalIgnoreCase) && s.Length == 3 && s[2] >= '1' && s[2] <= '9')
+            {
+                code = s[2] - '0';
+                return true;
+            }
+            if (s.Length == 1 && s[0] >= '1' && s[0] <= '9')
+            {
+                code = s[0] - '0';
+                return true;
+            }
+            if (string.Equals(s, "next", StringComparison.OrdinalIgnoreCase) || string.Equals(s, "ws-next", StringComparison.OrdinalIgnoreCase))
+            {
+                code = WsTargetNext;
+                return true;
+            }
+            if (string.Equals(s, "prev", StringComparison.OrdinalIgnoreCase) || string.Equals(s, "ws-prev", StringComparison.OrdinalIgnoreCase))
+            {
+                code = WsTargetPrev;
+                return true;
+            }
+            if (string.Equals(s, "recent", StringComparison.OrdinalIgnoreCase) || string.Equals(s, "ws-recent", StringComparison.OrdinalIgnoreCase))
+            {
+                code = WsTargetRecent;
+                return true;
+            }
+            return false;
+        }
+
+        public static string WorkspaceTargetToGlazeCommand(int code)
+        {
+            if (code >= 1 && code <= 9)
+                return "command focus --workspace " + code.ToString(CultureInfo.InvariantCulture);
+            if (code == WsTargetNext)
+                return "command focus --next-active-workspace-on-monitor";
+            if (code == WsTargetPrev)
+                return "command focus --prev-active-workspace-on-monitor";
+            if (code == WsTargetRecent)
+                return "command focus --recent-workspace";
+            return null;
         }
     }
 }

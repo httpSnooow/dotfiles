@@ -30,14 +30,23 @@ def _humanize_glaze_cmd(cmd: str) -> str:
     if "glazewm-smart-focus-send.exe" in c:
         return f"Focus window {c.split()[-1]}"
     if "glazewm-window-animations-send.exe" in c:
-        return f"Move window {c.split()[-1]} (animated)"
+        arg = c.split()[-1].lower()
+        if arg.startswith("ws") and len(arg) == 3 and arg[2].isdigit():
+            return f"Switch to workspace {arg[2]} (slidefade)"
+        if arg in ("next", "prev", "recent"):
+            return f"Switch to {arg} workspace (slidefade)"
+        return f"Move window {arg} (animated)"
     if "glazewm-power-menu.exe" in c:
         return "Open power menu (wlogout)"
     if "glazewm-palette-switcher.exe" in c:
         return "Open palette switcher (theme picker + Ctrl+B square/rounded borders)"
     if "glazewm-scratchpad-send.exe" in c or "glazewm-scratchpad.exe" in c:
-        action = c.split()[-1]
-        return "Scratchpad toggle" if action == "toggle" else "Scratchpad stash focused window"
+        action = c.split()[-1].lower()
+        if action == "toggle":
+            return "Scratchpad toggle"
+        if action == "stash":
+            return "Scratchpad stash focused window"
+        return f"Named scratchpad toggle (special:{action})"
     if "glazewm-wezterm-launcher.exe" in c or "wezterm-gui.exe" in c:
         return "Launch WezTerm (tiling)"
     if "flameshot" in c:

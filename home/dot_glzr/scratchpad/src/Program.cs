@@ -92,8 +92,8 @@ namespace GlazeScratchpad
             if (CanForwardToDaemon(options))
             {
                 IntPtr daemonHwnd = FindWindowEx(HWND_MESSAGE, IntPtr.Zero, null, DaemonWindowTitle);
-                int code = options.Action == ScratchpadAction.Stash ? 2 : 1;
-                if (daemonHwnd != IntPtr.Zero && PostMessage(daemonHwnd, WM_SCRATCHPAD, new IntPtr(code), IntPtr.Zero))
+                int code = ResolveFastCode(options);
+                if (code > 0 && daemonHwnd != IntPtr.Zero && PostMessage(daemonHwnd, WM_SCRATCHPAD, new IntPtr(code), IntPtr.Zero))
                 {
                     return 0;
                 }
@@ -136,6 +136,19 @@ namespace GlazeScratchpad
                     }
                 }
             }
+        }
+
+        private static int ResolveFastCode(ScratchpadOptions opts)
+        {
+            if (opts.Action == ScratchpadAction.Stash) return 2;
+            if (opts.Action == ScratchpadAction.Toggle) return 1;
+            if (opts.Action == ScratchpadAction.ToggleNamed)
+            {
+                if (string.Equals(opts.SlotName, "term", StringComparison.OrdinalIgnoreCase)) return 10;
+                if (string.Equals(opts.SlotName, "pad", StringComparison.OrdinalIgnoreCase)) return 11;
+                if (string.Equals(opts.SlotName, "btop", StringComparison.OrdinalIgnoreCase)) return 12;
+            }
+            return 0;
         }
 
         private static bool CanForwardToDaemon(ScratchpadOptions opts)
@@ -207,12 +220,23 @@ namespace GlazeScratchpad
             }
         }
 
+        private sealed class DaemonRequest
+        {
+            public ScratchpadAction Action;
+            public string SlotName;
+            public DaemonRequest(ScratchpadAction action, string slotName = null)
+            {
+                Action = action;
+                SlotName = slotName;
+            }
+        }
+
         private sealed class ScratchpadDaemon : NativeWindow, IDisposable
         {
             private readonly ScratchpadOptions _baseOptions;
             private readonly string _statePath;
             private readonly ScratchpadIpcRunner _runner;
-            private readonly BlockingCollection<ScratchpadAction> _queue = new BlockingCollection<ScratchpadAction>(8);
+            private readonly BlockingCollection<DaemonRequest> _queue = new BlockingCollection<DaemonRequest>(8);
             private readonly CancellationTokenSource _cts = new CancellationTokenSource();
             private readonly Task _workerTask;
             private ScratchpadState _state;
@@ -259,9 +283,15 @@ namespace GlazeScratchpad
                 {
                     int code = m.WParam.ToInt32();
                     if (code == 1)
-                        _queue.TryAdd(ScratchpadAction.Toggle);
+                        _queue.TryAdd(new DaemonRequest(ScratchpadAction.Toggle));
                     else if (code == 2)
-                        _queue.TryAdd(ScratchpadAction.Stash);
+                        _queue.TryAdd(new DaemonRequest(ScratchpadAction.Stash));
+                    else if (code == 10)
+                        _queue.TryAdd(new DaemonRequest(ScratchpadAction.ToggleNamed, "term"));
+                    else if (code == 11)
+                        _queue.TryAdd(new DaemonRequest(ScratchpadAction.ToggleNamed, "pad"));
+                    else if (code == 12)
+                        _queue.TryAdd(new DaemonRequest(ScratchpadAction.ToggleNamed, "btop"));
                     m.Result = IntPtr.Zero;
                     return;
                 }
@@ -282,13 +312,14 @@ namespace GlazeScratchpad
 
                 try
                 {
-                    foreach (ScratchpadAction action in _queue.GetConsumingEnumerable(ct))
+                    foreach (DaemonRequest req in _queue.GetConsumingEnumerable(ct))
                     {
                         try
                         {
                             ScratchpadOptions opts = new ScratchpadOptions
                             {
-                                Action = action,
+                                Action = req.Action,
+                                SlotName = req.SlotName,
                                 DaemonMode = false,
                                 ScratchWorkspace = _baseOptions.ScratchWorkspace,
                                 Width = _baseOptions.Width,
@@ -308,7 +339,7 @@ namespace GlazeScratchpad
                         }
                         catch (Exception ex)
                         {
-                            LogError("Daemon action error (" + action + "): " + ex.Message);
+                            LogError("Daemon action error (" + req.Action + "/" + req.SlotName + "): " + ex.Message);
                         }
                     }
                 }

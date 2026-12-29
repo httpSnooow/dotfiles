@@ -25,6 +25,12 @@
     "inactiveColor": "#403d5288"
   },
   "ipcUri": "ws://127.0.0.1:6123",
+  "workspaceAnimation": {
+    "enabled": true,
+    "durationMs": 155,
+    "slideFraction": 0.22,
+    "fade": true
+  },
   "processOpacity": {
     "wezterm-gui": 0.84
   },
