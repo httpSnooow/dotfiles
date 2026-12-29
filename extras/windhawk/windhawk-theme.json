@@ -82,7 +82,8 @@
         "SolidBackgroundFillColorBase=#FF0C0B0F",
         "LayerFillColorDefault=#B81A1720",
         "CardStrokeColorDefault=#8826222F",
-        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
+        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons",
+        "TextControlThemeFontFamily=Inter, Segoe Fluent Icons"
       ]
     },
     "windows-11-settings-styler": {
@@ -122,7 +123,8 @@
         "CardBackgroundFillColorDefault=#A81A1720",
         "CardStrokeColorDefault=#8826222F",
         "ApplicationPageBackgroundThemeBrush=#00000000",
-        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
+        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons",
+        "TextControlThemeFontFamily=Inter, Segoe Fluent Icons"
       ]
     },
     "windows-11-notification-center-styler": {
@@ -174,7 +176,8 @@
         }
       ],
       "themeResourceVariables": [
-        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
+        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons",
+        "TextControlThemeFontFamily=Inter, Segoe Fluent Icons"
       ]
     },
     "windows-11-start-menu-styler": {
@@ -197,7 +200,8 @@
         }
       ],
       "themeResourceVariables": [
-        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
+        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons",
+        "TextControlThemeFontFamily=Inter, Segoe Fluent Icons"
       ]
     },
     "windows-11-taskbar-styler": {
@@ -213,7 +217,8 @@
       ],
       "controlStyles": [],
       "themeResourceVariables": [
-        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
+        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons",
+        "TextControlThemeFontFamily=Inter, Segoe Fluent Icons"
       ]
     },
     "taskbar-elastic-pill": {
