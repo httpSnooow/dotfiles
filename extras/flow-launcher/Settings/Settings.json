@@ -21,7 +21,7 @@
   "DialogJumpHotkey": "Alt \u002B G",
   "Language": "system",
   "Theme": "Rose Pine Nebula",
-  "UseDropShadowEffect": true,
+  "UseDropShadowEffect": false,
   "BackdropType": 1,
   "ReleaseNotesVersion": "2.1.4",
   "WindowHeightSize": 42,
@@ -65,7 +65,7 @@
   "MaxHistoryResultsToShowForHomePage": 5,
   "AutoRestartAfterChanging": false,
   "ShowUnknownSourceWarning": true,
-  "AutoUpdatePlugins": true,
+  "AutoUpdatePlugins": false,
   "CustomExplorerIndex": 0,
   "CustomExplorerList": [
     {
@@ -138,7 +138,7 @@
   "DialogJumpWindowPosition": "UnderDialog",
   "DialogJumpResultBehaviour": "LeftClick",
   "DialogJumpFileResultBehaviour": "FullPath",
-  "LogLevel": "INFO",
+  "LogLevel": "ERROR",
   "ShouldUsePinyin": false,
   "UseDoublePinyin": false,
   "DoublePinyinSchema": "XiaoHe",
@@ -275,7 +275,7 @@
         ],
         "Priority": 0,
         "SearchDelayTime": null,
-        "Disabled": false,
+        "Disabled": true,
         "HomeDisabled": false
       },
       "0308FD86DE0A4DEE8D62B9B535370992": {
@@ -287,7 +287,7 @@
         ],
         "Priority": 0,
         "SearchDelayTime": null,
-        "Disabled": false,
+        "Disabled": true,
         "HomeDisabled": false
       },
       "6A122269676E40EB86EB543B945932B9": {
@@ -299,7 +299,7 @@
         ],
         "Priority": 0,
         "SearchDelayTime": null,
-        "Disabled": false,
+        "Disabled": true,
         "HomeDisabled": false
       },
       "572be03c74c642baae319fc283e561a8": {
@@ -381,7 +381,7 @@
         ],
         "Priority": 0,
         "SearchDelayTime": null,
-        "Disabled": false,
+        "Disabled": true,
         "HomeDisabled": false
       },
       "C04175CF5284406DAA9E30A85EC7DA76": {
@@ -393,7 +393,7 @@
         ],
         "Priority": 0,
         "SearchDelayTime": null,
-        "Disabled": false,
+        "Disabled": true,
         "HomeDisabled": false
       },
       "BB55C11CB9FB4AAF81B670D9FF0BFBEE": {
@@ -405,7 +405,7 @@
         ],
         "Priority": 0,
         "SearchDelayTime": null,
-        "Disabled": false,
+        "Disabled": true,
         "HomeDisabled": false
       },
       "D87F82F1-5A19-46CC-B5CC-50430B2F77AB": {

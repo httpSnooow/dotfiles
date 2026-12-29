@@ -78,6 +78,9 @@ def test_flow_launcher_settings_and_plugins_parity():
     assert cfg["UseClock"] is False
     assert cfg["UseSound"] is False
     assert cfg["ShowHomePage"] is False
+    assert cfg["UseDropShadowEffect"] is False
+    assert cfg["AutoUpdatePlugins"] is False
+    assert cfg["LogLevel"] == "ERROR"
 
     shell_cfg = json.loads(SHELL_PATH.read_text(encoding="utf-8"))
     assert shell_cfg["Shell"] == 3  # Pwsh
