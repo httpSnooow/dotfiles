@@ -70,6 +70,7 @@ def test_runtime_overlay_never_dirties_repo_and_roundtrips_byte_for_byte(tmp_pat
         "vencord": fake_home / "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
         "vscode": fake_home / ".config/vscode/custom.css",
         "zen": fake_home / "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
+        "startpage": fake_home / ".config/zen/startpage/index.html",
     }
     rounded_runtime = {k: p.read_bytes() for k, p in runtime_paths.items()}
 
@@ -126,6 +127,7 @@ def test_runtime_overlay_never_dirties_repo_and_roundtrips_byte_for_byte(tmp_pat
     assert "--rp-radius-scale: 0;" in runtime_paths["vencord"].read_text(encoding="utf-8")
     assert "--rp-radius-scale: 0;" in runtime_paths["vscode"].read_text(encoding="utf-8")
     assert "--rpn-radius-scale: 0;" in runtime_paths["zen"].read_text(encoding="utf-8")
+    assert "--sp-radius-scale: 0;" in runtime_paths["startpage"].read_text(encoding="utf-8")
 
     # Toggle back to rounded -> exact byte-for-byte restoration on every runtime file
     assert sc.main(["--root", str(repo), "--home", str(fake_home), "--toggle", "--apply", "--files-only"]) == 0
@@ -150,6 +152,7 @@ def test_filter_non_corner_drift_ignores_pure_corner_diffs_and_blocks_real_edits
         ".config/vscode/custom.css",
         "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
         "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
+        ".config/zen/startpage/index.html",
     ]
     assert sc.filter_non_corner_drift(repo, fake_home, corner_home_rels) == []
 

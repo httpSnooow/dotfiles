@@ -98,7 +98,20 @@ def test_zen_user_content_devtools_and_web_modules(palette):
     ):
         assert marker in devtools, f"Missing DevTools marker: {marker}"
 
-    for domain in ("github.com", "leetcode.com", "youtube.com", "twitch.tv", "developer.mozilla.org", "chatgpt.com", "claude.ai"):
+    for domain in (
+        "github.com",
+        "leetcode.com",
+        "youtube.com",
+        "twitch.tv",
+        "developer.mozilla.org",
+        "chatgpt.com",
+        "claude.ai",
+        "gemini.google.com",
+        "perplexity.ai",
+        "reddit.com",
+        "stackoverflow.com",
+        "devdocs.io",
+    ):
         assert domain in web, f"Missing curated site domain in rose-pine-web.css: {domain}"
 
 
@@ -174,8 +187,13 @@ def test_zen_startpage_offline_palette_and_no_emojis(palette, allowed_hexes):
         "Work",
         "Study",
         "Personal",
+        "Gemini",
         "DIRECT_LINKS",
         "engine-home",
+        "--sp-radius-scale:",
+        'data-surface="',
+        'data-appearance="',
+        "focusSpaceLink",
     ):
         assert marker in html, f"Missing Startpage marker: {marker}"
 

@@ -166,3 +166,96 @@
     }
   }
 }
+
+/* --- Google Gemini & Perplexity (Dark mode AI chat parity) --- */
+@-moz-document domain("gemini.google.com") {
+  @media (prefers-color-scheme: dark) {
+    :root,
+    body.dark-theme {
+      --gem-sys-color--surface: #0c0b0f !important;
+      --gem-sys-color--surface-container: #1a1720 !important;
+      --gem-sys-color--surface-container-low: #1a1720 !important;
+      --gem-sys-color--surface-container-high: #26222f !important;
+      --gem-sys-color--on-surface: #f8f2f5 !important;
+      --gem-sys-color--on-surface-variant: #908caa !important;
+      --gem-sys-color--outline-variant: rgba(190, 163, 199, 0.16) !important;
+      --gm3-sys-color-surface: #0c0b0f !important;
+      --gm3-sys-color-surface-container: #1a1720 !important;
+      --gm3-sys-color-on-surface: #f8f2f5 !important;
+    }
+
+    pre,
+    code {
+      font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
+    }
+  }
+}
+
+@-moz-document domain("perplexity.ai") {
+  @media (prefers-color-scheme: dark) {
+    :root,
+    html.dark {
+      --bg-color: #0c0b0f !important;
+      --bg-elevated: #1a1720 !important;
+      --border-color: rgba(190, 163, 199, 0.16) !important;
+      --text-main: #f8f2f5 !important;
+      --text-muted: #908caa !important;
+    }
+
+    pre,
+    code {
+      font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
+    }
+  }
+}
+
+/* --- Reddit (Dark mode Shreddit surface alignment) --- */
+@-moz-document domain("reddit.com") {
+  :root.theme-dark,
+  html.theme-dark {
+    --color-neutral-background: #0c0b0f !important;
+    --color-neutral-background-weak: #1a1720 !important;
+    --color-neutral-background-strong: #1a1720 !important;
+    --color-neutral-background-hover: #26222f !important;
+    --color-neutral-background-selected: #26222f !important;
+    --color-neutral-content: #f8f2f5 !important;
+    --color-neutral-content-weak: #908caa !important;
+    --color-neutral-border: rgba(248, 242, 245, 0.10) !important;
+    --color-neutral-border-weak: rgba(248, 242, 245, 0.08) !important;
+    --color-primary-plain: #9ccfd8 !important;
+  }
+}
+
+/* --- Stack Overflow (Dark mode token alignment) --- */
+@-moz-document domain("stackoverflow.com") {
+  body.theme-dark {
+    --white: #0c0b0f !important;
+    --black-025: #1a1720 !important;
+    --black-050: #1a1720 !important;
+    --black-075: #26222f !important;
+    --theme-body-font-color: #f8f2f5 !important;
+    --black-600: #908caa !important;
+    --theme-link-color: #9ccfd8 !important;
+    --theme-link-color-visited: #c4a7e7 !important;
+  }
+
+  body.theme-dark pre,
+  body.theme-dark code {
+    font-family: "JetBrainsMono NF", "JetBrainsMono Nerd Font", monospace !important;
+  }
+}
+
+/* --- DevDocs (Dark mode alignment) --- */
+@-moz-document domain("devdocs.io") {
+  html._theme-dark {
+    --contentBackground: #0c0b0f !important;
+    --sidebarBackground: #1a1720 !important;
+    --headerBackground: #1a1720 !important;
+    --selectionBackground: #26222f !important;
+    --textColor: #f8f2f5 !important;
+    --textColorLight: #908caa !important;
+    --linkText: #9ccfd8 !important;
+    --focusBorder: #bea3c7 !important;
+    --prismBackground: #1a1720 !important;
+  }
+}

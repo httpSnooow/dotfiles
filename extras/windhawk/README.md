@@ -27,7 +27,7 @@ Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 - `macos-minimize-animation` *(desativado)*
 - `modern-run-dialog-ui` *(palette + corner-synced, Spotlight centered `fluent` + `Ctrl+Enter` Admin)*
 - `modernize-folder-picker-dialog`
-- `mond-desktop-clock` *(desativado)*
+- `mond-desktop-clock` *(palette-synced, fonte `Inter` 24h minimalista no desktop vazio)*
 - `no-focus-rectangle` *(remove `DrawFocusRect` pontilhado)*
 - `overhaulded-alt-tab` *(desativado)*
 - `pointer-afterimage-motion-blur` *(desativado)*
@@ -86,7 +86,7 @@ reg import ".\extras\windhawk\mods-settings.reg"
 *(Perfil mínimo alternativo: se quiser liberar escrita apenas nos 11 mods visuais do `Alt+Shift+T`, use `.\extras\windhawk\setup-palette-sync-acl.ps1`. Para revogar a ACL expandida preservando os 11 mods de paleta, rode `.\extras\windhawk\setup-windhawk-ctl-acl.ps1 -Revoke` como Admin.)*
 
 Depois disso:
-- **`apply-windhawk-theme.ps1`** (acionado automaticamente pelo `switch_palette.ps1` / `chezmoi apply` / `sync_corners.py`) aplica `windhawk-theme.json` nos 11 mods visuais sem UAC (incluindo `WindowGlass` taskbar, `NoCommandBar` no Explorer, `taskbar-elastic-pill`, `winui-context-menu-animation`, `alt-tab-flip-3d` e `modern-run-dialog-ui`).
+- **`apply-windhawk-theme.ps1`** (acionado automaticamente pelo `switch_palette.ps1` / `chezmoi apply` / `sync_corners.py`) aplica `windhawk-theme.json` nos 12 mods visuais sem UAC (incluindo `WindowGlass` taskbar, `NoCommandBar` no Explorer, `taskbar-elastic-pill`, `winui-context-menu-animation`, `alt-tab-flip-3d`, `modern-run-dialog-ui` e `mond-desktop-clock`).
 - **`windhawk-ctl.ps1`** gerencia qualquer mod não-crítico sem UAC (`list`, `get`, `enable`, `disable`, `set-setting`, `delete-setting`, `set-mod-filter`, `get-engine-exclude`, `set-engine-exclude`, `rollback`, `export-backup`), com snapshot JSON automático, `-DryRun`, `-Canary` (watchdog + rollback automático) e bloqueio *fail-closed* contra `LibraryFileName`, `Engine\Settings\Include`, `InjectIntoCriticalProcesses` e processos críticos (`winlogon`, `logonui`, `LockApp`, `dwm`, `csrss`, `lsass`).
 - **`apply-hyprland-mod-profile.ps1`** e **`apply-performance-exclusions.ps1 -SkipDefender`** também rodam sem UAC.
 
