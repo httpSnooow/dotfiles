@@ -124,6 +124,7 @@ def test_zen_user_js_fixes_bugs_and_sets_floating_urlbar(palette):
     expected_devtools = "light" if palette.get("appearance") == "light" else "dark"
     for expected in (
         'user_pref("extensions.activeThemeID", "default-theme@mozilla.org");',
+        'user_pref("font.name.sans-serif.x-western", "Inter");',
         'user_pref("font.name.monospace.x-western", "JetBrainsMono NF");',
         'user_pref("zen.urlbar.behavior", "float");',
         'user_pref("nebula-urlbar-animation", 0);',
