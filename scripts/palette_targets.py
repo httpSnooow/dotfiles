@@ -1517,7 +1517,10 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
     )
     border_col = f"#88{overlay}"
     sep_col = f"#66{overlay}"
-    xaml_font_var = "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
+    xaml_font_vars = [
+        "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons",
+        "TextControlThemeFontFamily=Inter, Segoe Fluent Icons",
+    ]
 
     explicit_icon = vis.get("icon_theme")
     if isinstance(explicit_icon, str) and explicit_icon.strip():
@@ -1600,7 +1603,7 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                 f"SolidBackgroundFillColorBase=#FF{bg}",
                 f"LayerFillColorDefault={'#FF' + surface if is_solid else '#B8' + surface}",
                 f"CardStrokeColorDefault={border_col}",
-                xaml_font_var,
+                *xaml_font_vars,
             ],
         },
         "windows-11-settings-styler": {
@@ -1640,7 +1643,7 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                 f"CardBackgroundFillColorDefault={'#FF' + surface if is_solid else '#A8' + surface}",
                 f"CardStrokeColorDefault={border_col}",
                 f"ApplicationPageBackgroundThemeBrush={'#FF' + bg if is_solid else '#00000000'}",
-                xaml_font_var,
+                *xaml_font_vars,
             ],
         },
         "windows-11-notification-center-styler": {
@@ -1676,7 +1679,7 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                     "styles": ["BorderThickness=1", f"BorderBrush={border_col}"],
                 },
             ],
-            "themeResourceVariables": [xaml_font_var],
+            "themeResourceVariables": list(xaml_font_vars),
         },
         "windows-11-start-menu-styler": {
             "strings": {
@@ -1696,10 +1699,10 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                     f"SolidBackgroundFillColorBase=#FF{bg}",
                     f"LayerFillColorDefault=#FF{surface}",
                     f"CardStrokeColorDefault={border_col}",
-                    xaml_font_var,
+                    *xaml_font_vars,
                 ]
                 if is_solid
-                else [xaml_font_var]
+                else list(xaml_font_vars)
             ),
         },
         "windows-11-taskbar-styler": {
@@ -1714,7 +1717,7 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                 f"ElementCornerRadius={r_tb_elem}",
             ],
             "controlStyles": [],
-            "themeResourceVariables": [xaml_font_var],
+            "themeResourceVariables": list(xaml_font_vars),
         },
         "taskbar-elastic-pill": {
             "strings": {

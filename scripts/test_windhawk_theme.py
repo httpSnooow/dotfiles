@@ -95,6 +95,7 @@ def test_windhawk_theme_schema_all_presets(preset_path: Path):
         "windows-11-taskbar-styler",
     ):
         assert "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons" in cfg["mods"][mod]["themeResourceVariables"]
+        assert "TextControlThemeFontFamily=Inter, Segoe Fluent Icons" in cfg["mods"][mod]["themeResourceVariables"]
         for var in cfg["mods"][mod]["themeResourceVariables"]:
             assert "@Dark" not in var and "@Light" not in var, f"Built-in themeResourceVariable must not use @Dark/@Light: {var}"
 
@@ -188,7 +189,10 @@ def test_windhawk_theme_matches_installed_wh_cpp_options(preset_path: Path):
         for var in cfg["mods"][mod]["themeResourceVariables"]:
             assert (
                 re.match(r"^[A-Za-z0-9_]+=#([0-9A-F]{8}|[0-9a-f]{8})$", var)
-                or var == "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
+                or var in (
+                    "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons",
+                    "TextControlThemeFontFamily=Inter, Segoe Fluent Icons",
+                )
             ), f"Unexpected themeResourceVariable: {var}"
     ir_src = (WH_MODS_SRC / "icon-resource-redirect.wh.cpp").read_text(encoding="utf-8", errors="ignore")
     icon_val = cfg["mods"]["icon-resource-redirect"]["strings"]["iconTheme"]
