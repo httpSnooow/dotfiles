@@ -135,6 +135,10 @@ window_rules:
     enabled: False
 
   - match: Process
+    name: "glazewm-idle-daemon"
+    enabled: False
+
+  - match: Process
     name: "glazewm-power-menu"
     enabled: False
 

@@ -1,0 +1,30 @@
+{
+  "enabled": true,
+  "pollIntervalMs": 2000,
+  "dimTimeoutSec": 240,
+  "dimBrightnessPercent": 20,
+  "lockTimeoutSec": 420,
+  "dpmsOffTimeoutSec": 540,
+  "inhibitOnFullscreen": true,
+  "inhibitOnAudio": true,
+  "inhibitProcesses": [
+    "mpv",
+    "vlc",
+    "obs64",
+    "obs",
+    "Zoom",
+    "Teams",
+    "ms-teams"
+  ],
+  "inhibitTitleKeywords": [
+    "YouTube",
+    "Twitch",
+    "Netflix",
+    "Prime Video",
+    "Disney+",
+    "Crunchyroll",
+    "Google Meet",
+    "Zoom",
+    "Microsoft Teams"
+  ]
+}

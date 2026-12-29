@@ -18,7 +18,7 @@
   "OpenHistoryHotkey": "Ctrl\u002BH",
   "CycleHistoryUpHotkey": "Ctrl \u002B Up",
   "CycleHistoryDownHotkey": "Ctrl \u002B Down",
-  "DialogJumpHotkey": "Alt \u002B G",
+  "DialogJumpHotkey": "Ctrl \u002B Alt \u002B G",
   "Language": "system",
   "Theme": "Rose Pine Nebula",
   "UseDropShadowEffect": false,
