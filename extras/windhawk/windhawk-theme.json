@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "palette_name": "Gruvbox Dark",
+  "palette_name": "Rosé Pine Nebula",
   "appearance": "dark",
   "surface_style": "glass",
   "apply_order": [
@@ -20,8 +20,8 @@
     "translucent-windows": {
       "strings": {
         "BackgroundEffects.type": "acrylicblur",
-        "BackgroundEffects.AccentBlurBehind": "A81D2021",
-        "AccentBlurBehind": "A81D2021",
+        "BackgroundEffects.AccentBlurBehind": "A80C0B0F",
+        "AccentBlurBehind": "A80C0B0F",
         "RuledPrograms[0].target": "yasb.exe",
         "RuledPrograms[0].type": "none",
         "RuledPrograms[0].BackgroundEffects.type": "none",
@@ -52,7 +52,7 @@
         "explorerFrameContainerHeight": 87
       },
       "styleConstants": [
-        "CommonBgBrush=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC1D2021\"/>"
+        "CommonBgBrush=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC0C0B0F\"/>"
       ],
       "controlStyles": [
         {
@@ -73,14 +73,14 @@
             "Grid.RowSpan=2",
             "Margin=0,0,0,1",
             "BorderThickness=0,0,0,1",
-            "BorderBrush=#663C3836"
+            "BorderBrush=#6626222F"
           ]
         }
       ],
       "themeResourceVariables": [
-        "SolidBackgroundFillColorBase=#FF1D2021",
-        "LayerFillColorDefault=#B8282828",
-        "CardStrokeColorDefault=#883C3836",
+        "SolidBackgroundFillColorBase=#FF0C0B0F",
+        "LayerFillColorDefault=#B81A1720",
+        "CardStrokeColorDefault=#8826222F",
         "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
       ]
     },
@@ -94,14 +94,14 @@
         {
           "target": "SystemSettings.View.RootPage > Grid#RootPageGrid",
           "styles": [
-            "Background:=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC1D2021\"/>"
+            "Background:=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC0C0B0F\"/>"
           ]
         },
         {
           "target": "SystemSettings.View.SettingsExpander > Grid > SystemSettings.View.ExpanderToggleButton#ContainerButton > ContentPresenter#ContentPresenter",
           "styles": [
             "CornerRadius=10",
-            "BorderBrush=#883C3836",
+            "BorderBrush=#8826222F",
             "BorderThickness=1"
           ]
         },
@@ -109,17 +109,17 @@
           "target": "SystemSettings.View.SpacingStackPanel > ContentPresenter > SystemSettings.View.EntityItem > Grid",
           "styles": [
             "CornerRadius=10",
-            "BorderBrush=#883C3836",
+            "BorderBrush=#8826222F",
             "BorderThickness=1"
           ]
         }
       ],
       "themeResourceVariables": [
-        "SolidBackgroundFillColorBase=#FF1D2021",
-        "SolidBackgroundFillColorSecondary=#FF282828",
-        "LayerFillColorDefault=#B8282828",
-        "CardBackgroundFillColorDefault=#A8282828",
-        "CardStrokeColorDefault=#883C3836",
+        "SolidBackgroundFillColorBase=#FF0C0B0F",
+        "SolidBackgroundFillColorSecondary=#FF1A1720",
+        "LayerFillColorDefault=#B81A1720",
+        "CardBackgroundFillColorDefault=#A81A1720",
+        "CardStrokeColorDefault=#8826222F",
         "ApplicationPageBackgroundThemeBrush=#00000000",
         "ContentControlThemeFontFamily=Inter, Segoe Fluent Icons"
       ]
@@ -130,45 +130,45 @@
       },
       "dwords": {},
       "styleConstants": [
-        "Base=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC1D2021\"/>",
-        "Overlay=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#D9282828\"/>",
+        "Base=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC0C0B0F\"/>",
+        "Overlay=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#D91A1720\"/>",
         "Radius=10",
-        "Accent=<SolidColorBrush Color=\"#FFFE8019\" Opacity=\"1\"/>"
+        "Accent=<SolidColorBrush Color=\"#FFBEA3C7\" Opacity=\"1\"/>"
       ],
       "controlStyles": [
         {
           "target": "Grid#NotificationCenterGrid",
           "styles": [
             "BorderThickness=1",
-            "BorderBrush=#883C3836"
+            "BorderBrush=#8826222F"
           ]
         },
         {
           "target": "Grid#CalendarCenterGrid",
           "styles": [
             "BorderThickness=1",
-            "BorderBrush=#883C3836"
+            "BorderBrush=#8826222F"
           ]
         },
         {
           "target": "Grid#ControlCenterRegion",
           "styles": [
             "BorderThickness=1",
-            "BorderBrush=#883C3836"
+            "BorderBrush=#8826222F"
           ]
         },
         {
           "target": "Grid#MediaTransportControlsRegion",
           "styles": [
             "BorderThickness=1",
-            "BorderBrush=#883C3836"
+            "BorderBrush=#8826222F"
           ]
         },
         {
           "target": "Border#ToastBackgroundBorder, Border#ToastBackgroundBorder2",
           "styles": [
             "BorderThickness=1",
-            "BorderBrush=#883C3836"
+            "BorderBrush=#8826222F"
           ]
         }
       ],
@@ -183,7 +183,7 @@
       },
       "dwords": {},
       "styleConstants": [
-        "CommonBgBrush=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC1D2021\"/>"
+        "CommonBgBrush=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC0C0B0F\"/>"
       ],
       "controlStyles": [
         {
@@ -191,7 +191,7 @@
           "styles": [
             "CornerRadius=10",
             "BorderThickness=1",
-            "BorderBrush=#883C3836"
+            "BorderBrush=#8826222F"
           ]
         }
       ],
@@ -205,8 +205,8 @@
       },
       "dwords": {},
       "styleConstants": [
-        "Background=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC1D2021\"/>",
-        "BorderBrush=<SolidColorBrush Color=\"#883C3836\"/>",
+        "Background=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC0C0B0F\"/>",
+        "BorderBrush=<SolidColorBrush Color=\"#8826222F\"/>",
         "CornerRadius=12",
         "ElementCornerRadius=8"
       ],
@@ -251,9 +251,9 @@
       "strings": {
         "appearanceGroup.themePreset": "windows_blur",
         "appearanceGroup.colorMode": "dark",
-        "appearanceGroup.customBgColor": "#1D2021",
+        "appearanceGroup.customBgColor": "#0C0B0F",
         "appearanceGroup.innerCornerRadius": "6",
-        "windowBordersGroup.customBorderColor": "#3C3836",
+        "windowBordersGroup.customBorderColor": "#26222F",
         "windowBordersGroup.windowBorderMode": "default",
         "layoutGroup.dialogPosition": "center",
         "layoutGroup.dialogLayout": "fluent"
@@ -269,7 +269,7 @@
     },
     "icon-resource-redirect": {
       "strings": {
-        "iconTheme": "Gruvbox|themes/icons/niivu/Gruvbox.zip"
+        "iconTheme": "Rose Pine|themes/icons/niivu/Rose%20Pine.zip"
       },
       "dwords": {},
       "styleConstants": [],

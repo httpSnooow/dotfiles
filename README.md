@@ -5,7 +5,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg" />
-    <img src="./assets/hero-dark.svg" alt="dotfiles — Windows 11 · Gruvbox Dark · Keyboard-First" width="860" />
+    <img src="./assets/hero-dark.svg" alt="dotfiles — Windows 11 · Rosé Pine Nebula · Keyboard-First" width="860" />
   </picture>
 </p>
 
@@ -16,10 +16,10 @@ Minimal, keyboard-first **Windows 11** environment built around a single multi-p
 Every surface — tiling WM, unified daemon host, status bar, native `.msstyles` visual style, WinUI 3 / Windhawk, Lock Screen (`hyprlock`-style), Nilesoft Shell menus, terminal, shell, editors, browser, chat, media, and AI CLI — speaks the same visual language with zero chrome clutter.
 
 <p align="left">
-  <img src="https://img.shields.io/badge/OS-Windows_11-282828?style=flat-square&logo=windows11&logoColor=1d2021&labelColor=83a598" alt="Windows 11" />
-  <img src="https://img.shields.io/badge/Managed_with-chezmoi-282828?style=flat-square&logo=git&logoColor=1d2021&labelColor=fe8019" alt="chezmoi" />
-  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_YASB-282828?style=flat-square&labelColor=d3869b" alt="GlazeWM + YASB" />
-  <img src="https://img.shields.io/badge/Palette-Gruvbox_Dark-282828?style=flat-square&labelColor=fabd2f" alt="Gruvbox Dark" />
+  <img src="https://img.shields.io/badge/OS-Windows_11-1a1720?style=flat-square&logo=windows11&logoColor=0c0b0f&labelColor=9ccfd8" alt="Windows 11" />
+  <img src="https://img.shields.io/badge/Managed_with-chezmoi-1a1720?style=flat-square&logo=git&logoColor=0c0b0f&labelColor=bea3c7" alt="chezmoi" />
+  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_YASB-1a1720?style=flat-square&labelColor=c4a7e7" alt="GlazeWM + YASB" />
+  <img src="https://img.shields.io/badge/Palette-Rose_Pine_Nebula-1a1720?style=flat-square&labelColor=f6c177" alt="Rosé Pine Nebula" />
 </p>
 
 ---
@@ -270,12 +270,12 @@ Get-ChildItem ".\extras\obs" -Exclude "README.md" | Copy-Item -Destination "$env
 
 <p align="center">
   <a href="https://github.com/httpSnooow">
-    <img src="https://img.shields.io/badge/GitHub-%40httpSnooow-282828?style=flat-square&logo=github&logoColor=1d2021&labelColor=fe8019" alt="GitHub @httpSnooow" />
+    <img src="https://img.shields.io/badge/GitHub-%40httpSnooow-1a1720?style=flat-square&logo=github&logoColor=0c0b0f&labelColor=bea3c7" alt="GitHub @httpSnooow" />
   </a>
   <a href="https://linkedin.com/in/gedo">
-    <img src="https://img.shields.io/badge/LinkedIn-in%2Fgedo-282828?style=flat-square&labelColor=83a598" alt="LinkedIn" />
+    <img src="https://img.shields.io/badge/LinkedIn-in%2Fgedo-1a1720?style=flat-square&labelColor=9ccfd8" alt="LinkedIn" />
   </a>
   <a href="mailto:gededeus@gmail.com">
-    <img src="https://img.shields.io/badge/Email-gededeus@gmail.com-282828?style=flat-square&logo=gmail&logoColor=1d2021&labelColor=d3869b" alt="Email" />
+    <img src="https://img.shields.io/badge/Email-gededeus@gmail.com-1a1720?style=flat-square&logo=gmail&logoColor=0c0b0f&labelColor=c4a7e7" alt="Email" />
   </a>
 </p>

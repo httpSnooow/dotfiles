@@ -1,190 +1,173 @@
 # =============================================================================
-# gruvbox-dark.yaml — Paleta Gruvbox Dark (Hard Contrast)
+# palette.yaml — Source of truth de cores do setup
 #
-# Baseada na paleta canônica Gruvbox Dark Hard (morhetz/gruvbox):
-#   - Fundo profundo (#1d2021) + superfícies quentes (#282828 / #3c3836) para
-#     máxima legibilidade nas janelas translúcidas (WezTerm / Zen / Vencord / CopyQ).
-#   - Laranja Gruvbox (#fe8019) como acento primário (cursor, bordas ativas,
-#     focus-trail), complementado por vermelho, amarelo, verde, azul e roxo
-#     da paleta bright oficial.
-#   - Seção dawn baseada em Gruvbox Light Hard para SVGs claros e light-dark().
+# Este arquivo centraliza toda a paleta de cores usada no setup.
+# Baseado em Rose Pine (https://rosepinetheme.com) com customizações
+# extraídas do tema Nebula do Zen Browser e das configs do WezTerm.
 #
-# Ativar: python scripts/sync_palette.py --use gruvbox-dark
-# Voltar: python scripts/sync_palette.py --use coastal-meadow
+# Referenciado por: GlazeWM, WezTerm, Zebar, userChrome.css
+# Formato: hex (padrão), rgb e hsl disponíveis para cada cor
 # =============================================================================
 
 # ---------------------------------------------------------------------------
 # METADADOS DO PRESET
 # ---------------------------------------------------------------------------
 meta:
-  name: "Gruvbox Dark"
-  description: "Gruvbox Dark Hard — acento laranja"
+  name: "Rosé Pine Nebula"
+  description: "Rosé Pine escuro com vidro Nebula"
 
 wallpaper:
-  profile: "gruvbox-dark"
+  profile: "rose-pine-nebula"
 
 visual:
-  icon_theme: "Gruvbox|themes/icons/niivu/Gruvbox.zip"
-
-chrome_style: mono
+  icon_theme: "Rose Pine|themes/icons/niivu/Rose%20Pine.zip"
 
 # ---------------------------------------------------------------------------
 # MODO DE DERIVAÇÃO
-#   auto — deriva glass, brights e diffs automaticamente de base + accent
+#   explicit — usa cada hex de derived/diff exatamente como escrito abaixo
+#              (qualquer token com hex: "auto" é calculado)
+#   auto     — ignora os hexes explícitos de derived/diff e deriva tudo de
+#              base + accent (troca de tema completa mexendo só nos 12 core)
 # ---------------------------------------------------------------------------
-derived_mode: auto
+derived_mode: explicit
 
 # ---------------------------------------------------------------------------
-# BASE — Fundos e superfícies (Gruvbox Dark Hard)
+# BASE — Fundos e superfícies
 # ---------------------------------------------------------------------------
 base:
-  # Fundo principal (bg0_h) — carvão quente profundo para vidro translúcido legível
+  # Fundo principal — dark purple quase preto (usado no WezTerm e tab bar)
   background:
     name: "base"
-    hex: "#1d2021"
-    rgb: "rgb(29, 32, 33)"
-    hsl: "hsl(195, 6%, 12%)"
+    hex: "#0c0b0f"
+    rgb: "rgb(12, 11, 15)"
+    hsl: "hsl(270, 15%, 5%)"
 
-  # Superfície de painéis/cards (bg0)
+  # Superfície de painéis/cards levemente mais clara que o fundo
   surface:
     name: "surface"
-    hex: "#282828"
-    rgb: "rgb(40, 40, 40)"
-    hsl: "hsl(0, 0%, 16%)"
+    hex: "#1a1720"
+    rgb: "rgb(26, 23, 32)"
+    hsl: "hsl(264, 16%, 11%)"
 
-  # Overlay (bg1) — modais, menus flutuantes e seleções
+  # Overlay — para modais, menus flutuantes
   overlay:
     name: "overlay"
-    hex: "#3c3836"
-    rgb: "rgb(60, 56, 54)"
-    hsl: "hsl(20, 5%, 22%)"
+    hex: "#26222f"
+    rgb: "rgb(38, 34, 47)"
+    hsl: "hsl(264, 16%, 16%)"
 
-  # Muted (gray) — comentários, texto desabilitado, ícones inativos
+  # Muted — comentários, texto desabilitado, ícones inativos
   muted:
     name: "muted"
-    hex: "#928374"
-    rgb: "rgb(146, 131, 116)"
-    hsl: "hsl(30, 12%, 51%)"
+    hex: "#6e6a86"
+    rgb: "rgb(110, 106, 134)"
+    hsl: "hsl(252, 12%, 47%)"
 
-  # Texto principal (fg1) — creme quente Gruvbox
+  # Texto principal
   text:
     name: "text"
-    hex: "#ebdbb2"
-    rgb: "rgb(235, 219, 178)"
-    hsl: "hsl(43, 59%, 81%)"
+    hex: "#f8f2f5"
+    rgb: "rgb(248, 242, 245)"
+    hsl: "hsl(330, 40%, 96%)"
 
-  # Texto sutil (fg3) — parênteses, delimitadores, metadados
+  # Texto sutil — parênteses, delimitadores
   subtle:
     name: "subtle"
-    hex: "#bdae93"
-    rgb: "rgb(189, 174, 147)"
-    hsl: "hsl(39, 24%, 66%)"
+    hex: "#908caa"
+    rgb: "rgb(144, 140, 170)"
+    hsl: "hsl(252, 14%, 61%)"
 
 # ---------------------------------------------------------------------------
-# ACENTOS — Cores de destaque (Gruvbox Dark Bright)
+# ACENTOS — Cores de destaque (mapeadas ao Rose Pine)
 # ---------------------------------------------------------------------------
 accent:
-  # Love / Red — erros, fechamento, git delete (bright red)
+  # Love / Red — erros, fechamento de janela
   love:
     name: "love"
-    hex: "#fb4934"
-    rgb: "rgb(251, 73, 52)"
-    hsl: "hsl(6, 96%, 59%)"
+    hex: "#eb6f92"
+    rgb: "rgb(235, 111, 146)"
+    hsl: "hsl(343, 76%, 68%)"
 
-  # Gold / Yellow — warnings, git modified (bright yellow)
+  # Gold / Yellow — warnings, modificações git
   gold:
     name: "gold"
-    hex: "#fabd2f"
-    rgb: "rgb(250, 189, 47)"
-    hsl: "hsl(42, 95%, 58%)"
+    hex: "#f6c177"
+    rgb: "rgb(246, 193, 119)"
+    hsl: "hsl(35, 88%, 72%)"
 
-  # Rose / Primary — laranja Gruvbox (acento primário, cursor, bordas de foco)
+  # Rose / Pink — acento primário, cursor, bordas de foco (WezTerm + GlazeWM)
   rose:
     name: "rose"
-    hex: "#fe8019"
-    rgb: "rgb(254, 128, 25)"
-    hsl: "hsl(27, 99%, 55%)"
+    hex: "#bea3c7"
+    rgb: "rgb(190, 163, 199)"
+    hsl: "hsl(285, 24%, 71%)"
 
-  # Pine / Green — sucesso, git add, workspaces ativos (bright green)
+  # Pine / Green — sucesso, adições git, workspaces ativos
   pine:
     name: "pine"
-    hex: "#b8bb26"
-    rgb: "rgb(184, 187, 38)"
-    hsl: "hsl(61, 66%, 44%)"
+    hex: "#31748f"
+    rgb: "rgb(49, 116, 143)"
+    hsl: "hsl(197, 49%, 38%)"
 
-  # Foam / Blue-Aqua — links, info, highlights (bright blue)
+  # Foam / Cyan — links, info, highlights
   foam:
     name: "foam"
-    hex: "#83a598"
-    rgb: "rgb(131, 165, 152)"
-    hsl: "hsl(157, 16%, 58%)"
+    hex: "#9ccfd8"
+    rgb: "rgb(156, 207, 216)"
+    hsl: "hsl(189, 43%, 73%)"
 
-  # Iris / Purple — keywords, funções, gradiente (bright purple)
+  # Iris / Purple — keywords, funções, acento secundário
   iris:
     name: "iris"
-    hex: "#d3869b"
-    rgb: "rgb(211, 134, 155)"
-    hsl: "hsl(344, 47%, 68%)"
+    hex: "#c4a7e7"
+    rgb: "rgb(196, 167, 231)"
+    hsl: "hsl(275, 57%, 78%)"
 
 # ---------------------------------------------------------------------------
 # EXTRAS — Cores utilitárias do setup
 # ---------------------------------------------------------------------------
 extra:
-  # Border inativo (bg3 — GlazeWM other_windows / Tacky Borders)
+  # Border inativo (Rosé Pine highlight_med — GlazeWM other_windows / Tacky Borders)
   border_inactive:
-    hex: "#665c54"
-    rgb: "rgb(102, 92, 84)"
-    hsl: "hsl(27, 10%, 36%)"
+    hex: "#403d52"
+    rgb: "rgb(64, 61, 82)"
+    hsl: "hsl(249, 15%, 28%)"
 
-  # Cursor border (WezTerm / Focus Trail)
+  # Cursor border (WezTerm)
   cursor:
-    hex: "#fe8019"
-    rgb: "rgb(254, 128, 25)"
-    hsl: "hsl(27, 99%, 55%)"
-    note: "Mesmo valor que accent.rose — laranja Gruvbox como acento primário"
+    hex: "#bea3c7"
+    rgb: "rgb(190, 163, 199)"
+    hsl: "hsl(285, 24%, 71%)"
+    note: "Mesmo valor que accent.rose — acento primário do setup"
 
 # ---------------------------------------------------------------------------
-# ANSI — Paleta canônica 16 cores do terminal (morhetz/gruvbox)
-#   Desacopla ANSI Cyan (aqua #689d6a/#8ec07c) do acento primário de UI (#fe8019)
+# ANSI — Paleta 16 cores do terminal (mapeamento oficial Rosé Pine + brights)
 # ---------------------------------------------------------------------------
 ansi:
-  black:          { hex: "#3c3836" }  # bg1
-  red:            { hex: "#cc241d" }  # neutral red
-  green:          { hex: "#98971a" }  # neutral green
-  yellow:         { hex: "#d79921" }  # neutral yellow
-  blue:           { hex: "#458588" }  # neutral blue
-  magenta:        { hex: "#b16286" }  # neutral purple
-  cyan:           { hex: "#689d6a" }  # neutral aqua
-  white:          { hex: "#a89984" }  # fg4
-  bright_black:   { hex: "#928374" }  # gray
-  bright_red:     { hex: "#fb4934" }  # bright red
-  bright_green:   { hex: "#b8bb26" }  # bright green
-  bright_yellow:  { hex: "#fabd2f" }  # bright yellow
-  bright_blue:    { hex: "#83a598" }  # bright blue
-  bright_magenta: { hex: "#d3869b" }  # bright purple
-  bright_cyan:    { hex: "#8ec07c" }  # bright aqua
-  bright_white:   { hex: "#ebdbb2" }  # fg1
+  blue: { hex: "#9ccfd8" }
+  cyan: { hex: "#bea3c7" }
 
 # ---------------------------------------------------------------------------
-# DERIVED — Referência dos valores derivados automaticamente (derived_mode: auto)
+# DERIVED — Variações usadas no setup (cada uma aceita "#rrggbb" ou "auto")
+# Fórmulas auto: ver docs/superpowers/specs/2026-12-16-palette-single-source-of-truth-design.md
 # ---------------------------------------------------------------------------
 derived:
-  glass:       { hex: "#232425" }  # auto: mix(base.background, base.surface, 0.55)
-  pine_bright: { hex: "#d3d738" }  # auto: shift_lightness(accent.pine, +0.09)
-  pine_dark:   { hex: "#9b9d20" }  # auto: shift_lightness(accent.pine, -0.07)
-  rose_bright: { hex: "#f7a353" }  # auto: mix(accent.rose, base.text, 0.38)
-  rose_dark:   { hex: "#733401" }  # auto: shift_lightness(accent.rose, -0.32)
-  iris_dark:   { hex: "#672638" }  # auto: shift_lightness(accent.iris, -0.40)
-  text_strong: { hex: "#e6c8ad" }  # auto: mix(base.text, accent.iris, 0.22)
+  glass:       { hex: "#141219" }  # auto: mix(base.background, base.surface, 0.55) — vidro fumê (Zen/Vencord/Vimium)
+  pine_bright: { hex: "#3e8fb0" }  # auto: shift_lightness(accent.pine, +0.09) — ANSI bright green
+  pine_dark:   { hex: "#285d73" }  # auto: shift_lightness(accent.pine, -0.07) — botão brand pressionado
+  rose_bright: { hex: "#d4bddb" }  # auto: mix(accent.rose, base.text, 0.38) — ANSI bright cyan
+  rose_dark:   { hex: "#6f4b7c" }  # auto: shift_lightness(accent.rose, -0.32) — borda ativa (início)
+  iris_dark:   { hex: "#5c2a98" }  # auto: shift_lightness(accent.iris, -0.40) — borda ativa (fim)
+  text_strong: { hex: "#e0def4" }  # auto: mix(base.text, accent.iris, 0.22) — texto forte (README SVGs)
 
 # ---------------------------------------------------------------------------
 # DIFF — Fundos de diff (git delta + Neovim)
 # ---------------------------------------------------------------------------
 diff:
-  add:         { hex: "#444722" }  # auto: mix(base.background, accent.pine, 0.25)
-  add_emph:    { hex: "#6b6e24" }  # auto: mix(base.background, accent.pine, 0.50)
-  delete:      { hex: "#3e2624" }  # auto: mix(base.background, accent.love, 0.15)
-  delete_emph: { hex: "#5b2b26" }  # auto: mix(base.background, accent.love, 0.28)
+  add:         { hex: "#16262f" }  # auto: mix(base.background, accent.pine, 0.25)
+  add_emph:    { hex: "#214050" }  # auto: mix(base.background, accent.pine, 0.50)
+  delete:      { hex: "#2d1a26" }  # auto: mix(base.background, accent.love, 0.15)
+  delete_emph: { hex: "#4a2238" }  # auto: mix(base.background, accent.love, 0.28)
 
 # ---------------------------------------------------------------------------
 # CHROME — Botões de janela estilo macOS (nunca derivados)
@@ -195,22 +178,22 @@ chrome:
   maximize: { hex: "#27c93f" }
 
 # ---------------------------------------------------------------------------
-# DAWN — Paleta clara Gruvbox Light Hard (SVGs light do README e light-dark() do Zen)
+# DAWN — Paleta clara (SVGs light do README e light-dark() do Zen)
 # ---------------------------------------------------------------------------
 dawn:
-  background:  { hex: "#f9f5d7" }
-  surface:     { hex: "#fbf1c7" }
-  surface_alt: { hex: "#f2e5bc" }
-  overlay:     { hex: "#e5d5ad" }
-  muted:       { hex: "#7c6f64" }
-  subtle:      { hex: "#665c54" }
-  text:        { hex: "#3a3532" }
-  text_strong: { hex: "#242220" }
-  love:        { hex: "#9d0006" }
-  gold:        { hex: "#b57614" }
-  gold_pill:   { hex: "#8f5c0d" }
-  rose:        { hex: "#af3a03" }
-  pine:        { hex: "#79740e" }
-  foam:        { hex: "#076678" }
-  iris_text:   { hex: "#8f3f71" }
-  iris_border: { hex: "#b16286" }
+  background:  { hex: "#faf4ed" }
+  surface:     { hex: "#f2e9e1" }
+  surface_alt: { hex: "#fffaf3" }
+  overlay:     { hex: "#ebe2d8" }
+  muted:       { hex: "#797593" }
+  subtle:      { hex: "#6e6a86" }
+  text:        { hex: "#575279" }
+  text_strong: { hex: "#423e5c" }
+  love:        { hex: "#b4637a" }
+  gold:        { hex: "#ea9d34" }
+  gold_pill:   { hex: "#a86b15" }
+  rose:        { hex: "#d7827e" }
+  pine:        { hex: "#286983" }
+  foam:        { hex: "#56949f" }
+  iris_text:   { hex: "#795b9e" }
+  iris_border: { hex: "#907aa9" }

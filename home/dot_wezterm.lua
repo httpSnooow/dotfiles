@@ -76,12 +76,12 @@ config.show_new_tab_button_in_tab_bar = false
 -- Tokens de fundo/superfície sincronizados pelo palette.yaml (base vs terminal).
 -- Em temas com fundo de terminal secundário (ex: Paper Minimal post-it), o tema
 -- principal usa PALETTE_BASE_* (branco minimal) e Meh+E alterna para PALETTE_TERM_* (post-it).
-local PALETTE_BASE_BG = "#1d2021" -- base.background
-local PALETTE_BASE_SURFACE = "#282828" -- base.surface
-local PALETTE_BASE_OVERLAY = "#3c3836" -- base.overlay
-local PALETTE_TERM_BG = "#1d2021" -- terminal.background
-local PALETTE_TERM_SURFACE = "#282828" -- terminal.surface
-local PALETTE_TERM_OVERLAY = "#3c3836" -- terminal.overlay
+local PALETTE_BASE_BG = "#0c0b0f" -- base.background
+local PALETTE_BASE_SURFACE = "#1a1720" -- base.surface
+local PALETTE_BASE_OVERLAY = "#26222f" -- base.overlay
+local PALETTE_TERM_BG = "#0c0b0f" -- terminal.background
+local PALETTE_TERM_SURFACE = "#1a1720" -- terminal.surface
+local PALETTE_TERM_OVERLAY = "#26222f" -- terminal.overlay
 
 wezterm.on("format-tab-title", function(tab, _tabs, _panes, cfg, hover, max_width)
   local title = tab.tab_title
@@ -119,10 +119,10 @@ wezterm.on("format-tab-title", function(tab, _tabs, _panes, cfg, hover, max_widt
   local is_alt_bg_override = has_alt_terminal_bg and type(cfg_bg) == "string" and cfg_bg:lower() == PALETTE_TERM_BG:lower()
   local is_frosted = cfg.win32_system_backdrop == "Acrylic"
   local active_bg = is_alt_bg_override and PALETTE_TERM_SURFACE or (is_frosted and PALETTE_BASE_OVERLAY or PALETTE_BASE_SURFACE)
-  local active_idx = "#fe8019"
-  local active_fg = "#ebdbb2"
+  local active_idx = "#bea3c7"
+  local active_fg = "#f8f2f5"
   local inactive_bg = is_alt_bg_override and PALETTE_TERM_BG or PALETTE_BASE_BG
-  local inactive_fg = hover and "#bdae93" or "#928374"
+  local inactive_fg = hover and "#908caa" or "#6e6a86"
 
   if tab.is_active then
     return {
@@ -592,49 +592,49 @@ config.colors = {
   -- background = '#3b224c',
   -- background = "#181616", -- vague.nvim bg
   -- background = "#080808", -- almost black
-  background = "#1d2021", -- base.background
-  foreground = "#ebdbb2", -- base.text
-  cursor_border = "#fe8019", -- accent.rose
-  cursor_bg = "#fe8019", -- accent.rose
-  cursor_fg = "#1d2021", -- base.background
-  selection_bg = "#3c3836", -- base.overlay
-  selection_fg = "#ebdbb2", -- base.text
+  background = "#0c0b0f", -- base.background
+  foreground = "#f8f2f5", -- base.text
+  cursor_border = "#bea3c7", -- accent.rose
+  cursor_bg = "#bea3c7", -- accent.rose
+  cursor_fg = "#0c0b0f", -- base.background
+  selection_bg = "#26222f", -- base.overlay
+  selection_fg = "#f8f2f5", -- base.text
 
   ansi = {
-    "#3c3836", -- black   (ansi.black)
-    "#cc241d", -- red     (ansi.red)
-    "#98971a", -- green   (ansi.green)
-    "#d79921", -- yellow  (ansi.yellow)
-    "#458588", -- blue    (ansi.blue)
-    "#b16286", -- magenta (ansi.magenta)
-    "#689d6a", -- cyan    (ansi.cyan)
-    "#a89984", -- white   (ansi.white)
+    "#26222f", -- black   (ansi.black)
+    "#eb6f92", -- red     (ansi.red)
+    "#31748f", -- green   (ansi.green)
+    "#f6c177", -- yellow  (ansi.yellow)
+    "#9ccfd8", -- blue    (ansi.blue)
+    "#c4a7e7", -- magenta (ansi.magenta)
+    "#bea3c7", -- cyan    (ansi.cyan)
+    "#908caa", -- white   (ansi.white)
   },
   brights = {
-    "#928374", -- bright black   (ansi.bright_black)
-    "#fb4934", -- bright red     (ansi.bright_red)
-    "#b8bb26", -- bright green   (ansi.bright_green)
-    "#fabd2f", -- bright yellow  (ansi.bright_yellow)
-    "#83a598", -- bright blue    (ansi.bright_blue)
-    "#d3869b", -- bright magenta (ansi.bright_magenta)
-    "#8ec07c", -- bright cyan    (ansi.bright_cyan)
-    "#ebdbb2", -- bright white   (ansi.bright_white)
+    "#6e6a86", -- bright black   (ansi.bright_black)
+    "#f093ad", -- bright red     (ansi.bright_red)
+    "#3b8dad", -- bright green   (ansi.bright_green)
+    "#f9d29d", -- bright yellow  (ansi.bright_yellow)
+    "#b9dde4", -- bright blue    (ansi.bright_blue)
+    "#d9c7f0", -- bright magenta (ansi.bright_magenta)
+    "#d0bcd6", -- bright cyan    (ansi.bright_cyan)
+    "#f8f2f5", -- bright white   (ansi.bright_white)
   },
 
   tab_bar = {
-    background = "#1d2021",
+    background = "#0c0b0f",
     -- background = "rgba(0, 0, 0, 0%)",
     active_tab = {
-      bg_color = "#1d2021",
-      fg_color = "#fe8019",
+      bg_color = "#0c0b0f",
+      fg_color = "#bea3c7",
       intensity = "Normal",
       underline = "None",
       italic = false,
       strikethrough = false,
     },
     inactive_tab = {
-      bg_color = "#1d2021",
-      fg_color = "#ebdbb2",
+      bg_color = "#0c0b0f",
+      fg_color = "#f8f2f5",
       intensity = "Normal",
       underline = "None",
       italic = false,
@@ -643,7 +643,7 @@ config.colors = {
 
     new_tab = {
       -- bg_color = "rgba(59, 34, 76, 50%)",
-      bg_color = "#1d2021",
+      bg_color = "#0c0b0f",
       fg_color = "white",
     },
   },
@@ -651,7 +651,7 @@ config.colors = {
 
 config.window_frame = {
   font = wezterm.font({ family = "JetBrainsMono Nerd Font", weight = "Regular" }),
-  active_titlebar_bg = "#1d2021",
+  active_titlebar_bg = "#0c0b0f",
   -- active_titlebar_bg = "#181616",
 }
 
