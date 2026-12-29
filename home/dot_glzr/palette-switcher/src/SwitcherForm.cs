@@ -50,15 +50,19 @@ namespace GlazePaletteSwitcher
         private readonly Font _fontEmpty;
         private bool _squareCorners;
         private bool _lightVariant;
+        private bool _wallpaperMode;
         private bool _usingDwmRoundCorners;
         private bool _hoveredCornerToggle;
         private bool _hoveredVariantToggle;
+        private bool _hoveredWallpaperToggle;
         private bool _applyingCorners;
+        private bool _applyingWallpaper;
         private string _cornerStatusText;
         private bool _cornerStatusIsError;
         private int _cornerNoticeTicks;
 
         private readonly SwitcherController _controller;
+        private WallpaperPickerController _wallpaperController;
         private readonly BorderPreviewClient _borderClient;
         private readonly string _repoRoot;
         private readonly SwitcherOptions _options;
@@ -85,6 +89,7 @@ namespace GlazePaletteSwitcher
 
         // Cached layout rects (computed on resize / paint)
         private Rectangle _searchRect;
+        private Rectangle _wallpaperToggleRect;
         private Rectangle _variantToggleRect;
         private Rectangle _cornerToggleRect;
         private Rectangle _listRect;
@@ -140,7 +145,7 @@ namespace GlazePaletteSwitcher
             _caretTimer.Tick += delegate
             {
                 _caretVisible = !_caretVisible;
-                if (_controller.Mode == SwitcherMode.Applying || _applyingCorners)
+                if (_controller.Mode == SwitcherMode.Applying || _applyingCorners || _applyingWallpaper)
                 {
                     _progressPhase = (_progressPhase + 0.12f) % 1.0f;
                     Invalidate(_footerRect);
@@ -230,7 +235,7 @@ namespace GlazePaletteSwitcher
         protected override void OnDeactivate(EventArgs e)
         {
             base.OnDeactivate(e);
-            if (_shown && !_closing && _controller.Mode != SwitcherMode.Applying && !_applyingCorners)
+            if (_shown && !_closing && _controller.Mode != SwitcherMode.Applying && !_applyingCorners && !_applyingWallpaper)
                 CloseSafely();
         }
 
@@ -243,24 +248,39 @@ namespace GlazePaletteSwitcher
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (keyData == (Keys.Control | Keys.W))
+            {
+                if (_controller.Mode != SwitcherMode.Applying && !_applyingCorners && !_applyingWallpaper)
+                    ToggleWallpaperMode();
+                return true;
+            }
+            if (keyData == (Keys.Control | Keys.R) && _wallpaperMode)
+            {
+                if (!_applyingWallpaper)
+                    ApplyWallpaperAsync(null, true);
+                return true;
+            }
             if (keyData == (Keys.Control | Keys.B))
             {
-                if (_controller.Mode != SwitcherMode.Applying && !_applyingCorners)
+                if (_controller.Mode != SwitcherMode.Applying && !_applyingCorners && !_applyingWallpaper)
                     ToggleCornersAsync();
                 return true;
             }
             if (keyData == (Keys.Control | Keys.L))
             {
-                if (_controller.Mode != SwitcherMode.Applying && !_applyingCorners)
+                if (_controller.Mode != SwitcherMode.Applying && !_applyingCorners && !_applyingWallpaper)
                     ToggleVariantMode();
                 return true;
             }
-            if (_applyingCorners)
+            if (_applyingCorners || _applyingWallpaper)
                 return true;
             string keyName = MapKeyData(keyData);
             if (keyName != null)
             {
-                HandleOutcome(_controller.HandleKey(keyName));
+                if (_wallpaperMode)
+                    HandleWallpaperOutcome(_wallpaperController.HandleKey(keyName));
+                else
+                    HandleOutcome(_controller.HandleKey(keyName));
                 return true;
             }
             return base.ProcessCmdKey(ref msg, keyData);
@@ -269,14 +289,17 @@ namespace GlazePaletteSwitcher
         protected override void OnKeyPress(KeyPressEventArgs e)
         {
             base.OnKeyPress(e);
-            if (_applyingCorners)
+            if (_applyingCorners || _applyingWallpaper)
             {
                 e.Handled = true;
                 return;
             }
             if (!char.IsControl(e.KeyChar))
             {
-                HandleOutcome(_controller.HandleChar(e.KeyChar));
+                if (_wallpaperMode)
+                    HandleWallpaperOutcome(_wallpaperController.HandleChar(e.KeyChar));
+                else
+                    HandleOutcome(_controller.HandleChar(e.KeyChar));
                 e.Handled = true;
             }
         }
@@ -295,31 +318,41 @@ namespace GlazePaletteSwitcher
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            if (_controller.Mode == SwitcherMode.Applying || _applyingCorners)
+            if (_controller.Mode == SwitcherMode.Applying || _applyingCorners || _applyingWallpaper)
                 return;
             bool overCorner = _cornerToggleRect.Contains(e.X, e.Y);
             bool overVariant = _variantToggleRect.Contains(e.X, e.Y);
-            int idx = (overCorner || overVariant) ? -1 : HitTestRow(e.X, e.Y);
+            bool overWall = _wallpaperToggleRect.Contains(e.X, e.Y);
+            int idx = (overCorner || overVariant || overWall) ? -1 : HitTestRow(e.X, e.Y);
             bool cornerChanged = overCorner != _hoveredCornerToggle;
             bool variantChanged = overVariant != _hoveredVariantToggle;
+            bool wallChanged = overWall != _hoveredWallpaperToggle;
             bool rowChanged = idx != _hoveredIndex;
-            if (cornerChanged || variantChanged || rowChanged)
+            if (cornerChanged || variantChanged || wallChanged || rowChanged)
             {
                 _hoveredCornerToggle = overCorner;
                 _hoveredVariantToggle = overVariant;
+                _hoveredWallpaperToggle = overWall;
                 _hoveredIndex = idx;
-                Cursor = (overCorner || overVariant || idx >= 0) ? Cursors.Hand : Cursors.Default;
+                Cursor = (overCorner || overVariant || overWall || idx >= 0) ? Cursors.Hand : Cursors.Default;
                 if (idx >= 0)
-                    HandleOutcome(_controller.SelectIndex(idx));
+                {
+                    if (_wallpaperMode)
+                        HandleWallpaperOutcome(_wallpaperController.SelectIndex(idx));
+                    else
+                        HandleOutcome(_controller.SelectIndex(idx));
+                }
                 else
+                {
                     Invalidate();
+                }
             }
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            if (_controller.Mode == SwitcherMode.Applying || _applyingCorners)
+            if (_controller.Mode == SwitcherMode.Applying || _applyingCorners || _applyingWallpaper)
                 return;
             if (e.Button == MouseButtons.Right)
             {
@@ -328,6 +361,11 @@ namespace GlazePaletteSwitcher
             }
             if (e.Button == MouseButtons.Left)
             {
+                if (_wallpaperToggleRect.Contains(e.X, e.Y))
+                {
+                    ToggleWallpaperMode();
+                    return;
+                }
                 if (_variantToggleRect.Contains(e.X, e.Y))
                 {
                     ToggleVariantMode();
@@ -340,8 +378,250 @@ namespace GlazePaletteSwitcher
                 }
                 int idx = HitTestRow(e.X, e.Y);
                 if (idx >= 0)
-                    HandleOutcome(_controller.HandleClick(idx));
+                {
+                    if (_wallpaperMode)
+                    {
+                        _wallpaperController.SelectIndex(idx);
+                        HandleWallpaperOutcome(SwitcherOutcomeKind.ApplyRequested);
+                    }
+                    else
+                    {
+                        HandleOutcome(_controller.HandleClick(idx));
+                    }
+                }
             }
+        }
+
+        private void ToggleWallpaperMode()
+        {
+            _wallpaperMode = !_wallpaperMode;
+            _scrollOffset = 0;
+            _hoveredIndex = -1;
+            if (_wallpaperMode)
+            {
+                EnsureWallpaperControllerLoaded();
+                EnsureRowVisible(_wallpaperController.SelectedIndex);
+                EnsureWallpaperThumbnailAsync(_wallpaperController.SelectedEntry);
+            }
+            else
+            {
+                EnsureRowVisible(_controller.SelectedIndex);
+            }
+            Invalidate();
+        }
+
+        private void EnsureWallpaperControllerLoaded()
+        {
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string wpDir = Path.Combine(home, "Pictures", "wallpapers");
+            string localWpJson = Path.Combine(home, ".config", "colors", "wallpapers.local.json");
+            PalettePreset active = _controller.VisualThemePreset;
+            string activeId = active != null ? active.Id : "rose-pine-nebula";
+            string activeOverride = WallpaperPickerController.ReadActiveOverridePath(localWpJson, activeId);
+            List<WallpaperEntry> items = WallpaperPickerController.Discover(wpDir, activeOverride);
+            _wallpaperController = new WallpaperPickerController(items);
+        }
+
+        private void HandleWallpaperOutcome(SwitcherOutcomeKind kind)
+        {
+            if (kind == SwitcherOutcomeKind.Close)
+            {
+                _wallpaperMode = false;
+                _scrollOffset = 0;
+                _hoveredIndex = -1;
+                Invalidate();
+                return;
+            }
+            if (kind == SwitcherOutcomeKind.SelectionChanged)
+            {
+                EnsureRowVisible(_wallpaperController.SelectedIndex);
+                EnsureWallpaperThumbnailAsync(_wallpaperController.SelectedEntry);
+                Invalidate();
+                return;
+            }
+            if (kind == SwitcherOutcomeKind.ApplyRequested && _wallpaperController.SelectedEntry != null)
+            {
+                ApplyWallpaperAsync(_wallpaperController.SelectedEntry, false);
+            }
+        }
+
+        private void EnsureWallpaperThumbnailAsync(WallpaperEntry entry)
+        {
+            if (entry == null || string.IsNullOrWhiteSpace(entry.FullPath))
+                return;
+
+            string cacheKey = "wp:" + entry.FullPath;
+            lock (_thumbnailRequested)
+            {
+                if (_thumbnailRequested.Contains(cacheKey))
+                    return;
+                _thumbnailRequested.Add(cacheKey);
+            }
+
+            string path = entry.FullPath;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    if (!File.Exists(path)) return;
+                    byte[] bytes = File.ReadAllBytes(path);
+                    Bitmap thumb = null;
+                    using (MemoryStream ms = new MemoryStream(bytes))
+                    using (Image img = Image.FromStream(ms))
+                    {
+                        thumb = CreateAspectFillThumbnail(img, S(420), S(236));
+                    }
+                    if (thumb != null)
+                    {
+                        if (_closing || IsDisposed || !IsHandleCreated) { thumb.Dispose(); return; }
+                        try
+                        {
+                            BeginInvoke((Action)delegate
+                            {
+                                if (_closing || IsDisposed) { thumb.Dispose(); return; }
+                                Bitmap old;
+                                if (_thumbnailCache.TryGetValue(cacheKey, out old) && old != null)
+                                    old.Dispose();
+                                _thumbnailCache[cacheKey] = thumb;
+                                Invalidate();
+                            });
+                        }
+                        catch { thumb.Dispose(); }
+                    }
+                }
+                catch { }
+            });
+        }
+
+        private void ApplyWallpaperAsync(WallpaperEntry entry, bool resetDefault)
+        {
+            if (_applyingWallpaper || _applyingCorners || _controller.Mode == SwitcherMode.Applying)
+                return;
+
+            PalettePreset active = _controller.VisualThemePreset;
+            string presetId = active != null ? active.Id : "rose-pine-nebula";
+            _applyingWallpaper = true;
+            _cornerStatusIsError = false;
+            _cornerNoticeTicks = 0;
+            _cornerStatusText = resetDefault
+                ? "Restaurando wallpaper padrão..."
+                : ("Aplicando " + entry.DisplayName + "...");
+            _caretTimer.Interval = 60;
+            Invalidate();
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                bool ok = false;
+                string errText = null;
+                try
+                {
+                    string scriptPath = Path.Combine(_repoRoot, "scripts", "apply_wallpaper.ps1");
+                    string shellExe = FindPowerShellExe();
+                    StringBuilder sb = new StringBuilder();
+                    sb.Append("-NoProfile -ExecutionPolicy Bypass -File \"");
+                    sb.Append(scriptPath);
+                    sb.Append("\" -Preset \"");
+                    sb.Append(presetId);
+                    sb.Append("\" -RepoRoot \"");
+                    sb.Append(_repoRoot);
+                    sb.Append("\" ");
+                    if (resetDefault)
+                        sb.Append("-Reset");
+                    else
+                    {
+                        sb.Append("-File \"");
+                        sb.Append(entry.FullPath);
+                        sb.Append("\"");
+                    }
+                    if (_options.DryRun) sb.Append(" -DryRun");
+
+                    ProcessStartInfo psi = new ProcessStartInfo
+                    {
+                        FileName = shellExe,
+                        Arguments = sb.ToString(),
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        StandardOutputEncoding = Encoding.UTF8,
+                        StandardErrorEncoding = Encoding.UTF8,
+                        CreateNoWindow = true
+                    };
+                    using (Process proc = Process.Start(psi))
+                    {
+                        if (proc != null)
+                        {
+                            StringBuilder outBuf = new StringBuilder();
+                            StringBuilder errBuf = new StringBuilder();
+                            object bufGate = new object();
+                            proc.OutputDataReceived += delegate(object s, DataReceivedEventArgs ev)
+                            {
+                                if (ev.Data != null) { lock (bufGate) { outBuf.AppendLine(ev.Data); } }
+                            };
+                            proc.ErrorDataReceived += delegate(object s, DataReceivedEventArgs ev)
+                            {
+                                if (ev.Data != null) { lock (bufGate) { errBuf.AppendLine(ev.Data); } }
+                            };
+                            proc.BeginOutputReadLine();
+                            proc.BeginErrorReadLine();
+
+                            bool exited = proc.WaitForExit(20000);
+                            if (exited)
+                                Thread.Sleep(80);
+                            else
+                                try { proc.Kill(); } catch { }
+                            try { proc.CancelOutputRead(); } catch { }
+                            try { proc.CancelErrorRead(); } catch { }
+
+                            string stdout, stderr;
+                            lock (bufGate)
+                            {
+                                stdout = outBuf.ToString();
+                                stderr = errBuf.ToString();
+                            }
+
+                            if (exited && proc.ExitCode == 0)
+                                ok = true;
+                            else
+                                errText = SwitcherController.FormatInlineError(!string.IsNullOrWhiteSpace(stderr) ? stderr : stdout);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    errText = ex.Message;
+                }
+
+                if (!IsDisposed && IsHandleCreated)
+                {
+                    try
+                    {
+                        BeginInvoke((Action)delegate
+                        {
+                            _applyingWallpaper = false;
+                            _caretTimer.Interval = 500;
+                            if (ok)
+                            {
+                                if (_wallpaperController != null)
+                                    _wallpaperController.MarkActive(resetDefault ? null : entry.FullPath);
+                                _cornerStatusIsError = false;
+                                _cornerStatusText = resetDefault
+                                    ? "Wallpaper padrão restaurado"
+                                    : ("Wallpaper aplicado: " + entry.DisplayName);
+                                _cornerNoticeTicks = 5;
+                                try { Activate(); SetForegroundWindow(Handle); } catch { }
+                            }
+                            else
+                            {
+                                _cornerStatusIsError = true;
+                                _cornerStatusText = errText ?? "Falha ao aplicar wallpaper.";
+                                _cornerNoticeTicks = 8;
+                            }
+                            Invalidate();
+                        });
+                    }
+                    catch { }
+                }
+            });
         }
 
         private void ToggleVariantMode()
@@ -821,28 +1101,28 @@ namespace GlazePaletteSwitcher
             }
 
             // Query text or placeholder
-            bool hasQuery = !string.IsNullOrEmpty(_controller.Query);
-            string display = hasQuery ? _controller.Query : "Buscar paleta...";
+            string activeQuery = _wallpaperMode && _wallpaperController != null ? _wallpaperController.Query : _controller.Query;
+            bool hasQuery = !string.IsNullOrEmpty(activeQuery);
+            string display = hasQuery ? activeQuery : (_wallpaperMode ? "Buscar wallpaper..." : "Buscar paleta...");
             Color textColor = hasQuery ? t.Text : t.Muted;
             Font searchFont = hasQuery ? _fontSearch : _fontSearchPlaceholder;
 
             int textStartX = _searchRect.Left + S(44);
             // Offset placeholder slightly right so blinking caret at textStartX never overlaps the first italic glyph
             int drawX = hasQuery ? textStartX : textStartX + S(6);
-            int textWidth = Math.Max(S(100), _variantToggleRect.Left - S(10) - drawX);
+            int textWidth = Math.Max(S(80), _wallpaperToggleRect.Left - S(10) - drawX);
             Rectangle textRect = new Rectangle(drawX, _searchRect.Top, textWidth, _searchRect.Height);
             using (SolidBrush tb = new SolidBrush(textColor))
             using (StringFormat sf = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 g.DrawString(display, searchFont, tb, textRect, sf);
 
-                if (_caretVisible && _controller.Mode == SwitcherMode.Browsing && !_applyingCorners)
+                if (_caretVisible && _controller.Mode == SwitcherMode.Browsing && !_applyingCorners && !_applyingWallpaper)
                 {
                     float caretX = textStartX;
                     if (hasQuery)
                     {
-                        // MeasureString without GenericTypographic includes GDI+ glyph overhang padding, preventing overlap on the last character
-                        SizeF measured = g.MeasureString(_controller.Query, searchFont, textRect.Width, sf);
+                        SizeF measured = g.MeasureString(activeQuery, searchFont, textRect.Width, sf);
                         caretX = Math.Min(textRect.Right - S(4), textRect.Left + measured.Width - S(2));
                     }
                     using (Pen caretPen = new Pen(t.Rose, Math.Max(1.5f, 2f * _scale)))
@@ -850,6 +1130,33 @@ namespace GlazePaletteSwitcher
                         g.DrawLine(caretPen, caretX, _searchRect.Top + S(14), caretX, _searchRect.Bottom - S(14));
                     }
                 }
+            }
+
+            // Interactive Wallpaper Picker pill (clickable + Ctrl+W)
+            Color wpBg = (_hoveredWallpaperToggle || _wallpaperMode)
+                ? Color.FromArgb(_hoveredWallpaperToggle ? 48 : 34, t.Foam)
+                : t.Overlay;
+            Color wpBorder = (_hoveredWallpaperToggle || _wallpaperMode)
+                ? Color.FromArgb(_hoveredWallpaperToggle ? 220 : 160, t.Foam)
+                : Color.FromArgb(90, t.Muted);
+            using (GraphicsPath wpPath = CreateRoundedRect(_wallpaperToggleRect, S(8)))
+            using (SolidBrush wpBrush = new SolidBrush(wpBg))
+            using (Pen wpPen = new Pen(wpBorder, 1f))
+            {
+                g.FillPath(wpBrush, wpPath);
+                g.DrawPath(wpPen, wpPath);
+            }
+            Rectangle wpLblRect = new Rectangle(_wallpaperToggleRect.Left + S(8), _wallpaperToggleRect.Top, _wallpaperToggleRect.Width - S(30), _wallpaperToggleRect.Height);
+            using (SolidBrush wpLblBrush = new SolidBrush((_hoveredWallpaperToggle || _wallpaperMode) ? t.Text : t.Subtle))
+            using (StringFormat wpsf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString("Walls", _fontBadge, wpLblBrush, wpLblRect, wpsf);
+            }
+            Rectangle wpKeyRect = new Rectangle(_wallpaperToggleRect.Right - S(26), _wallpaperToggleRect.Top, S(20), _wallpaperToggleRect.Height);
+            using (SolidBrush wpKeyBrush = new SolidBrush((_hoveredWallpaperToggle || _wallpaperMode) ? t.Foam : t.Muted))
+            using (StringFormat wpksf = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString("^W", _fontPill, wpKeyBrush, wpKeyRect, wpksf);
             }
 
             // Interactive Dark/Light variant toggle pill (clickable + Ctrl+L)
@@ -956,10 +1263,12 @@ namespace GlazePaletteSwitcher
             }
 
             // Count badge pill
-            int shown = _controller.FilteredPresets.Count;
-            int total = _controller.AllPresets.Count;
+            int shown = _wallpaperMode && _wallpaperController != null ? _wallpaperController.FilteredEntries.Count : _controller.FilteredPresets.Count;
+            int total = _wallpaperMode && _wallpaperController != null ? _wallpaperController.AllEntries.Count : _controller.AllPresets.Count;
+            string unitSingular = _wallpaperMode ? "wall" : "tema";
+            string unitPlural = _wallpaperMode ? "walls" : "temas";
             string badge = shown == total
-                ? string.Format("{0} {1}", total, total == 1 ? "tema" : "temas")
+                ? string.Format("{0} {1}", total, total == 1 ? unitSingular : unitPlural)
                 : string.Format("{0}/{1}", shown, total);
 
             Rectangle badgeRect = new Rectangle(_searchRect.Right - S(96), _searchRect.Top + S(13), S(78), S(24));
@@ -985,6 +1294,12 @@ namespace GlazePaletteSwitcher
             g.SetClip(_listRect);
             try
             {
+                if (_wallpaperMode && _wallpaperController != null)
+                {
+                    DrawWallpaperList(g, t);
+                    return;
+                }
+
                 IList<PalettePreset> items = _controller.FilteredPresets;
                 if (items.Count == 0)
                 {
@@ -1095,8 +1410,84 @@ namespace GlazePaletteSwitcher
             }
         }
 
+        private void DrawWallpaperList(Graphics g, PalettePreset t)
+        {
+            IList<WallpaperEntry> items = _wallpaperController.FilteredEntries;
+            if (items.Count == 0)
+            {
+                using (SolidBrush eb = new SolidBrush(t.Muted))
+                using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                {
+                    g.DrawString("Nenhum wallpaper em ~/Pictures/wallpapers", _fontEmpty, eb, _listRect, sf);
+                }
+                return;
+            }
+
+            int rowH = S(58);
+            int rowGap = S(8);
+            int pad = S(12);
+            for (int i = 0; i < items.Count; i++)
+            {
+                int y = _listRect.Top + pad + i * (rowH + rowGap) - _scrollOffset;
+                if (y + rowH < _listRect.Top || y > _listRect.Bottom)
+                    continue;
+                Rectangle row = new Rectangle(_listRect.Left + pad, y, _listRect.Width - pad * 2, rowH);
+                bool selected = i == _wallpaperController.SelectedIndex;
+                bool hovered = i == _hoveredIndex;
+                WallpaperEntry item = items[i];
+
+                Color fill = selected ? t.Overlay : (hovered ? Color.FromArgb(140, t.Overlay) : t.Surface);
+                using (GraphicsPath rp = CreateRoundedRect(row, S(10)))
+                using (SolidBrush fb = new SolidBrush(fill))
+                {
+                    g.FillPath(fb, rp);
+                    if (selected)
+                    {
+                        using (Pen bp = new Pen(Color.FromArgb(180, t.Foam), 1.2f))
+                            g.DrawPath(bp, rp);
+                    }
+                }
+                if (selected)
+                {
+                    Rectangle bar = new Rectangle(row.Left + S(4), row.Top + S(10), S(3), row.Height - S(20));
+                    using (GraphicsPath barP = CreateRoundedRect(bar, S(2)))
+                    using (SolidBrush barB = new SolidBrush(t.Foam))
+                        g.FillPath(barB, barP);
+                }
+                int textX = row.Left + S(16);
+                int nameMaxW = row.Width - S(86);
+                using (SolidBrush nb = new SolidBrush(selected ? t.Text : t.Subtle))
+                using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                    g.DrawString(item.DisplayName, selected ? _fontRowBold : _fontRowRegular, nb, new RectangleF(textX, row.Top + S(9), nameMaxW, S(20)), sf);
+
+                if (item.IsActive)
+                {
+                    Rectangle pill = new Rectangle(row.Right - S(66), row.Top + S(8), S(56), S(20));
+                    using (GraphicsPath pp = CreateRoundedRect(pill, S(6)))
+                    using (SolidBrush pb = new SolidBrush(Color.FromArgb(46, t.Pine)))
+                    using (SolidBrush pt = new SolidBrush(t.Pine))
+                    using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    {
+                        g.FillPath(pb, pp);
+                        g.DrawString("\u25cf ativo", _fontPill, pt, pill, sf);
+                    }
+                }
+
+                string sub = string.Format("{0}  \u00b7  {1} KB", item.Extension, item.SizeKb);
+                using (SolidBrush sb = new SolidBrush(t.Muted))
+                using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                    g.DrawString(sub, _fontMeta, sb, new RectangleF(textX, row.Bottom - S(22), row.Width - S(28), S(16)), sf);
+            }
+        }
+
         private void DrawPreviewPane(Graphics g, PalettePreset t)
         {
+            if (_wallpaperMode && _wallpaperController != null)
+            {
+                DrawWallpaperPreviewPane(g, t);
+                return;
+            }
+
             PalettePreset sel = _controller.SelectedPreset;
             if (sel == null)
             {
@@ -1194,6 +1585,55 @@ namespace GlazePaletteSwitcher
             {
                 g.DrawString("\u25a3 " + wpLabel, _fontMeta, wb, new RectangleF(frame.Left, stripY + S(26), frame.Width, S(18)), sf);
             }
+        }
+
+        private void DrawWallpaperPreviewPane(Graphics g, PalettePreset t)
+        {
+            WallpaperEntry sel = _wallpaperController.SelectedEntry;
+            if (sel == null)
+            {
+                using (SolidBrush b = new SolidBrush(t.Muted))
+                using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    g.DrawString("Selecione um wallpaper", _fontMeta, b, _previewRect, sf);
+                return;
+            }
+
+            int pad = S(16);
+            int innerW = _previewRect.Width - pad * 2;
+            int thumbH = (int)(innerW * 9.0 / 16.0);
+            int maxThumbH = _previewRect.Height - S(128);
+            if (thumbH > maxThumbH) thumbH = Math.Max(S(110), maxThumbH);
+            Rectangle frame = new Rectangle(_previewRect.Left + pad, _previewRect.Top + pad, innerW, thumbH);
+
+            Bitmap thumb;
+            bool hasThumb = _thumbnailCache.TryGetValue("wp:" + sel.FullPath, out thumb) && thumb != null;
+            using (GraphicsPath framePath = CreateRoundedRect(frame, S(12)))
+            {
+                GraphicsState frameClip = g.Save();
+                g.SetClip(framePath);
+                if (hasThumb)
+                    g.DrawImage(thumb, frame);
+                else
+                    using (SolidBrush ph = new SolidBrush(t.Surface))
+                        g.FillRectangle(ph, frame);
+                g.Restore(frameClip);
+
+                using (Pen borderPen = new Pen(Color.FromArgb(160, t.Foam), 1.2f))
+                    g.DrawPath(borderPen, framePath);
+            }
+
+            int metaY = frame.Bottom + S(16);
+            using (SolidBrush tb = new SolidBrush(t.Text))
+            using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                g.DrawString(sel.DisplayName, _fontTitle, tb, new RectangleF(frame.Left, metaY, frame.Width, S(24)), sf);
+
+            using (SolidBrush fb = new SolidBrush(t.Subtle))
+            using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                g.DrawString(sel.FileName + "  \u00b7  " + sel.Extension + "  \u00b7  " + sel.SizeKb + " KB", _fontMeta, fb, new RectangleF(frame.Left, metaY + S(26), frame.Width, S(18)), sf);
+
+            using (SolidBrush hb = new SolidBrush(t.Foam))
+            using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                g.DrawString("\u25a3 Sync: Wallpaper Engine + Desktop + Lock Screen (out-of-git)", _fontMeta, hb, new RectangleF(frame.Left, metaY + S(50), frame.Width, S(18)), sf);
         }
 
         private void DrawMiniDesktopMockup(Graphics g, Rectangle frame, PalettePreset p)
@@ -1300,7 +1740,7 @@ namespace GlazePaletteSwitcher
                 g.DrawLine(divPen, _footerRect.Left, _footerRect.Top, _footerRect.Right, _footerRect.Top);
             }
 
-            if (_controller.Mode == SwitcherMode.Applying || _applyingCorners)
+            if (_controller.Mode == SwitcherMode.Applying || _applyingCorners || _applyingWallpaper)
             {
                 // Animated progress bar along top edge of footer
                 int barW = Math.Max(S(80), _footerRect.Width / 3);
@@ -1312,7 +1752,7 @@ namespace GlazePaletteSwitcher
                     g.FillRectangle(pb, Rectangle.Intersect(prog, _footerRect));
                 }
 
-                string statusMsg = _applyingCorners ? (_cornerStatusText ?? "Aplicando bordas...") : _controller.StatusMessage;
+                string statusMsg = (_applyingCorners || _applyingWallpaper) ? (_cornerStatusText ?? "Aplicando...") : _controller.StatusMessage;
                 using (SolidBrush tb = new SolidBrush(t.Rose))
                 using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 {
@@ -1345,7 +1785,9 @@ namespace GlazePaletteSwitcher
                 return;
             }
 
-            string hint = "\u2191\u2193 / ^J^K navegar  \u00b7  ^L claro/escuro  \u00b7  ^B bordas  \u00b7  Enter aplicar  \u00b7  Esc sair";
+            string hint = _wallpaperMode
+                ? "\u2191\u2193 / ^J^K navegar  \u00b7  Enter aplicar  \u00b7  ^R padr\u00e3o  \u00b7  ^W paletas  \u00b7  Esc voltar"
+                : "\u2191\u2193 / ^J^K navegar  \u00b7  ^W walls  \u00b7  ^L claro/escuro  \u00b7  ^B bordas  \u00b7  Enter aplicar";
             using (SolidBrush hb = new SolidBrush(t.Subtle))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
@@ -1365,10 +1807,12 @@ namespace GlazePaletteSwitcher
 
             _searchRect = new Rectangle(0, 0, w, searchH);
             int badgeLeft = _searchRect.Right - S(96);
-            int toggleW = S(156);
-            int variantW = S(104);
-            _cornerToggleRect = new Rectangle(badgeLeft - S(8) - toggleW, _searchRect.Top + S(13), toggleW, S(24));
-            _variantToggleRect = new Rectangle(_cornerToggleRect.Left - S(8) - variantW, _searchRect.Top + S(13), variantW, S(24));
+            int toggleW = S(148);
+            int variantW = S(98);
+            int wallW = S(82);
+            _cornerToggleRect = new Rectangle(badgeLeft - S(6) - toggleW, _searchRect.Top + S(13), toggleW, S(24));
+            _variantToggleRect = new Rectangle(_cornerToggleRect.Left - S(6) - variantW, _searchRect.Top + S(13), variantW, S(24));
+            _wallpaperToggleRect = new Rectangle(_variantToggleRect.Left - S(6) - wallW, _searchRect.Top + S(13), wallW, S(24));
             _listRect = new Rectangle(0, bodyTop, listW, bodyH);
             _previewRect = new Rectangle(listW, bodyTop, w - listW, bodyH);
             _footerRect = new Rectangle(0, h - footerH, w, footerH);
@@ -1442,14 +1886,19 @@ namespace GlazePaletteSwitcher
             int stride = rowH + rowGap;
             int idx = relY / stride;
             int inRow = relY % stride;
-            if (inRow >= rowH || idx < 0 || idx >= _controller.FilteredPresets.Count)
+            int count = _wallpaperMode && _wallpaperController != null
+                ? _wallpaperController.FilteredEntries.Count
+                : _controller.FilteredPresets.Count;
+            if (inRow >= rowH || idx < 0 || idx >= count)
                 return -1;
             return idx;
         }
 
         private int ComputeMaxScroll()
         {
-            int count = _controller.FilteredPresets.Count;
+            int count = _wallpaperMode && _wallpaperController != null
+                ? _wallpaperController.FilteredEntries.Count
+                : _controller.FilteredPresets.Count;
             if (count == 0) return 0;
             int pad = S(12);
             int totalH = pad * 2 + count * S(58) + Math.Max(0, count - 1) * S(8);

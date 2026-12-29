@@ -16,7 +16,8 @@ namespace GlazeOsd
         Mic,
         CapsLock,
         Mode,
-        Dnd
+        Dnd,
+        NightLight
     }
 
     public sealed class OsdOverlayForm : Form
@@ -54,6 +55,7 @@ namespace GlazeOsd
         private bool _muted;
         private string _statusLabel = string.Empty;
         private bool _isStatusOnly;
+        private string _customValueText = string.Empty;
 
         private bool _visibleState;
         private double _showStartMs;
@@ -123,7 +125,7 @@ namespace GlazeOsd
                 RenderFrame((byte)Math.Round(_currentAlpha * 255.0));
         }
 
-        public void ShowOsd(OsdKind kind, int percent, bool muted)
+        public void ShowOsd(OsdKind kind, int percent, bool muted, string customValueText = "")
         {
             if (IsDisposed) return;
             percent = OsdTheme.ClampPercent(percent);
@@ -134,6 +136,7 @@ namespace GlazeOsd
             _muted = muted;
             _isStatusOnly = false;
             _statusLabel = string.Empty;
+            _customValueText = customValueText ?? string.Empty;
 
             if (wasHidden)
             {
@@ -314,10 +317,10 @@ namespace GlazeOsd
                     }
                     else
                     {
-                        // Layout: [icon 24px] [gap 10px] [bar flex] [gap 10px] [label 36px]
+                        // Layout: [icon 24px] [gap 10px] [bar flex] [gap 10px] [label 36-46px]
                         float padX = 14f * scale;
                         float iconBoxW = 22f * scale;
-                        float labelBoxW = 36f * scale;
+                        float labelBoxW = (string.IsNullOrEmpty(_customValueText) ? 36f : 48f) * scale;
                         float gap = 10f * scale;
                         float barX = padX + iconBoxW + gap;
                         float barW = Math.Max(40f * scale, Width - barX - gap - labelBoxW - padX);
@@ -327,7 +330,7 @@ namespace GlazeOsd
 
                         Color accentCol = _muted
                             ? _theme.Love
-                            : (_kind == OsdKind.Brightness ? _theme.Gold : _theme.Rose);
+                            : ((_kind == OsdKind.Brightness || _kind == OsdKind.NightLight) ? _theme.Gold : _theme.Rose);
 
                         // Icon
                         string glyph = ResolveGlyph();
@@ -360,8 +363,10 @@ namespace GlazeOsd
                             }
                         }
 
-                        // Percentage / Muted text
-                        string pctText = _muted ? "mute" : (Math.Round(_displayPercent).ToString() + "%");
+                        // Percentage / Muted / Custom (e.g. 4200K) text
+                        string pctText = !string.IsNullOrEmpty(_customValueText)
+                            ? _customValueText
+                            : (_muted ? "mute" : (Math.Round(_displayPercent).ToString() + "%"));
                         using (Font textFont = CreatePreferredFont(new[] { "JetBrainsMono NFP", "Inter", "Segoe UI" }, 9.5f * scale, FontStyle.Bold))
                         using (SolidBrush textBrush = new SolidBrush(_muted ? _theme.Muted : _theme.Text))
                         using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center })
@@ -386,6 +391,8 @@ namespace GlazeOsd
                 return _muted ? _theme.Iris : _theme.Pine;
             if (_kind == OsdKind.Dnd)
                 return _muted ? _theme.Iris : _theme.Pine;
+            if (_kind == OsdKind.NightLight)
+                return _muted ? _theme.Gold : _theme.Pine;
             return _theme.Rose;
         }
 
@@ -393,6 +400,8 @@ namespace GlazeOsd
         {
             if (_kind == OsdKind.Brightness)
                 return "\uf185";
+            if (_kind == OsdKind.NightLight)
+                return _muted || _targetPercent > 0 ? "\uf186" : "\uf185";
             if (_kind == OsdKind.Mic)
                 return _muted ? "\uf131" : "\uf130";
             if (_kind == OsdKind.CapsLock)
