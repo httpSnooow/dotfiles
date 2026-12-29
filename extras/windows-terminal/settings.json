@@ -43,6 +43,7 @@
     ],
     "alwaysOnTop": false,
     "alwaysShowTabs": false,
+    "compatibility.enableUnfocusedAcrylic": true,
     "copyFormatting": "none",
     "copyOnSelect": false,
     "showTabsInTitlebar": false,

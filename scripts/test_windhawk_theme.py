@@ -76,7 +76,7 @@ def test_windhawk_theme_schema_all_presets(preset_path: Path):
 
     fe = cfg["mods"]["windows-11-file-explorer-styler"]
     assert fe["strings"]["theme"] == "TintedGlass"
-    assert fe["strings"]["backgroundTranslucentEffect"] == ("none" if is_solid else "acrylic")
+    assert fe["strings"]["backgroundTranslucentEffect"] == ("none" if is_solid else "acrylicblur")
     assert fe["dwords"]["explorerFrameContainerHeight"] == 87
     assert any(s.startswith("CommonBgBrush=") for s in fe["styleConstants"])
     assert fe["controlStyles"][0]["styles"] == ["Visibility=Collapsed"]
