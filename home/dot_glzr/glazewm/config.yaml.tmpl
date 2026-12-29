@@ -280,9 +280,10 @@ keybindings:
     bindings: ["alt+shift+r"]
   - commands: ["wm-redraw"]
     bindings: ["alt+shift+w"]
-  # Processo isolado evita vazamento de ~12-20 MB Priv + VRAM por janela no ANGLE/EGL e elimina ~110 ms do launcher .NET
+  # Processo isolado evita vazamento de ~12-20 MB Priv + VRAM por janela no ANGLE/EGL e elimina ~110 ms do launcher .NET;
+  # --position=-32000,-32000 evita o flash central da caixa inicial 980x664 antes do GlazeWM encaixar no tile.
   # anterior: - commands: ["shell-exec {{ .chezmoi.homeDir }}/.glzr/wezterm-launcher/glazewm-wezterm-launcher.exe"]
-  - commands: ["shell-exec {{ .chezmoi.homeDir }}/AppData/Local/Programs/WezTerm/wezterm-gui.exe start --always-new-process"]
+  - commands: ["shell-exec {{ .chezmoi.homeDir }}/AppData/Local/Programs/WezTerm/wezterm-gui.exe start --always-new-process --position=-32000,-32000"]
     bindings: ["alt+enter"]
 
   # Screenshots (Flameshot — Hyprland grim+slurp+satty parity).

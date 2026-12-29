@@ -82,6 +82,7 @@ def test_glazewm_hyprland_parity_config():
     assert 'bindings: ["alt+shift+oem_tilde"]' in glaze_text
     assert 'bindings: ["alt+ctrl+1"]' in glaze_text
     assert 'bindings: ["alt+ctrl+9"]' in glaze_text
+    assert "wezterm-gui.exe start --always-new-process --position=-32000,-32000" in glaze_text
 
     # Floating utility rules
     assert 'commands: ["set-floating --centered=true"]' in glaze_text
