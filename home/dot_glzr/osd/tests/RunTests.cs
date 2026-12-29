@@ -42,8 +42,26 @@ internal static class RunTests
 
         AssertEq(0f, OsdTheme.ClampVolume(-0.2f), "clamp low");
         AssertEq(1f, OsdTheme.ClampVolume(1.5f), "clamp high");
+        AssertEq(0, OsdTheme.ClampPercent(-10), "clamp pct low");
+        AssertEq(100, OsdTheme.ClampPercent(120), "clamp pct high");
         AssertEq(0.52f, OsdTheme.StepVolume(0.50f, 0.02f), "step up");
         AssertEq(0.00f, OsdTheme.StepVolume(0.01f, -0.02f), "step down floor");
+
+        string sampleRich = "{\"pine\":\"#a6e3a1\",\"iris\":\"#cba6f7\"}";
+        OsdTheme rich = OsdTheme.LoadFromJson(sampleRich);
+        AssertEq("#a6e3a1", rich.PineHex, "pine parsed");
+        AssertEq("#cba6f7", rich.IrisHex, "iris parsed");
+
+        string modeLabel;
+        string resizeEvt = "{\"messageType\":\"event_subscription\",\"data\":{\"eventType\":\"binding_modes_changed\",\"newBindingModes\":[{\"name\":\"resize\",\"displayName\":\"RESIZE\"}]}}";
+        AssertEq(true, GlazeModeWatcher.TryParseBindingModesEvent(resizeEvt, out modeLabel), "parse resize mode");
+        AssertEq("RESIZE", modeLabel, "resize label");
+
+        string emptyEvt = "{\"messageType\":\"event_subscription\",\"data\":{\"eventType\":\"binding_modes_changed\",\"newBindingModes\":[]}}";
+        AssertEq(true, GlazeModeWatcher.TryParseBindingModesEvent(emptyEvt, out modeLabel), "parse empty mode");
+        AssertEq("", modeLabel, "empty mode label");
+
+        AssertEq(false, GlazeModeWatcher.TryParseBindingModesEvent("{\"data\":{\"eventType\":\"focus_changed\"}}", out modeLabel), "ignore non-mode event");
 
         if (_failed > 0)
         {

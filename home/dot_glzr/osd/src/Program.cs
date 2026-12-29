@@ -16,11 +16,25 @@ namespace GlazeOsd
         private const int HotkeyVolUp = 1;
         private const int HotkeyVolDown = 2;
         private const int HotkeyVolMute = 3;
+        private const int HotkeyMicMute = 4;
+        private const int HotkeyBrightDown = 5;
+        private const int HotkeyBrightUp = 6;
+
+        private const uint ModAlt = 0x0001;
+        private const uint ModControl = 0x0002;
 
         private const uint VkVolumeMute = 0xAD;
         private const uint VkVolumeDown = 0xAE;
         private const uint VkVolumeUp = 0xAF;
+        private const uint VkM = 0x4D;
+        private const uint VkF11 = 0x7A;
+        private const uint VkF12 = 0x7B;
+        private const int VkCapital = 0x14;
         private const float VolumeStep = 0.02f;
+        private const int BrightnessStep = 5;
+
+        [DllImport("user32.dll")]
+        private static extern short GetKeyState(int nVirtKey);
 
         [DllImport("user32.dll")]
         private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
@@ -110,11 +124,15 @@ namespace GlazeOsd
 
                 using (OsdOverlayForm form = new OsdOverlayForm(theme, isSquare))
                 using (AudioController audio = new AudioController())
+                using (GlazeModeWatcher modeWatcher = new GlazeModeWatcher())
                 {
                     IntPtr handle = form.Handle; // force HWND creation for hotkeys & BeginInvoke
                     bool hkUp = RegisterHotKey(handle, HotkeyVolUp, 0, VkVolumeUp);
                     bool hkDown = RegisterHotKey(handle, HotkeyVolDown, 0, VkVolumeDown);
                     bool hkMute = RegisterHotKey(handle, HotkeyVolMute, 0, VkVolumeMute);
+                    bool hkMic = RegisterHotKey(handle, HotkeyMicMute, ModControl | ModAlt, VkM);
+                    bool hkBrightDown = RegisterHotKey(handle, HotkeyBrightDown, ModControl | ModAlt, VkF11);
+                    bool hkBrightUp = RegisterHotKey(handle, HotkeyBrightUp, ModControl | ModAlt, VkF12);
 
                     form.HotkeyPressed += delegate(int id)
                     {
@@ -126,6 +144,25 @@ namespace GlazeOsd
                             form.ShowOsd(OsdKind.Volume, pct, muted);
                         else if (id == HotkeyVolMute && audio.ToggleMute(out pct, out muted))
                             form.ShowOsd(OsdKind.Volume, pct, muted);
+                        else if (id == HotkeyMicMute && audio.ToggleMicMute(out muted))
+                            form.ShowStatusOsd(OsdKind.Mic, muted ? "MIC MUTED" : "MIC LIVE", muted);
+                        else if (id == HotkeyBrightDown || id == HotkeyBrightUp)
+                        {
+                            int delta = (id == HotkeyBrightUp) ? BrightnessStep : -BrightnessStep;
+                            ThreadPool.QueueUserWorkItem(delegate
+                            {
+                                int bPct;
+                                if (DdcBrightnessController.StepActiveMonitorBrightness(delta, out bPct))
+                                {
+                                    try
+                                    {
+                                        if (!form.IsDisposed && form.IsHandleCreated)
+                                            form.BeginInvoke(new Action(delegate { form.ShowOsd(OsdKind.Brightness, bPct, false); }));
+                                    }
+                                    catch { }
+                                }
+                            });
+                        }
                     };
 
                     audio.VolumeChanged += delegate(int pct, bool muted)
@@ -137,6 +174,44 @@ namespace GlazeOsd
                         }
                         catch { }
                     };
+
+                    audio.MicMuteChanged += delegate(bool muted)
+                    {
+                        try
+                        {
+                            if (!form.IsDisposed && form.IsHandleCreated)
+                                form.BeginInvoke(new Action(delegate { form.ShowStatusOsd(OsdKind.Mic, muted ? "MIC MUTED" : "MIC LIVE", muted); }));
+                        }
+                        catch { }
+                    };
+
+                    modeWatcher.ModeChanged += delegate(string modeLabel)
+                    {
+                        try
+                        {
+                            if (!form.IsDisposed && form.IsHandleCreated)
+                            {
+                                bool isSpecial = !string.IsNullOrEmpty(modeLabel);
+                                string text = isSpecial ? ("MODE: " + modeLabel) : "MODE: NORMAL";
+                                form.BeginInvoke(new Action(delegate { form.ShowStatusOsd(OsdKind.Mode, text, isSpecial); }));
+                            }
+                        }
+                        catch { }
+                    };
+                    modeWatcher.Start();
+
+                    bool lastCapsOn = (GetKeyState(VkCapital) & 1) != 0;
+                    System.Windows.Forms.Timer capsTimer = new System.Windows.Forms.Timer { Interval = 200 };
+                    capsTimer.Tick += delegate
+                    {
+                        bool nowCaps = (GetKeyState(VkCapital) & 1) != 0;
+                        if (nowCaps != lastCapsOn)
+                        {
+                            lastCapsOn = nowCaps;
+                            form.ShowStatusOsd(OsdKind.CapsLock, nowCaps ? "CAPS LOCK ON" : "CAPS LOCK OFF", nowCaps);
+                        }
+                    };
+                    capsTimer.Start();
 
                     ManagementEventWatcher brightnessWatcher = TryStartBrightnessWatcher(form);
                     FileSystemWatcher themeWatcher = TryWatchFile(themePath, delegate { ReloadStyle(form, themePath, cornersPath); });
@@ -159,9 +234,14 @@ namespace GlazeOsd
                     }
                     finally
                     {
+                        capsTimer.Stop();
+                        capsTimer.Dispose();
                         if (hkUp) UnregisterHotKey(handle, HotkeyVolUp);
                         if (hkDown) UnregisterHotKey(handle, HotkeyVolDown);
                         if (hkMute) UnregisterHotKey(handle, HotkeyVolMute);
+                        if (hkMic) UnregisterHotKey(handle, HotkeyMicMute);
+                        if (hkBrightDown) UnregisterHotKey(handle, HotkeyBrightDown);
+                        if (hkBrightUp) UnregisterHotKey(handle, HotkeyBrightUp);
                         if (brightnessWatcher != null)
                         {
                             try { brightnessWatcher.Stop(); brightnessWatcher.Dispose(); } catch { }

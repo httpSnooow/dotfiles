@@ -78,6 +78,8 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
     ap.add_argument("--list-presets", action="store_true", help="list available presets under home/dot_config/colors/palettes/")
     ap.add_argument("--use", metavar="PRESET", help="activate preset in repo baseline (home/dot_config/colors/palette.yaml)")
     ap.add_argument("--set", dest="set_preset", metavar="PRESET", help="set out-of-git active preset in ~/.config/colors/palette.local.json")
+    ap.add_argument("--variant", choices=pl.APPEARANCES, default=None, help="runtime appearance variant ('dark' or synthesized 'light' from preset dawn tokens)")
+    ap.add_argument("--toggle-variant", action="store_true", help="toggle active runtime variant between dark and light")
     ap.add_argument("--apply-runtime", action="store_true", help="render and deploy active preset directly to runtime paths (never edits repo)")
     ap.add_argument("--files-only", action="store_true", help="with --apply-runtime: write runtime files only, skip cache rebuilds")
     ap.add_argument("--only-if-override", action="store_true", help="with --apply-runtime: no-op when no local override differs from repo baseline")
@@ -157,23 +159,35 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
             print(f"{marker} {preset.stem}")
         return 0
 
-    if args.set_preset or args.apply_runtime:
+    if args.set_preset or args.apply_runtime or args.variant or args.toggle_variant:
         try:
+            target_variant = args.variant
+            if args.toggle_variant:
+                cur_variant = pr.load_local_variant(home_override)
+                target_variant = "light" if cur_variant != "light" else "dark"
             if args.apply_runtime:
                 return pr.apply_runtime(
                     root,
                     args.set_preset,
+                    variant=target_variant,
                     home_dir=home_override,
                     files_only=args.files_only,
-                    write_state=bool(args.set_preset),
+                    write_state=bool(args.set_preset or target_variant),
                     only_if_override=args.only_if_override,
                     targets=targets,
                 )
-            # --set without --apply-runtime: validate preset and update palette.local.json only
-            preset_path = resolve_preset_path(root, args.set_preset)
-            pl.load_palette(preset_path)
-            pr.write_local_preset(preset_path.stem, home_override)
-            print(f"OK: palette={preset_path.stem}")
+            # --set / --variant / --toggle-variant without --apply-runtime: validate and update palette.local.json only
+            if args.set_preset:
+                preset_path = resolve_preset_path(root, args.set_preset)
+                active_stem = preset_path.stem
+            else:
+                preset_path, active_stem = pr.resolve_active_preset_path(root, home_override)
+                active_stem = active_stem or preset_path.stem
+            eff_variant = target_variant or pr.load_local_variant(home_override)
+            pl.load_palette(preset_path, variant=eff_variant)
+            pr.write_local_preset(active_stem, home_override, variant=eff_variant)
+            suffix = f" ({eff_variant})" if eff_variant == "light" else ""
+            print(f"OK: palette={active_stem}{suffix}")
             return 0
         except pl.PaletteError as exc:
             print(f"palette error: {exc}", file=sys.stderr)

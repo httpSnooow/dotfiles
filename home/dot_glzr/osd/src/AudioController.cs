@@ -6,18 +6,24 @@ namespace GlazeOsd
     public sealed class AudioController : IDisposable
     {
         private const int ERender = 0;
+        private const int ECapture = 1;
         private const int ERoleMultimedia = 1;
+        private const int ERoleCommunications = 2;
         private const int ClsctxAll = 23;
         private static readonly Guid IidAudioEndpointVolume = new Guid("5CDF2C82-841E-4546-9722-0CF74078229A");
         private static readonly Guid SelfEventContext = new Guid("A4F7B8C1-3D2E-4F5A-9B6C-1E2D3C4B5A69");
 
         public event Action<int, bool> VolumeChanged;
+        public event Action<bool> MicMuteChanged;
 
         private readonly object _sync = new object();
         private IMMDeviceEnumerator _enumerator;
         private IMMDevice _device;
         private IAudioEndpointVolume _endpoint;
         private EndpointVolumeCallback _volCallback;
+        private IMMDevice _micDevice;
+        private IAudioEndpointVolume _micEndpoint;
+        private MicVolumeCallback _micCallback;
         private DeviceNotificationClient _devCallback;
         private bool _disposed;
 
@@ -29,6 +35,7 @@ namespace GlazeOsd
                 _devCallback = new DeviceNotificationClient(this);
                 _enumerator.RegisterEndpointNotificationCallback(_devCallback);
                 BindDefaultDevice();
+                BindDefaultMic();
             }
             catch
             {
@@ -126,6 +133,99 @@ namespace GlazeOsd
             }
         }
 
+        public bool ToggleMicMute(out bool muted)
+        {
+            muted = false;
+            lock (_sync)
+            {
+                if (_micEndpoint == null)
+                {
+                    BindDefaultMic();
+                    if (_micEndpoint == null) return false;
+                }
+                try
+                {
+                    bool curMuted;
+                    _micEndpoint.GetMute(out curMuted);
+                    bool nextMuted = !curMuted;
+                    Guid ctx = SelfEventContext;
+                    _micEndpoint.SetMute(nextMuted, ref ctx);
+                    muted = nextMuted;
+                    return true;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+        }
+
+        private void BindDefaultMic()
+        {
+            lock (_sync)
+            {
+                ReleaseMicEndpoint();
+                if (_enumerator == null) return;
+                try
+                {
+                    IMMDevice dev = null;
+                    try { _enumerator.GetDefaultAudioEndpoint(ECapture, ERoleCommunications, out dev); } catch { dev = null; }
+                    if (dev == null)
+                    {
+                        try { _enumerator.GetDefaultAudioEndpoint(ECapture, ERoleMultimedia, out dev); } catch { dev = null; }
+                    }
+                    if (dev == null) return;
+                    _micDevice = dev;
+                    object obj;
+                    Guid iid = IidAudioEndpointVolume;
+                    _micDevice.Activate(ref iid, ClsctxAll, IntPtr.Zero, out obj);
+                    if (obj == null) return;
+                    _micEndpoint = (IAudioEndpointVolume)obj;
+                    _micCallback = new MicVolumeCallback(this);
+                    _micEndpoint.RegisterControlChangeNotify(_micCallback);
+                }
+                catch
+                {
+                    ReleaseMicEndpoint();
+                }
+            }
+        }
+
+        private void ReleaseMicEndpoint()
+        {
+            if (_micEndpoint != null)
+            {
+                try
+                {
+                    if (_micCallback != null)
+                        _micEndpoint.UnregisterControlChangeNotify(_micCallback);
+                }
+                catch { }
+                try { Marshal.ReleaseComObject(_micEndpoint); } catch { }
+                _micEndpoint = null;
+                _micCallback = null;
+            }
+            if (_micDevice != null)
+            {
+                try { Marshal.ReleaseComObject(_micDevice); } catch { }
+                _micDevice = null;
+            }
+        }
+
+        private void OnExternalMicNotify(Guid eventContext, bool muted)
+        {
+            if (eventContext == SelfEventContext)
+                return;
+            Action<bool> handler = MicMuteChanged;
+            if (handler != null)
+                handler(muted);
+        }
+
+        private void OnDefaultMicChangedInternal()
+        {
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { BindDefaultMic(); });
+        }
+
         private void BindDefaultDevice()
         {
             lock (_sync)
@@ -196,6 +296,7 @@ namespace GlazeOsd
                 if (_disposed) return;
                 _disposed = true;
                 ReleaseEndpoint();
+                ReleaseMicEndpoint();
                 if (_enumerator != null)
                 {
                     try
@@ -236,6 +337,29 @@ namespace GlazeOsd
 
         [ComVisible(true)]
         [ClassInterface(ClassInterfaceType.None)]
+        private sealed class MicVolumeCallback : IAudioEndpointVolumeCallback
+        {
+            private readonly AudioController _owner;
+            public MicVolumeCallback(AudioController owner) { _owner = owner; }
+
+            public void OnNotify(IntPtr notifyDataPtr)
+            {
+                if (notifyDataPtr == IntPtr.Zero) return;
+                try
+                {
+                    AudioVolumeNotificationData data = (AudioVolumeNotificationData)Marshal.PtrToStructure(
+                        notifyDataPtr,
+                        typeof(AudioVolumeNotificationData));
+                    _owner.OnExternalMicNotify(data.EventContext, data.Muted != 0);
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        [ComVisible(true)]
+        [ClassInterface(ClassInterfaceType.None)]
         private sealed class DeviceNotificationClient : IMMNotificationClient
         {
             private readonly AudioController _owner;
@@ -247,6 +371,8 @@ namespace GlazeOsd
             {
                 if (flow == ERender && role == ERoleMultimedia)
                     _owner.OnDefaultDeviceChangedInternal();
+                else if (flow == ECapture && (role == ERoleCommunications || role == ERoleMultimedia))
+                    _owner.OnDefaultMicChangedInternal();
             }
             public void OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key) { }
         }

@@ -313,6 +313,47 @@ def test_nilesoft_curated_menu_files_and_hooks():
     assert "extras/nilesoft-shell/imports/hyprland-actions.nss" in hook_txt
 
 
+def test_apply_system_font_substitute_roundtrip_and_icon_guard(tmp_path):
+    script = WIN_THEMES / "apply-system-font-substitute.ps1"
+    assert script.is_file()
+    _assert_pwsh_syntax(script)
+
+    backup = tmp_path / "font-sub-backup.json"
+    probe = r"""
+$reg = 'HKCU:\Software\chezmoi-test-font-substitutes'
+Remove-Item $reg -Recurse -Force -ErrorAction SilentlyContinue
+try {
+    New-Item $reg -Force | Out-Null
+    Set-ItemProperty $reg -Name 'Segoe UI' -Value 'OrigUI' -Type String
+    Set-ItemProperty $reg -Name 'Segoe Fluent Icons' -Value 'Segoe Fluent Icons' -Type String
+
+    & '__SCRIPT__' -RegistryPath $reg -BackupPath '__BACKUP__' -SkipFontCheck
+    if ($LASTEXITCODE -ne 0) { throw "apply failed: $LASTEXITCODE" }
+
+    & '__SCRIPT__' -RegistryPath $reg -BackupPath '__BACKUP__' -VerifyOnly
+    if ($LASTEXITCODE -ne 0) { throw "verify failed: $LASTEXITCODE" }
+
+    $p = Get-ItemProperty $reg
+    if ($p.'Segoe UI' -ne 'Inter') { throw "Segoe UI != Inter" }
+    if ($p.'Segoe UI Variable' -ne 'Inter') { throw "Segoe UI Variable != Inter" }
+    if ($p.'Segoe Fluent Icons' -ne 'Segoe Fluent Icons') { throw "Icon font was modified!" }
+
+    & '__SCRIPT__' -RegistryPath $reg -BackupPath '__BACKUP__' -Revert
+    if ($LASTEXITCODE -ne 0) { throw "revert failed: $LASTEXITCODE" }
+
+    $p2 = Get-ItemProperty $reg
+    if ($p2.'Segoe UI' -ne 'OrigUI') { throw "Segoe UI not restored to OrigUI" }
+    if ($null -ne $p2.PSObject.Properties['Segoe UI Variable']) { throw "Added substitute not removed on revert" }
+    if ($p2.'Segoe Fluent Icons' -ne 'Segoe Fluent Icons') { throw "Icon font changed on revert" }
+    exit 0
+} finally {
+    Remove-Item $reg -Recurse -Force -ErrorAction SilentlyContinue
+}
+""".replace("__SCRIPT__", str(script)).replace("__BACKUP__", str(backup))
+    proc = subprocess.run([PWSH, "-NoProfile", "-Command", probe], capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+
+
 def test_apply_bibata_cursor_supports_ice_and_classic_and_idempotency(tmp_path):
     script = WIN_THEMES / "apply-bibata-cursor.ps1"
     _assert_pwsh_syntax(script)

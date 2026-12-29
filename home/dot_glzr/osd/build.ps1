@@ -22,7 +22,7 @@ $Refs = @(
 if ($Test) {
     $SrcDir = Join-Path $Root "src"
     $LogicFiles = Get-ChildItem -Path $SrcDir -Filter "*.cs" |
-        Where-Object { $_.Name -eq "OsdTheme.cs" } |
+        Where-Object { $_.Name -in @("OsdTheme.cs", "GlazeModeWatcher.cs") } |
         ForEach-Object { $_.FullName }
     $TestFile = Join-Path $Root "tests\RunTests.cs"
     $TestExe = Join-Path $env:TEMP "GlazeOsdTests.exe"

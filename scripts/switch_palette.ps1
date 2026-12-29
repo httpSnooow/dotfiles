@@ -6,6 +6,7 @@
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Preset,
+    [ValidateSet("", "dark", "light")][string]$Variant = "",
     [string]$RepoRoot = "",
     [string]$HomeDir = "",
     [string]$LocalWallpapersPath = "",
@@ -265,9 +266,14 @@ try {
     if ($HomeDir) {
         $syncArgs += @("--home", $HomeDir)
     }
-    $syncArgs += @("--set", $presetStem, "--apply-runtime")
+    $syncArgs += @("--set", $presetStem)
+    if ($Variant) {
+        $syncArgs += @("--variant", $Variant)
+    }
+    $syncArgs += @("--apply-runtime")
+    $variantFlag = if ($Variant) { " --variant $Variant" } else { "" }
     if ($DryRun) {
-        Write-Output "DRY-RUN SYNC: python `"$syncScript`" --root `"$RepoRoot`" --set $presetStem --apply-runtime"
+        Write-Output "DRY-RUN SYNC: python `"$syncScript`" --root `"$RepoRoot`" --set $presetStem$variantFlag --apply-runtime"
     } else {
         $syncRes = Invoke-Native -Exe "python" -Arguments $syncArgs
         if ($syncRes.ExitCode -ne 0) {
