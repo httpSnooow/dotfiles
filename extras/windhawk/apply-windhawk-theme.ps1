@@ -4,10 +4,13 @@
     Applies Windhawk WinUI 3 / XAML, translucent-windows, and icon-resource-redirect
     palette settings from extras/windhawk/windhawk-theme.json without UAC.
 .DESCRIPTION
-    - Whitelisted strictly to the 7 visual mods (never touches lock-screen-clock-styler,
+    - Whitelisted strictly to the 12 visual mods (never touches lock-screen-clock-styler,
       uxtheme-hook, Disabled, LibraryFileName, Include, or Exclude).
     - Orders icon-resource-redirect last in batch runs so its interactive modal never
-      blocks the other 6 mods.
+      blocks the other mods, and automatically launches approve-windhawk-prompts.ps1
+      (detached, zero-blocking) on live HKLM runs to approve Windhawk confirmation
+      prompts (icon-cache clear / Explorer restart / XAML diagnostics) unless
+      -NoAutoApprovePrompts is passed.
     - Prunes stale indexed entries (styleConstants[*], controlStyles[*].*,
       themeResourceVariables[*]) when switching to a preset with fewer rules.
     - Idempotent: skips writing and does not bump SettingsChangeTime when all managed
@@ -24,7 +27,9 @@ param(
     [switch]$Canary,
     [int]$WatchdogSeconds = 3,
     [switch]$Force,
-    [switch]$SimulateWatchdogFailure
+    [switch]$SimulateWatchdogFailure,
+    [switch]$NoAutoApprovePrompts,
+    [int]$PromptWatchSeconds = 20
 )
 
 $ErrorActionPreference = "Stop"
@@ -342,6 +347,9 @@ if ($DryRun) {
         $desired = Get-DesiredValueEntries -ModName $m -ModCfg $mCfg
         Write-Output "DRY-RUN MOD: $m ($($desired.Count) values)"
     }
+    if (-not $NoAutoApprovePrompts) {
+        Write-Output "DRY-RUN PROMPTS: approve-windhawk-prompts.ps1 (timeout=${PromptWatchSeconds}s)"
+    }
     exit 0
 }
 
@@ -534,6 +542,30 @@ foreach ($m in $targetMods) {
     } finally {
         if ($settingsKey) { $settingsKey.Close() }
         if ($modKey) { $modKey.Close() }
+    }
+}
+
+if ($appliedCount -gt 0 -and $rootInfo.IsHklm -and -not $NoAutoApprovePrompts) {
+    $approverScript = Join-Path $PSScriptRoot "approve-windhawk-prompts.ps1"
+    if (Test-Path -LiteralPath $approverScript) {
+        try {
+            $psExe = (Get-Command powershell.exe -ErrorAction SilentlyContinue).Source
+            if (-not $psExe) { $psExe = "powershell.exe" }
+            $approverArgs = @(
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy", "Bypass",
+                "-WindowStyle", "Hidden",
+                "-File", "`"$approverScript`"",
+                "-TimeoutSeconds", "$PromptWatchSeconds"
+            )
+            # ShellExecuteEx (default UseShellExecute=$true) avoids inheriting stdout/stderr
+            # pipes so switch_palette.ps1 and palette-switcher never block waiting for the watcher.
+            Start-Process -FilePath $psExe -ArgumentList ($approverArgs -join " ") -WindowStyle Hidden
+            Write-Output "OK: Windhawk prompt auto-approver launched (timeout=${PromptWatchSeconds}s)"
+        } catch {
+            Write-Output "WARN: Could not launch Windhawk prompt auto-approver: $($_.Exception.Message)"
+        }
     }
 }
 
