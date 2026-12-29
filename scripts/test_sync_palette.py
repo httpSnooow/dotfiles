@@ -262,13 +262,15 @@ def test_generated_palette_lua_and_power_menu_theme():
 def test_generated_micro_theme_postit_only_in_paper_minimal(tmp_path):
     target = next(t for t in pt.TARGETS if t.rel == "home/dot_config/micro/colorschemes/rose-pine-nebula.micro")
 
-    # Non-Post-it presets (e.g. baseline gruvbox-dark, swapped palette, and synthesized light variants)
-    # must follow the active terminal palette with transparent default background and no OSC override.
+    # Non-Post-it presets (e.g. baseline, swapped palette, and synthesized light variants)
+    # must follow the active terminal palette with transparent default background and no OSC override,
+    # using a high-contrast adaptive selection pair from pick_micro_selection().
     cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
+    cur_sel_fg, cur_sel_bg = pt.pick_micro_selection(cur)
     out_cur = target.render("", cur)
     assert "# osc-override:" not in out_cur
     assert f'color-link default "{cur["base"]["text"]}"' in out_cur
-    assert f'color-link selection "{cur["base"]["text"]},{cur["base"]["overlay"]}"' in out_cur
+    assert f'color-link selection "{cur_sel_fg},{cur_sel_bg}"' in out_cur
     assert f'color-link statusline "{cur["base"]["subtle"]},{cur["base"]["surface"]}"' in out_cur
     assert f'color-link special "{cur["accent"]["rose"]}"' in out_cur
     assert "#fff49a" not in out_cur
@@ -286,13 +288,42 @@ def test_generated_micro_theme_postit_only_in_paper_minimal(tmp_path):
     assert "#fff49a" not in out_cur_light
 
     # Paper Minimal (minimal white with Post-it terminal.background) gets yellow Post-it + OSC override
+    # and high-contrast blue highlight selection (#ffffff,#0969da) distinct from the #262626 cursor.
     paper = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes/paper-minimal.yaml")
     out_paper = target.render("", paper)
     assert "# osc-override: bg=#fff49a fg=#181818 cursor=#262626" in out_paper
     assert 'color-link default "#181818,#fff49a"' in out_paper
-    assert 'color-link selection "#181818,#e6d45c"' in out_paper
+    assert 'color-link selection "#ffffff,#0969da"' in out_paper
     assert 'color-link statusline "#4a4a4a,#f3e67c"' in out_paper
     assert 'color-link special "bold #262626,#fff49a"' in out_paper
+
+
+def test_micro_selection_contrast_across_all_presets_and_light_variants():
+    """Every tracked preset (dark + synthesized light/dawn + Post-it) must have WCAG AA+ selection visibility."""
+    target = next(t for t in pt.TARGETS if t.rel == "home/dot_config/micro/colorschemes/rose-pine-nebula.micro")
+    presets_dir = REPO_ROOT / "home/dot_config/colors/palettes"
+    presets = sorted(presets_dir.glob("*.yaml"))
+    assert len(presets) >= 9
+
+    for preset in presets:
+        for variant in (None, "light"):
+            if variant == "light" and preset.stem == "paper-minimal":
+                continue
+            p = pl.load_palette(preset, variant=variant)
+            rendered = target.render("", p)
+            m = re.search(r'color-link selection "(#[0-9a-f]{6}),(#[0-9a-f]{6})"', rendered)
+            assert m, f"Missing selection color-link for {preset.stem} ({variant})"
+            sel_fg, sel_bg = m.group(1), m.group(2)
+
+            is_postit = pt._uses_micro_postit(p)
+            bg = p["terminal"]["background"] if is_postit else p["base"]["background"]
+            cursor = pt.MICRO_POSTIT["rose"] if is_postit else p["extra"]["cursor"]
+            hl_bg = pt.MICRO_POSTIT["gold"] if is_postit else p["accent"]["gold"]
+
+            assert pl.contrast_ratio(bg, sel_bg) >= 4.5, f"Low bg-vs-selection CR for {preset.stem} ({variant})"
+            assert pl.contrast_ratio(sel_fg, sel_bg) >= 4.5, f"Low fg-vs-selection CR for {preset.stem} ({variant})"
+            assert pl.delta_e(cursor, sel_bg) >= 24.0, f"Selection too close to cursor for {preset.stem} ({variant})"
+            assert pl.delta_e(hl_bg, sel_bg) >= 20.0, f"Selection too close to hlsearch for {preset.stem} ({variant})"
 
 
 def test_generated_antigravity_cli_theme_transparent_and_palette_synced(tmp_path):

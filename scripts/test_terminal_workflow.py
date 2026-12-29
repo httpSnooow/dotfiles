@@ -319,6 +319,12 @@ def test_micro_notepad_settings_and_scoop_package():
     assert bindings["Ctrl-OldBackspace"] == "DeleteWordLeft"
     assert bindings["Alt-OldBackspace"] == "DeleteWordLeft"
     assert bindings["F24"] == "DeleteWordLeft"
+    assert bindings["Ctrl-Shift-Left"] == "SelectWordLeft"
+    assert bindings["Ctrl-Shift-Right"] == "SelectWordRight"
+    assert bindings["Ctrl-Shift-Up"] == "SelectToStart"
+    assert bindings["Ctrl-Shift-Down"] == "SelectToEnd"
+    assert bindings["Ctrl-Shift-Home"] == "SelectToStart"
+    assert bindings["Ctrl-Shift-End"] == "SelectToEnd"
 
 
 def test_wezterm_angle_resize_repaint_workaround(tmp_path):
@@ -387,11 +393,12 @@ assert(override_calls == 0, "must not call set_config_overrides (avoids 300ms re
     assert proc.returncode == 0, f"WezTerm resize Lua test failed:\n{proc.stderr}\n{proc.stdout}"
 
 
-def test_wezterm_process_aware_shift_enter_and_ctrl_backspace():
+def test_wezterm_process_aware_shift_enter_and_ctrl_backspace(tmp_path):
     wt_path = REPO_ROOT / "home" / "dot_wezterm.lua"
     text = wt_path.read_text(encoding="utf-8")
 
     assert "local function detect_tui_target(pane)" in text
+    assert "local function micro_ctrl_shift_nav(" in text
     assert 'if found["nvim"] or found["vim"] then' in text
     assert 'key = "Enter"' in text and 'mods = "SHIFT"' in text
     assert 'key = "Backspace"' in text and 'mods = "CTRL"' in text
@@ -401,6 +408,83 @@ def test_wezterm_process_aware_shift_enter_and_ctrl_backspace():
     assert 'act.SendString("\\x1b[8;14;127;1;2;1_\\x1b[8;14;127;0;2;1_")' in text
     assert 'act.SendKey({ key = "Enter", mods = "SHIFT" })' in text
     assert 'act.SendKey({ key = "Backspace", mods = "CTRL" })' in text
+
+    if not shutil.which("nvim"):
+        pytest.skip("nvim not available")
+
+    harness = tmp_path / "micro_keys_harness.lua"
+    harness.write_text(
+        """
+local mock_wezterm = {
+  home_dir = "C:/Users/test",
+  font = function(x) return x end,
+  truncate_right = function(s, n) return s:sub(1, n) end,
+  on = function() end,
+  action_callback = function(fn) return fn end,
+  action = setmetatable({}, {
+    __index = function(_, k) return function(...) return { k, ... } end end,
+  }),
+  time = { call_after = function() end },
+  url = { parse = function() return nil end },
+}
+package.loaded["wezterm"] = mock_wezterm
+local cfg = assert(loadfile([[__WEZ__]]))()
+
+local by_key = {}
+for _, k in ipairs(cfg.keys) do
+  by_key[k.mods .. ":" .. k.key] = k.action
+end
+
+local function make_pane(proc_name)
+  return {
+    get_foreground_process_name = function() return "C:/tools/" .. proc_name .. ".exe" end,
+    get_foreground_process_info = function() return nil end,
+    get_title = function() return proc_name end,
+  }
+end
+
+local function invoke(action, pane)
+  local sent = nil
+  local win = { perform_action = function(_, a) sent = a end }
+  action(win, pane)
+  return sent
+end
+
+local expected = {
+  { key = "LeftArrow",  dir = "Left",  seq = "\\x1b[37;75;0;1;280;1_\\x1b[37;75;0;0;280;1_" },
+  { key = "RightArrow", dir = "Right", seq = "\\x1b[39;77;0;1;280;1_\\x1b[39;77;0;0;280;1_" },
+  { key = "UpArrow",    dir = "Up",    seq = "\\x1b[38;72;0;1;280;1_\\x1b[38;72;0;0;280;1_" },
+  { key = "DownArrow",  dir = "Down",  seq = "\\x1b[40;80;0;1;280;1_\\x1b[40;80;0;0;280;1_" },
+  { key = "Home",       dir = nil,     seq = "\\x1b[36;71;0;1;280;1_\\x1b[36;71;0;0;280;1_" },
+  { key = "End",        dir = nil,     seq = "\\x1b[35;79;0;1;280;1_\\x1b[35;79;0;0;280;1_" },
+}
+
+local micro_pane = make_pane("micro")
+local pwsh_pane = make_pane("pwsh")
+for _, item in ipairs(expected) do
+  local fn = by_key["CTRL|SHIFT:" .. item.key]
+  assert(type(fn) == "function", "missing CTRL|SHIFT:" .. item.key)
+  local m_act = invoke(fn, micro_pane)
+  assert(m_act[1] == "SendString" and m_act[2] == item.seq, "wrong micro seq for " .. item.key)
+
+  local p_act = invoke(fn, pwsh_pane)
+  if item.dir then
+    assert(p_act[1] == "ActivatePaneDirection" and p_act[2] == item.dir, "must preserve pane nav for " .. item.key)
+  else
+    assert(p_act[1] == "SendKey" and p_act[2].key == item.key and p_act[2].mods == "CTRL|SHIFT", "must forward SendKey for " .. item.key)
+  end
+end
+""".replace("__WEZ__", str(wt_path)),
+        encoding="utf-8",
+    )
+    proc = subprocess.run(
+        ["nvim", "--headless", "-u", "NONE", f"+luafile {harness}", "+qa"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode == 0, f"WezTerm micro Ctrl+Shift Lua test failed:\n{proc.stderr}\n{proc.stdout}"
 
 
 def test_bootstrap_fallback_and_readme_include_micro():
