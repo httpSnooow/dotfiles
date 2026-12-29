@@ -303,25 +303,32 @@ try {
         }
     }
 
-    # Step 7: glazewm-window-animations surgical restart
+    # Step 7: glazewm-window-animations surgical restart (or self-heal if GlazeWM is running)
     $winAnimExe = Join-Path $effectiveHome ".glzr\window-animations\glazewm-window-animations.exe"
     if ($DryRun) {
         Write-Output "DRY-RUN RELOAD: glazewm-window-animations --stop && start"
-    } elseif (-not $isSandbox -and (Test-Path -LiteralPath $winAnimExe) -and (Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue)) {
-        try {
-            $null = Invoke-Native -Exe $winAnimExe -Arguments @("--stop")
-            $waited = 0
-            while ($waited -lt 500 -and (Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue)) {
-                Start-Sleep -Milliseconds 50
-                $waited += 50
+    } elseif (-not $isSandbox -and (Test-Path -LiteralPath $winAnimExe)) {
+        $winAnimRunning = [bool](Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue)
+        $glazeRunning = [bool](Get-Process -Name "glazewm" -ErrorAction SilentlyContinue)
+        if ($winAnimRunning -or $glazeRunning) {
+            try {
+                if ($winAnimRunning) {
+                    $null = Invoke-Native -Exe $winAnimExe -Arguments @("--stop")
+                    $waited = 0
+                    while ($waited -lt 1000 -and (Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue)) {
+                        Start-Sleep -Milliseconds 50
+                        $waited += 50
+                    }
+                    if (Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue) {
+                        Stop-Process -Name "glazewm-window-animations" -Force -ErrorAction SilentlyContinue
+                    }
+                    # Allow OS to release single-instance kernel mutex before respawning
+                    Start-Sleep -Milliseconds 150
+                }
+                Start-Process -FilePath $winAnimExe -WindowStyle Hidden
+            } catch {
+                Write-Output "WARN: window-animations restart failed: $($_.Exception.Message)"
             }
-            if (Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue) {
-                Stop-Process -Name "glazewm-window-animations" -Force -ErrorAction SilentlyContinue
-                Start-Sleep -Milliseconds 120
-            }
-            Start-Process -FilePath $winAnimExe -WindowStyle Hidden
-        } catch {
-            Write-Output "WARN: window-animations restart failed: $($_.Exception.Message)"
         }
     }
 

@@ -120,6 +120,8 @@ def test_runtime_overlay_never_dirties_repo_and_roundtrips_byte_for_byte(tmp_pat
     assert wh["mods"]["taskbar-elastic-pill"]["strings"]["Pill.PillRadius"] == "0"
     assert wh["mods"]["winui-context-menu-animation"]["dwords"]["cornerRadius.radius"] == 0
     assert wh["mods"]["winui-context-menu-animation"]["dwords"]["cornerRadius.smallRadius"] == 0
+    assert wh["mods"]["modern-run-dialog-ui"]["dwords"]["appearanceGroup.customCornerRadius"] == 0
+    assert wh["mods"]["modern-run-dialog-ui"]["strings"]["appearanceGroup.innerCornerRadius"] == "0"
 
     assert "--rp-radius-scale: 0;" in runtime_paths["vencord"].read_text(encoding="utf-8")
     assert "--rp-radius-scale: 0;" in runtime_paths["vscode"].read_text(encoding="utf-8")
@@ -174,6 +176,10 @@ def test_windhawk_renderer_respects_square_and_rounded():
     assert rd["mods"]["taskbar-elastic-pill"]["strings"]["Pill.PillRadius"] == "2"
     assert sq["mods"]["winui-context-menu-animation"]["dwords"]["cornerRadius.radius"] == 0
     assert rd["mods"]["winui-context-menu-animation"]["dwords"]["cornerRadius.radius"] == 8
+    assert sq["mods"]["modern-run-dialog-ui"]["dwords"]["appearanceGroup.customCornerRadius"] == 0
+    assert rd["mods"]["modern-run-dialog-ui"]["dwords"]["appearanceGroup.customCornerRadius"] == 10
+    assert sq["mods"]["modern-run-dialog-ui"]["strings"]["appearanceGroup.innerCornerRadius"] == "0"
+    assert rd["mods"]["modern-run-dialog-ui"]["strings"]["appearanceGroup.innerCornerRadius"] == "6"
 
 
 def test_palette_switcher_and_native_helpers_wired_to_local_state():

@@ -1377,6 +1377,8 @@ WINDHAWK_WHITELIST: tuple[str, ...] = (
     "windows-11-taskbar-styler",
     "taskbar-elastic-pill",
     "winui-context-menu-animation",
+    "alt-tab-flip-3d",
+    "modern-run-dialog-ui",
     "icon-resource-redirect",
 )
 
@@ -1409,6 +1411,8 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
     r_pill = "0" if is_square else "2"
     r_ctx = 0 if is_square else 8
     r_ctx_small = 0 if is_square else 4
+    r_run_outer = 0 if is_square else 10
+    r_run_inner = "0" if is_square else "6"
     b = p["base"]
     a = p["accent"]
     vis = p.get("visual") if isinstance(p.get("visual"), dict) else {}
@@ -1648,6 +1652,38 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
                 "cornerRadius.enabled": 1,
                 "cornerRadius.radius": r_ctx,
                 "cornerRadius.smallRadius": r_ctx_small,
+            },
+            "styleConstants": [],
+            "controlStyles": [],
+            "themeResourceVariables": [],
+        },
+        "alt-tab-flip-3d": {
+            "strings": {
+                "background": "wallpaper" if is_solid else "blur",
+            },
+            "dwords": {
+                "blurAmount": 0 if is_solid else 18,
+                "dimOpacity": 12 if is_light else 25,
+            },
+            "styleConstants": [],
+            "controlStyles": [],
+            "themeResourceVariables": [],
+        },
+        "modern-run-dialog-ui": {
+            "strings": {
+                "appearanceGroup.themePreset": "fluent_solid" if is_solid else "windows_blur",
+                "appearanceGroup.colorMode": "light" if is_light else "dark",
+                "appearanceGroup.customBgColor": f"#{bg}",
+                "appearanceGroup.innerCornerRadius": r_run_inner,
+                "windowBordersGroup.customBorderColor": f"#{overlay}",
+                "windowBordersGroup.windowBorderMode": "default",
+                "layoutGroup.dialogPosition": "center",
+                "layoutGroup.dialogLayout": "fluent",
+            },
+            "dwords": {
+                "appearanceGroup.customCornerRadius": r_run_outer,
+                "historyBehaviorGroup.closeOnClickOutside": 1,
+                "historyBehaviorGroup.ctrlEnterSwitchesPrivileges": 1,
             },
             "styleConstants": [],
             "controlStyles": [],

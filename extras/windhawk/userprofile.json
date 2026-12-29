@@ -11,7 +11,7 @@
       "version": "1.3"
     },
     "dark-menus": {
-      "disabled": true,
+      "disabled": false,
       "latestVersion": "1.4.2",
       "version": "1.4.2"
     },
@@ -149,9 +149,9 @@
       "version": "1.10"
     },
     "windows-animations": {
-      "disabled": true,
-      "latestVersion": "1.3.7",
-      "version": "1.3.6"
+      "disabled": false,
+      "version": "1.3.7",
+      "latestVersion": "1.3.7"
     },
     "winui-context-menu-animation": {
       "version": "1.0.2.1",
@@ -167,7 +167,7 @@
     },
     "lock-screen-clock-styler": {
       "version": "3.1.0",
-      "latestVersion": "3.1.0"
+      "latestVersion": "3.2.0"
     },
     "pointer-afterimage-motion-blur": {
       "version": "1.2",
@@ -226,7 +226,8 @@
     },
     "explorer-context-menu-classic": {
       "version": "1.0.2",
-      "latestVersion": "1.0.2"
+      "latestVersion": "1.0.2",
+      "disabled": true
     },
     "file-explorer-content-animation": {
       "version": "1.0.4",

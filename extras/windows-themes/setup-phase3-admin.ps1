@@ -52,11 +52,16 @@ $activeCfgPath = if (Test-Path -LiteralPath $runtimeCfg) { $runtimeCfg } else { 
 if (-not $SkipNilesoft) {
     $nsDir = "C:\Program Files\Nilesoft Shell"
     $nsExe = Join-Path $nsDir "shell.exe"
-    $nsThemeDst = Join-Path $nsDir "imports\theme.nss"
-    $nsThemeSrc = Join-Path $RepoRoot "extras\nilesoft-shell\imports\theme.nss"
+    $nsFiles = @(
+        @{ Src = (Join-Path $RepoRoot "extras\nilesoft-shell\shell.nss");                   Dst = (Join-Path $nsDir "shell.nss") },
+        @{ Src = (Join-Path $RepoRoot "extras\nilesoft-shell\imports\theme.nss");           Dst = (Join-Path $nsDir "imports\theme.nss") },
+        @{ Src = (Join-Path $RepoRoot "extras\nilesoft-shell\imports\modify.nss");          Dst = (Join-Path $nsDir "imports\modify.nss") },
+        @{ Src = (Join-Path $RepoRoot "extras\nilesoft-shell\imports\hyprland-actions.nss"); Dst = (Join-Path $nsDir "imports\hyprland-actions.nss") }
+    )
 
     if ($DryRun) {
-        Write-Output "DRY-RUN NILESOFT: install Nilesoft.Shell -> copy $nsThemeSrc -> grant ${TargetUser}:M on $nsThemeDst -> disable explorer-context-menu-classic"
+        $targetsDesc = ($nsFiles | ForEach-Object { $_.Dst }) -join ", "
+        Write-Output "DRY-RUN NILESOFT: install Nilesoft.Shell -> deploy & grant ${TargetUser}:M on [$targetsDesc] -> disable explorer-context-menu-classic"
     } else {
         if (-not (Test-Path -LiteralPath $nsExe)) {
             Write-Output "Installing Nilesoft Shell via WinGet..."
@@ -65,11 +70,13 @@ if (-not $SkipNilesoft) {
                 throw "winget install Nilesoft.Shell failed (exit $LASTEXITCODE)"
             }
         }
-        if (Test-Path -LiteralPath $nsThemeSrc) {
-            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $nsThemeDst) | Out-Null
-            Copy-Item -LiteralPath $nsThemeSrc -Destination $nsThemeDst -Force
-            & icacls $nsThemeDst /grant "${TargetUser}:M" | Out-Null
-            Write-Output "OK: Nilesoft Shell theme.nss deployed and granted Modify ACL to $TargetUser"
+        foreach ($entry in $nsFiles) {
+            if (Test-Path -LiteralPath $entry.Src) {
+                New-Item -ItemType Directory -Force -Path (Split-Path -Parent $entry.Dst) | Out-Null
+                Copy-Item -LiteralPath $entry.Src -Destination $entry.Dst -Force
+                & icacls $entry.Dst /grant "${TargetUser}:M" | Out-Null
+                Write-Output "OK: Nilesoft Shell deployed and granted Modify ACL to ${TargetUser}: $($entry.Dst)"
+            }
         }
 
         # Disable explorer-context-menu-classic so Nilesoft Shell owns Explorer's menu cleanly

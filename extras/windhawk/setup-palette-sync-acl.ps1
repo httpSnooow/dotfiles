@@ -32,6 +32,8 @@ $Whitelist = @(
     "windows-11-taskbar-styler",
     "taskbar-elastic-pill",
     "winui-context-menu-animation",
+    "alt-tab-flip-3d",
+    "modern-run-dialog-ui",
     "icon-resource-redirect"
 )
 

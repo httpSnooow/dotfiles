@@ -371,7 +371,7 @@ def test_setup_acl_revoke_preserves_palette_mods_by_default_and_revokes_all_with
     ])
     assert apply_res.returncode == 0, apply_res.stderr + apply_res.stdout
 
-    # Revoke without -IncludePaletteMods: keeps translucent-windows, revokes alt-tab-flip-3d and Settings
+    # Revoke without -IncludePaletteMods: keeps palette mods (translucent-windows, alt-tab-flip-3d), revokes prevent-focus-stealing and Settings
     rev1 = _run_pwsh([
         "-File", str(SETUP_CTL_ACL_SCRIPT),
         "-RegistryRoot", reg_root,
@@ -399,10 +399,11 @@ Write-Output $hit
         return r.stdout.strip() == "True"
 
     assert has_write(r"Mods\translucent-windows") is True
-    assert has_write(r"Mods\alt-tab-flip-3d") is False
+    assert has_write(r"Mods\alt-tab-flip-3d") is True
+    assert has_write(r"Mods\prevent-focus-stealing") is False
     assert has_write("Settings") is False
 
-    # Revoke with -IncludePaletteMods: revokes translucent-windows too
+    # Revoke with -IncludePaletteMods: revokes palette mods too
     rev2 = _run_pwsh([
         "-File", str(SETUP_CTL_ACL_SCRIPT),
         "-RegistryRoot", reg_root,
@@ -411,6 +412,7 @@ Write-Output $hit
     ])
     assert rev2.returncode == 0, rev2.stderr + rev2.stdout
     assert has_write(r"Mods\translucent-windows") is False
+    assert has_write(r"Mods\alt-tab-flip-3d") is False
 
 
 # ---------------------------------------------------------------------------

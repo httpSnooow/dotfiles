@@ -160,7 +160,6 @@ window_rules:
   # Ignore overlays, bars, launchers, PiP and Office splash/popups.
   - commands: ["ignore"]
     match:
-      - window_process: {equals: "zebar"}
       - window_process: {equals: "yasb"}
       - window_process: {equals: "glazewm-focus-trail"}
       - window_process: {equals: "glazewm-smart-focus"}
@@ -169,6 +168,7 @@ window_rules:
       - window_process: {equals: "glazewm-scratchpad-send"}
       - window_process: {equals: "glazewm-window-animations"}
       - window_process: {equals: "glazewm-window-animations-send"}
+      - window_process: {equals: "glazewm-osd"}
       - window_process: {equals: "glazewm-power-menu"}
       - window_process: {equals: "glazewm-palette-switcher"}
       - window_process: {equals: "tacky-borders"}
