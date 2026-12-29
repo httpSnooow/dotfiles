@@ -36,6 +36,28 @@ Every surface — tiling WM, unified daemon host, status bar, native `.msstyles`
   <a href="./home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/browser-chat-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/browser-chat-light.svg" /><img src="./assets/layers/browser-chat-dark.svg" alt="browser-chat — Zen Browser Nebula, Discord Vencord, mpv, Sioyek &amp; Git Delta" width="48.8%" /></picture></a>
 </p>
 
+<details>
+<summary><strong>Screenshots</strong> · live captures (Desktop, Tiling, Palette Switcher, Terminal, Neovim, Zen Nebula &amp; Dawn Light)</summary>
+<br />
+
+<p align="center">
+  <a href="./assets/screenshots/tiling.png"><img src="./assets/screenshots/tiling.png" alt="GlazeWM tiling — btop, fastfetch and yazi with tacky-borders" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/switcher.png"><img src="./assets/screenshots/switcher.png" alt="Visual Palette Switcher modal (Alt+Shift+T) with Dark/Light and corner toggles" width="48.8%" /></a>
+</p>
+<p align="center">
+  <a href="./assets/screenshots/browser.png"><img src="./assets/screenshots/browser.png" alt="Zen Browser Nebula borderless offline startpage" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/editor.png"><img src="./assets/screenshots/editor.png" alt="Neovim transparent over WezTerm frosted Acrylic" width="48.8%" /></a>
+</p>
+<p align="center">
+  <a href="./assets/screenshots/terminal.png"><img src="./assets/screenshots/terminal.png" alt="WezTerm frosted Acrylic with Starship and Fastfetch" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/light.png"><img src="./assets/screenshots/light.png" alt="Dynamic dawn Light variant (Ctrl+L — Rose Pine Dawn)" width="48.8%" /></a>
+</p>
+<p align="center">
+  <a href="./assets/screenshots/desktop.png"><img src="./assets/screenshots/desktop.png" alt="Clean Windows 11 desktop with YASB Reborn status bar" width="72%" /></a>
+</p>
+
+</details>
+
 ---
 
 ## Color System

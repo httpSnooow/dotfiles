@@ -245,8 +245,8 @@ function Focus-GlazeWorkspace([string]$WsName) {
     }
 }
 
-function Start-TempWezTerm([string[]]$CmdArgs) {
-    $allArgs = @("start", "--always-new-process", "--cwd", $RepoRoot, "--") + $CmdArgs
+function Start-TempWezTerm([string[]]$CmdArgs, [string[]]$WezConfigArgs = @()) {
+    $allArgs = @() + $WezConfigArgs + @("start", "--always-new-process", "--cwd", $RepoRoot, "--") + $CmdArgs
     return Start-Process -FilePath $wezExe -ArgumentList $allArgs -PassThru
 }
 
@@ -304,12 +304,12 @@ try {
                         Save-MonitorScreenshot $outFile
                     }
                     "tiling" {
-                        $tempProcs.Add((Start-TempWezTerm @("pwsh", "-NoLogo", "-NoExit", "-Command", "Clear-Host; fastfetch")))
-                        Start-Sleep -Milliseconds 900
-                        $tempProcs.Add((Start-TempWezTerm @("btop")))
-                        Start-Sleep -Milliseconds 900
+                        $tempProcs.Add((Start-TempWezTerm @("btop") @("--config", "font_size=10.0")))
+                        Start-Sleep -Milliseconds 1100
+                        $tempProcs.Add((Start-TempWezTerm @("pwsh", "-NoLogo", "-NoExit", "-Command", "Clear-Host; fastfetch") @("--config", "font_size=10.5")))
+                        Start-Sleep -Milliseconds 1100
                         $tempProcs.Add((Start-TempWezTerm @("yazi", $RepoRoot)))
-                        Start-Sleep -Milliseconds 1500
+                        Start-Sleep -Milliseconds 2200
                         Save-MonitorScreenshot $outFile
                     }
                     "browser" {
@@ -335,9 +335,9 @@ try {
                         }
                     }
                     "editor" {
-                        $sampleFile = Join-Path $RepoRoot "scripts\palette_targets.py"
-                        $tempProcs.Add((Start-TempWezTerm @("nvim", "-R", $sampleFile)))
-                        Start-Sleep -Milliseconds 1900
+                        $sampleFile = Join-Path $RepoRoot "home\dot_wezterm.lua"
+                        $tempProcs.Add((Start-TempWezTerm @("nvim", "-R", "+25", $sampleFile)))
+                        Start-Sleep -Milliseconds 3800
                         Save-MonitorScreenshot $outFile
                     }
                     "switcher" {
