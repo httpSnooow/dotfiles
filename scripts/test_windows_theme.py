@@ -296,6 +296,8 @@ def test_nilesoft_curated_menu_files_and_hooks():
         assert removed not in shell_nss, f"Bloat import {removed} should not be in curated shell.nss"
 
     assert "id.open_powershell_window_here" in modify_nss
+    for pattern in ("open git*", "*treesize*", "*amd software*", "abrir com code"):
+        assert pattern in modify_nss, f"modify.nss missing third-party declutter rule: {pattern}"
     assert "Open in WezTerm" in actions_nss
     assert "Open in Yazi" in actions_nss
     assert "Edit in Neovim" in actions_nss
