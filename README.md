@@ -12,8 +12,8 @@
 <!-- ═══════════════════════════════════════════════════════════════════
      Philosophy & Core Pillars
      ═══════════════════════════════════════════════════════════════════ -->
-Minimal, keyboard-first **Windows 11** environment built around a single multi-palette color source of truth ([`palette.yaml`](./home/dot_config/colors/palette.yaml) — active preset: **Gruvbox Dark**, switchable to **Coastal Meadow** or **Rosé Pine × Nebula**) and managed reproducibly with **chezmoi** (`.chezmoiroot` → [`home/`](./home/)) + **Scoop** + **winget**.  
-Every surface — tiling WM, status bar, terminal, shell, editors, browser, chat, media, and AI CLI — speaks the same visual language with zero chrome clutter.
+Minimal, keyboard-first **Windows 11** environment built around a single multi-palette color source of truth ([`palette.yaml`](./home/dot_config/colors/palette.yaml) — **9 presets** × **17 Dark/Light combinations** via dynamic `dawn` synthesis, switched out-of-git with `Alt+Shift+T` without dirtying Git) and managed reproducibly with **chezmoi** (`.chezmoiroot` → [`home/`](./home/)) + **Scoop** + **winget**.  
+Every surface — tiling WM, unified daemon host, status bar, native `.msstyles` visual style, WinUI 3 / Windhawk, Lock Screen (`hyprlock`-style), Nilesoft Shell menus, terminal, shell, editors, browser, chat, media, and AI CLI — speaks the same visual language with zero chrome clutter.
 
 <p align="left">
   <img src="https://img.shields.io/badge/OS-Windows_11-282828?style=flat-square&logo=windows11&logoColor=1d2021&labelColor=83a598" alt="Windows 11" />
@@ -48,13 +48,13 @@ Every surface — tiling WM, status bar, terminal, shell, editors, browser, chat
   </picture>
 </p>
 
-<sub>Defined in <a href="./home/dot_config/colors/palette.yaml"><code>home/dot_config/colors/palette.yaml</code></a> with presets in <a href="./home/dot_config/colors/palettes/"><code>home/dot_config/colors/palettes/</code></a> (<code>coastal-meadow</code>, <code>gruvbox-dark</code>, <code>rose-pine-nebula</code>). Switch &amp; sync all configs, SVGs &amp; Fastfetch ghost via <a href="./scripts/sync_palette.py"><code>python scripts/sync_palette.py --use gruvbox-dark</code></a> (<code>--list-presets</code> / <code>--check</code> / <code>--diff</code>; or SVGs standalone via <a href="./scripts/generate_assets.py"><code>python scripts/generate_assets.py</code></a>), then <code>chezmoi apply</code>.</sub>
+<sub>Defined in <a href="./home/dot_config/colors/palette.yaml"><code>home/dot_config/colors/palette.yaml</code></a> with 9 presets in <a href="./home/dot_config/colors/palettes/"><code>home/dot_config/colors/palettes/</code></a> (<code>catppuccin-mocha</code>, <code>coastal-meadow</code>, <code>everforest-dark</code>, <code>gruvbox-dark</code>, <code>kanagawa-wave</code>, <code>nord</code>, <code>paper-minimal</code>, <code>rose-pine-nebula</code>, <code>tokyo-night</code>) plus dynamic <code>dawn</code> Light synthesis (<code>Ctrl+L</code>) and live corner switching (<code>Ctrl+B</code>, Rounded ↔ Square). Switch live out-of-git via <code>Alt+Shift+T</code> or <a href="./scripts/sync_palette.py"><code>python scripts/sync_palette.py --set gruvbox-dark --apply-runtime</code></a> (repo baseline via <code>--use</code> / <code>--check</code> / <code>--diff</code>; SVGs standalone via <a href="./scripts/generate_assets.py"><code>python scripts/generate_assets.py</code></a>).</sub>
 
 ---
 
 ## Bootstrap
 
-On a clean Windows 11 installation, run PowerShell to install Scoop, all 36 CLI/desktop packages, winget apps (`YASB Reborn`, `Kanata GUI`), standalone utilities (`tacky-borders`, `mousemaster`, `AutoHideMouseCursor`), PowerShell modules (`PSFzf` on PS 5.1 & `pwsh`), editor extensions, compile the 7 GlazeWM helpers, and apply every config via [`bootstrap.ps1`](./bootstrap.ps1):
+On a clean Windows 11 installation, run PowerShell to install Scoop, all 36 CLI/desktop packages, winget apps (`YASB Reborn`, `Kanata GUI`), standalone utilities (`tacky-borders`, `mousemaster`, `AutoHideMouseCursor`), editor extensions, compile the unified `glazewm-daemon` host + C/C# helpers, and apply every config via [`bootstrap.ps1`](./bootstrap.ps1):
 
 ```powershell
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
@@ -64,15 +64,16 @@ irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | i
 **Repository layout**
 
 - [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): every file deployed into `$HOME` + `run_onchange_after` build/sync hook
-- [`extras/`](./extras/) — configs deployed outside `$HOME` (Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes, mpv, Sioyek, yt-dlp, btop, OBS, Zen helper, agy-notify)
-- [`scripts/`](./scripts/) — palette sync engine, SVG/Fastfetch generators, cleanup utility, and `pytest` verification suite
+- [`extras/`](./extras/) — configs deployed outside `$HOME` (Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, mpv, Sioyek, yt-dlp, btop, OBS, Zen helper, agy-notify)
+- [`scripts/`](./scripts/) — palette &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, SVG/Fastfetch generators, showcase capture (`capture-showcase.ps1`), and 22 `pytest` verification suites
 
 **Daily `chezmoi` workflow**
 
 ```powershell
+dots-status                                 # safe 3-way status (filters local palette/corner overlays)
+dots-apply                                  # safe apply to $HOME (rebuilds changed helpers & re-applies overlays)
 chezmoi edit ~/.wezterm.lua                 # edit a managed file
 chezmoi diff                                # preview pending changes
-chezmoi apply -v                            # apply to $HOME (also rebuilds changed helpers/themes)
 git -C (chezmoi source-path) add -A         # stage changes in source repo
 git -C (chezmoi source-path) commit -m "chore: update config"
 git -C (chezmoi source-path) push           # sync changes back to GitHub
@@ -101,16 +102,16 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 
 | Domain | Tool | Tracked Path(s) |
 | :--- | :--- | :--- |
-| **Terminal** | WezTerm | [`home/dot_wezterm.lua`](./home/dot_wezterm.lua) (`pwsh.exe`, EGL/WebGpu, plain tab bar, `file://` → `nvim -R` split) |
+| **Terminal** | WezTerm | [`home/dot_wezterm.lua`](./home/dot_wezterm.lua) (`pwsh.exe`, OpenGL+EGL, frosted Acrylic default + `Meh+E` clean glass / Post-it toggle, `file://` → `nvim -R` split, ConPTY fix for `agy`/`micro`) |
 | **Terminal** | Windows Terminal | [`extras/windows-terminal/settings.json`](./extras/windows-terminal/settings.json) *(synced by `chezmoi` & `bootstrap.ps1`)* |
-| **Prompt** | Starship | [`home/dot_config/starship.toml`](./home/dot_config/starship.toml) *(palette-synced)* |
-| **Shell** | PowerShell 5.1 &amp; 7 (`pwsh`) | [`home/readonly_Documents/WindowsPowerShell/`](./home/readonly_Documents/WindowsPowerShell/) + [`home/readonly_Documents/PowerShell/`](./home/readonly_Documents/PowerShell/) (cached Starship/Zoxide, lazy `PSFzf`/`gh`/`codex` completion, `eza`, `yazi`, `lg`/`ld`/`ghd`/`api`/`pad`/`ff`) |
-| **CLI &amp; TUIs** | bat / Yazi / btop / lazygit / lazydocker / gh-dash / posting / micro | `home/dot_config/bat/`, `home/AppData/Roaming/yazi/config/`, [`extras/btop/`](./extras/btop/), `home/AppData/Local/lazygit/config.yml`, `home/AppData/Roaming/lazydocker/config.yml`, `home/dot_config/gh-dash/config.yml`, `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/`, `home/dot_config/micro/` |
+| **Prompt** | Starship | [`home/dot_config/starship.toml`](./home/dot_config/starship.toml) *(palette-synced + minimal light prompt)* |
+| **Shell** | PowerShell 5.1 &amp; 7 (`pwsh`) | [`home/readonly_Documents/WindowsPowerShell/`](./home/readonly_Documents/WindowsPowerShell/) + [`home/readonly_Documents/PowerShell/`](./home/readonly_Documents/PowerShell/) (inline Starship/Zoxide, native `fzf` `Ctrl+R`/`Ctrl+T`, lazy `gh`/`codex`, `dots-status`/`dots-apply`, `eza`, `yazi`, `lg`/`ld`/`ghd`/`api`/`pad`/`ff`) |
+| **CLI &amp; TUIs** | bat / Yazi / btop / lazygit / lazydocker / gh-dash / posting / micro | `home/dot_config/bat/`, `home/AppData/Roaming/yazi/config/`, [`extras/btop/`](./extras/btop/), `home/AppData/Local/lazygit/config.yml`, `home/AppData/Roaming/lazydocker/config.yml`, `home/dot_config/gh-dash/config.yml`, `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/`, `home/dot_config/micro/` (Post-it scratchpad via `pad`) |
 | **Fetch** | Fastfetch | [`home/dot_config/fastfetch/`](./home/dot_config/fastfetch/) (`config.jsonc` + pixel-art `ghost.png` &amp; half-block fallback) |
 | **WM &amp; Bar** | GlazeWM + YASB Reborn | [`home/dot_glzr/glazewm/config.yaml.tmpl`](./home/dot_glzr/glazewm/config.yaml.tmpl) + [`home/dot_config/yasb/`](./home/dot_config/yasb/) (`config.yaml` &amp; `styles.css`; replaces Zebar) |
-| **WM Helpers** | GlazeWM C#/C Daemons | [`home/dot_glzr/`](./home/dot_glzr/) — `focus-trail`, `auto-tiling`, `smart-focus`, `scratchpad` (resident daemon + `<5ms` C trigger), `window-animations`, `power-menu`, `wezterm-launcher` *(auto-compiled on `chezmoi apply`)* |
-| **WM Borders** | tacky-borders | [`home/dot_config/tacky-borders/config.yaml`](./home/dot_config/tacky-borders/config.yaml) *(active gradient border + window rules)* |
-| **Navigation** | Kanata + mousemaster + AutoHideMouseCursor | [`home/AppData/Roaming/kanata/kanata.kbd`](./home/AppData/Roaming/kanata/kanata.kbd) (`Caps` tap → `Esc`, hold → `Caps`; `RShift` → `Meh`) + [`home/dot_config/mousemaster/mousemaster.properties`](./home/dot_config/mousemaster/mousemaster.properties) (Hint Grid, UI Hints, Normal Mode, Bisection Grid via `Meh`) |
+| **WM Helpers** | Unified `glazewm-daemon` + Modals | [`home/dot_glzr/`](./home/dot_glzr/) — single-CLR [`daemon`](./home/dot_glzr/daemon/) host with crash-recovery supervisor hosting `focus-trail`, `auto-tiling`, `smart-focus`, `scratchpad`, `window-animations` (hot-reload) &amp; `osd` (volume, DDC/CI brightness, mic mute, CapsLock &amp; binding-mode HUD) + `<5ms` C triggers + `power-menu` (`Alt+X`) + `palette-switcher` (`Alt+Shift+T`) *(auto-compiled on `chezmoi apply`)* |
+| **WM Borders** | tacky-borders | [`home/dot_config/tacky-borders/config.yaml`](./home/dot_config/tacky-borders/config.yaml) *(2px active gradient/mono border + live Rounded ↔ Square switch)* |
+| **Navigation** | Kanata + mousemaster + AutoHideMouseCursor | [`home/AppData/Roaming/kanata/kanata.kbd`](./home/AppData/Roaming/kanata/kanata.kbd) (`Caps` tap → `Esc`, hold → `Caps`; dedicated `RShift` `meh` layer → `F13–F18` &amp; atomic chords) + [`home/dot_config/mousemaster/mousemaster.properties`](./home/dot_config/mousemaster/mousemaster.properties) (Hint Grid, UI Hints, Normal Mode, Bisection Grid) |
 | **Clipboard &amp; Capture** | CopyQ + Flameshot + QuickLook | [`home/dot_config/copyq/`](./home/dot_config/copyq/) (`rose-pine-nebula.ini`, `nebula-items.css`, `copyq-geom.c`, `apply.ps1`), [`home/AppData/Roaming/flameshot/flameshot.ini.tmpl`](./home/AppData/Roaming/flameshot/flameshot.ini.tmpl), `QuickLook` |
 | **Media &amp; Docs** | mpv + yt-dlp + Sioyek | [`extras/mpv/`](./extras/mpv/) (borderless Vim-bound player), [`extras/yt-dlp/yt-dlp.conf`](./extras/yt-dlp/yt-dlp.conf), [`extras/sioyek/`](./extras/sioyek/) (Zathura-like PDF reader) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **Browser** | Zen Browser | `home/AppData/Roaming/zen/Profiles/` (`userChrome.css`, `userContent.css`, `rose-pine-nebula.css`, `rose-pine-devtools.css`, `rose-pine-web.css`, **Nebula** 15 CSS modules, 2 active Zen Mods, `containers.json`, `customKeys.json`, Betterfox `user.js.tmpl`), `home/dot_config/zen/` (`vimium-options.json`, offline `startpage/index.html`), [`extras/zen/`](./extras/zen/) (`apply-zen-spaces.py`) |
@@ -121,8 +122,9 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **Git** | Git &amp; GitHub CLI | [`home/dot_gitconfig.tmpl`](./home/dot_gitconfig.tmpl) (direct `delta.exe`, `histogram`, `zdiff3`, `rerere`, `fsmonitor`), `home/dot_gitignore_global`, `home/AppData/Roaming/GitHub CLI/config.yml` |
 | **Launcher** | Flow Launcher | [`extras/flow-launcher/`](./extras/flow-launcher/) (`Rose Pine Nebula.xaml`, `Alt+Space`, `Ctrl+J`/`Ctrl+K`, `Everything` engine, custom `KeybindCheatsheet` `kb` plugin) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **System** | PowerToys | [`extras/powertoys/`](./extras/powertoys/) (`settings.json`, `CmdPal`, `ColorPicker`, `TextExtractor`, `Keyboard Manager`, `FancyZones`) *(synced by `chezmoi` & `bootstrap.ps1`)* |
-| **System** | Windhawk | [`extras/windhawk/`](./extras/windhawk/) (`userprofile.json` + `mods-settings.reg` — 45 mods: 22 active, 23 disabled + zero-UAC `windhawk-ctl.ps1` / `setup-windhawk-ctl-acl.ps1` + `apply-performance-exclusions.ps1` + palette-synced `windhawk-theme.json` / `apply-windhawk-theme.ps1` for `translucent-windows`, 4 WinUI XAML stylers, and `icon-resource-redirect`) |
-| **System** | Windows Themes &amp; Cursors | [`extras/windows-themes/`](./extras/windows-themes/) — palette-synced native Windows theme (`apply-windows-theme.ps1`: Accent, Dark/Light, Transparency, Win32 colors, `WindowMetrics`, adaptive **Bibata-Modern-Ice/Classic** cursor) + buttonless Niivu **AYU NA** Dark/Light visual styles |
+| **System** | Windhawk | [`extras/windhawk/`](./extras/windhawk/) (`userprofile.json` + `mods-settings.reg` — 53 mods: 30 active, 23 disabled + zero-UAC `windhawk-ctl.ps1` / `setup-windhawk-ctl-acl.ps1` + `apply-performance-exclusions.ps1` + palette/corner-synced `windhawk-theme.json` / `apply-windhawk-theme.ps1` across 11 visual mods incl. 5 WinUI XAML stylers, `alt-tab-flip-3d`, `modern-run-dialog-ui`, and `icon-resource-redirect`) |
+| **System** | Windows Themes, Lock Screen &amp; Menus | [`extras/windows-themes/`](./extras/windows-themes/) (live zero-UAC `AccentPalette`, Dark/Light, programmatic `.msstyles` recoloring over buttonless Niivu **AYU NA**, adaptive **Bibata-Modern-Ice/Classic** cursor, `Inter` v4.1 + optional `apply-system-font-substitute.ps1`, `hyprlock`-style lockscreen wallpaper &amp; Liquid Glass clock) + curated [`extras/nilesoft-shell/`](./extras/nilesoft-shell/) context menus + [`extras/wallpaper-engine/`](./extras/wallpaper-engine/) profiles |
+| **Showcase** | Screenshots &amp; Assets | [`scripts/capture-showcase.ps1`](./scripts/capture-showcase.ps1) + [`assets/screenshots/`](./assets/screenshots/README.md) + 14 auto-generated theme SVGs |
 | **System** | Docker &amp; OBS Studio | `home/dot_docker/daemon.json`, [`extras/obs/`](./extras/obs/) *(manual restore)* |
 | **Packages** | Scoop | [`home/dot_config/scoop/packages.json`](./home/dot_config/scoop/packages.json) (36 packages) |
 | **Colors** | Global Palette | [`home/dot_config/colors/palette.yaml`](./home/dot_config/colors/palette.yaml) + [`home/dot_config/colors/palettes/`](./home/dot_config/colors/palettes/) |
@@ -139,11 +141,12 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | :--- | :--- |
 | `Alt + H / J / K / L` | Smart directional focus ← ↓ ↑ → *(arrows also bound)* |
 | `Alt + Shift + H / J / K / L` | Animated window move/swap ← ↓ ↑ → |
-| `Alt + Enter` | Launch/reveal WezTerm *(via `glazewm-wezterm-launcher`)* |
+| `Alt + Enter` | Launch isolated WezTerm (`wezterm-gui.exe start --always-new-process`) |
 | `Alt + Shift + Q` | Close focused window |
 | `Alt + ~` / `Alt + Shift + ~` | Toggle scratchpad / stash window to scratchpad `S` (`✦`) |
 | `Alt + X` | Visual Power Menu (`Lock` / `Sleep` / `Reboot` / `Shutdown` / `Exit WM`) |
-| `Alt + Shift + T` | Visual Palette Switcher (`rofi`-style theme picker + live preview + Wallpaper Engine + `Ctrl + B` / pill toggle for square ↔ rounded corners) |
+| `Alt + Shift + T` | Visual Palette Switcher (`rofi`-style picker + live border preview + Wallpaper Engine + `Ctrl + L` Dark/Light `dawn` toggle + `Ctrl + B` square ↔ rounded corners) |
+| `Ctrl + Alt + M` / `Ctrl + Alt + F11 / F12` | OSD Mic Mute toggle / DDC/CI external monitor brightness −5% / +5% *(+ volume keys, CapsLock &amp; binding-mode HUD)* |
 | `Alt + F` / `Alt + T` / `Alt + Shift + Space` | Toggle fullscreen / tiling / centered floating |
 | `Alt + M` / `Alt + V` / `Alt + C` | Minimize / toggle tiling direction / cycle focus |
 | `Alt + R` / `Alt + U I O P` | Resize mode / step resize |
@@ -202,10 +205,10 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 </details>
 
 <details>
-<summary><strong>Manual Restore</strong> · Windhawk (45 mods), Windows Themes &amp; Cursors, Discord Vencord &amp; OBS</summary>
+<summary><strong>Manual Restore</strong> · Windhawk (53 mods), Phase 3 (Nilesoft + Lock Screen + Inter), Discord Vencord &amp; OBS</summary>
 <br />
 
-#### Windhawk (45 mods — 22 active, 23 disabled)
+#### Windhawk (53 mods — 30 active, 23 disabled)
 Install [Windhawk](https://windhawk.net), exit it completely (including tray), then run as **Administrator** inside the repo root:
 
 ```powershell
@@ -213,10 +216,11 @@ Copy-Item ".\extras\windhawk\userprofile.json" "C:\ProgramData\Windhawk\userprof
 reg import ".\extras\windhawk\mods-settings.reg"
 ```
 
-Restart Windhawk to reload all 45 mods, then run `.\extras\windhawk\setup-windhawk-ctl-acl.ps1` once as **Administrator** to enable zero-UAC live palette syncing (`Alt+Shift+T` for the 6 visual mods; `windows-11-taskbar-styler` keeps `WindowGlass` untouched) and fail-closed zero-UAC mod/exclusion management via `windhawk-ctl.ps1` (keeping critical login/DWM mods and `C:\ProgramData\Windhawk` Admin-only; full docs in [`extras/windhawk/README.md`](./extras/windhawk/README.md)).
+Restart Windhawk to reload all 53 mods, then run `.\extras\windhawk\setup-windhawk-ctl-acl.ps1` once as **Administrator** to enable zero-UAC live palette/corner syncing (`Alt+Shift+T` / `Ctrl+L` / `Ctrl+B` across all 11 visual mods) and fail-closed zero-UAC mod/exclusion management via `windhawk-ctl.ps1` (keeping critical login/DWM mods and `C:\ProgramData\Windhawk` Admin-only; full docs in [`extras/windhawk/README.md`](./extras/windhawk/README.md)).
 
-#### Windows Themes &amp; Cursors
-Native Windows theming is synchronized automatically from `palette.yaml` via [`extras/windows-themes/apply-windows-theme.ps1`](./extras/windows-themes/apply-windows-theme.ps1) during `switch_palette.ps1` (`Alt+Shift+T`) and `chezmoi apply` (zero UAC): live 8-stop `AccentPalette` + DWM accent, `AppsUseLightTheme`/`SystemUsesLightTheme` + `EnableTransparency`, Win32 colors + `Custom.theme`, slim `WindowMetrics`, programmatic per-palette `.msstyles` recoloring (`scripts/msstyles_recolor.py`, cached in `C:\ProgramData\chezmoi-theme-sync\msstyles\` with verified DWM-1 read ACLs) based on buttonless **Niivu AYU — Dark (Night) NA** / **AYU — Light NA** (requires Windhawk `uxtheme-hook`), and adaptive **Bibata-Modern-Ice** (dark) / **Bibata-Modern-Classic** (light) cursor (`v2.0.7`) via [`apply-bibata-cursor.ps1`](./extras/windows-themes/apply-bibata-cursor.ps1). Full restore commands are documented in [`extras/windows-themes/README.md`](./extras/windows-themes/README.md).
+#### Windows Themes, Nilesoft Shell, Lock Screen &amp; Global Font
+Native Windows theming is synchronized automatically from `palette.yaml` via [`extras/windows-themes/apply-windows-theme.ps1`](./extras/windows-themes/apply-windows-theme.ps1) during `switch_palette.ps1` (`Alt+Shift+T`) and `chezmoi apply` (zero UAC): live 8-stop `AccentPalette` + DWM accent, `AppsUseLightTheme`/`SystemUsesLightTheme` + `EnableTransparency`, Win32 colors + `Custom.theme`, slim `WindowMetrics`, programmatic per-palette `.msstyles` recoloring (`scripts/msstyles_recolor.py`, cached in `C:\ProgramData\chezmoi-theme-sync\msstyles\` with verified DWM-1 read ACLs) based on buttonless **Niivu AYU — Dark (Night) NA** / **AYU — Light NA** (requires Windhawk `uxtheme-hook`), adaptive **Bibata-Modern-Ice** (dark) / **Bibata-Modern-Classic** (light) cursor (`v2.0.7`) via [`apply-bibata-cursor.ps1`](./extras/windows-themes/apply-bibata-cursor.ps1), `Inter` v4.1 GUI font, and `hyprlock`-style Lock Screen rendering (`scripts/render_lockscreen_wallpaper.py`).  
+Run [`extras/windows-themes/setup-phase3-admin.ps1`](./extras/windows-themes/setup-phase3-admin.ps1) once as **Administrator** to install/curate **Nilesoft Shell** (with zero-UAC ACLs on `shell.nss` and `imports/*.nss`), provision Lock Screen `PersonalizationCSP` + Liquid Glass clock, and optionally run [`extras/windows-themes/apply-system-font-substitute.ps1`](./extras/windows-themes/apply-system-font-substitute.ps1) to substitute `Segoe UI` → `Inter` globally (preserving icon fonts, with `-Revert` rollback). Full restore commands are documented in [`extras/windows-themes/README.md`](./extras/windows-themes/README.md).
 
 #### Discord (Vencord)
 If Discord is installed after running `bootstrap.ps1`, close Discord and run:

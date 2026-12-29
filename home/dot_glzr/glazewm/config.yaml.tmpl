@@ -4,12 +4,8 @@ general:
   startup_commands:
     # anterior: - "shell-exec zebar" (~824 MB WS em 14 processos WebView2 -> migrado para YASB ~110 MB em 1 processo)
     - "shell-exec C:/Program Files/YASB/yasb.exe"
-    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/focus-trail/glazewm-focus-trail.exe"
-    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/auto-tiling/glazewm-auto-tiling.exe"
-    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/smart-focus/glazewm-smart-focus.exe"
-    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/scratchpad/glazewm-scratchpad.exe --daemon"
-    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations.exe"
-    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/osd/glazewm-osd.exe"
+    # Unified C# daemon host (1 CLR ~45MB hosting focus-trail, auto-tiling, smart-focus, scratchpad, window-animations & osd)
+    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/daemon/glazewm-daemon.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/.glzr/tacky-borders/tacky-borders.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flameshot/current/bin/flameshot.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flow-launcher/current/Flow.Launcher.exe"
@@ -23,12 +19,7 @@ general:
   shutdown_commands:
     # anterior: - "shell-exec --hide-window taskkill /IM zebar.exe /F"
     - "shell-exec --hide-window taskkill /IM yasb.exe /F"
-    - "shell-exec --hide-window taskkill /IM glazewm-focus-trail.exe /F"
-    - "shell-exec --hide-window taskkill /IM glazewm-auto-tiling.exe /F"
-    - "shell-exec --hide-window taskkill /IM glazewm-smart-focus.exe /F"
-    - "shell-exec --hide-window taskkill /IM glazewm-scratchpad.exe /F"
-    - "shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations.exe --stop"
-    - "shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/osd/glazewm-osd.exe --stop"
+    - "shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/daemon/glazewm-daemon.exe --stop"
     - "shell-exec --hide-window taskkill /IM tacky-borders.exe /F"
     - "shell-exec --hide-window taskkill /IM flameshot.exe /F"
     - "shell-exec --hide-window taskkill /IM Flow.Launcher.exe /F"
@@ -161,6 +152,7 @@ window_rules:
   - commands: ["ignore"]
     match:
       - window_process: {equals: "yasb"}
+      - window_process: {equals: "glazewm-daemon"}
       - window_process: {equals: "glazewm-focus-trail"}
       - window_process: {equals: "glazewm-smart-focus"}
       - window_process: {equals: "glazewm-smart-focus-send"}

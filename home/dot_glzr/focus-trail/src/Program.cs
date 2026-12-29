@@ -67,6 +67,26 @@ namespace FocusTrail
         private static readonly object _logLock = new object();
         private static string _logPath;
 
+        public static void RunHosted(string moduleDir, CancellationToken stopToken)
+        {
+            _logPath = Path.Combine(moduleDir, "focus-trail.log");
+            string configPath = Path.Combine(moduleDir, "config.json");
+
+            bool createdNew;
+            using (Mutex mutex = new Mutex(true, SingleInstanceMutexName, out createdNew))
+            {
+                if (!createdNew)
+                    return;
+
+                using (FocusTrailApp app = new FocusTrailApp(configPath))
+                using (stopToken.Register(delegate { app.RequestExit(); }))
+                {
+                    if (!stopToken.IsCancellationRequested)
+                        app.Run();
+                }
+            }
+        }
+
         [STAThread]
         public static int Main(string[] args)
         {
@@ -357,6 +377,11 @@ namespace FocusTrail
                 _cursorTimer.Start();
                 _ipc.Start();
                 Application.Run();
+            }
+
+            public void RequestExit()
+            {
+                MarshalToUi(delegate { Application.ExitThread(); });
             }
 
             private void SetupConfigWatcher()

@@ -81,7 +81,7 @@ Substituição posicional por regex preservando alpha e caixa (`hex6`, `argb` WP
 ### B. Renderers Programáticos Dedicados
 - `home/AppData/Local/nvim/lua/palette.lua` (gerado do zero — **nunca editar manualmente**)
 - `home/dot_glzr/power-menu/theme.json` (gerado do zero)
-- `home/dot_config/micro/colorschemes/rose-pine-nebula.micro` (gerado do zero — tema fixo Post-it amarelo `#fff49a` com tinta escura `#181818`, independente da paleta do terminal)
+- `home/dot_config/micro/colorschemes/rose-pine-nebula.micro` (gerado do zero — tema Post-it amarelo `#fff49a` com tinta escura `#181818` e cabeçalho `# osc-override:` apenas no `paper-minimal` / paletas com `terminal.background != base.background`; nos demais temas acompanha a paleta do terminal com fundo transparente)
 - `home/dot_gemini/antigravity-cli/themes/palette-sync.json` (gerado do zero — tema nativo `"Palette Sync"` do Antigravity CLI com 22 chaves de UI + 13 tokens `code`, `base: "terminal"`, `paintScreen: false` para manter transparência no WezTerm e live auto-reload)
 - `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/settings.json.tmpl` (patch JSONC preservando comentários: `workbench.colorCustomizations`, `editor.tokenColorCustomizations`, `editor.semanticTokenColorCustomizations` e `custom-ui-style.webview.stylesheet`)
 - `extras/windows-terminal/settings.json` (`profiles.defaults.cursorColor` + esquema `"Rose Pine Nebula"`)

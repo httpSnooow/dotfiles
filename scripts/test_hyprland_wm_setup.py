@@ -30,8 +30,8 @@ def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam(palette, all
     assert "type: Glow" in tb_text
     assert "opacity: 0.45" in tb_text
 
-    # Overlays & launchers ignored (zebar removed; glazewm-osd covered)
-    for ignored in ('"glazewm-focus-trail"', '"glazewm-osd"', '"glazewm-power-menu"', '"yasb"', '"Flow.Launcher"', '"copyq"', '"AutoHideMouseCursor"', '"mousemaster"'):
+    # Overlays & launchers ignored (zebar removed; glazewm-daemon & glazewm-osd covered)
+    for ignored in ('"glazewm-daemon"', '"glazewm-focus-trail"', '"glazewm-osd"', '"glazewm-power-menu"', '"yasb"', '"Flow.Launcher"', '"copyq"', '"AutoHideMouseCursor"', '"mousemaster"'):
         assert ignored in tb_text, f"tacky-borders missing ignore rule for {ignored}"
     assert 'name: "zebar"' not in tb_text, "stale zebar rule should be removed from tacky-borders"
 
@@ -50,8 +50,10 @@ def test_glazewm_hyprland_parity_config():
     assert "mousemaster.exe" in glaze_text
     assert 'window_process: {equals: "mousemaster"}' in glaze_text
 
-    # Smart-focus IPC daemon + ultra-fast trigger wired on directional bindings
-    assert "glazewm-smart-focus.exe" in glaze_text
+    # Unified daemon host + ultra-fast C triggers wired on directional & scratchpad bindings
+    assert "glazewm-daemon.exe" in glaze_text
+    assert "glazewm-daemon.exe --stop" in glaze_text
+    assert 'window_process: {equals: "glazewm-daemon"}' in glaze_text
     assert "glazewm-smart-focus-send.exe left" in glaze_text
     assert "glazewm-smart-focus-send.exe right" in glaze_text
     assert "glazewm-smart-focus-send.exe up" in glaze_text
@@ -74,7 +76,6 @@ def test_glazewm_hyprland_parity_config():
     assert 'window_process: {equals: "glazewm-osd"}' in glaze_text
     assert 'window_process: {equals: "glazewm-power-menu"}' in glaze_text
     assert 'window_process: {equals: "zebar"}' not in glaze_text
-    assert "glazewm-scratchpad.exe --daemon" in glaze_text
     assert "glazewm-scratchpad-send.exe toggle" in glaze_text
     assert "glazewm-scratchpad-send.exe stash" in glaze_text
     assert 'bindings: ["alt+oem_tilde"]' in glaze_text
@@ -178,4 +179,20 @@ def test_palette_switcher_plugin_sources_tracked_without_runtime_artifacts():
     for pattern in ("*.exe", "*.pdb", "*.log"):
         for bad in ps_root.rglob(pattern):
             raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
+
+
+def test_unified_daemon_sources_tracked_without_runtime_artifacts():
+    dm_root = REPO_ROOT / "home" / "dot_glzr" / "daemon"
+    for rel in (
+        "build.ps1",
+        "src/Program.cs",
+        "src/DaemonSupervisor.cs",
+        "tests/RunTests.cs",
+    ):
+        assert (dm_root / rel).is_file(), f"Missing tracked daemon file: {rel}"
+
+    for pattern in ("*.exe", "*.pdb", "*.log", "status.json"):
+        for bad in dm_root.rglob(pattern):
+            raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
+
 

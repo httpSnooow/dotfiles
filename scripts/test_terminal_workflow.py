@@ -208,7 +208,7 @@ end
     assert proc.returncode == 0, f"WezTerm toggle Lua test failed:\n{proc.stderr}\n{proc.stdout}"
 
 
-def test_powershell_profile_parses_cleanly_and_exposes_helpers():
+def test_powershell_profile_parses_cleanly_and_exposes_helpers(tmp_path):
     ps_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
     text = ps_path.read_text(encoding="utf-8-sig")
 
@@ -218,11 +218,13 @@ def test_powershell_profile_parses_cleanly_and_exposes_helpers():
         "function ff",
         "function pad",
         "function micro",
+        "__Get-MicroOscOverride",
+        "__Invoke-Micro",
         "MICRO_CONFIG_HOME",
         "MICRO_TRUECOLOR",
         "TCELL_TRUECOLOR",
         "WT_SESSION",
-        "rgb:ff/f4/9a",
+        "osc-override:",
         "scratchpad.md",
         "completion -s powershell",
     ):
@@ -241,6 +243,48 @@ def test_powershell_profile_parses_cleanly_and_exposes_helpers():
         check=False,
     )
     assert proc.returncode == 0, f"PowerShell syntax error: {proc.stderr}"
+
+    # Verify runtime OSC override detection: active ONLY for Paper Minimal Post-it theme
+    import sys
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import palette_lib as pl
+    import palette_targets as pt
+
+    micro_target = next(t for t in pt.TARGETS if t.rel == "home/dot_config/micro/colorschemes/rose-pine-nebula.micro")
+    paper_dir = tmp_path / "paper"
+    (paper_dir / "colorschemes").mkdir(parents=True)
+    paper_theme = micro_target.render("", pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes/paper-minimal.yaml"))
+    (paper_dir / "colorschemes" / "rose-pine-nebula.micro").write_text(paper_theme, encoding="utf-8")
+
+    gruv_dir = tmp_path / "gruv"
+    (gruv_dir / "colorschemes").mkdir(parents=True)
+    gruv_theme = micro_target.render("", pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes/gruvbox-dark.yaml"))
+    (gruv_dir / "colorschemes" / "rose-pine-nebula.micro").write_text(gruv_theme, encoding="utf-8")
+
+    probe = (
+        "$errs = $null; "
+        f"$ast = [System.Management.Automation.Language.Parser]::ParseFile('{ps_path}', [ref]$null, [ref]$errs); "
+        "$fn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'script:__Get-MicroOscOverride' }, $true); "
+        "if ($null -eq $fn) { throw '__Get-MicroOscOverride not found' }; "
+        "Invoke-Expression $fn.Extent.Text; "
+        f"$env:MICRO_CONFIG_HOME = '{paper_dir}'; "
+        "$p = script:__Get-MicroOscOverride; "
+        "if ($null -eq $p -or $p.Bg -ne 'rgb:ff/f4/9a' -or $p.Fg -ne 'rgb:18/18/18' -or $p.Cursor -ne 'rgb:26/26/26') { throw 'expected Post-it OSC override for paper-minimal' }; "
+        f"$env:MICRO_CONFIG_HOME = '{gruv_dir}'; "
+        "$g = script:__Get-MicroOscOverride; "
+        "if ($null -ne $g) { throw 'expected no OSC override for gruvbox-dark' }; "
+        f"$env:MICRO_CONFIG_HOME = '{tmp_path / 'missing'}'; "
+        "$m = script:__Get-MicroOscOverride; "
+        "if ($null -ne $m) { throw 'expected null for missing micro theme' }"
+    )
+    proc_osc = subprocess.run(
+        ["pwsh", "-NoProfile", "-Command", probe],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc_osc.returncode == 0, f"Micro OSC probe failed:\n{proc_osc.stderr}\n{proc_osc.stdout}"
 
 
 def test_chezmoiignore_excludes_volatile_runtime_configs():

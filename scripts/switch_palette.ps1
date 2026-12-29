@@ -309,11 +309,11 @@ try {
         }
     }
 
-    # Step 7: glazewm-window-animations surgical restart (or self-heal if GlazeWM is running)
+    # Step 7: glazewm-window-animations surgical restart (skip when hosted inside glazewm-daemon which hot-reloads config.json)
     $winAnimExe = Join-Path $effectiveHome ".glzr\window-animations\glazewm-window-animations.exe"
     if ($DryRun) {
         Write-Output "DRY-RUN RELOAD: glazewm-window-animations --stop && start"
-    } elseif (-not $isSandbox -and (Test-Path -LiteralPath $winAnimExe)) {
+    } elseif (-not $isSandbox -and (Test-Path -LiteralPath $winAnimExe) -and -not (Get-Process -Name "glazewm-daemon" -ErrorAction SilentlyContinue)) {
         $winAnimRunning = [bool](Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue)
         $glazeRunning = [bool](Get-Process -Name "glazewm" -ErrorAction SilentlyContinue)
         if ($winAnimRunning -or $glazeRunning) {

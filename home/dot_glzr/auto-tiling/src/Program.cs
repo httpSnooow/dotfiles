@@ -11,6 +11,24 @@ namespace GlazeAutoTiling
         private static readonly object _logLock = new object();
         private static string _logPath;
 
+        public static void RunHosted(string moduleDir, CancellationToken stopToken)
+        {
+            _logPath = Path.Combine(moduleDir, "auto-tiling.log");
+            bool createdNew;
+            using (Mutex mutex = new Mutex(true, SingleInstanceMutexName, out createdNew))
+            {
+                if (!createdNew)
+                    return;
+
+                using (GlazeAutoTilingIpcClient client = new GlazeAutoTilingIpcClient("ws://127.0.0.1:6123", new AutoTilerEngine(), LogError))
+                {
+                    client.Start();
+                    stopToken.WaitHandle.WaitOne();
+                    client.Stop();
+                }
+            }
+        }
+
         public static int Main(string[] args)
         {
             string exeDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)

@@ -15,6 +15,7 @@ namespace GlazeScratchpad
         private const string SingleInstanceMutexName = "Local\\GlazeWMScratchpad_SingleInstance";
         private const string DaemonWindowTitle = "GlazeWMScratchpad_IPC_Window";
         private static readonly IntPtr HWND_MESSAGE = new IntPtr(-3);
+        private const int WM_CLOSE = 0x0010;
         private const int WM_SCRATCHPAD = 0x8002; // WM_APP + 2
         private const uint MSGFLT_ALLOW = 1;
 
@@ -29,6 +30,27 @@ namespace GlazeScratchpad
 
         private static readonly object _logLock = new object();
         private static string _logPath;
+
+        public static void RunHosted(string moduleDir, CancellationToken stopToken)
+        {
+            _logPath = Path.Combine(moduleDir, "scratchpad.log");
+            ScratchpadOptions options = ScratchpadOptions.ParseArgs(new[] { "--daemon" });
+            string statePath = Path.Combine(moduleDir, "scratchpad-state.json");
+
+            bool createdNew;
+            using (Mutex mutex = new Mutex(true, SingleInstanceMutexName, out createdNew))
+            {
+                if (!createdNew)
+                    return;
+
+                using (ScratchpadDaemon daemon = new ScratchpadDaemon(options, statePath))
+                using (stopToken.Register(delegate { daemon.RequestExit(); }))
+                {
+                    if (!stopToken.IsCancellationRequested)
+                        daemon.Run();
+                }
+            }
+        }
 
         [STAThread]
         public static int Main(string[] args)
@@ -224,6 +246,13 @@ namespace GlazeScratchpad
                 Application.Run();
             }
 
+            public void RequestExit()
+            {
+                IntPtr h = Handle;
+                if (h != IntPtr.Zero && !_disposed)
+                    PostMessage(h, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+            }
+
             protected override void WndProc(ref Message m)
             {
                 if (m.Msg == WM_SCRATCHPAD)
@@ -233,6 +262,13 @@ namespace GlazeScratchpad
                         _queue.TryAdd(ScratchpadAction.Toggle);
                     else if (code == 2)
                         _queue.TryAdd(ScratchpadAction.Stash);
+                    m.Result = IntPtr.Zero;
+                    return;
+                }
+
+                if (m.Msg == WM_CLOSE)
+                {
+                    Application.ExitThread();
                     m.Result = IntPtr.Zero;
                     return;
                 }

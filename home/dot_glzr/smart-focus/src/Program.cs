@@ -14,6 +14,7 @@ namespace GlazeSmartFocus
         private const string SingleInstanceMutexName = "Local\\GlazeWMSmartFocus_SingleInstance";
         private const string DaemonWindowTitle = "GlazeWMSmartFocus_IPC_Window";
         private static readonly IntPtr HWND_MESSAGE = new IntPtr(-3);
+        private const int WM_CLOSE = 0x0010;
         private const int WM_SMART_FOCUS = 0x8001; // WM_APP + 1
         private const int WM_SYNC_LAUNCHER_HOOK = 0x8002; // WM_APP + 2
         private const uint MSGFLT_ALLOW = 1;
@@ -29,6 +30,26 @@ namespace GlazeSmartFocus
 
         private static readonly object _logLock = new object();
         private static string _logPath;
+
+        public static void RunHosted(string moduleDir, CancellationToken stopToken)
+        {
+            _logPath = Path.Combine(moduleDir, "smart-focus.log");
+            SmartFocusOptions options = SmartFocusOptions.ParseArgs(new string[0]);
+
+            bool createdNew;
+            using (Mutex mutex = new Mutex(true, SingleInstanceMutexName, out createdNew))
+            {
+                if (!createdNew)
+                    return;
+
+                using (SmartFocusDaemon daemon = new SmartFocusDaemon(options))
+                using (stopToken.Register(delegate { daemon.RequestExit(); }))
+                {
+                    if (!stopToken.IsCancellationRequested)
+                        daemon.Run();
+                }
+            }
+        }
 
         [STAThread]
         public static int Main(string[] args)
@@ -156,6 +177,13 @@ namespace GlazeSmartFocus
                 Application.Run();
             }
 
+            public void RequestExit()
+            {
+                IntPtr h = Handle;
+                if (h != IntPtr.Zero && !_disposed)
+                    PostMessage(h, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+            }
+
             private void RequestLauncherHookSync()
             {
                 IntPtr h = Handle;
@@ -188,6 +216,13 @@ namespace GlazeSmartFocus
                     {
                         _launcherGuard.SyncHideHookOnUiThread();
                     }
+                    m.Result = IntPtr.Zero;
+                    return;
+                }
+
+                if (m.Msg == WM_CLOSE)
+                {
+                    Application.ExitThread();
                     m.Result = IntPtr.Zero;
                     return;
                 }

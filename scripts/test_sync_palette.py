@@ -259,20 +259,40 @@ def test_generated_palette_lua_and_power_menu_theme():
     assert theme["base"] == p["base"]["background"]
 
 
-def test_generated_micro_theme_postit_independent_of_palette(tmp_path):
-    cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
+def test_generated_micro_theme_postit_only_in_paper_minimal(tmp_path):
     target = next(t for t in pt.TARGETS if t.rel == "home/dot_config/micro/colorschemes/rose-pine-nebula.micro")
-    out = target.render("", cur)
 
-    # Fixed Post-it sticky-note palette: dark ink (#181818) on yellow (#fff49a) independent of active theme
-    assert 'color-link default "#181818,#fff49a"' in out
-    assert 'color-link selection "#181818,#e6d45c"' in out
-    assert 'color-link statusline "#4a4a4a,#f3e67c"' in out
-    assert 'color-link special "bold #262626,#fff49a"' in out
+    # Non-Post-it presets (e.g. baseline gruvbox-dark, swapped palette, and synthesized light variants)
+    # must follow the active terminal palette with transparent default background and no OSC override.
+    cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
+    out_cur = target.render("", cur)
+    assert "# osc-override:" not in out_cur
+    assert f'color-link default "{cur["base"]["text"]}"' in out_cur
+    assert f'color-link selection "{cur["base"]["text"]},{cur["base"]["overlay"]}"' in out_cur
+    assert f'color-link statusline "{cur["base"]["subtle"]},{cur["base"]["surface"]}"' in out_cur
+    assert f'color-link special "{cur["accent"]["rose"]}"' in out_cur
+    assert "#fff49a" not in out_cur
 
-    # Swapping palette must keep micro/pad identical (independent of terminal palette)
     swapped = _swapped_palette(tmp_path, SWAP_DISJOINT)
-    assert target.render("", swapped) == out
+    out_swap = target.render("", swapped)
+    assert "# osc-override:" not in out_swap
+    assert f'color-link default "{swapped["base"]["text"]}"' in out_swap
+    assert out_swap != out_cur
+
+    cur_light = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml", variant="light")
+    out_cur_light = target.render("", cur_light)
+    assert "# osc-override:" not in out_cur_light
+    assert f'color-link default "{cur_light["base"]["text"]}"' in out_cur_light
+    assert "#fff49a" not in out_cur_light
+
+    # Paper Minimal (minimal white with Post-it terminal.background) gets yellow Post-it + OSC override
+    paper = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes/paper-minimal.yaml")
+    out_paper = target.render("", paper)
+    assert "# osc-override: bg=#fff49a fg=#181818 cursor=#262626" in out_paper
+    assert 'color-link default "#181818,#fff49a"' in out_paper
+    assert 'color-link selection "#181818,#e6d45c"' in out_paper
+    assert 'color-link statusline "#4a4a4a,#f3e67c"' in out_paper
+    assert 'color-link special "bold #262626,#fff49a"' in out_paper
 
 
 def test_generated_antigravity_cli_theme_transparent_and_palette_synced(tmp_path):

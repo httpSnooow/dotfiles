@@ -15,14 +15,15 @@ Arquitetura estilo Hyprland rodando sobre Windows 11, focada em navegação 100%
   - `window_effects.*.border.enabled: false` — bordas nativas do GlazeWM ficam **desligadas** porque o `tacky-borders` renderiza o gradiente ativo.
   - `window_effects.other_windows.transparency.enabled: false` — GlazeWM não tem evento `unfocus` em `window_rules`, então opacidade global escureceria vídeo no monitor 2 e empilharia sobre a opacidade do WezTerm.
   - `wezterm-gui` tem regra `set-tiling` (força tiling mesmo sem bordas nativas `NONE`).
-- **Ordem de `startup_commands`:** sobe YASB, os 5 daemons contínuos do GlazeWM, `tacky-borders`, `flameshot`, `Flow.Launcher`, `copyq`, `QuickLook`, `AutoHideMouseCursor -bg`, **`mousemaster` ANTES do `Kanata`** (ver seção 5).
+- **Ordem de `startup_commands`:** sobe YASB, o host unificado **`glazewm-daemon.exe`** (que hospeda os 6 módulos contínuos `focus-trail`, `auto-tiling`, `smart-focus`, `scratchpad`, `window-animations` e `osd` em 1 CLR com supervisor resiliente), `tacky-borders`, `flameshot`, `Flow.Launcher`, `copyq`, `QuickLook`, `AutoHideMouseCursor -bg`, **`mousemaster` ANTES do `Kanata`** (ver seção 5).
 
-## 2. Os 9 Daemons / Helpers C#/C do GlazeWM
+## 2. Host Unificado `glazewm-daemon` + Helpers C#/C do GlazeWM
 
-Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `run_onchange_after_sync-extra-themes.ps1.tmpl` usando `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe` (+ compilador C para os triggers `send.c` de `<5ms`), reiniciando o daemon se estiver rodando.
+Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `run_onchange_after_sync-extra-themes.ps1.tmpl` usando `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe` (+ compilador C para os triggers `send.c` de `<5ms`), reiniciando o host se estiver rodando.
 
 | Helper | Executáveis (`~/.glzr/<dir>/`) | Função e notas técnicas |
 | :--- | :--- | :--- |
+| **`daemon`** *(host unificado)* | `glazewm-daemon.exe` | Host 1-CLR que executa os 6 módulos contínuos (`focus-trail`, `auto-tiling`, `smart-focus`, `scratchpad`, `window-animations`, `osd`) em threads STA dedicadas sob `ModuleSupervisor` com auto-restart exponencial, hot-reload de `window-animations/config.json`, `--stop`, `--status` (`status.json`) e `--only`/`--exclude`. Economiza ~180 MB de RAM vs 6 processos `.NET` separados. |
 | `focus-trail` | `glazewm-focus-trail.exe` | Rastro visual do foco em modo `"action"` (não depende de `cursor_jump`). Lê `config.json` (palette-synced) e recebe coordenadas do cursor do WezTerm. |
 | `auto-tiling` | `glazewm-auto-tiling.exe` | Alterna direção de split automaticamente (espiral/proporção). |
 | `smart-focus` | `glazewm-smart-focus.exe` + `glazewm-smart-focus-send.exe` | Foco direcional `Alt+HJKL` inteligente. Inclui guard de workspace vazio para não quebrar foco ao abrir apps via Flow Launcher (`920337a`). |
