@@ -131,7 +131,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **CLI &amp; TUIs** | bat / Yazi / btop / lazygit / lazydocker / gh-dash / posting / micro | `home/dot_config/bat/`, `home/AppData/Roaming/yazi/config/`, [`extras/btop/`](./extras/btop/), `home/AppData/Local/lazygit/config.yml`, `home/AppData/Roaming/lazydocker/config.yml`, `home/dot_config/gh-dash/config.yml`, `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/`, `home/dot_config/micro/` (Post-it scratchpad via `pad`) |
 | **Fetch** | Fastfetch | [`home/dot_config/fastfetch/`](./home/dot_config/fastfetch/) (`config.jsonc` + pixel-art `ghost.png` &amp; half-block fallback) |
 | **WM &amp; Bar** | GlazeWM + YASB Reborn | [`home/dot_glzr/glazewm/config.yaml.tmpl`](./home/dot_glzr/glazewm/config.yaml.tmpl) + [`home/dot_config/yasb/`](./home/dot_config/yasb/) (`config.yaml` &amp; `styles.css`; replaces Zebar) |
-| **WM Helpers** | Unified `glazewm-daemon` + Modals | [`home/dot_glzr/`](./home/dot_glzr/) — single-CLR [`daemon`](./home/dot_glzr/daemon/) host with crash-recovery supervisor hosting `focus-trail`, `auto-tiling`, `smart-focus`, `scratchpad`, `window-animations` (hot-reload) &amp; `osd` (volume, DDC/CI brightness, mic mute, CapsLock &amp; binding-mode HUD) + `<5ms` C triggers + `power-menu` (`Alt+X`) + `palette-switcher` (`Alt+Shift+T`) *(auto-compiled on `chezmoi apply`)* |
+| **WM Helpers** | Unified `glazewm-daemon` + Modals | [`home/dot_glzr/`](./home/dot_glzr/) — single-CLR [`daemon`](./home/dot_glzr/daemon/) host with crash-recovery supervisor hosting `focus-trail`, `auto-tiling`, `smart-focus`, `scratchpad` (generic + named `special:term`/`pad`/`btop`), `window-animations` (move/swap + workspace `slidefade`, hot-reload), `osd` (volume, DDC/CI brightness, mic mute, DND, CapsLock &amp; binding-mode HUD) &amp; `inactive-dim` (smart `dim_inactive` with media/terminal/fullscreen denylist) + `<5ms` C triggers + `power-menu` (`Alt+X`) + `palette-switcher` (`Alt+Shift+T`) *(auto-compiled on `chezmoi apply`)* |
 | **WM Borders** | tacky-borders | [`home/dot_config/tacky-borders/config.yaml`](./home/dot_config/tacky-borders/config.yaml) *(2px active gradient/mono border + live Rounded ↔ Square switch)* |
 | **Navigation** | Kanata + mousemaster + AutoHideMouseCursor | [`home/AppData/Roaming/kanata/kanata.kbd`](./home/AppData/Roaming/kanata/kanata.kbd) (`Caps` tap → `Esc`, hold → `Caps`; dedicated `RShift` `meh` layer → `F13–F18` &amp; atomic chords) + [`home/dot_config/mousemaster/mousemaster.properties`](./home/dot_config/mousemaster/mousemaster.properties) (Hint Grid, UI Hints, Normal Mode, Bisection Grid) |
 | **Clipboard &amp; Capture** | CopyQ + Flameshot + QuickLook | [`home/dot_config/copyq/`](./home/dot_config/copyq/) (`rose-pine-nebula.ini`, `nebula-items.css`, `copyq-geom.c`, `apply.ps1`), [`home/AppData/Roaming/flameshot/flameshot.ini.tmpl`](./home/AppData/Roaming/flameshot/flameshot.ini.tmpl), `QuickLook` |
@@ -166,6 +166,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | `Alt + Enter` | Launch isolated WezTerm (`wezterm-gui.exe start --always-new-process`) |
 | `Alt + Shift + Q` | Close focused window |
 | `Alt + ~` / `Alt + Shift + ~` | Toggle scratchpad / stash window to scratchpad `S` (`✦`) |
+| `Alt + Shift + Enter` / `Alt + G` / `Alt + B` | Named scratchpads (`special:term` / `special:pad` / `special:btop`, spawn on demand) |
 | `Alt + X` | Visual Power Menu (`Lock` / `Sleep` / `Reboot` / `Shutdown` / `Exit WM`) |
 | `Alt + Shift + T` | Visual Palette Switcher (`rofi`-style picker + live border preview + Wallpaper Engine + `Ctrl + L` Dark/Light `dawn` toggle + `Ctrl + B` square ↔ rounded corners) |
 | `Alt + N` / `Alt + Shift + N` | Notification Center drawer (`swaync`-style in YASB) / Toggle Do Not Disturb (Focus Assist + OSD) |
@@ -173,7 +174,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | `Alt + F` / `Alt + T` / `Alt + Shift + Space` | Toggle fullscreen / tiling / centered floating |
 | `Alt + M` / `Alt + V` / `Alt + C` | Minimize / toggle tiling direction / cycle focus |
 | `Alt + R` / `Alt + U I O P` | Resize mode / step resize |
-| `Alt + 1–9` / `Alt + Shift + 1–9` | Switch workspace / move window to workspace (follow) |
+| `Alt + 1–9` / `Alt + Shift + 1–9` | Switch workspace (`slidefade` animation) / move window to workspace (follow) |
 | `Alt + Ctrl + 1–9` | Move focused window silently to workspace 1–9 |
 | `Alt + A` / `Alt + S` / `Alt + D` | Previous / next active workspace on monitor / recent workspace |
 | `Alt + Shift + A / S / D / F` | Move active workspace to left / down / up / right monitor |

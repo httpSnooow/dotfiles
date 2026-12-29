@@ -126,6 +126,18 @@ namespace GlazeWindowAnimations
             ref BLENDFUNCTION pblend,
             int dwFlags);
 
+        [DllImport("user32.dll", EntryPoint = "UpdateLayeredWindow", SetLastError = true)]
+        private static extern bool UpdateLayeredWindowAlphaOnly(
+            IntPtr hwnd,
+            IntPtr hdcDst,
+            IntPtr pptDstNull,
+            IntPtr psizeNull,
+            IntPtr hdcSrcNull,
+            IntPtr pptSrcNull,
+            int crKey,
+            ref BLENDFUNCTION pblend,
+            int dwFlags);
+
         [DllImport("user32.dll")]
         private static extern IntPtr GetDC(IntPtr hWnd);
 
@@ -357,6 +369,20 @@ namespace GlazeWindowAnimations
                 return false;
             RenderSurfacePixels(rect);
             return FlushPreparedSurface(rect, false);
+        }
+
+        internal bool SetMasterAlpha(byte alpha)
+        {
+            if (_disposed || Handle == IntPtr.Zero)
+                return false;
+            BLENDFUNCTION blend = new BLENDFUNCTION
+            {
+                BlendOp = AC_SRC_OVER,
+                BlendFlags = 0,
+                SourceConstantAlpha = alpha,
+                AlphaFormat = AC_SRC_ALPHA
+            };
+            return UpdateLayeredWindowAlphaOnly(Handle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0, ref blend, ULW_ALPHA);
         }
 
         private bool EnsureSurface(int requiredWidth, int requiredHeight)

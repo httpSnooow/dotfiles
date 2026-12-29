@@ -104,6 +104,292 @@ namespace GlazeWindowAnimations
             _abortRequested = true;
         }
 
+        public static int ComputeWorkspaceSlideDirection(string fromWsName, string toWsName, int targetCode)
+        {
+            int fromNum, toNum;
+            if (int.TryParse(fromWsName, out fromNum) && int.TryParse(toWsName, out toNum) && fromNum != toNum)
+                return toNum > fromNum ? 1 : -1;
+
+            if (targetCode == CliOptions.WsTargetPrev)
+                return -1;
+            if (targetCode == CliOptions.WsTargetNext)
+                return 1;
+
+            int cmp = string.Compare(toWsName ?? string.Empty, fromWsName ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+            return cmp >= 0 ? 1 : -1;
+        }
+
+        public void HandleWorkspaceTrigger(int targetCode)
+        {
+            if (_disposed)
+                return;
+
+            string cmd = CliOptions.WorkspaceTargetToGlazeCommand(targetCode);
+            if (string.IsNullOrEmpty(cmd))
+                return;
+
+            if (_inLoop || !_config.WorkspaceAnimEnabled)
+            {
+                _ipc.SendCommandSync(cmd, IpcTimeoutMs);
+                return;
+            }
+
+            _idleTrimTimer.Stop();
+            _abortRequested = false;
+
+            GlazeTree preTree = _ipc.QueryMonitorsSync(IpcTimeoutMs);
+            MonitorNode preMon = preTree != null ? preTree.FindFocusedMonitor() : null;
+            WorkspaceNode fromWs = preMon != null ? preMon.FindDisplayedWorkspace() : null;
+            if (preMon == null || fromWs == null)
+            {
+                _ipc.SendCommandSync(cmd, IpcTimeoutMs);
+                return;
+            }
+
+            // If target is a direct workspace number on ANOTHER monitor, skip slide and switch immediately.
+            if (targetCode >= 1 && targetCode <= 9)
+            {
+                string targetStr = targetCode.ToString();
+                if (string.Equals(fromWs.Name, targetStr, StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                for (int m = 0; m < preTree.Monitors.Count; m++)
+                {
+                    MonitorNode mon = preTree.Monitors[m];
+                    if (string.Equals(mon.Id, preMon.Id, StringComparison.Ordinal))
+                        continue;
+                    for (int w = 0; w < mon.Workspaces.Count; w++)
+                    {
+                        if (string.Equals(mon.Workspaces[w].Name, targetStr, StringComparison.OrdinalIgnoreCase))
+                        {
+                            _ipc.SendCommandSync(cmd, IpcTimeoutMs);
+                            return;
+                        }
+                    }
+                }
+            }
+
+            List<SpriteWindow> leavingSprites = new List<SpriteWindow>();
+            List<IntRect> leavingRects = new List<IntRect>();
+            List<SpriteWindow> enteringSprites = new List<SpriteWindow>();
+            List<IntRect> enteringRects = new List<IntRect>();
+            int radius = _config.RoundedCorners ? _config.CornerRadiusPx : 0;
+
+            try
+            {
+                // 1. Capture visible windows on the departing workspace
+                List<CaptureTarget> leaveTargets = CollectWorkspaceCaptureTargets(fromWs);
+                if (leaveTargets.Count > 0)
+                {
+                    Dictionary<IntPtr, CapturedSpriteBitmap> leaveCap = ScreenCapture.CaptureWindows(leaveTargets);
+                    List<KeyValuePair<SpriteWindow, IntRect>> leaveBatch = new List<KeyValuePair<SpriteWindow, IntRect>>();
+                    HashSet<IntPtr> preFocused = CollectFocusedHandles(fromWs);
+
+                    foreach (KeyValuePair<IntPtr, CapturedSpriteBitmap> kv in leaveCap)
+                    {
+                        SpriteWindow sp = _sprites.Acquire();
+                        if (sp == null)
+                        {
+                            kv.Value.Dispose();
+                            continue;
+                        }
+                        bool isFoc = preFocused.Contains(kv.Key);
+                        uint bStart = isFoc ? _config.ActiveBorderStartArgb : _config.InactiveBorderArgb;
+                        uint bEnd = isFoc ? _config.ActiveBorderEndArgb : _config.InactiveBorderArgb;
+                        sp.AttachBitmap(kv.Value, ResizeMode.Crop, radius, _config.BorderEnabled, _config.BorderWidthPx, bStart, bEnd);
+                        sp.PresentSurface(kv.Value.VisualRect);
+                        leavingSprites.Add(sp);
+                        leavingRects.Add(kv.Value.VisualRect);
+                        leaveBatch.Add(new KeyValuePair<SpriteWindow, IntRect>(sp, kv.Value.VisualRect));
+                    }
+
+                    _hider.BeginBatch();
+                    try
+                    {
+                        if (_config.HideTackyBorders)
+                        {
+                            List<IntPtr> borderHwnds = WindowHider.FindVisibleTackyBorderHandles();
+                            for (int i = 0; i < borderHwnds.Count; i++)
+                                _hider.TryHide(borderHwnds[i]);
+                        }
+                        if (leaveBatch.Count > 0)
+                            SpritePool.CommitBatch(leaveBatch, false);
+                    }
+                    finally
+                    {
+                        _hider.EndBatch();
+                    }
+                }
+
+                // 2. Switch workspace via GlazeWM (DWM cloak/uncloak happens cleanly behind leaving sprites)
+                SetWatcherArmed(false);
+                if (!_ipc.SendCommandSync(cmd, IpcTimeoutMs))
+                    return;
+
+                GlazeTree postTree = _ipc.QueryMonitorsSync(IpcTimeoutMs);
+                MonitorNode postMon = postTree != null ? postTree.FindFocusedMonitor() : null;
+                WorkspaceNode toWs = postMon != null ? postMon.FindDisplayedWorkspace() : null;
+                if (postMon == null || toWs == null ||
+                    !string.Equals(postMon.Id, preMon.Id, StringComparison.Ordinal) ||
+                    string.Equals(toWs.Name, fromWs.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                // 3. Capture newly revealed windows on destination workspace and hide real HWNDs
+                List<CaptureTarget> enterTargets = CollectWorkspaceCaptureTargets(toWs);
+                int slideDir = ComputeWorkspaceSlideDirection(fromWs.Name, toWs.Name, targetCode);
+                int slidePx = Math.Max(48, (int)Math.Round(postMon.Bounds.Width * _config.WorkspaceSlideFraction));
+
+                if (enterTargets.Count > 0)
+                {
+                    Dictionary<IntPtr, CapturedSpriteBitmap> enterCap = ScreenCapture.CaptureWindows(enterTargets);
+                    HashSet<IntPtr> postFocused = CollectFocusedHandles(toWs);
+                    List<KeyValuePair<SpriteWindow, IntRect>> enterInitBatch = new List<KeyValuePair<SpriteWindow, IntRect>>();
+
+                    _hider.BeginBatch();
+                    try
+                    {
+                        foreach (KeyValuePair<IntPtr, CapturedSpriteBitmap> kv in enterCap)
+                        {
+                            if (!_hider.TryHide(kv.Key))
+                            {
+                                kv.Value.Dispose();
+                                continue;
+                            }
+                            SpriteWindow sp = _sprites.Acquire();
+                            if (sp == null)
+                            {
+                                _hider.Restore(kv.Key);
+                                kv.Value.Dispose();
+                                continue;
+                            }
+                            bool isFoc = postFocused.Contains(kv.Key);
+                            uint bStart = isFoc ? _config.ActiveBorderStartArgb : _config.InactiveBorderArgb;
+                            uint bEnd = isFoc ? _config.ActiveBorderEndArgb : _config.InactiveBorderArgb;
+                            sp.AttachBitmap(kv.Value, ResizeMode.Crop, radius, _config.BorderEnabled, _config.BorderWidthPx, bStart, bEnd);
+                            IntRect startRect = new IntRect(kv.Value.VisualRect.X + slideDir * slidePx, kv.Value.VisualRect.Y, kv.Value.VisualRect.Width, kv.Value.VisualRect.Height);
+                            sp.PresentSurface(startRect);
+                            if (_config.WorkspaceFade)
+                                sp.SetMasterAlpha(0);
+                            enteringSprites.Add(sp);
+                            enteringRects.Add(kv.Value.VisualRect);
+                            enterInitBatch.Add(new KeyValuePair<SpriteWindow, IntRect>(sp, startRect));
+                        }
+                        if (enterInitBatch.Count > 0)
+                            SpritePool.CommitBatch(enterInitBatch, false);
+                    }
+                    finally
+                    {
+                        _hider.EndBatch();
+                    }
+                }
+
+                if (leavingSprites.Count == 0 && enteringSprites.Count == 0)
+                    return;
+
+                // 4. VSync slidefade loop using the same Hyprland Cubic Bezier curve
+                _inLoop = true;
+                Stopwatch clock = Stopwatch.StartNew();
+                int durationMs = Math.Max(40, _config.WorkspaceAnimDurationMs);
+                int fallbackIntervalMs = Math.Max(4, (int)Math.Round(1000.0 / Math.Max(30, _config.FallbackFps)));
+                List<KeyValuePair<SpriteWindow, IntRect>> batch = new List<KeyValuePair<SpriteWindow, IntRect>>(leavingSprites.Count + enteringSprites.Count);
+
+                while (!_abortRequested)
+                {
+                    WaitNextFrame(clock, _config.UseVsync, fallbackIntervalMs);
+                    PumpMessages();
+                    if (_abortRequested)
+                        break;
+
+                    double raw = Math.Min(1.0, (double)clock.ElapsedMilliseconds / durationMs);
+                    double eased = AnimationMath.EvaluateCubicBezier(_config.BezierX1, _config.BezierY1, _config.BezierX2, _config.BezierY2, raw);
+                    double fadeT = Math.Max(0.0, Math.Min(1.0, raw));
+                    byte leaveAlpha = _config.WorkspaceFade ? (byte)Math.Round(255.0 * (1.0 - fadeT)) : (byte)255;
+                    byte enterAlpha = _config.WorkspaceFade ? (byte)Math.Round(255.0 * fadeT) : (byte)255;
+
+                    int leaveDx = (int)Math.Round(-slideDir * slidePx * eased);
+                    int enterDx = (int)Math.Round(slideDir * slidePx * (1.0 - eased));
+
+                    batch.Clear();
+                    for (int i = 0; i < leavingSprites.Count; i++)
+                    {
+                        IntRect r = leavingRects[i];
+                        batch.Add(new KeyValuePair<SpriteWindow, IntRect>(leavingSprites[i], new IntRect(r.X + leaveDx, r.Y, r.Width, r.Height)));
+                        if (_config.WorkspaceFade)
+                            leavingSprites[i].SetMasterAlpha(leaveAlpha);
+                    }
+                    for (int i = 0; i < enteringSprites.Count; i++)
+                    {
+                        IntRect r = enteringRects[i];
+                        batch.Add(new KeyValuePair<SpriteWindow, IntRect>(enteringSprites[i], new IntRect(r.X + enterDx, r.Y, r.Width, r.Height)));
+                        if (_config.WorkspaceFade)
+                            enteringSprites[i].SetMasterAlpha(enterAlpha);
+                    }
+
+                    SpritePool.CommitBatch(batch, false);
+                    if (raw >= 1.0)
+                        break;
+                }
+
+                // Final snap + clean handoff
+                if (!_abortRequested && enteringSprites.Count > 0)
+                {
+                    batch.Clear();
+                    for (int i = 0; i < enteringSprites.Count; i++)
+                    {
+                        batch.Add(new KeyValuePair<SpriteWindow, IntRect>(enteringSprites[i], enteringRects[i]));
+                        enteringSprites[i].SetMasterAlpha(255);
+                    }
+                    SpritePool.CommitBatch(batch, false);
+                    WaitNextFrame(clock, _config.UseVsync, fallbackIntervalMs);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("Workspace slide error: " + ex.Message);
+            }
+            finally
+            {
+                _inLoop = false;
+                SetWatcherArmed(false);
+                CleanupAllImmediate();
+            }
+        }
+
+        private List<CaptureTarget> CollectWorkspaceCaptureTargets(WorkspaceNode ws)
+        {
+            List<CaptureTarget> targets = new List<CaptureTarget>();
+            if (ws == null)
+                return targets;
+            for (int i = 0; i < ws.Windows.Count; i++)
+            {
+                WindowNode w = ws.Windows[i];
+                if (w.Handle == IntPtr.Zero || w.IsMinimized || !w.IsShown)
+                    continue;
+                if (_config.SkipProcesses != null && _config.SkipProcesses.Contains(w.ProcessName))
+                    continue;
+                IntRect visual = ScreenCapture.GetVisualRect(w.Handle, w.Bounds);
+                if (visual.IsEmpty)
+                    continue;
+                targets.Add(new CaptureTarget(w.Handle, visual, _config.GetProcessOpacity(w.ProcessName)));
+            }
+            return targets;
+        }
+
+        private static HashSet<IntPtr> CollectFocusedHandles(WorkspaceNode ws)
+        {
+            HashSet<IntPtr> set = new HashSet<IntPtr>();
+            if (ws == null)
+                return set;
+            for (int i = 0; i < ws.Windows.Count; i++)
+            {
+                if (ws.Windows[i].HasFocus && ws.Windows[i].Handle != IntPtr.Zero)
+                    set.Add(ws.Windows[i].Handle);
+            }
+            return set;
+        }
+
         public void HandleMoveTrigger(MoveDirection direction)
         {
             if (_disposed)

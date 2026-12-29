@@ -436,6 +436,56 @@ namespace GlazeScratchpad.Tests
             AssertEqual("w-browser", plan.NextState.PreviousFocusId, "Records focused window on second monitor");
         }
 
+        private static void Test_NamedScratchpads_SpawnSummonHideAndIsolateFromGeneric()
+        {
+            // 1. Missing slot -> requests spawn
+            GlazeTreeSnapshot treeEmpty = Tree(Ws("1", true, true, Win("w-code", "1", "tiling", true, "Code")));
+            ScratchpadOptions padOpts = ScratchpadOptions.ParseArgs(new[] { "pad" });
+            AssertEqual(ScratchpadAction.ToggleNamed, padOpts.Action, "pad parses as ToggleNamed");
+            AssertEqual("pad", padOpts.SlotName, "slot name pad");
+
+            ScratchpadPlan spawnPlan = ScratchpadEngine.PlanToggleNamed(treeEmpty, new ScratchpadState(), padOpts);
+            AssertTrue(spawnPlan.ShouldSpawn, "Requests spawn when pad missing");
+            AssertTrue(spawnPlan.SpawnCommand.Contains("[scratch:pad]"), "Spawn cmd contains [scratch:pad] marker");
+
+            ScratchpadPlan post = ScratchpadEngine.PlanPostSpawn("w-pad", spawnPlan.NextState, padOpts);
+            AssertEqual("w-pad", post.NextState.NamedSlots["pad"], "Tracks spawned pad in NamedSlots");
+
+            // 2. Active on current workspace -> hides to S and restores previous focus
+            GlazeTreeSnapshot treeShown = Tree(
+                Ws("1", true, true,
+                    Win("w-code", "1", "tiling", false, "Code"),
+                    new WindowSnapshot("w-pad", "1", "floating", true, "wezterm-gui", "shown", "[scratch:pad]")));
+            ScratchpadPlan hidePlan = ScratchpadEngine.PlanToggleNamed(treeShown, post.NextState, padOpts);
+            AssertSequenceEqual(
+                new[] { "command --id w-pad move --workspace S", "command focus --container-id w-code" },
+                hidePlan.Commands,
+                "Hides named pad and restores focus");
+
+            // 3. Stashed in S -> generic toggle must NOT steal named pad, while named toggle summons it
+            GlazeTreeSnapshot treeInS = Tree(
+                Ws("1", true, true, Win("w-code", "1", "tiling", true, "Code")),
+                Ws("S", false, false, new WindowSnapshot("w-pad", "S", "floating", false, "wezterm-gui", "hidden", "[scratch:pad]")));
+            ScratchpadOptions genericNoSpawn = ScratchpadOptions.ParseArgs(new[] { "toggle", "--no-spawn" });
+            ScratchpadPlan genericPlan = ScratchpadEngine.PlanToggle(treeInS, hidePlan.NextState, genericNoSpawn);
+            AssertEqual(0, genericPlan.Commands.Count, "Generic toggle skips named slot window");
+
+            ScratchpadPlan summonPlan = ScratchpadEngine.PlanToggleNamed(treeInS, hidePlan.NextState, padOpts);
+            AssertSequenceEqual(
+                new[]
+                {
+                    "command --id w-pad move --workspace 1",
+                    "command --id w-pad set-floating --centered=true --shown-on-top=true --width 64% --height 74%",
+                    "command focus --container-id w-pad"
+                },
+                summonPlan.Commands,
+                "Named toggle summons pad with slot dimensions");
+
+            // 4. Title-marker discovery even with empty state
+            ScratchpadPlan discPlan = ScratchpadEngine.PlanToggleNamed(treeInS, new ScratchpadState(), padOpts);
+            AssertEqual("w-pad", discPlan.NextState.NamedSlots["pad"], "Discovers existing slot by [scratch:pad] title");
+        }
+
         public static int Main()
         {
             Run("Test_Parser_MonitorsWorkspacesNestedSplitsAndWindows", Test_Parser_MonitorsWorkspacesNestedSplitsAndWindows);
@@ -452,6 +502,7 @@ namespace GlazeScratchpad.Tests
             Run("Test_CliArgParsing_AllFlagsAndDefaults", Test_CliArgParsing_AllFlagsAndDefaults);
             Run("Test_Toggle_UnfocusedActiveOnCurrentWorkspace_HidesWithoutStealingFocus", Test_Toggle_UnfocusedActiveOnCurrentWorkspace_HidesWithoutStealingFocus);
             Run("Test_Toggle_DualMonitorDisplayedWorkspaces_SummonsToFocusedMonitor", Test_Toggle_DualMonitorDisplayedWorkspaces_SummonsToFocusedMonitor);
+            Run("Test_NamedScratchpads_SpawnSummonHideAndIsolateFromGeneric", Test_NamedScratchpads_SpawnSummonHideAndIsolateFromGeneric);
 
             Console.WriteLine(string.Format("Total: {0} passed, {1} failed", _passed, _failed));
             return _failed == 0 ? 0 : 1;

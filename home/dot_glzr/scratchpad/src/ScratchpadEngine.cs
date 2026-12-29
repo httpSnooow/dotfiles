@@ -111,9 +111,9 @@ namespace GlazeScratchpad
                     next);
             }
 
-            // Case 3: Pick most-recently-used window waiting in scratch workspace
+            // Case 3: Pick most-recently-used window waiting in scratch workspace (skip windows owned by named slots)
             WorkspaceSnapshot scratchWs = tree.FindWorkspaceByName(opts.ScratchWorkspace);
-            WindowSnapshot candidate = PickCandidateFromScratch(scratchWs, next.Stack);
+            WindowSnapshot candidate = PickCandidateFromScratch(scratchWs, next.Stack, next.NamedSlots);
             if (candidate != null)
             {
                 next.PreviousFocusId = (focusedWin != null && !string.Equals(focusedWin.Id, candidate.Id, StringComparison.Ordinal))
@@ -139,6 +139,89 @@ namespace GlazeScratchpad
             return new ScratchpadPlan(new List<string>(), next);
         }
 
+        public static ScratchpadPlan PlanToggleNamed(
+            GlazeTreeSnapshot tree,
+            ScratchpadState currentState,
+            ScratchpadOptions options)
+        {
+            ScratchpadOptions opts = options ?? ScratchpadOptions.CreateDefault();
+            ScratchpadState next = ReconcileState(tree, currentState, opts.ScratchWorkspace);
+
+            if (tree == null)
+                return new ScratchpadPlan(new List<string>(), next);
+
+            NamedSlotSpec spec = NamedSlotSpec.Resolve(opts.SlotName);
+            if (spec == null)
+                return new ScratchpadPlan(new List<string>(), next);
+
+            WorkspaceSnapshot focusedWs = tree.FindFocusedWorkspace();
+            if (focusedWs == null)
+                return new ScratchpadPlan(new List<string>(), next);
+
+            if (string.Equals(focusedWs.Name, opts.ScratchWorkspace, StringComparison.Ordinal))
+            {
+                return new ScratchpadPlan(new List<string> { "command focus --recent-workspace" }, next);
+            }
+
+            WindowSnapshot focusedWin = tree.FindFocusedWindowIn(focusedWs);
+            WindowSnapshot slotWin = null;
+            string trackedId;
+            if (next.NamedSlots != null && next.NamedSlots.TryGetValue(spec.Name, out trackedId))
+            {
+                slotWin = tree.FindWindowById(trackedId);
+            }
+            if (slotWin == null)
+            {
+                slotWin = tree.FindWindowByTitleMarker(spec.TitleMarker);
+                if (slotWin != null)
+                    next.NamedSlots[spec.Name] = slotWin.Id;
+            }
+
+            ScratchpadOptions slotOpts = new ScratchpadOptions
+            {
+                Action = ScratchpadAction.ToggleNamed,
+                SlotName = spec.Name,
+                ScratchWorkspace = opts.ScratchWorkspace,
+                Width = spec.Width,
+                Height = spec.Height,
+                SpawnCommand = spec.SpawnCommand,
+                IpcUri = opts.IpcUri,
+                StatePath = opts.StatePath,
+                SpawnTimeoutMs = opts.SpawnTimeoutMs
+            };
+
+            if (slotWin != null)
+            {
+                if (string.Equals(slotWin.WorkspaceName, focusedWs.Name, StringComparison.Ordinal))
+                {
+                    List<string> hideCmds = new List<string>
+                    {
+                        BuildMoveCommand(slotWin.Id, opts.ScratchWorkspace)
+                    };
+                    if (slotWin.HasFocus &&
+                        !string.IsNullOrEmpty(next.PreviousFocusId) &&
+                        !string.Equals(next.PreviousFocusId, slotWin.Id, StringComparison.Ordinal))
+                    {
+                        WindowSnapshot prevWin = tree.FindWindowById(next.PreviousFocusId);
+                        if (prevWin != null && string.Equals(prevWin.WorkspaceName, focusedWs.Name, StringComparison.Ordinal))
+                            hideCmds.Add(BuildFocusCommand(prevWin.Id));
+                    }
+                    next.PreviousFocusId = null;
+                    return new ScratchpadPlan(hideCmds, next);
+                }
+
+                next.PreviousFocusId = (focusedWin != null && !string.Equals(focusedWin.Id, slotWin.Id, StringComparison.Ordinal))
+                    ? focusedWin.Id
+                    : null;
+                next.NamedSlots[spec.Name] = slotWin.Id;
+                return new ScratchpadPlan(BuildSummonCommands(slotWin.Id, focusedWs.Name, slotOpts), next);
+            }
+
+            // Slot window does not exist yet -> spawn on demand
+            next.PreviousFocusId = focusedWin != null ? focusedWin.Id : null;
+            return new ScratchpadPlan(new List<string>(), next, true, spec.SpawnCommand);
+        }
+
         public static ScratchpadPlan PlanPostSpawn(
             string spawnedWindowId,
             ScratchpadState preSpawnState,
@@ -150,12 +233,34 @@ namespace GlazeScratchpad
             if (string.IsNullOrWhiteSpace(spawnedWindowId))
                 return new ScratchpadPlan(new List<string>(), next);
 
-            PromoteToTop(next.Stack, spawnedWindowId);
-            next.ActiveWindowId = spawnedWindowId;
+            ScratchpadOptions effOpts = opts;
+            if (opts.Action == ScratchpadAction.ToggleNamed && !string.IsNullOrWhiteSpace(opts.SlotName))
+            {
+                NamedSlotSpec spec = NamedSlotSpec.Resolve(opts.SlotName);
+                next.NamedSlots[opts.SlotName.Trim().ToLowerInvariant()] = spawnedWindowId;
+                if (spec != null)
+                {
+                    effOpts = new ScratchpadOptions
+                    {
+                        Action = opts.Action,
+                        SlotName = spec.Name,
+                        ScratchWorkspace = opts.ScratchWorkspace,
+                        Width = spec.Width,
+                        Height = spec.Height,
+                        SpawnCommand = spec.SpawnCommand,
+                        IpcUri = opts.IpcUri
+                    };
+                }
+            }
+            else
+            {
+                PromoteToTop(next.Stack, spawnedWindowId);
+                next.ActiveWindowId = spawnedWindowId;
+            }
 
             List<string> commands = new List<string>
             {
-                BuildFloatCommand(spawnedWindowId, opts),
+                BuildFloatCommand(spawnedWindowId, effOpts),
                 BuildFocusCommand(spawnedWindowId)
             };
 
@@ -178,6 +283,17 @@ namespace GlazeScratchpad
 
             if (!string.IsNullOrEmpty(state.PreviousFocusId) && !liveIds.Contains(state.PreviousFocusId))
                 state.PreviousFocusId = null;
+
+            Dictionary<string, string> cleanedNamed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (state.NamedSlots != null)
+            {
+                foreach (KeyValuePair<string, string> kv in state.NamedSlots)
+                {
+                    if (!string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value) && liveIds.Contains(kv.Value))
+                        cleanedNamed[kv.Key] = kv.Value;
+                }
+            }
+            state.NamedSlots = cleanedNamed;
 
             List<string> cleanedStack = new List<string>();
             for (int i = 0; i < state.Stack.Count; i++)
@@ -211,16 +327,29 @@ namespace GlazeScratchpad
 
         private static WindowSnapshot PickCandidateFromScratch(
             WorkspaceSnapshot scratchWs,
-            List<string> mruStack)
+            List<string> mruStack,
+            Dictionary<string, string> namedSlots)
         {
             if (scratchWs == null || scratchWs.Windows.Count == 0)
                 return null;
+
+            HashSet<string> reserved = new HashSet<string>(StringComparer.Ordinal);
+            if (namedSlots != null)
+            {
+                foreach (string val in namedSlots.Values)
+                {
+                    if (!string.IsNullOrWhiteSpace(val))
+                        reserved.Add(val);
+                }
+            }
 
             if (mruStack != null)
             {
                 for (int i = 0; i < mruStack.Count; i++)
                 {
                     string id = mruStack[i];
+                    if (reserved.Contains(id))
+                        continue;
                     for (int j = 0; j < scratchWs.Windows.Count; j++)
                     {
                         if (string.Equals(scratchWs.Windows[j].Id, id, StringComparison.Ordinal))
@@ -229,7 +358,13 @@ namespace GlazeScratchpad
                 }
             }
 
-            return scratchWs.Windows[0];
+            for (int j = 0; j < scratchWs.Windows.Count; j++)
+            {
+                if (!reserved.Contains(scratchWs.Windows[j].Id))
+                    return scratchWs.Windows[j];
+            }
+
+            return null;
         }
 
         private static void PromoteToTop(List<string> stack, string id)

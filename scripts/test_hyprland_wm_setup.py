@@ -68,18 +68,26 @@ def test_glazewm_hyprland_parity_config():
     assert '- name: "S"' in glaze_text
     assert 'display_name: "✦"' in glaze_text
 
-    # On-monitor workspace cycling + silent move + visual power menu + scratchpad bindings
-    assert "focus --next-active-workspace-on-monitor" in glaze_text
-    assert "focus --prev-active-workspace-on-monitor" in glaze_text
+    # On-monitor workspace cycling (slidefade) + silent move + visual power menu + scratchpad & named slots
+    assert "glazewm-window-animations-send.exe next" in glaze_text
+    assert "glazewm-window-animations-send.exe prev" in glaze_text
+    assert "glazewm-window-animations-send.exe ws1" in glaze_text
     assert "glazewm-power-menu.exe" in glaze_text
     assert 'bindings: ["alt+x"]' in glaze_text
     assert 'window_process: {equals: "glazewm-osd"}' in glaze_text
+    assert 'window_process: {equals: "glazewm-inactive-dim"}' in glaze_text
     assert 'window_process: {equals: "glazewm-power-menu"}' in glaze_text
     assert 'window_process: {equals: "zebar"}' not in glaze_text
     assert "glazewm-scratchpad-send.exe toggle" in glaze_text
     assert "glazewm-scratchpad-send.exe stash" in glaze_text
+    assert "glazewm-scratchpad-send.exe term" in glaze_text
+    assert "glazewm-scratchpad-send.exe pad" in glaze_text
+    assert "glazewm-scratchpad-send.exe btop" in glaze_text
     assert 'bindings: ["alt+oem_tilde"]' in glaze_text
     assert 'bindings: ["alt+shift+oem_tilde"]' in glaze_text
+    assert 'bindings: ["alt+shift+enter"]' in glaze_text
+    assert 'bindings: ["alt+g"]' in glaze_text
+    assert 'bindings: ["alt+b"]' in glaze_text
     assert 'bindings: ["alt+ctrl+1"]' in glaze_text
     assert 'bindings: ["alt+ctrl+9"]' in glaze_text
     assert "wezterm-gui.exe start --always-new-process --position=-32000,-32000" in glaze_text
@@ -194,6 +202,23 @@ def test_unified_daemon_sources_tracked_without_runtime_artifacts():
 
     for pattern in ("*.exe", "*.pdb", "*.log", "status.json"):
         for bad in dm_root.rglob(pattern):
+            raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
+
+
+def test_inactive_dim_plugin_sources_tracked_without_runtime_artifacts():
+    id_root = REPO_ROOT / "home" / "dot_glzr" / "inactive-dim"
+    for rel in (
+        "build.ps1",
+        "config.json",
+        "src/InactiveDimModels.cs",
+        "src/WindowDimmer.cs",
+        "src/Program.cs",
+        "tests/RunTests.cs",
+    ):
+        assert (id_root / rel).is_file(), f"Missing tracked inactive-dim file: {rel}"
+
+    for pattern in ("*.exe", "*.pdb", "*.log"):
+        for bad in id_root.rglob(pattern):
             raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
 
 

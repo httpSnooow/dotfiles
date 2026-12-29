@@ -15,6 +15,7 @@ namespace GlazeWindowAnimations
         private const int WM_CLOSE = 0x0010;
         private const int WM_ENDSESSION = 0x0016;
         private const int WM_MOVE_ANIM = 0x8001; // WM_APP + 1
+        private const int WM_WS_ANIM = 0x8002;   // WM_APP + 2
         private static readonly IntPtr HWND_MESSAGE = new IntPtr(-3);
 
         private static readonly object _logLock = new object();
@@ -147,6 +148,26 @@ namespace GlazeWindowAnimations
                 {
                     timeEndPeriod(1);
                 }
+            }
+
+            if (cli.WorkspaceTargetCode.HasValue && !cli.DaemonMode)
+            {
+                IntPtr existing = FindWindowExW(HWND_MESSAGE, IntPtr.Zero, null, IpcWindowTitle);
+                if (existing != IntPtr.Zero)
+                {
+                    PostMessageW(existing, WM_WS_ANIM, new IntPtr(cli.WorkspaceTargetCode.Value), IntPtr.Zero);
+                    return 0;
+                }
+
+                string wsCmd = CliOptions.WorkspaceTargetToGlazeCommand(cli.WorkspaceTargetCode.Value);
+                if (!string.IsNullOrEmpty(wsCmd))
+                {
+                    using (GlazeIpcClient fallbackIpc = new GlazeIpcClient(config.IpcUri, Log))
+                    {
+                        fallbackIpc.SendCommandSync(wsCmd, 1500);
+                    }
+                }
+                return 0;
             }
 
             if (cli.Direction.HasValue && !cli.DaemonMode)
@@ -300,6 +321,20 @@ namespace GlazeWindowAnimations
                     if (dirInt >= 1 && dirInt <= 4)
                     {
                         _engine.HandleMoveTrigger((MoveDirection)dirInt);
+                    }
+                    m.Result = IntPtr.Zero;
+                    return;
+                }
+
+                if (m.Msg == WM_WS_ANIM)
+                {
+                    int wsCode = m.WParam.ToInt32();
+                    if ((wsCode >= 1 && wsCode <= 9) ||
+                        wsCode == CliOptions.WsTargetNext ||
+                        wsCode == CliOptions.WsTargetPrev ||
+                        wsCode == CliOptions.WsTargetRecent)
+                    {
+                        _engine.HandleWorkspaceTrigger(wsCode);
                     }
                     m.Result = IntPtr.Zero;
                     return;

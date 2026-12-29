@@ -45,7 +45,8 @@ if ($Test) {
         "smart-focus",
         "scratchpad",
         "window-animations",
-        "osd"
+        "osd",
+        "inactive-dim"
     )
     $SrcFiles = New-Object System.Collections.Generic.List[string]
     foreach ($dir in $ModuleDirs) {

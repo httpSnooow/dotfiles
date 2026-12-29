@@ -131,6 +131,10 @@ window_rules:
     enabled: False
 
   - match: Process
+    name: "glazewm-inactive-dim"
+    enabled: False
+
+  - match: Process
     name: "glazewm-power-menu"
     enabled: False
 

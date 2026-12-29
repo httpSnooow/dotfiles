@@ -8,12 +8,71 @@ namespace GlazeScratchpad
     public enum ScratchpadAction
     {
         Toggle,
-        Stash
+        Stash,
+        ToggleNamed
+    }
+
+    public sealed class NamedSlotSpec
+    {
+        public string Name { get; private set; }
+        public string TitleMarker { get; private set; }
+        public string Width { get; private set; }
+        public string Height { get; private set; }
+        public string SpawnCommand { get; private set; }
+
+        public NamedSlotSpec(string name, string titleMarker, string width, string height, string spawnCommand)
+        {
+            Name = name;
+            TitleMarker = titleMarker;
+            Width = width;
+            Height = height;
+            SpawnCommand = spawnCommand;
+        }
+
+        public static NamedSlotSpec Resolve(string slotName)
+        {
+            if (string.IsNullOrWhiteSpace(slotName))
+                return null;
+
+            string key = slotName.Trim().ToLowerInvariant();
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).Replace("\\", "/");
+            string wez = home + "/AppData/Local/Programs/WezTerm/wezterm-gui.exe";
+
+            if (key == "term")
+            {
+                return new NamedSlotSpec(
+                    "term",
+                    "[scratch:term]",
+                    "74%",
+                    "76%",
+                    string.Format("\"{0}\" start --always-new-process --position=-32000,-32000 -- pwsh.exe -NoLogo -NoExit -Command \"$Host.UI.RawUI.WindowTitle='[scratch:term]'\"", wez));
+            }
+            if (key == "pad")
+            {
+                return new NamedSlotSpec(
+                    "pad",
+                    "[scratch:pad]",
+                    "64%",
+                    "74%",
+                    string.Format("\"{0}\" start --always-new-process --position=-32000,-32000 -- pwsh.exe -NoLogo -Command \"$Host.UI.RawUI.WindowTitle='[scratch:pad]'; pad\"", wez));
+            }
+            if (key == "btop")
+            {
+                return new NamedSlotSpec(
+                    "btop",
+                    "[scratch:btop]",
+                    "82%",
+                    "80%",
+                    string.Format("\"{0}\" start --always-new-process --position=-32000,-32000 -- pwsh.exe -NoLogo -Command \"$Host.UI.RawUI.WindowTitle='[scratch:btop]'; btop\"", wez));
+            }
+            return null;
+        }
     }
 
     public sealed class ScratchpadOptions
     {
         public ScratchpadAction Action { get; set; }
+        public string SlotName { get; set; }
         public bool DaemonMode { get; set; }
         public string ScratchWorkspace { get; set; }
         public string Width { get; set; }
@@ -62,6 +121,22 @@ namespace GlazeScratchpad
                 else if (string.Equals(arg, "stash", StringComparison.OrdinalIgnoreCase))
                 {
                     opts.Action = ScratchpadAction.Stash;
+                }
+                else if (string.Equals(arg, "term", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(arg, "pad", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(arg, "btop", StringComparison.OrdinalIgnoreCase))
+                {
+                    opts.Action = ScratchpadAction.ToggleNamed;
+                    opts.SlotName = arg.Trim().ToLowerInvariant();
+                }
+                else if (string.Equals(arg, "named", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    string slot = args[++i];
+                    if (!string.IsNullOrWhiteSpace(slot))
+                    {
+                        opts.Action = ScratchpadAction.ToggleNamed;
+                        opts.SlotName = slot.Trim().ToLowerInvariant();
+                    }
                 }
                 else if (string.Equals(arg, "--workspace", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
@@ -116,6 +191,7 @@ namespace GlazeScratchpad
         public bool HasFocus { get; private set; }
         public string ProcessName { get; private set; }
         public string DisplayState { get; private set; }
+        public string Title { get; private set; }
 
         public WindowSnapshot(
             string id,
@@ -123,7 +199,8 @@ namespace GlazeScratchpad
             string stateType,
             bool hasFocus,
             string processName,
-            string displayState)
+            string displayState,
+            string title = "")
         {
             Id = id;
             WorkspaceName = workspaceName;
@@ -131,6 +208,7 @@ namespace GlazeScratchpad
             HasFocus = hasFocus;
             ProcessName = processName;
             DisplayState = displayState;
+            Title = title ?? string.Empty;
         }
     }
 
@@ -212,6 +290,25 @@ namespace GlazeScratchpad
             return null;
         }
 
+        public WindowSnapshot FindWindowByTitleMarker(string marker)
+        {
+            if (string.IsNullOrWhiteSpace(marker))
+                return null;
+
+            for (int i = 0; i < Workspaces.Count; i++)
+            {
+                List<WindowSnapshot> windows = Workspaces[i].Windows;
+                for (int j = 0; j < windows.Count; j++)
+                {
+                    if (!string.IsNullOrEmpty(windows[j].Title) &&
+                        windows[j].Title.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0)
+                        return windows[j];
+                }
+            }
+
+            return null;
+        }
+
         public WindowSnapshot FindFocusedWindowIn(WorkspaceSnapshot workspace)
         {
             if (workspace == null)
@@ -247,10 +344,12 @@ namespace GlazeScratchpad
         public string ActiveWindowId { get; set; }
         public string PreviousFocusId { get; set; }
         public List<string> Stack { get; set; }
+        public Dictionary<string, string> NamedSlots { get; set; }
 
         public ScratchpadState()
         {
             Stack = new List<string>();
+            NamedSlots = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
 
         public ScratchpadState Clone()
@@ -262,6 +361,14 @@ namespace GlazeScratchpad
             };
             if (Stack != null)
                 copy.Stack.AddRange(Stack);
+            if (NamedSlots != null)
+            {
+                foreach (KeyValuePair<string, string> kv in NamedSlots)
+                {
+                    if (!string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value))
+                        copy.NamedSlots[kv.Key] = kv.Value;
+                }
+            }
             return copy;
         }
     }
@@ -418,12 +525,13 @@ namespace GlazeScratchpad
                     TryGetBool(node, "hasFocus", out hasFocus);
                     string processName = GetString(node, "processName");
                     string displayState = GetString(node, "displayState");
+                    string title = GetString(node, "title");
                     string stateType = null;
                     Dictionary<string, object> state = GetDict(node, "state");
                     if (state != null)
                         stateType = GetString(state, "type");
 
-                    output.Add(new WindowSnapshot(id, wsName, stateType, hasFocus, processName, displayState));
+                    output.Add(new WindowSnapshot(id, wsName, stateType, hasFocus, processName, displayState, title));
                 }
                 else
                 {
@@ -480,7 +588,8 @@ namespace GlazeScratchpad
             {
                 { "activeWindowId", safe.ActiveWindowId },
                 { "previousFocusId", safe.PreviousFocusId },
-                { "stack", safe.Stack ?? new List<string>() }
+                { "stack", safe.Stack ?? new List<string>() },
+                { "namedSlots", safe.NamedSlots ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) }
             };
             JavaScriptSerializer serializer = new JavaScriptSerializer();
             return serializer.Serialize(map);
@@ -518,6 +627,21 @@ namespace GlazeScratchpad
                             string id = list[i] as string;
                             if (!string.IsNullOrWhiteSpace(id) && !state.Stack.Contains(id))
                                 state.Stack.Add(id);
+                        }
+                    }
+                }
+
+                object namedObj;
+                if (map.TryGetValue("namedSlots", out namedObj))
+                {
+                    Dictionary<string, object> namedDict = namedObj as Dictionary<string, object>;
+                    if (namedDict != null)
+                    {
+                        foreach (KeyValuePair<string, object> kv in namedDict)
+                        {
+                            string wid = kv.Value as string;
+                            if (!string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(wid))
+                                state.NamedSlots[kv.Key.Trim().ToLowerInvariant()] = wid;
                         }
                     }
                 }

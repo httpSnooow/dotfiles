@@ -1,10 +1,8 @@
 /*
  * Ultra-fast pure-Win32 trigger for glazewm-scratchpad.exe --daemon.
  *
- * Cold/warm .NET Framework CLR startup measured ~300-1500ms per keypress.
- * Posting WM_APP+2 to the resident daemon's HWND_MESSAGE window completes
- * in <5ms, with automatic fallback to glazewm-scratchpad.exe if the daemon
- * is not running.
+ * Supports generic scratchpad (toggle=1, stash=2) and Hyprland-style named
+ * scratchpad slots (term=10, pad=11, btop=12) via WM_APP+2 in <5ms.
  */
 #ifndef UNICODE
 #define UNICODE
@@ -18,18 +16,36 @@
 #define WM_SCRATCHPAD (WM_APP + 2)
 #define DAEMON_WINDOW_TITLE L"GlazeWMScratchpad_IPC_Window"
 
+static int ieq_prefix(const wchar_t *a, const wchar_t *b) {
+    while (*b) {
+        wchar_t ca = *a;
+        wchar_t cb = *b;
+        if (ca >= L'A' && ca <= L'Z') ca = (wchar_t)(ca + 32);
+        if (cb >= L'A' && cb <= L'Z') cb = (wchar_t)(cb + 32);
+        if (ca != cb) return 0;
+        a++;
+        b++;
+    }
+    return (*a == L'\0' || *a == L' ' || *a == L'\t' || *a == L'"');
+}
+
 static WPARAM parse_action(const wchar_t *arg) {
     if (!arg || !arg[0]) return 1; /* default: toggle */
-    wchar_t c = arg[0];
-    if (c == L't' || c == L'T') return 1; /* toggle */
-    if (c == L's' || c == L'S') return 2; /* stash */
+    if (ieq_prefix(arg, L"term")) return 10;
+    if (ieq_prefix(arg, L"pad"))  return 11;
+    if (ieq_prefix(arg, L"btop")) return 12;
+    if (ieq_prefix(arg, L"toggle") || (arg[0] == L't' && arg[1] == L'\0')) return 1;
+    if (ieq_prefix(arg, L"stash")  || (arg[0] == L's' && arg[1] == L'\0')) return 2;
     return 0;
 }
 
 static const wchar_t *action_name(WPARAM action) {
     switch (action) {
-        case 1: return L"toggle";
-        case 2: return L"stash";
+        case 1:  return L"toggle";
+        case 2:  return L"stash";
+        case 10: return L"term";
+        case 11: return L"pad";
+        case 12: return L"btop";
         default: return NULL;
     }
 }

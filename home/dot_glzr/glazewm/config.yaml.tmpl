@@ -4,7 +4,7 @@ general:
   startup_commands:
     # anterior: - "shell-exec zebar" (~824 MB WS em 14 processos WebView2 -> migrado para YASB ~110 MB em 1 processo)
     - "shell-exec C:/Program Files/YASB/yasb.exe"
-    # Unified C# daemon host (single CLR hosting focus-trail, auto-tiling, smart-focus, scratchpad, window-animations & osd)
+    # Unified C# daemon host (single CLR hosting focus-trail, auto-tiling, smart-focus, scratchpad, window-animations, osd & inactive-dim)
     - "shell-exec {{ .chezmoi.homeDir }}/.glzr/daemon/glazewm-daemon.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/.glzr/tacky-borders/tacky-borders.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flameshot/current/bin/flameshot.exe"
@@ -161,6 +161,7 @@ window_rules:
       - window_process: {equals: "glazewm-window-animations"}
       - window_process: {equals: "glazewm-window-animations-send"}
       - window_process: {equals: "glazewm-osd"}
+      - window_process: {equals: "glazewm-inactive-dim"}
       - window_process: {equals: "glazewm-power-menu"}
       - window_process: {equals: "glazewm-palette-switcher"}
       - window_process: {equals: "tacky-borders"}
@@ -250,11 +251,17 @@ keybindings:
   - commands: ["wm-toggle-pause"]
     bindings: ["alt+shift+p"]
 
-  # Scratchpad (Hyprland specialworkspace equivalent: resident daemon + <5ms C trigger).
+  # Scratchpad (Hyprland specialworkspace + named special:term/pad/btop slots: resident daemon + <5ms C trigger).
   - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/scratchpad/glazewm-scratchpad-send.exe toggle"]
     bindings: ["alt+oem_tilde"]
   - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/scratchpad/glazewm-scratchpad-send.exe stash"]
     bindings: ["alt+shift+oem_tilde"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/scratchpad/glazewm-scratchpad-send.exe term"]
+    bindings: ["alt+shift+enter"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/scratchpad/glazewm-scratchpad-send.exe pad"]
+    bindings: ["alt+g"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/scratchpad/glazewm-scratchpad-send.exe btop"]
+    bindings: ["alt+b"]
 
   # Window state & layout controls.
   - commands: ["toggle-tiling-direction"]
@@ -292,32 +299,32 @@ keybindings:
   - commands: ["shell-exec flameshot screen -c"]
     bindings: ["ctrl+print_screen"]
 
-  # Cycle workspaces on the current monitor (predictable in dual-monitor).
-  - commands: ["focus --next-active-workspace-on-monitor"]
+  # Cycle workspaces on the current monitor (Hyprland slidefade transition via window-animations).
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe next"]
     bindings: ["alt+s"]
-  - commands: ["focus --prev-active-workspace-on-monitor"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe prev"]
     bindings: ["alt+a"]
-  - commands: ["focus --recent-workspace"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe recent"]
     bindings: ["alt+d"]
 
-  # Switch to workspace 1-9.
-  - commands: ["focus --workspace 1"]
+  # Switch to workspace 1-9 (Hyprland slidefade transition on same-monitor switches).
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe ws1"]
     bindings: ["alt+1"]
-  - commands: ["focus --workspace 2"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe ws2"]
     bindings: ["alt+2"]
-  - commands: ["focus --workspace 3"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe ws3"]
     bindings: ["alt+3"]
-  - commands: ["focus --workspace 4"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe ws4"]
     bindings: ["alt+4"]
-  - commands: ["focus --workspace 5"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe ws5"]
     bindings: ["alt+5"]
-  - commands: ["focus --workspace 6"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe ws6"]
     bindings: ["alt+6"]
-  - commands: ["focus --workspace 7"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe ws7"]
     bindings: ["alt+7"]
-  - commands: ["focus --workspace 8"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe ws8"]
     bindings: ["alt+8"]
-  - commands: ["focus --workspace 9"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/window-animations/glazewm-window-animations-send.exe ws9"]
     bindings: ["alt+9"]
 
   # Move active workspace to another monitor.
