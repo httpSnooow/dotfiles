@@ -163,6 +163,7 @@ window_rules:
       - window_process: {equals: "glazewm-osd"}
       - window_process: {equals: "glazewm-inactive-dim"}
       - window_process: {equals: "glazewm-idle-daemon"}
+      - window_process: {equals: "glazewm-workspace-overview"}
       - window_process: {equals: "glazewm-power-menu"}
       - window_process: {equals: "glazewm-palette-switcher"}
       - window_process: {equals: "tacky-borders"}
@@ -249,6 +250,8 @@ keybindings:
     bindings: ["alt+x"]
   - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/palette-switcher/glazewm-palette-switcher.exe"]
     bindings: ["alt+shift+t"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/workspace-overview/glazewm-workspace-overview.exe"]
+    bindings: ["alt+w"]
   - commands: ["wm-toggle-pause"]
     bindings: ["alt+shift+p"]
 

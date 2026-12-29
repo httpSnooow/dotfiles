@@ -77,6 +77,9 @@ def test_glazewm_hyprland_parity_config():
     assert 'window_process: {equals: "glazewm-osd"}' in glaze_text
     assert 'window_process: {equals: "glazewm-inactive-dim"}' in glaze_text
     assert 'window_process: {equals: "glazewm-idle-daemon"}' in glaze_text
+    assert 'window_process: {equals: "glazewm-workspace-overview"}' in glaze_text
+    assert "glazewm-workspace-overview.exe" in glaze_text
+    assert 'bindings: ["alt+w"]' in glaze_text
     assert 'window_process: {equals: "glazewm-power-menu"}' in glaze_text
     assert 'window_process: {equals: "zebar"}' not in glaze_text
     assert "glazewm-scratchpad-send.exe toggle" in glaze_text
@@ -237,6 +240,25 @@ def test_idle_daemon_plugin_sources_tracked_without_runtime_artifacts():
 
     for pattern in ("*.exe", "*.pdb", "*.log"):
         for bad in idle_root.rglob(pattern):
+            raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
+
+
+def test_workspace_overview_plugin_sources_tracked_without_runtime_artifacts():
+    ov_root = REPO_ROOT / "home" / "dot_glzr" / "workspace-overview"
+    for rel in (
+        "build.ps1",
+        "theme.json",
+        "src/OverviewTheme.cs",
+        "src/OverviewModels.cs",
+        "src/GlazeIpcClient.cs",
+        "src/OverviewForm.cs",
+        "src/Program.cs",
+        "tests/RunTests.cs",
+    ):
+        assert (ov_root / rel).is_file(), f"Missing tracked workspace-overview file: {rel}"
+
+    for pattern in ("*.exe", "*.pdb", "*.log"):
+        for bad in ov_root.rglob(pattern):
             raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
 
 

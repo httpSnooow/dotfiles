@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
@@ -177,6 +180,9 @@ namespace GlazeWindowAnimations
 
             try
             {
+                // 0. Capture a lightweight real screenshot of the departing workspace for hyprexpo overview cache
+                CaptureWorkspaceThumbnailAsync(fromWs.Name, preMon.Bounds);
+
                 // 1. Capture visible windows on the departing workspace
                 List<CaptureTarget> leaveTargets = CollectWorkspaceCaptureTargets(fromWs);
                 if (leaveTargets.Count > 0)
@@ -355,6 +361,63 @@ namespace GlazeWindowAnimations
                 SetWatcherArmed(false);
                 CleanupAllImmediate();
             }
+        }
+
+        private static void CaptureWorkspaceThumbnailAsync(string wsName, IntRect monBounds)
+        {
+            if (string.IsNullOrWhiteSpace(wsName) || monBounds.Width < 100 || monBounds.Height < 100)
+                return;
+
+            Bitmap full = null;
+            try
+            {
+                full = new Bitmap(monBounds.Width, monBounds.Height, PixelFormat.Format24bppRgb);
+                using (Graphics g = Graphics.FromImage(full))
+                {
+                    g.CopyFromScreen(monBounds.X, monBounds.Y, 0, 0, new Size(monBounds.Width, monBounds.Height), CopyPixelOperation.SourceCopy);
+                }
+            }
+            catch
+            {
+                if (full != null) { try { full.Dispose(); } catch { } }
+                return;
+            }
+
+            string safeName = wsName.Trim();
+            Bitmap captured = full;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    string dir = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "chezmoi-theme-sync",
+                        "ws-thumbs");
+                    Directory.CreateDirectory(dir);
+                    int tw = 480;
+                    int th = Math.Max(180, (int)Math.Round(tw * ((double)captured.Height / Math.Max(1, captured.Width))));
+                    using (Bitmap scaled = new Bitmap(tw, th, PixelFormat.Format24bppRgb))
+                    {
+                        using (Graphics sg = Graphics.FromImage(scaled))
+                        {
+                            sg.InterpolationMode = InterpolationMode.HighQualityBilinear;
+                            sg.DrawImage(captured, 0, 0, tw, th);
+                        }
+                        string dst = Path.Combine(dir, "ws-" + safeName + ".jpg");
+                        string tmp = dst + ".tmp";
+                        scaled.Save(tmp, ImageFormat.Jpeg);
+                        if (File.Exists(dst)) File.Delete(dst);
+                        File.Move(tmp, dst);
+                    }
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    try { captured.Dispose(); } catch { }
+                }
+            });
         }
 
         private List<CaptureTarget> CollectWorkspaceCaptureTargets(WorkspaceNode ws)
