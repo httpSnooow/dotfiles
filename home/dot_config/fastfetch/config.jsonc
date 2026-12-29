@@ -20,18 +20,18 @@
       "width": 8
     },
     "color": {
-      "keys": "#83a598"
+      "keys": "#9ccfd8"
     }
   },
   "modules": [
     "break",
     {
       "type": "custom",
-      "format": "{#1;#ebdbb2}gui{#}{##928374}@{#}{#1;#fe8019}httpSnooow{#}"
+      "format": "{#1;#f8f2f5}gui{#}{##6e6a86}@{#}{#1;#bea3c7}httpSnooow{#}"
     },
     {
       "type": "custom",
-      "format": "{##928374}──────────────────────────────{#}"
+      "format": "{##6e6a86}──────────────────────────────{#}"
     },
     {
       "type": "os",
@@ -77,7 +77,7 @@
     "break",
     {
       "type": "custom",
-      "format": "{##fb4934}●  {##fabd2f}●  {##fe8019}●  {##b8bb26}●  {##83a598}●  {##d3869b}●{#}"
+      "format": "{##eb6f92}●  {##f6c177}●  {##bea3c7}●  {##31748f}●  {##9ccfd8}●  {##c4a7e7}●{#}"
     }
   ]
 }
