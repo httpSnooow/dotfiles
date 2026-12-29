@@ -23,10 +23,14 @@ namespace GlazeWindowAnimations
         private readonly Dictionary<IntPtr, SpriteWindow> _activeSprites = new Dictionary<IntPtr, SpriteWindow>();
         private readonly Dictionary<IntPtr, ActiveWindowAnimation> _activeAnims = new Dictionary<IntPtr, ActiveWindowAnimation>();
         private readonly Queue<MoveDirection> _queuedRetargets = new Queue<MoveDirection>();
+        private readonly System.Windows.Forms.Timer _idleTrimTimer;
 
         private bool _inLoop;
         private bool _abortRequested;
         private bool _disposed;
+
+        [DllImport("kernel32.dll")]
+        private static extern bool SetProcessWorkingSetSize(IntPtr hProcess, IntPtr dwMinimumWorkingSetSize, IntPtr dwMaximumWorkingSetSize);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct MSG
@@ -64,6 +68,30 @@ namespace GlazeWindowAnimations
             _hider = hider;
             _sprites = sprites;
             _onLog = onLog;
+            _idleTrimTimer = new System.Windows.Forms.Timer();
+            _idleTrimTimer.Interval = 4000;
+            _idleTrimTimer.Tick += OnIdleTrimTick;
+        }
+
+        private void OnIdleTrimTick(object sender, EventArgs e)
+        {
+            _idleTrimTimer.Stop();
+            if (_disposed || _inLoop || _activeAnims.Count > 0 || _activeSprites.Count > 0)
+                return;
+
+            try
+            {
+                _sprites.TrimIdleSurfaces();
+                GC.Collect(2, GCCollectionMode.Optimized);
+                GC.WaitForPendingFinalizers();
+                using (Process proc = Process.GetCurrentProcess())
+                {
+                    SetProcessWorkingSetSize(proc.Handle, new IntPtr(-1), new IntPtr(-1));
+                }
+            }
+            catch
+            {
+            }
         }
 
         public void AttachAbortWatcher(EventAbortWatcher watcher)
@@ -88,6 +116,7 @@ namespace GlazeWindowAnimations
                 return;
             }
 
+            _idleTrimTimer.Stop();
             _abortRequested = false;
             _queuedRetargets.Clear();
             MoveDirection? nextDirection = direction;
@@ -477,6 +506,11 @@ namespace GlazeWindowAnimations
             _hider.RestoreAll();
             _activeSprites.Clear();
             _sprites.ReleaseAll();
+            if (!_disposed)
+            {
+                _idleTrimTimer.Stop();
+                _idleTrimTimer.Start();
+            }
         }
 
         private void ForwardMoveOnly(MoveDirection direction)
@@ -630,6 +664,8 @@ namespace GlazeWindowAnimations
             if (_disposed)
                 return;
             _disposed = true;
+            _idleTrimTimer.Stop();
+            _idleTrimTimer.Dispose();
             SetWatcherArmed(false);
             CleanupAllImmediate();
         }

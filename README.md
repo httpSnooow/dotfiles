@@ -87,7 +87,7 @@ irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | i
 
 - [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): every file deployed into `$HOME` + `run_onchange_after` build/sync hook
 - [`extras/`](./extras/) — configs deployed outside `$HOME` (Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, mpv, Sioyek, yt-dlp, btop, OBS, Zen helper, agy-notify)
-- [`scripts/`](./scripts/) — palette &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, SVG/Fastfetch generators, showcase capture (`capture-showcase.ps1`), and 22 `pytest` verification suites
+- [`scripts/`](./scripts/) — palette &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, SVG/Fastfetch generators, showcase capture (`capture-showcase.ps1`), and 23 `pytest` verification suites
 
 **Daily `chezmoi` workflow**
 
@@ -168,7 +168,8 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | `Alt + ~` / `Alt + Shift + ~` | Toggle scratchpad / stash window to scratchpad `S` (`✦`) |
 | `Alt + X` | Visual Power Menu (`Lock` / `Sleep` / `Reboot` / `Shutdown` / `Exit WM`) |
 | `Alt + Shift + T` | Visual Palette Switcher (`rofi`-style picker + live border preview + Wallpaper Engine + `Ctrl + L` Dark/Light `dawn` toggle + `Ctrl + B` square ↔ rounded corners) |
-| `Ctrl + Alt + M` / `Ctrl + Alt + F11 / F12` | OSD Mic Mute toggle / DDC/CI external monitor brightness −5% / +5% *(+ volume keys, CapsLock &amp; binding-mode HUD)* |
+| `Alt + N` / `Alt + Shift + N` | Notification Center drawer (`swaync`-style in YASB) / Toggle Do Not Disturb (Focus Assist + OSD) |
+| `Ctrl + Alt + M` / `Ctrl + Alt + F11 / F12` | OSD Mic Mute toggle (synced with YASB) / DDC/CI external monitor brightness −5% / +5% *(+ volume keys, CapsLock &amp; binding-mode HUD)* |
 | `Alt + F` / `Alt + T` / `Alt + Shift + Space` | Toggle fullscreen / tiling / centered floating |
 | `Alt + M` / `Alt + V` / `Alt + C` | Minimize / toggle tiling direction / cycle focus |
 | `Alt + R` / `Alt + U I O P` | Resize mode / step resize |

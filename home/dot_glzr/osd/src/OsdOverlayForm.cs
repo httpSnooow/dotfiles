@@ -15,7 +15,8 @@ namespace GlazeOsd
         Brightness,
         Mic,
         CapsLock,
-        Mode
+        Mode,
+        Dnd
     }
 
     public sealed class OsdOverlayForm : Form
@@ -383,6 +384,8 @@ namespace GlazeOsd
                 return _muted ? _theme.Gold : _theme.Subtle;
             if (_kind == OsdKind.Mode)
                 return _muted ? _theme.Iris : _theme.Pine;
+            if (_kind == OsdKind.Dnd)
+                return _muted ? _theme.Iris : _theme.Pine;
             return _theme.Rose;
         }
 
@@ -396,6 +399,8 @@ namespace GlazeOsd
                 return "\uf062";
             if (_kind == OsdKind.Mode)
                 return "\uf013";
+            if (_kind == OsdKind.Dnd)
+                return _muted ? "\uf1f6" : "\uf0f3";
             if (_muted || _targetPercent <= 0)
                 return "\uf026";
             if (_targetPercent < 50)

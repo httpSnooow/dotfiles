@@ -4,7 +4,7 @@ general:
   startup_commands:
     # anterior: - "shell-exec zebar" (~824 MB WS em 14 processos WebView2 -> migrado para YASB ~110 MB em 1 processo)
     - "shell-exec C:/Program Files/YASB/yasb.exe"
-    # Unified C# daemon host (1 CLR ~45MB hosting focus-trail, auto-tiling, smart-focus, scratchpad, window-animations & osd)
+    # Unified C# daemon host (single CLR hosting focus-trail, auto-tiling, smart-focus, scratchpad, window-animations & osd)
     - "shell-exec {{ .chezmoi.homeDir }}/.glzr/daemon/glazewm-daemon.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/.glzr/tacky-borders/tacky-borders.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flameshot/current/bin/flameshot.exe"
@@ -121,7 +121,7 @@ workspaces:
     bind_to_monitor: 1
   - name: "9"
     bind_to_monitor: 1
-  # Dedicated Hyprland-style scratchpad workspace (visible in Zebar only when holding a window)
+  # Dedicated Hyprland-style scratchpad workspace (visible in YASB only when holding a window)
   - name: "S"
     display_name: "✦"
     keep_alive: false

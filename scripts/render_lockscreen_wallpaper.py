@@ -97,6 +97,61 @@ def compute_render_signature(src: Path, render_cfg: dict[str, Any]) -> str:
     return hashlib.sha256(raw).hexdigest()[:8]
 
 
+def _build_radial_mask(
+    width: int,
+    height: int,
+    radial_strength: float,
+) -> "Any":
+    """Build a smooth elliptical radial vignette alpha mask at compact resolution."""
+    from PIL import Image
+
+    mw = 320
+    mh = max(120, int(round(mw * (height / max(1, width)))))
+    buf = bytearray(mw * mh)
+    cx = (mw - 1) * 0.5
+    cy = (mh - 1) * 0.54
+    inv_cx = 1.0 / max(1.0, cx)
+    inv_cy = 1.0 / max(1.0, cy)
+
+    idx = 0
+    for y in range(mh):
+        dy = (y - cy) * inv_cy
+        dy2 = dy * dy
+        for x in range(mw):
+            dx = (x - cx) * inv_cx
+            dist = math.sqrt(dx * dx + dy2)
+            r_norm = max(0.0, min(1.0, (dist - 0.45) / 0.96))
+            rad_a = radial_strength * (r_norm * r_norm)
+            buf[idx] = max(0, min(255, int(rad_a * 255.0 + 0.5)))
+            idx += 1
+
+    small = Image.frombytes("L", (mw, mh), bytes(buf))
+    return small.resize((width, height), Image.Resampling.BICUBIC)
+
+
+def _build_top_scrim_mask(
+    width: int,
+    height: int,
+    top_scrim_strength: float,
+) -> "Any":
+    """Build a smooth top-band gradient alpha mask for Lock Screen clock legibility."""
+    from PIL import Image
+
+    mh = max(120, min(320, height))
+    buf = bytearray(mh)
+    for y in range(mh):
+        yn = y / max(1, mh - 1)
+        if yn < 0.45 and top_scrim_strength > 0.0:
+            t = 1.0 - (yn / 0.45)
+            top_a = top_scrim_strength * (t * t)
+        else:
+            top_a = 0.0
+        buf[y] = max(0, min(255, int(top_a * 255.0 + 0.5)))
+
+    strip = Image.frombytes("L", (1, mh), bytes(buf))
+    return strip.resize((width, height), Image.Resampling.BICUBIC)
+
+
 def _build_vignette_mask(
     width: int,
     height: int,
@@ -154,7 +209,10 @@ def render_lockscreen_image(
     vignette_strength = max(0.0, min(0.85, float(render_cfg.get("vignette_strength", 0.34))))
     top_scrim_strength = max(0.0, min(0.85, float(render_cfg.get("top_scrim_strength", 0.22))))
     tint_strength = max(0.0, min(0.5, float(render_cfg.get("tint_strength", 0.06))))
-    tint_rgb = _parse_hex(str(render_cfg.get("tint_hex", "#181818")))
+    tint_hex = str(render_cfg.get("tint_hex", "#181818"))
+    top_scrim_hex = str(render_cfg.get("top_scrim_hex") or tint_hex)
+    tint_rgb = _parse_hex(tint_hex)
+    top_scrim_rgb = _parse_hex(top_scrim_hex)
 
     with Image.open(src) as im:
         img = im.convert("RGB")
@@ -168,10 +226,18 @@ def render_lockscreen_image(
             tint_layer = Image.new("RGB", img.size, tint_rgb)
             img = Image.blend(img, tint_layer, tint_strength)
 
-        if vignette_strength > 0.0 or top_scrim_strength > 0.0:
-            mask = _build_vignette_mask(img.width, img.height, vignette_strength, top_scrim_strength)
-            vignette_layer = Image.new("RGB", img.size, tint_rgb)
-            img.paste(vignette_layer, (0, 0), mask)
+        if top_scrim_rgb == tint_rgb:
+            if vignette_strength > 0.0 or top_scrim_strength > 0.0:
+                mask = _build_vignette_mask(img.width, img.height, vignette_strength, top_scrim_strength)
+                vignette_layer = Image.new("RGB", img.size, tint_rgb)
+                img.paste(vignette_layer, (0, 0), mask)
+        else:
+            if vignette_strength > 0.0:
+                rad_mask = _build_radial_mask(img.width, img.height, vignette_strength)
+                img.paste(Image.new("RGB", img.size, tint_rgb), (0, 0), rad_mask)
+            if top_scrim_strength > 0.0:
+                top_mask = _build_top_scrim_mask(img.width, img.height, top_scrim_strength)
+                img.paste(Image.new("RGB", img.size, top_scrim_rgb), (0, 0), top_mask)
 
         dst.parent.mkdir(parents=True, exist_ok=True)
         # Atomic-ish temp write in same dir so ProgramData ACL inheritance is preserved cleanly

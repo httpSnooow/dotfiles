@@ -730,6 +730,20 @@ def test_render_lockscreen_wallpaper_preserves_source_and_supports_overrides(tmp
     resolved_global = rlw.resolve_lockscreen_source(cfg, overrides_path=ov_path)
     assert resolved_global == custom_lock
 
+    # 4. Light preset uses dark top_scrim_hex so white Liquid Glass clock stays legible
+    p_light = pl.load_palette(PALETTES_DIR / "paper-minimal.yaml")
+    cfg_light = json.loads(pt.render_windows_theme_json("", p_light))
+    assert cfg_light["lock_screen"]["render"]["top_scrim_hex"] == "#101018"
+    assert cfg_light["lock_screen"]["render"]["top_scrim_strength"] >= 0.40
+    light_src = src_dir / "bright-lock.png"
+    light_dst = out_dir / "light-test.jpg"
+    Image.new("RGB", (640, 360), (240, 240, 240)).save(light_src, format="PNG")
+    rlw.render_lockscreen_image(light_src, light_dst, cfg_light["lock_screen"]["render"])
+    with Image.open(light_dst) as im_l:
+        top_band_luma = sum(im_l.getpixel((320, 15)))
+        center_luma_l = sum(im_l.getpixel((320, 220)))
+        assert top_band_luma < center_luma_l - 60, "Light mode top scrim must darken clock band for white clock legibility"
+
 
 def test_apply_lockscreen_theme_dry_run_clock_and_policies(tmp_path: Path):
     script = WIN_THEMES / "apply-lockscreen-theme.ps1"

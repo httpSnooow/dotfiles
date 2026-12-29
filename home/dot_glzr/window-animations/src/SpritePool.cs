@@ -220,6 +220,16 @@ namespace GlazeWindowAnimations
             }
         }
 
+        public void ReleaseIdleBuffers()
+        {
+            if (_disposed || IsVisible)
+                return;
+            ReleaseBitmap();
+            ReleaseSurface();
+            _scratchBuffer = null;
+            SurfacePrepared = false;
+        }
+
         public void Hide()
         {
             if (_disposed || Handle == IntPtr.Zero)
@@ -541,6 +551,19 @@ namespace GlazeWindowAnimations
                 _all[i].ReleaseBitmap();
             }
             _inUse.Clear();
+        }
+
+        public void TrimIdleSurfaces()
+        {
+            if (_disposed)
+                return;
+            for (int i = 0; i < _all.Count; i++)
+            {
+                if (!_inUse.Contains(_all[i]))
+                {
+                    _all[i].ReleaseIdleBuffers();
+                }
+            }
         }
 
         public static void CommitBatch(List<KeyValuePair<SpriteWindow, IntRect>> orderedBackToFront, bool forceInitialPaint)

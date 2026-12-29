@@ -193,6 +193,9 @@ def parse_sioyek(path: Path) -> list[dict[str, str]]:
 
 
 CURATED_ENTRIES: list[dict[str, str]] = [
+    {"keys": "Alt + N", "title": "Alt + N  —  Open Notification Center drawer (YASB swaync)", "sub": "[YASB] Grouped notifications, dismiss, clear & DND", "source": "YASB"},
+    {"keys": "Alt + Shift + N", "title": "Alt + Shift + N  —  Toggle Do Not Disturb (Focus Assist + OSD)", "sub": "[OSD] Instant Focus Assist PriorityOnly toggle", "source": "OSD"},
+    {"keys": "Ctrl + Alt + M", "title": "Ctrl + Alt + M  —  Toggle Microphone Mute (OSD + YASB)", "sub": "[OSD] Core Audio capture mute toggle", "source": "OSD"},
     {"keys": "Alt + Shift + V", "title": "Alt + Shift + V  —  Clipboard history (j/k, / search, F8 preview)", "sub": "[CopyQ] Hyprland clipboard manager", "source": "CopyQ"},
     {"keys": "PrintScreen", "title": "PrintScreen  —  Interactive screenshot & annotate (Flameshot GUI)", "sub": "[Flameshot] Region capture, blur, arrows, pin & copy", "source": "Flameshot"},
     {"keys": "Ctrl + PrintScreen", "title": "Ctrl + PrintScreen  —  Capture a screen to clipboard", "sub": "[Flameshot] A monitor selection may appear", "source": "Flameshot"},

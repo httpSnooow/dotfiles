@@ -27,8 +27,8 @@
 }
 
 .widget .widget-container {
-  background-color: rgba(26, 23, 32, 0.68);
-  border: 1px solid rgba(38, 34, 47, 0.55);
+  background-color: rgba(26, 23, 32, 0.78);
+  border: 1px solid rgba(38, 34, 47, 0.65);
   border-radius: 10px;
   padding: 0 8px;
   margin: 0;
@@ -46,7 +46,10 @@
 }
 
 /* Espaçamento modular de 8px entre pílulas da direita */
+.notification-widget .widget-container,
+.dnd-widget .widget-container,
 .wifi-widget .widget-container,
+.microphone-widget .widget-container,
 .volume-widget .widget-container,
 .memory-widget .widget-container,
 .cpu-widget .widget-container,
@@ -66,9 +69,9 @@
 }
 
 .glazewm-workspaces .ws-btn {
-  background-color: rgba(26, 23, 32, 0.68);
+  background-color: rgba(26, 23, 32, 0.78);
   color: #6e6a86;
-  border: 1px solid rgba(38, 34, 47, 0.45);
+  border: 1px solid rgba(38, 34, 47, 0.55);
   border-radius: 10px;
   min-width: 28px;
   max-width: 28px;
@@ -85,14 +88,14 @@
 
 .glazewm-workspaces .ws-btn:hover {
   color: #f8f2f5;
-  background-color: rgba(38, 34, 47, 0.82);
+  background-color: rgba(38, 34, 47, 0.88);
 }
 
 /* Workspace ativo em monitor secundário (não focado) */
 .glazewm-workspaces .ws-btn.active_populated,
 .glazewm-workspaces .ws-btn.active_empty {
   color: #f8f2f5;
-  background-color: rgba(38, 34, 47, 0.85);
+  background-color: rgba(38, 34, 47, 0.90);
   border: 1px solid rgba(190, 163, 199, 0.45);
   font-weight: 600;
 }
@@ -157,7 +160,7 @@
 
 .calendar,
 .weather-card {
-  background-color: rgba(26, 23, 32, 0.92);
+  background-color: rgba(26, 23, 32, 0.94);
   border: 1px solid rgba(190, 163, 199, 0.20);
   border-radius: 10px;
 }
@@ -195,9 +198,9 @@
 }
 
 .glazewm-tiling-direction .btn {
-  background-color: rgba(26, 23, 32, 0.68);
+  background-color: rgba(26, 23, 32, 0.78);
   color: #908caa;
-  border: 1px solid rgba(38, 34, 47, 0.45);
+  border: 1px solid rgba(38, 34, 47, 0.55);
   border-radius: 10px;
   min-width: 28px;
   max-width: 28px;
@@ -223,20 +226,54 @@
   font-weight: 700;
 }
 
-/* Media (center pill, hidden when idle), Wi-Fi/Ethernet, Systray & Volume */
+/* Media, Notifications/DND (swaync), Wi-Fi, Microphone, Systray & Volume */
 .media-widget .widget-container {
   margin-left: 8px;
 }
 
 .media-widget .icon,
 .volume-widget .icon,
-.wifi-widget .icon {
+.wifi-widget .icon,
+.microphone-widget .icon {
   color: #bea3c7;
   font-size: 14px;
 }
 
-.wifi-widget .icon {
+.wifi-widget .icon,
+.dnd-widget .icon,
+.microphone-widget .icon {
   padding-right: 0;
+}
+
+.notification-widget .icon {
+  color: #908caa;
+  font-size: 13px;
+}
+
+.notification-widget .label.new-notification,
+.notification-widget .label.new-notification .icon {
+  color: #bea3c7;
+  font-weight: 600;
+}
+
+.dnd-widget .icon {
+  color: #908caa;
+  font-size: 13px;
+}
+
+.dnd-widget.status-priority .icon,
+.dnd-widget.status-alarms .icon {
+  color: #c4a7e7;
+}
+
+.dnd-widget.status-priority .widget-container,
+.dnd-widget.status-alarms .widget-container {
+  border: 1px solid rgba(196, 167, 231, 0.45);
+}
+
+.microphone-widget .label.muted,
+.microphone-widget .icon.muted {
+  color: #eb6f92;
 }
 
 .volume-widget .label.muted,
@@ -267,16 +304,34 @@
 }
 
 .audio-menu,
+.microphone-menu,
 .media-menu,
 .wifi-menu,
+.notification-menu,
 .systray-popup {
-  background-color: rgba(26, 23, 32, 0.92);
+  background-color: rgba(26, 23, 32, 0.94);
   border: 1px solid rgba(190, 163, 199, 0.20);
   border-radius: 10px;
   color: #f8f2f5;
 }
 
+.notification-menu .header,
+.notification-menu .footer,
+.notification-menu .card {
+  background-color: rgba(38, 34, 47, 0.55);
+  color: #f8f2f5;
+}
+
+.notification-menu .empty {
+  color: #908caa;
+}
+
+.notification-menu .dnd.active {
+  color: #c4a7e7;
+}
+
 .audio-menu .device,
+.microphone-menu .device,
 .media-menu .title,
 .media-menu .artist {
   color: #f8f2f5;
@@ -286,7 +341,8 @@
   color: #908caa;
 }
 
-.audio-menu .device.selected {
+.audio-menu .device.selected,
+.microphone-menu .device.selected {
   color: #bea3c7;
   font-weight: 600;
 }
