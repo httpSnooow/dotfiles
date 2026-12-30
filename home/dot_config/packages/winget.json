@@ -1,0 +1,19 @@
+{
+  "$schema": "https://aka.ms/winget-packages.schema.2.0.json",
+  "_comment": "Declarative WinGet packages for httpSnooow/dotfiles. Install all with: winget import -i winget.json --accept-package-agreements --accept-source-agreements",
+  "Sources": [
+    {
+      "SourceDetails": {
+        "Argument": "https://cdn.winget.microsoft.com/cache",
+        "Identifier": "Microsoft.Winget.Source_8wekyb3d8bbwe",
+        "Name": "winget",
+        "Type": "Microsoft.PreIndexed.Package"
+      },
+      "Packages": [
+        { "PackageIdentifier": "AmN.yasb" },
+        { "PackageIdentifier": "karlstav.cava" },
+        { "PackageIdentifier": "jtroo.kanata_gui" }
+      ]
+    }
+  ]
+}

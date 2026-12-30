@@ -13,13 +13,19 @@ HOME_ROOT = REPO_ROOT / "home"
 
 
 def find_templates() -> list[pathlib.Path]:
-    """Find all renderable .tmpl files under home/ (excluding reusable template partials)."""
+    """Find all renderable templates under home/ and extras/ (excluding reusable template partials)."""
     templates: list[pathlib.Path] = []
+    chezmoiignore = HOME_ROOT / ".chezmoiignore"
+    if chezmoiignore.is_file():
+        templates.append(chezmoiignore)
     for tmpl in sorted(HOME_ROOT.rglob("*.tmpl")):
         rel_parts = tmpl.relative_to(HOME_ROOT).parts
         if rel_parts and rel_parts[0] == ".chezmoitemplates":
             continue
         templates.append(tmpl)
+    extras_root = REPO_ROOT / "extras"
+    if extras_root.is_dir():
+        templates.extend(sorted(extras_root.rglob("*.tmpl")))
     return templates
 
 

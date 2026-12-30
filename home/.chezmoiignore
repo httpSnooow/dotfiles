@@ -25,3 +25,14 @@ AppData/Local/nvim/Session.vim
 AppData/Local/nvim/spell/*.spl
 AppData/Local/nvim/spell/*.add.spl
 AppData/Local/nvim/assets/*.png
+{{- $includeAiRules := eq (get . "github_user" | default "") "httpSnooow" -}}
+{{- if hasKey . "include_personal_ai_rules" -}}
+{{-   $includeAiRules = .include_personal_ai_rules -}}
+{{- end }}
+{{- if not $includeAiRules }}
+
+# Personal Portuguese AI agent rules, skills & workflows (opt-in for forks via include_personal_ai_rules)
+.gemini/config/rules/**
+.gemini/config/skills/**
+.gemini/config/global_workflows/**
+{{- end }}

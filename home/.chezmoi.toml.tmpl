@@ -41,6 +41,21 @@
 {{-   end -}}
 {{- end -}}
 {{- $ageRecipient := env "DOTFILES_AGE_RECIPIENT" | default "" -}}
+{{- $defaultAiRules := eq $githubUser "httpSnooow" -}}
+{{- $aiRulesEnv := env "DOTFILES_INCLUDE_PERSONAL_AI_RULES" -}}
+{{- $includeAiRules := $defaultAiRules -}}
+{{- if $aiRulesEnv -}}
+{{-   $includeAiRules = eq (lower $aiRulesEnv) "true" -}}
+{{- else if $interactive -}}
+{{-   $includeAiRules = promptBoolOnce . "include_personal_ai_rules" "Include personal Portuguese AI agent rules & skills (.gemini/config)" $defaultAiRules -}}
+{{- end -}}
+{{- $autoSyncPkgsEnv := env "DOTFILES_AUTO_SYNC_PACKAGES" -}}
+{{- $autoSyncPkgs := false -}}
+{{- if $autoSyncPkgsEnv -}}
+{{-   $autoSyncPkgs = eq (lower $autoSyncPkgsEnv) "true" -}}
+{{- else if $interactive -}}
+{{-   $autoSyncPkgs = promptBoolOnce . "auto_sync_packages" "Auto-install missing Scoop/WinGet packages when manifests change on chezmoi apply" false -}}
+{{- end -}}
 # Chezmoi configuration for Windows 11 (generated via .chezmoi.toml.tmpl)
 # Reference: https://chezmoi.io/reference/configuration-file/
 
@@ -65,3 +80,5 @@ encryption = "age"
     git_email = {{ $gitEmail | quote }}
     prompt_user = {{ $promptUser | quote }}
     github_user = {{ $githubUser | quote }}
+    include_personal_ai_rules = {{ $includeAiRules }}
+    auto_sync_packages = {{ $autoSyncPkgs }}

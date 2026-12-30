@@ -1,0 +1,62 @@
+#Requires -Version 5.1
+# Chezmoi modular lifecycle hook (05/before): declarative Scoop + WinGet package sync.
+# Triggered automatically when packages.json or winget.json changes (opt-in via auto_sync_packages).
+# scoop-manifest-sha256: {{ include "dot_config/scoop/packages.json" | sha256sum }}
+# winget-manifest-sha256: {{ include "dot_config/packages/winget.json" | sha256sum }}
+{{- $autoSync := false -}}
+{{- if hasKey . "auto_sync_packages" -}}
+{{-   $autoSync = .auto_sync_packages -}}
+{{- end }}
+
+$ErrorActionPreference = "Continue"
+
+if ($env:DOTFILES_SKIP_PACKAGES -eq "1") {
+    exit 0
+}
+
+$autoSyncEnabled = {{ if $autoSync }}$true{{ else }}$false{{ end }}
+if (-not $autoSyncEnabled -and $env:DOTFILES_SYNC_PACKAGES -ne "1") {
+    exit 0
+}
+
+$sourceDir = {{ .chezmoi.sourceDir | quote }}
+
+# 1. Sync Scoop buckets & missing packages from dot_config/scoop/packages.json
+$scoopManifest = Join-Path $sourceDir "dot_config\scoop\packages.json"
+if ((Test-Path $scoopManifest) -and (Get-Command scoop -ErrorAction SilentlyContinue)) {
+    $existingBuckets = @(scoop bucket list 2>$null | Out-String)
+    foreach ($bucket in @("extras", "nerd-fonts", "versions")) {
+        if ($existingBuckets -notmatch "(?m)^$bucket\s") {
+            scoop bucket add $bucket 2>&1 | Out-Null
+        }
+    }
+
+    $installedRaw = (scoop list 2>$null | Out-String)
+    $scoopApps = (Get-Content -Raw -Encoding UTF8 $scoopManifest | ConvertFrom-Json).apps
+    foreach ($app in $scoopApps) {
+        $name = [string]$app.Name
+        if ($installedRaw -match "(?m)^\s*$([regex]::Escape($name))\s") {
+            continue
+        }
+        Write-Host "[chezmoi] Installing Scoop package $($app.Source)/$name..." -ForegroundColor Cyan
+        scoop install "$($app.Source)/$name"
+    }
+}
+
+# 2. Sync missing WinGet packages from dot_config/packages/winget.json
+$wingetManifest = Join-Path $sourceDir "dot_config\packages\winget.json"
+if ((Test-Path $wingetManifest) -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+    $wgData = Get-Content -Raw -Encoding UTF8 $wingetManifest | ConvertFrom-Json
+    foreach ($src in $wgData.Sources) {
+        foreach ($pkg in $src.Packages) {
+            $id = [string]$pkg.PackageIdentifier
+            if (-not $id) { continue }
+            $probe = (winget list --id $id --exact --accept-source-agreements 2>$null | Out-String)
+            if ($probe -match [regex]::Escape($id)) {
+                continue
+            }
+            Write-Host "[chezmoi] Installing WinGet package $id..." -ForegroundColor Cyan
+            winget install --id $id --exact --accept-package-agreements --accept-source-agreements
+        }
+    }
+}
