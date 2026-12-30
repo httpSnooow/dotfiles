@@ -30,7 +30,7 @@
 param(
     [ValidateSet("free", "demo", "palette-reel")]
     [string]$Preset = "free",
-    [ValidateSet("mp4", "gif", "webm")]
+    [ValidateSet("mp4", "webp", "gif", "webm")]
     [string]$Format = "mp4",
     [int]$DurationSeconds = 20,
     [int]$Fps = 0,
@@ -58,10 +58,10 @@ if (-not $OutputDir) {
     $OutputDir = Join-Path $RepoRoot "assets\recordings"
 }
 if ($Fps -le 0) {
-    $Fps = if ($Format -eq "gif") { 15 } else { 30 }
+    $Fps = if ($Format -eq "gif") { 15 } elseif ($Format -eq "webp") { 12 } else { 30 }
 }
 if ($MaxWidth -le 0) {
-    $MaxWidth = if ($Format -eq "gif") { 1280 } else { 1920 }
+    $MaxWidth = if ($Format -in @("gif", "webp")) { 1280 } else { 1920 }
 }
 if (-not $OutputName) {
     $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
@@ -222,6 +222,19 @@ function Build-EncodeArgs {
                 "-row-mt", "1",
                 "-pix_fmt", "yuv420p",
                 "-an",
+                $FinalPath
+            )
+        }
+        "webp" {
+            return @(
+                "-y", "-hide_banner", "-loglevel", "warning",
+                "-i", $InputPath,
+                "-vf", "fps=$TargetFps,${scaleFilter}",
+                "-c:v", "libwebp_anim",
+                "-lossless", "0",
+                "-compression_level", "5",
+                "-q:v", "72",
+                "-loop", "0",
                 $FinalPath
             )
         }
@@ -449,7 +462,7 @@ try {
     }
 
     Write-Host "Encoding optimized $Format ($MaxWidth px max width)..." -ForegroundColor Cyan
-    $muxAudioPath = if ($useAudio -and (Test-Path -LiteralPath $audioWav) -and ($Format -ne "gif")) { $audioWav } else { "" }
+    $muxAudioPath = if ($useAudio -and (Test-Path -LiteralPath $audioWav) -and ($Format -notin @("gif", "webp"))) { $audioWav } else { "" }
     $encodeArgs = Build-EncodeArgs -InputPath $rawPath -FinalPath $OutPath -TargetFormat $Format -WidthCap $MaxWidth -QualityCrf $Crf -TargetFps $Fps -AudioPath $muxAudioPath
     & $ffmpeg.Source @encodeArgs
     if ($LASTEXITCODE -ne 0) {

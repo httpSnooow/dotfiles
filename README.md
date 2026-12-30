@@ -32,29 +32,36 @@ Every surface — tiling WM, unified daemon host, status bar, native `.msstyles`
 </p>
 
 <!-- ═══════════════════════════════════════════════════════════════════
-     Showcase — Real Desktop Captures (Above the Fold)
-     Tip: drag & drop a 20s MP4 demo onto a GitHub Issue/PR and paste the
-     generated asset URL here to show live Alt+Shift+T & Alt+W motion.
+     Showcase — Live Animated Demo & Real Desktop Captures (Above the Fold)
      ═══════════════════════════════════════════════════════════════════ -->
 <p align="center">
-  <a href="./assets/screenshots/tiling.webp"><img src="./assets/screenshots/tiling.webp" alt="GlazeWM tiling — btop, fastfetch and yazi with tacky-borders" width="48.8%" /></a>&nbsp;
+  <a href="https://github.com/httpSnooow/dotfiles/releases/download/v1.0.0/showcase-demo.mp4">
+    <img src="./assets/screenshots/demo.webp" alt="Live 18s Demo — GlazeWM 4-pane tiling with Cava visualizer, Palette Switcher, Alt+W hyprexpo &amp; Control Center" width="860" />
+  </a>
+</p>
+<p align="center">
+  <sub>Live demo (auto-tiling + <code>cava</code> + Palette Switcher <code>Alt+Shift+T</code> + Workspace Overview <code>Alt+W</code> + Control Center) · <a href="https://github.com/httpSnooow/dotfiles/releases/download/v1.0.0/showcase-demo.mp4">Download full 1920×1200 30fps MP4 with audio</a></sub>
+</p>
+
+<p align="center">
+  <a href="./assets/screenshots/tiling.webp"><img src="./assets/screenshots/tiling.webp" alt="GlazeWM 4-pane tiling — btop, fastfetch, yazi and cava audio visualizer with tacky-borders" width="48.8%" /></a>&nbsp;
   <a href="./assets/screenshots/switcher.webp"><img src="./assets/screenshots/switcher.webp" alt="Visual Palette Switcher modal (Alt+Shift+T) with Dark/Light and corner toggles" width="48.8%" /></a>
 </p>
 <p align="center">
-  <a href="./assets/screenshots/browser.webp"><img src="./assets/screenshots/browser.webp" alt="Zen Browser Nebula borderless offline startpage" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/overview.webp"><img src="./assets/screenshots/overview.webp" alt="Fullscreen Workspace Overview (Alt+W hyprexpo 5x2 grid with live previews)" width="48.8%" /></a>&nbsp;
   <a href="./assets/screenshots/light.webp"><img src="./assets/screenshots/light.webp" alt="Dynamic dawn Light variant (Ctrl+L — Rose Pine Dawn)" width="48.8%" /></a>
 </p>
 
 <details>
-<summary><strong>More Screenshots</strong> · Workspace Overview (<code>Alt+W</code>), Control Center, Windows Explorer, Neovim, WezTerm &amp; Clean Desktop</summary>
+<summary><strong>More Screenshots</strong> · Control Center, Windows Explorer, Zen Browser Nebula, Neovim, WezTerm &amp; Clean Desktop</summary>
 <br />
 
 <p align="center">
-  <a href="./assets/screenshots/overview.webp"><img src="./assets/screenshots/overview.webp" alt="Fullscreen Workspace Overview (Alt+W hyprexpo 5x2 grid with live previews)" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/control-center.webp"><img src="./assets/screenshots/control-center.webp" alt="Flow Control Center modal with toggles, sliders and SMTC media controls" width="48.8%" /></a>
+  <a href="./assets/screenshots/control-center.webp"><img src="./assets/screenshots/control-center.webp" alt="Flow Control Center modal with toggles, sliders and SMTC media controls" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/explorer.webp"><img src="./assets/screenshots/explorer.webp" alt="Frosted Rosé Pine Nebula Windows Explorer via Windhawk and Nilesoft Shell" width="48.8%" /></a>
 </p>
 <p align="center">
-  <a href="./assets/screenshots/explorer.webp"><img src="./assets/screenshots/explorer.webp" alt="Frosted Rosé Pine Nebula Windows Explorer via Windhawk and Nilesoft Shell" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/browser.webp"><img src="./assets/screenshots/browser.webp" alt="Zen Browser Nebula borderless offline startpage" width="48.8%" /></a>&nbsp;
   <a href="./assets/screenshots/editor.webp"><img src="./assets/screenshots/editor.webp" alt="Neovim transparent over WezTerm frosted Acrylic" width="48.8%" /></a>
 </p>
 <p align="center">
