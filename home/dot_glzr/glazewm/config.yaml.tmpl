@@ -11,6 +11,7 @@ general:
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flow-launcher/current/Flow.Launcher.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/copyq/current/copyq.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/quicklook/current/QuickLook.exe"
+    - "shell-exec --hide-window {{ .chezmoi.homeDir }}/scoop/apps/espanso/current/espansod.exe service start --unmanaged"
     - "shell-exec {{ .chezmoi.homeDir }}/.local/bin/AutoHideMouseCursor/AutoHideMouseCursor.exe -bg"
     # mousemaster sobe antes do Kanata para o hook WH_KEYBOARD_LL do Kanata (LIFO) ficar na frente
     # e consumir o RShift físico antes do mousemaster ver +rightshift fantasma; -Xmx32m reduz footprint GraalVM
@@ -26,6 +27,7 @@ general:
     - "shell-exec --hide-window {{ .chezmoi.homeDir }}/scoop/apps/copyq/current/copyq.exe exit"
     - "shell-exec --hide-window taskkill /IM kanata_windows_gui_winIOv2_x64.exe /F"
     - "shell-exec --hide-window taskkill /IM QuickLook.exe /F"
+    - "shell-exec --hide-window taskkill /IM espansod.exe /F"
     - "shell-exec --hide-window taskkill /IM AutoHideMouseCursor.exe /F"
     - "shell-exec --hide-window taskkill /IM mousemaster.exe /F"
 
@@ -132,6 +134,20 @@ window_rules:
     match:
       - window_process: {equals: "wezterm-gui"}
 
+  # Declarative App -> Workspace routing (Monitor 1: 2 Code/IDE; Monitor 2: 7 Chat, 9 PDF/Sioyek).
+  - commands: ["move --workspace 2"]
+    match:
+      - window_process: {equals: "Code"}
+      - window_process: {equals: "Antigravity"}
+      - window_process: {equals: "Cursor"}
+  - commands: ["move --workspace 7"]
+    match:
+      - window_process: {equals: "Discord"}
+      - window_process: {equals: "Vesktop"}
+  - commands: ["move --workspace 9"]
+    match:
+      - window_process: {equals: "sioyek"}
+
   # Float & center utility/system/settings dialogs (Hyprland windowrulev2 parity).
   - commands: ["set-floating --centered=true"]
     match:
@@ -167,7 +183,9 @@ window_rules:
       - window_process: {equals: "glazewm-workspace-overview-send"}
       - window_process: {equals: "glazewm-power-menu"}
       - window_process: {equals: "glazewm-palette-switcher"}
+      - window_process: {equals: "glazewm-flow"}
       - window_process: {equals: "tacky-borders"}
+      - window_process: {equals: "espansod"}
       - window_process: {equals: "AutoHideMouseCursor"}
       - window_process: {equals: "mousemaster"}
       - window_title: {regex: '[Pp]icture.in.[Pp]icture'}
@@ -255,6 +273,16 @@ keybindings:
     bindings: ["alt+w"]
   - commands: ["wm-toggle-pause"]
     bindings: ["alt+shift+p"]
+
+  # Run-or-Raise (Focus-or-Spawn) & Deep Work Focus Mode (DND + stash chat/distractions).
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/flow/glazewm-flow.exe focus-or-spawn zen"]
+    bindings: ["alt+shift+z"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/flow/glazewm-flow.exe focus-or-spawn code"]
+    bindings: ["alt+shift+c"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/flow/glazewm-flow.exe focus-or-spawn discord"]
+    bindings: ["alt+shift+m"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/flow/glazewm-flow.exe deep-work"]
+    bindings: ["alt+shift+x"]
 
   # Scratchpad (Hyprland specialworkspace + named special:term/pad/btop slots: resident daemon + <5ms C trigger).
   - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/scratchpad/glazewm-scratchpad-send.exe toggle"]

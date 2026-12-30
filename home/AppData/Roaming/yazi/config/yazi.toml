@@ -24,6 +24,8 @@ max_height = 900
 prepend_fetchers = [
   { group = "mime", url = "local://*",  run = "mime-ext.local",  prio = "high" },
   { group = "mime", url = "remote://*", run = "mime-ext.remote", prio = "high" },
+  { group = "git",  url = "*",          run = "git" },
+  { group = "git",  url = "*/",         run = "git" },
 ]
 
 [opener]

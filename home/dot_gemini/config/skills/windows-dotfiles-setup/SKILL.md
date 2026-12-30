@@ -13,7 +13,7 @@ description: >-
   Flameshot, QuickLook, Windhawk, PowerToys, Windows Terminal, Windows Themes or
   Bibata cursor, VS Code / Antigravity IDE / Cursor configs (custom.css,
   smear-cursor.js), Neovim, Zen Browser (Nebula/Vimium), Discord/Vencord, mpv,
-  yt-dlp, Sioyek, OBS, Scoop, Codex CLI, or Antigravity CLI customization.
+  yt-dlp, Sioyek, Espanso, Scoop, Codex CLI, or Antigravity CLI customization.
 ---
 
 # Windows 11 Dotfiles & Setup (`chezmoi`)
@@ -91,9 +91,10 @@ python scripts/sync_palette.py --check
 # Rodar suíte de testes do setup (24 arquivos test_*.py)
 pytest scripts/
 
-# Conferir status real (filtrando paleta/cantos locais) e aplicar com segurança
+# Conferir status real (filtrando paleta/cantos locais), aplicar e diagnosticar runtime vivo
 dots-status   # ou: scripts/dotfiles-sync.ps1 -Action Status
 dots-apply    # ou: scripts/dotfiles-sync.ps1 -Action Apply (-VerboseApply / -Force)
+dots-doctor   # ou: scripts/dots-doctor.ps1 (-Deep / -Json) — 9 módulos daemon, LIFO, ACLs, RAM, SSH signing
 
 # Status Git do repositório de dotfiles
 git -C C:\Users\forro\.local\share\chezmoi status

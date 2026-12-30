@@ -110,29 +110,43 @@ function Install-Apps {
         Write-Warn "packages.json não encontrado. Usando lista padrão."
         $apps = @(
             @{ Source = "main";       Name = "7zip"                  },
+            @{ Source = "main";       Name = "atuin"                 },
             @{ Source = "main";       Name = "bat"                   },
             @{ Source = "main";       Name = "btop"                  },
             @{ Source = "main";       Name = "chezmoi"               },
             @{ Source = "main";       Name = "delta"                 },
+            @{ Source = "main";       Name = "difftastic"            },
+            @{ Source = "main";       Name = "dust"                  },
+            @{ Source = "main";       Name = "espanso"               },
             @{ Source = "main";       Name = "eza"                   },
             @{ Source = "main";       Name = "fd"                    },
             @{ Source = "main";       Name = "gh"                    },
             @{ Source = "main";       Name = "git"                   },
+            @{ Source = "main";       Name = "glow"                  },
+            @{ Source = "main";       Name = "hyperfine"             },
+            @{ Source = "main";       Name = "just"                  },
             @{ Source = "main";       Name = "lazydocker"            },
             @{ Source = "main";       Name = "micro"                 },
             @{ Source = "main";       Name = "mingw"                 },
+            @{ Source = "main";       Name = "mise"                  },
             @{ Source = "main";       Name = "neovim"                },
+            @{ Source = "main";       Name = "procs"                 },
             @{ Source = "main";       Name = "pwsh"                  },
+            @{ Source = "main";       Name = "sd"                    },
             @{ Source = "main";       Name = "starship"              },
+            @{ Source = "main";       Name = "tealdeer"              },
             @{ Source = "main";       Name = "fastfetch"             },
             @{ Source = "main";       Name = "fzf"                   },
             @{ Source = "main";       Name = "ripgrep"               },
             @{ Source = "main";       Name = "uv"                    },
             @{ Source = "main";       Name = "vencord-installer-cli" },
+            @{ Source = "main";       Name = "xh"                    },
             @{ Source = "main";       Name = "yazi"                  },
+            @{ Source = "main";       Name = "yq"                    },
             @{ Source = "main";       Name = "yt-dlp"                },
             @{ Source = "main";       Name = "zoxide"                },
             @{ Source = "extras";     Name = "wezterm"               },
+            @{ Source = "extras";     Name = "carapace-bin"          },
             @{ Source = "extras";     Name = "everything"            },
             @{ Source = "extras";     Name = "flow-launcher"         },
             @{ Source = "extras";     Name = "copyq"                 },
@@ -142,6 +156,7 @@ function Install-Apps {
             @{ Source = "extras";     Name = "quicklook"             },
             @{ Source = "extras";     Name = "glazewm"               },
             @{ Source = "extras";     Name = "lazygit"               },
+            @{ Source = "extras";     Name = "lazysql"               },
             @{ Source = "extras";     Name = "powertoys"             },
             @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF"      },
             @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF-Mono" }
@@ -319,6 +334,27 @@ function Restore-ExtraConfigs {
         Write-Success "Sioyek prefs/keys restaurados em $sioyekDst"
     }
 
+    # Espanso — text expansion global (config + match em Scoop persist\.espanso)
+    $espansoSrc = Join-Path $extrasRoot "espanso"
+    $espansoDst = Join-Path $env:USERPROFILE "scoop\persist\espanso\.espanso"
+    if ((Test-Path $espansoSrc) -and (Test-Path (Join-Path $env:USERPROFILE "scoop\apps\espanso\current"))) {
+        New-Item -ItemType Directory -Force (Join-Path $espansoDst "config") | Out-Null
+        New-Item -ItemType Directory -Force (Join-Path $espansoDst "match") | Out-Null
+        Copy-Item (Join-Path $espansoSrc "config\default.yml") (Join-Path $espansoDst "config\default.yml") -Force
+        Copy-Item (Join-Path $espansoSrc "match\base.yml") (Join-Path $espansoDst "match\base.yml") -Force
+        Write-Success "Espanso config/matches restaurados em $espansoDst"
+    }
+
+    # Yazi plugins (package.toml) & tealdeer cache
+    if ((Get-Command ya -ErrorAction SilentlyContinue) -and (Test-Path "$env:APPDATA\yazi\config\package.toml")) {
+        ya pkg install 2>&1 | Out-Null
+        Write-Success "Plugins do Yazi instalados via ya pkg install"
+    }
+    if (Get-Command tldr -ErrorAction SilentlyContinue) {
+        tldr --update 2>&1 | Out-Null
+        Write-Success "Cache offline do tealdeer (tldr) atualizado"
+    }
+
     # YASB Reborn — barra de status leve (substitui o Zebar; autostart via GlazeWM)
     $yasbExe = "C:\Program Files\YASB\yasb.exe"
     if ((-not (Test-Path $yasbExe)) -and (Get-Command winget -ErrorAction SilentlyContinue)) {
@@ -327,6 +363,14 @@ function Restore-ExtraConfigs {
             Write-Success "YASB Reborn (AmN.yasb) instalado via winget"
         } else {
             Write-Warn "Falha ao instalar YASB — rode manualmente: winget install --id AmN.yasb"
+        }
+    }
+
+    # Cava — audio visualizer para YASB CavaWidget e terminal
+    if ((-not (Get-Command cava -ErrorAction SilentlyContinue)) -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+        winget install --id karlstav.cava --exact --accept-package-agreements --accept-source-agreements 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Success "Cava (karlstav.cava) instalado via winget"
         }
     }
 
@@ -688,9 +732,6 @@ function Show-ManualChecklist {
     Write-Host "      Os arquivos CSS (chrome/), mods (zen-themes), containers, customKeys e user.js já foram aplicados." -ForegroundColor DarkGray
     Write-Host "      Se instalar o Zen depois deste script, rode o bootstrap novamente para copiar ao perfil criado." -ForegroundColor DarkGray
     Write-Host "      Para o tema do Vimium: Ctrl+Shift+A -> Vimium -> Preferences -> Restore from backup -> ~/.config/zen/vimium-options.json" -ForegroundColor DarkGray
-    Write-Host ""
-    Write-Host "  [ ] OBS Studio — restaurar cenas e perfis (se usar OBS):" -ForegroundColor White
-    Write-Host "      Get-ChildItem '.\extras\obs' -Exclude 'README.md' | Copy-Item -Destination `"`$env:APPDATA\obs-studio\`" -Recurse -Force" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] Antigravity CLI — caso instale o agy depois do bootstrap:" -ForegroundColor White
     Write-Host "      agy plugin install agy-powerline ; agy plugin install figma@antigravity-plugins-partners ; agy plugin install superpowers" -ForegroundColor DarkGray

@@ -1,0 +1,38 @@
+# =============================================================================
+# Yazi Keymap — Keyboard-First Plugins & Shortcuts (Yazi 26.9+)
+# =============================================================================
+
+[[mgr.prepend_keymap]]
+on   = "l"
+run  = "plugin smart-enter"
+desc = "Enter directory or open hovered file"
+
+[[mgr.prepend_keymap]]
+on   = "F"
+run  = "plugin jump-to-char"
+desc = "Jump to file starting with char (Vim f<char>)"
+
+[[mgr.prepend_keymap]]
+on   = "<C-g>"
+run  = 'shell "lazygit" --block'
+desc = "Open Lazygit in current directory"
+
+[[mgr.prepend_keymap]]
+on   = "M"
+run  = 'shell "glow -p %s1" --block'
+desc = "Preview Markdown file with glow"
+
+[[mgr.prepend_keymap]]
+on   = [ "g", "c" ]
+run  = "cd ~/.local/share/chezmoi"
+desc = "Go to chezmoi dotfiles repo"
+
+[[mgr.prepend_keymap]]
+on   = [ "g", "d" ]
+run  = "cd ~/Desktop"
+desc = "Go to Desktop"
+
+[[mgr.prepend_keymap]]
+on   = [ "g", "w" ]
+run  = "cd ~/Desktop/como_usar"
+desc = "Go to como_usar guides"

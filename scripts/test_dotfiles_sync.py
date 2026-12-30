@@ -176,7 +176,14 @@ def test_powershell_profile_wires_dots_helpers():
     raw = profile_path.read_text(encoding="utf-8-sig")
     assert "function dots-status" in raw
     assert "function dots-apply" in raw
+    assert "function dots-doctor" in raw
     assert "dotfiles-sync.ps1" in raw
+    assert "dots-doctor.ps1" in raw
+
+    doctor_ps1 = REPO_ROOT / "scripts" / "dots-doctor.ps1"
+    signing_ps1 = REPO_ROOT / "scripts" / "setup-git-signing.ps1"
+    assert doctor_ps1.is_file()
+    assert signing_ps1.is_file()
 
     if PWSH:
         ps_check = (
@@ -185,6 +192,34 @@ def test_powershell_profile_wires_dots_helpers():
             "[void][System.Management.Automation.Language.Parser]::ParseInput($raw, [ref]$null, [ref]$errs); "
             "if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }"
         )
-        for p in (profile_path, SYNC_PS1):
+        for p in (profile_path, SYNC_PS1, doctor_ps1, signing_ps1):
             res = subprocess.run([PWSH, "-NoProfile", "-Command", ps_check], input=p.read_text(encoding="utf-8-sig"), capture_output=True, text=True, check=False)
             assert res.returncode == 0, f"PS AST error in {p.name}:\n{res.stderr}"
+
+
+def test_block_d_ssh_config_git_signing_and_chezmoi_template():
+    import tomllib
+
+    ssh_cfg = (REPO_ROOT / "home" / "private_dot_ssh" / "config").read_text(encoding="utf-8")
+    for token in ("Include config.local", "Host github.com", "IdentitiesOnly yes", "AddKeysToAgent yes", "HashKnownHosts yes"):
+        assert token in ssh_cfg
+
+    git_cfg = (REPO_ROOT / "home" / "dot_gitconfig.tmpl").read_text(encoding="utf-8")
+    assert "[include]" in git_cfg and "path = ~/.gitconfig.local" in git_cfg
+
+    chez_tmpl = REPO_ROOT / "home" / ".chezmoi.toml.tmpl"
+    assert chez_tmpl.is_file()
+    if shutil.which("chezmoi"):
+        proc = subprocess.run(
+            ["chezmoi", "execute-template"],
+            input=chez_tmpl.read_text(encoding="utf-8"),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        assert proc.returncode == 0, f".chezmoi.toml.tmpl render error: {proc.stderr}"
+        parsed = tomllib.loads(proc.stdout)
+        assert parsed["diff"]["pager"] == "delta"
+        assert parsed["git"]["autoCommit"] is False
+        assert parsed["data"]["profile"] == "personal"

@@ -47,8 +47,13 @@ if ($presetStem -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') {
 
 $presetPath = Join-Path $RepoRoot "home\dot_config\colors\palettes\$presetStem.yaml"
 if (-not (Test-Path -LiteralPath $presetPath)) {
-    [Console]::Error.WriteLine("Preset not found: $presetStem ($presetPath)")
-    exit 1
+    $localPresetPath = Join-Path $effectiveHome ".config\colors\palettes\$presetStem.yaml"
+    if (Test-Path -LiteralPath $localPresetPath) {
+        $presetPath = $localPresetPath
+    } else {
+        [Console]::Error.WriteLine("Preset not found: $presetStem ($presetPath)")
+        exit 1
+    }
 }
 
 function Invoke-Native {

@@ -188,7 +188,6 @@ class TestReadme(unittest.TestCase):
             "Windhawk",
             "VencordInstallerCli",
             "Niivu",
-            "obs-studio",
             "python scripts/generate_assets.py",
         ]
         for token in required:

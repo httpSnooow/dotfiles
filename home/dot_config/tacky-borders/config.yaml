@@ -151,6 +151,14 @@ window_rules:
     enabled: False
 
   - match: Process
+    name: "glazewm-flow"
+    enabled: False
+
+  - match: Process
+    name: "espansod"
+    enabled: False
+
+  - match: Process
     name: "AutoHideMouseCursor"
     enabled: False
 

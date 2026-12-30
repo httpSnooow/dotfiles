@@ -1,0 +1,36 @@
+# =============================================================================
+# Atuin Config — Local-First Offline SQLite History + Palette Sync Theme
+# Managed by chezmoi (home/dot_atuin/config.toml -> ~/.atuin/config.toml)
+# =============================================================================
+
+auto_sync = false
+update_check = false
+search_mode = "fuzzy"
+filter_mode = "global"
+workspaces = true
+style = "compact"
+inline_height = 22
+invert = false
+show_preview = true
+show_help = true
+show_tabs = true
+enter_accept = true
+exit_mode = "return-original"
+history_filter = [
+  "^ls$",
+  "^ll$",
+  "^la$",
+  "^cls$",
+  "^clear$",
+  "^exit$",
+  "^pwd$",
+]
+
+[sync]
+records = false
+
+[search]
+filters = ["global", "workspace", "directory", "session", "host"]
+
+[theme]
+name = "palette-sync"

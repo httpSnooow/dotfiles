@@ -42,6 +42,15 @@ def _humanize_glaze_cmd(cmd: str) -> str:
         return "Open palette switcher (theme picker + Ctrl+B square/rounded borders)"
     if "glazewm-workspace-overview-send.exe" in c or "glazewm-workspace-overview.exe" in c:
         return "Open Workspace Overview (fullscreen hyprexpo 5x2 grid + Tab fuzzy window jumper)"
+    if "glazewm-flow.exe" in c:
+        parts = c.split()
+        if "focus-or-spawn" in parts:
+            idx = parts.index("focus-or-spawn")
+            app = parts[idx + 1] if idx + 1 < len(parts) else "app"
+            return f"Run-or-Raise {app} (focus, cycle or launch)"
+        if "deep-work" in parts:
+            return "Toggle Deep Work Focus Mode (DND + stash chat/distractions)"
+        return "GlazeWM Flow action"
     if "glazewm-scratchpad-send.exe" in c or "glazewm-scratchpad.exe" in c:
         action = c.split()[-1].lower()
         if action == "toggle":
@@ -210,6 +219,7 @@ CURATED_ENTRIES: list[dict[str, str]] = [
     {"keys": "Ctrl + Alt + N", "title": "Ctrl + Alt + N  —  Toggle Night Light / hyprsunset (4200K <-> 6500K)", "sub": "[OSD] Hardware GPU gamma temperature toggle", "source": "OSD"},
     {"keys": "Ctrl + Alt + F9 / F10", "title": "Ctrl + Alt + F9 / F10  —  Night Light warmer / cooler (-300K / +300K)", "sub": "[OSD] Fine-tune screen color temperature (2700K..6500K)", "source": "OSD"},
     {"keys": "Alt + Shift + T -> Ctrl + W", "title": "Alt + Shift + T -> Ctrl + W  —  Wallpaper Picker (swww mode)", "sub": "[Palette Switcher] Pick wallpaper, sync Wallpaper Engine + Lock Screen", "source": "Palette Switcher"},
+    {"keys": "Alt + Shift + T -> Ctrl + W -> Ctrl + G", "title": "Alt + Shift + T -> Ctrl + W -> Ctrl + G  —  Generate OKLCH palette from wallpaper (Matugen-style)", "sub": "[Palette Switcher] Extract WCAG AA theme from selected wallpaper & apply live", "source": "Palette Switcher"},
     {"keys": "Alt + W -> 1..9 / ~", "title": "Alt + W -> 1..9 / ~  —  Jump directly to workspace 1..9 (even empty) or Scratchpad", "sub": "[Workspace Overview] Fullscreen hyprexpo 5x2 grid (HJKL navigate, drag window to move)", "source": "Workspace Overview"},
     {"keys": "Alt + W -> Tab / a..z", "title": "Alt + W -> Tab / a..z  —  Fuzzy window jumper (subsequence search + live preview)", "sub": "[Workspace Overview] Enter focus, ^M summon, ^1..9 move WS, ^S scratchpad, ^X close", "source": "Workspace Overview"},
     {"keys": "Alt + Shift + V", "title": "Alt + Shift + V  —  Clipboard history (j/k, / search, F8 preview)", "sub": "[CopyQ] Hyprland clipboard manager", "source": "CopyQ"},
@@ -219,8 +229,17 @@ CURATED_ENTRIES: list[dict[str, str]] = [
     {"keys": "Win + Shift + T", "title": "Win + Shift + T  —  Screen Text Extractor (OCR)", "sub": "[PowerToys] Copy text from a selected screen region", "source": "PowerToys"},
     {"keys": "Space", "title": "Space  —  Instant file preview in Explorer", "sub": "[QuickLook] Preview images, PDF, code & media", "source": "QuickLook"},
     {"keys": "Alt + Shift + /", "title": "Alt + Shift + /  —  Open Keybind Cheatsheet", "sub": "[Flow Launcher] Search all keybindings (kb)", "source": "Flow Launcher"},
+    {"keys": "Ctrl + Alt + Space", "title": "Ctrl + Alt + Space  —  Espanso snippet search bar (:date, :email, :pr, :->)", "sub": "[Espanso] Global text expansion search", "source": "Espanso"},
     # WezTerm core workflow shortcuts
     {"keys": "Ctrl + Shift + Alt + H / V", "title": "Ctrl + Shift + Alt + H / V  —  Split pane Right / Down", "sub": "[WezTerm] Terminal pane splitting", "source": "WezTerm"},
+    {"keys": "Ctrl + Shift + K / J", "title": "Ctrl + Shift + K / J  —  Jump to previous / next prompt (OSC 133)", "sub": "[WezTerm] Shell integration scroll-to-prompt", "source": "WezTerm"},
+    {"keys": "Ctrl + Shift + Click", "title": "Ctrl + Shift + Click  —  Select whole command output (SemanticZone)", "sub": "[WezTerm] Copy a command's full output", "source": "WezTerm"},
+    {"keys": "Ctrl + Shift + X", "title": "Ctrl + Shift + X  —  Copy Mode (Vim-style scrollback select)", "sub": "[WezTerm] v / V select, y yank, Esc exit", "source": "WezTerm"},
+    {"keys": "Ctrl + Shift + Y", "title": "Ctrl + Shift + Y  —  Char Select (emoji / Nerd Font / Unicode)", "sub": "[WezTerm] Pick a glyph and copy it", "source": "WezTerm"},
+    {"keys": "Ctrl + Shift + S", "title": "Ctrl + Shift + S  —  Project Sessionizer (named tab in project)", "sub": "[WezTerm] Fuzzy zoxide project picker", "source": "WezTerm"},
+    {"keys": "Ctrl + Shift + Alt + S", "title": "Ctrl + Shift + Alt + S  —  Project Sessionizer dev layout (2 panes 65/35)", "sub": "[WezTerm] Named tab + side pane in project", "source": "WezTerm"},
+    {"keys": "Ctrl + R", "title": "Ctrl + R  —  Atuin offline shell history (filter by dir/session/exit code)", "sub": "[PowerShell] Enter run, Tab edit, Ctrl+R cycles filters", "source": "PowerShell"},
+    {"keys": "p / pdev / pn", "title": "p / pdev / pn  —  Project sessionizer (cd / tab+split / new window)", "sub": "[PowerShell] fzf over zoxide with eza preview", "source": "PowerShell"},
     {"keys": "Ctrl + Alt + H / J / K / L", "title": "Ctrl + Alt + H / J / K / L  —  Focus pane Left / Down / Up / Right", "sub": "[WezTerm] Pane navigation with focus trail", "source": "WezTerm"},
     {"keys": "Ctrl + Shift + U / I / O / P", "title": "Ctrl + Shift + U / I / O / P  —  Resize pane Left / Down / Up / Right", "sub": "[WezTerm] Adjust pane size", "source": "WezTerm"},
     {"keys": "Ctrl + Shift + Z", "title": "Ctrl + Shift + Z  —  Toggle Pane Zoom", "sub": "[WezTerm] Focus single pane temporarily", "source": "WezTerm"},

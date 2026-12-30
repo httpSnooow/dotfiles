@@ -74,3 +74,10 @@ function dots-apply {
         & $script -Action Apply @args
     }
 }
+
+function dots-doctor {
+    $script = [System.IO.Path]::Combine($env:USERPROFILE, ".local\share\chezmoi\scripts\dots-doctor.ps1")
+    if ([System.IO.File]::Exists($script)) {
+        & $script @args
+    }
+}

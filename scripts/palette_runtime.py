@@ -46,15 +46,18 @@ def list_presets(root: Path) -> list[Path]:
     return sorted(p for p in d.glob("*.yaml") if p.is_file())
 
 
-def resolve_preset_path(root: Path, name: str) -> Path:
+def resolve_preset_path(root: Path, name: str, home_dir: Path | None = None) -> Path:
     stem = name[:-5] if name.endswith(".yaml") else name
     if not PRESET_NAME_RE.match(stem):
         raise pl.PaletteError(f"invalid preset name: {name!r}")
     path = presets_dir(root) / f"{stem}.yaml"
-    if not path.is_file():
-        avail = ", ".join(p.stem for p in list_presets(root)) or "(none)"
-        raise pl.PaletteError(f"unknown preset {name!r} (available: {avail})")
-    return path
+    if path.is_file():
+        return path
+    local_path = (home_dir or Path.home()) / ".config" / "colors" / "palettes" / f"{stem}.yaml"
+    if local_path.is_file():
+        return local_path
+    avail = ", ".join(p.stem for p in list_presets(root)) or "(none)"
+    raise pl.PaletteError(f"unknown preset {name!r} (available: {avail})")
 
 
 def local_state_path(home_dir: Path | None = None) -> Path:

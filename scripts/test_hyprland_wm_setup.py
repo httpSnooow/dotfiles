@@ -81,6 +81,22 @@ def test_glazewm_hyprland_parity_config():
     assert 'window_process: {equals: "glazewm-workspace-overview-send"}' in glaze_text
     assert "glazewm-workspace-overview-send.exe toggle" in glaze_text
     assert 'bindings: ["alt+w"]' in glaze_text
+    assert "glazewm-flow.exe focus-or-spawn zen" in glaze_text
+    assert "glazewm-flow.exe focus-or-spawn code" in glaze_text
+    assert "glazewm-flow.exe focus-or-spawn discord" in glaze_text
+    assert "glazewm-flow.exe deep-work" in glaze_text
+    assert 'bindings: ["alt+shift+z"]' in glaze_text
+    assert 'bindings: ["alt+shift+c"]' in glaze_text
+    assert 'bindings: ["alt+shift+m"]' in glaze_text
+    assert 'bindings: ["alt+shift+x"]' in glaze_text
+    assert 'commands: ["move --workspace 2"]' in glaze_text
+    assert 'window_process: {equals: "Code"}' in glaze_text
+    assert 'commands: ["move --workspace 7"]' in glaze_text
+    assert 'commands: ["move --workspace 9"]' in glaze_text
+    assert 'window_process: {equals: "obs64"}' not in glaze_text
+    assert "espansod.exe service start --unmanaged" in glaze_text
+    assert 'window_process: {equals: "espansod"}' in glaze_text
+    assert 'window_process: {equals: "glazewm-flow"}' in glaze_text
     assert 'window_process: {equals: "glazewm-power-menu"}' in glaze_text
     assert 'window_process: {equals: "zebar"}' not in glaze_text
     assert "glazewm-scratchpad-send.exe toggle" in glaze_text
@@ -263,5 +279,70 @@ def test_workspace_overview_plugin_sources_tracked_without_runtime_artifacts():
     for pattern in ("*.exe", "*.pdb", "*.log"):
         for bad in ov_root.rglob(pattern):
             raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
+
+
+def test_flow_helper_sources_tracked_and_csharp_tests_pass(tmp_path):
+    import subprocess
+
+    flow_root = REPO_ROOT / "home" / "dot_glzr" / "flow"
+    for rel in ("build.ps1", "src/FlowEngine.cs", "src/Program.cs", "tests/RunTests.cs"):
+        assert (flow_root / rel).is_file(), f"Missing tracked flow helper file: {rel}"
+
+    for pattern in ("*.exe", "*.pdb", "*.log", "deep-work-state.json"):
+        for bad in flow_root.rglob(pattern):
+            raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
+
+    csc = pathlib.Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
+    if csc.is_file():
+        out_exe = tmp_path / "flow_tests.exe"
+        comp = subprocess.run(
+            [
+                str(csc),
+                "/nologo",
+                "/target:exe",
+                f"/out:{out_exe}",
+                "/r:System.dll",
+                "/r:System.Core.dll",
+                "/r:System.Web.Extensions.dll",
+                str(flow_root / "src" / "FlowEngine.cs"),
+                str(flow_root / "tests" / "RunTests.cs"),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert comp.returncode == 0, f"GlazeFlow C# test compile failed:\n{comp.stdout}\n{comp.stderr}"
+        run = subprocess.run([str(out_exe)], capture_output=True, text=True, check=False)
+        assert run.returncode == 0, f"GlazeFlow C# tests failed:\n{run.stdout}\n{run.stderr}"
+
+
+def test_espanso_and_kanata_nav_layer_configured():
+    import json
+
+    pkg_data = json.loads((REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))
+    by_name = {app["Name"]: app["Source"] for app in pkg_data["apps"]}
+    assert by_name.get("espanso") == "main"
+
+    cfg_text = (REPO_ROOT / "extras" / "espanso" / "config" / "default.yml").read_text(encoding="utf-8")
+    assert "toggle_key: OFF" in cfg_text
+    assert "search_shortcut: ALT+CTRL+SPACE" in cfg_text
+
+    match_text = (REPO_ROOT / "extras" / "espanso" / "match" / "base.yml").read_text(encoding="utf-8")
+    for trig in ('":date"', '":email"', '":pr"', '":cb"', '":->"'):
+        assert trig in match_text
+
+    tb_text = (REPO_ROOT / "home" / "dot_config" / "tacky-borders" / "config.yaml").read_text(encoding="utf-8")
+    assert '"espansod"' in tb_text
+    assert '"glazewm-flow"' in tb_text
+
+    kanata_text = (REPO_ROOT / "home" / "AppData" / "Roaming" / "kanata" / "kanata.kbd").read_text(encoding="utf-8")
+    assert "process-unmapped-keys no" in kanata_text
+    assert "windows-sync-keystates yes" in kanata_text
+    assert "(layer-while-held nav)" in kanata_text
+    assert "(layer-while-held meh)" in kanata_text
+    assert "(deflayer nav" in kanata_text
+    for token in ("left", "down", "up", "rght", "home", "end", "pgdn", "pgup", "C-bspc", "caps"):
+        assert token in kanata_text
+
 
 

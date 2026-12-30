@@ -128,7 +128,7 @@ def test_apply_runtime_zero_repo_dirt_and_deploys_home_extras_codex(tmp_path: pa
 
     # Every home/ target deployed; all 8 .tmpl files have zero leftover template tags
     home_targets = [t for t in pt.TARGETS if t.rel.startswith("home/")]
-    assert len(home_targets) == 44
+    assert len(home_targets) == 48
     for t in home_targets:
         dst = pr._home_target_path(t.rel, fake_home)
         assert dst is not None and dst.is_file(), f"Missing runtime target for {t.rel}: {dst}"

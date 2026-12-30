@@ -1,0 +1,15 @@
+# =============================================================================
+# mise Global Config — Per-project runtimes, .env & tasks (lazy-activated)
+# Managed by chezmoi (home/dot_config/mise/config.toml -> ~/.config/mise/config.toml)
+# =============================================================================
+
+[settings]
+experimental = true
+not_found_auto_install = false
+idiomatic_version_file_enable_tools = []
+yes = true
+
+[settings.status]
+missing_tools = "if_other_versions_installed"
+show_env = false
+show_tools = false
