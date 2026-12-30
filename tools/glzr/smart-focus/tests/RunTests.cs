@@ -782,7 +782,7 @@ namespace GlazeSmartFocus.Tests
         private static void Test_LauncherProcessMatcher_NormalizeAndBoundedCache()
         {
             LauncherProcessMatcher matcher = new LauncherProcessMatcher(new[] { "Flow.Launcher.exe", "PowerToys.Run" }, 4, 30000);
-            AssertTrue(matcher.IsTargetImagePath(@"C:\Users\forro\scoop\apps\flow-launcher\current\app-2.1.4\Flow.Launcher.exe"), "Matches full path");
+            AssertTrue(matcher.IsTargetImagePath(@"C:\Users\dev\scoop\apps\flow-launcher\current\app-2.1.4\Flow.Launcher.exe"), "Matches full path");
             AssertTrue(matcher.IsTargetImagePath("flow.launcher"), "Matches case-insensitive without ext");
             AssertTrue(!matcher.IsTargetImagePath(@"C:\Windows\System32\notepad.exe"), "Rejects unrelated exe");
             AssertNull(SmartFocusOptions.NormalizeProcessName(".exe"), "Literal .exe normalized to null");

@@ -340,7 +340,7 @@ def test_load_preset_metadata_wallpaper_modes_and_local_override(tmp_path):
 
 
 def test_load_preset_metadata_handles_corrupt_override_and_unicode_paths(tmp_path):
-    unicode_path = "C:/Users/forro/Downloads/【哲风壁纸】小屋-晴空-海洋.jpg"
+    unicode_path = "C:/Users/dev/Downloads/【哲风壁纸】小屋-晴空-海洋.jpg"
     preset = tmp_path / "gruvbox-dark.yaml"
     preset.write_text(
         f'wallpaper:\n  file: "{unicode_path}"\n',

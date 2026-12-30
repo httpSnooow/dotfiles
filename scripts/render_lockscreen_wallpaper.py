@@ -11,9 +11,9 @@ Supports optional out-of-git dedicated Lock Screen wallpaper overrides in
 ``~/.config/colors/wallpapers.local.json``:
     {
       "rose-pine-nebula": {
-        "lockscreen": "C:\\\\Users\\\\forro\\\\Pictures\\\\wallpapers\\\\my-lock.jpg"
+        "lockscreen": "C:\\\\Users\\\\dev\\\\Pictures\\\\wallpapers\\\\my-lock.jpg"
       },
-      "_lockscreen": "C:\\\\Users\\\\forro\\\\Pictures\\\\wallpapers\\\\fallback-lock.jpg"
+      "_lockscreen": "C:\\\\Users\\\\dev\\\\Pictures\\\\wallpapers\\\\fallback-lock.jpg"
     }
 """
 

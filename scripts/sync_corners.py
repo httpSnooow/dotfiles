@@ -434,7 +434,7 @@ TARGETS: tuple[CornerTarget, ...] = (
     CornerTarget("extras/nilesoft-shell/imports/theme.nss", render_nilesoft_nss, phase=2),
     CornerTarget("home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css", _render_css_radius_scale("--rp-radius-scale", "vencord --rp-radius-scale"), phase=2),
     CornerTarget("home/dot_config/vscode/custom.css", _render_css_radius_scale("--rp-radius-scale", "vscode --rp-radius-scale"), phase=2),
-    CornerTarget("home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css", _render_css_radius_scale("--rpn-radius-scale", "zen --rpn-radius-scale"), phase=2),
+    CornerTarget("extras/zen/profile/chrome/rose-pine-nebula.css", _render_css_radius_scale("--rpn-radius-scale", "zen --rpn-radius-scale"), phase=2),
     CornerTarget("home/dot_config/zen/startpage/index.html", _render_css_radius_scale("--sp-radius-scale", "zen startpage --sp-radius-scale"), phase=2),
 )
 

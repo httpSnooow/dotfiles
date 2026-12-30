@@ -124,8 +124,11 @@ def test_gh_dash_and_posting_configs_use_palette(allowed_hexes):
     assert "editor: nvim" in post_cfg_text
     assert "name: rose-pine-nebula" in post_theme_text
 
-    # PowerShell helpers wired cleanly
-    ps_text = (REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1").read_text(encoding="utf-8-sig")
+    # PowerShell helpers wired cleanly (across modular .chezmoitemplates/powershell/*.ps1)
+    ps_text = "\n".join(
+        p.read_text(encoding="utf-8-sig")
+        for p in sorted((REPO_ROOT / "home" / ".chezmoitemplates" / "powershell").glob("*.ps1"))
+    )
     for marker in ("GH_DASH_CONFIG", "function ghd", "function api"):
         assert marker in ps_text, f"Missing PowerShell profile integration: {marker}"
 

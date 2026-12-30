@@ -36,7 +36,10 @@ def _discover_default_profile() -> pathlib.Path:
         )
         if candidates:
             return candidates[0]
-    return profiles_root / "6lejpm5c.Default (release)"
+        any_dirs = sorted(p for p in profiles_root.iterdir() if p.is_dir())
+        if any_dirs:
+            return any_dirs[0]
+    return profiles_root / "default"
 
 
 DEFAULT_PROFILE = _discover_default_profile()

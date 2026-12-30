@@ -602,11 +602,11 @@ def test_cmdpal_custom_theme_color_updates_from_surface(tmp_path):
 CSS_TARGETS = [
     "home/dot_config/vscode/custom.css",
     "home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
-    "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css",
-    "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
-    "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css",
-    "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css",
-    "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css",
+    "extras/zen/profile/chrome/userChrome.css",
+    "extras/zen/profile/chrome/rose-pine-nebula.css",
+    "extras/zen/profile/chrome/userContent.css",
+    "extras/zen/profile/chrome/rose-pine-devtools.css",
+    "extras/zen/profile/chrome/rose-pine-web.css",
     "home/dot_config/zen/startpage/index.html",
     "home/dot_config/yasb/styles.css",
 ]
@@ -981,7 +981,7 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
     dawn_rgbs = {pl.parse_hex(h) for h in cur["dawn"].values()}
     for rel in (
         "home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
-        "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
+        "extras/zen/profile/chrome/rose-pine-nebula.css",
         "home/dot_config/copyq/rose-pine-nebula.ini",
         "home/dot_config/copyq/nebula-items.css",
         "home/dot_config/vscode/custom.css",
@@ -997,7 +997,7 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
             rgb = pl.parse_hex(pt.literal_rgb(m.group(0), "css_rgba"))
             assert rgb not in forbidden_rgbs, f"Old core rgb() {m.group(0)} left in {rel}"
 
-    ps1 = (tmp_path / "home/readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1").read_text(encoding="utf-8-sig")
+    ps1 = (tmp_path / "home/.chezmoitemplates/powershell/10-env-and-theme.ps1").read_text(encoding="utf-8-sig")
     for m in pt.COLOR_PATTERNS["ansi"].finditer(ps1):
         rgb = pl.parse_hex(pt.literal_rgb(m.group(0), "ansi"))
         assert rgb not in old_rgbs, f"Old core ANSI {m.group(0)} left in PS1 profile"
@@ -1114,7 +1114,7 @@ def test_paper_minimal_light_solid_roundtrip_restores_dark_byte_for_byte(tmp_pat
     assert '<system:Boolean x:Key="ThemeBlurEnabled">False</system:Boolean>' in flow
     assert '<system:String x:Key="SystemBG">Light</system:String>' in flow
 
-    zen_js = (tmp_path / "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl").read_text(encoding="utf-8")
+    zen_js = (tmp_path / "extras/zen/profile/user.js.tmpl").read_text(encoding="utf-8")
     assert 'user_pref("layout.css.prefers-color-scheme.content-override", 1);' in zen_js
     assert 'user_pref("zen.theme.acrylic-sidebar", false);' in zen_js
     assert 'user_pref("nebula.theme.force-dark-shadows", false);' in zen_js

@@ -216,9 +216,18 @@ IDE_SHARED_TEMPLATE_REL = "home/.chezmoitemplates/ide-shared-settings.json.tmpl"
 IDE_SETTINGS_TMPL_RELS = tuple(
     f"home/AppData/Roaming/{ide}/User/settings.json.tmpl" for ide in ("Code", "Antigravity IDE", "Cursor")
 )
+PS_THEME_TEMPLATE_REL = "home/.chezmoitemplates/powershell/10-env-and-theme.ps1"
+PS_PROFILE_TMPL_RELS = (
+    "home/readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1.tmpl",
+    "home/readonly_Documents/PowerShell/Microsoft.PowerShell_profile.ps1.tmpl",
+)
 _INCLUDE_TRIM_RE = re.compile(
     r'\{\{-?\s*includeTemplate\s+"([^"]+)"\s+\.\s*\|\s*trim\s*\|\s*trimPrefix\s+"\{"\s*\|\s*trimSuffix\s+"\}"\s*\|\s*trimSuffix\s+"\\n"\s*-?\}\}'
 )
+_INCLUDE_TEMPLATE_RE = re.compile(
+    r'\{\{-?\s*includeTemplate\s+"([^"]+)"\s+\.\s*(?:\|\s*trimPrefix\s+"\\ufeff"\s*)?-?\}\}'
+)
+_INCLUDE_FILE_RE = re.compile(r'\{\{-?\s*include\s+"([^"]+)"(?:\s*\|\s*trimPrefix\s+"\\ufeff")?\s*-?\}\}')
 
 
 def _home_relative_path(rel: str) -> str | None:
@@ -269,7 +278,21 @@ def _expand_chezmoi_template(
             body = body[:-1]
         return body.rstrip("\n")
 
+    def _replace_include_template(match: re.Match[str]) -> str:
+        name = match.group(1)
+        if template_overrides and name in template_overrides:
+            return template_overrides[name]
+        tmpl_path = root / "home" / ".chezmoitemplates" / name
+        return pt.read_text_preserve(tmpl_path)[0] if tmpl_path.is_file() else ""
+
+    def _replace_include_file(match: re.Match[str]) -> str:
+        rel_home = match.group(1)
+        file_path = root / "home" / rel_home
+        return pt.read_text_preserve(file_path)[0].lstrip("\ufeff") if file_path.is_file() else ""
+
     expanded = _INCLUDE_TRIM_RE.sub(_replace_include_trim, text)
+    expanded = _INCLUDE_TEMPLATE_RE.sub(_replace_include_template, expanded)
+    expanded = _INCLUDE_FILE_RE.sub(_replace_include_file, expanded)
     home_fwd = str(home_dir).replace("\\", "/")
     home_esc = home_fwd.replace("/", "\\\\")
     repo_fwd = str(root).replace("\\", "/")
@@ -437,6 +460,21 @@ def _deploy_extras_target(
     if rel == "extras/windhawk/windhawk-theme.json":
         return _write_if_changed(sync_dir / "windhawk-theme.runtime.json", rendered, eol, bom)
 
+    zen_prefix = "extras/zen/profile/"
+    if rel.startswith(zen_prefix):
+        sub_rel = rel[len(zen_prefix):]
+        if sub_rel.endswith(".tmpl"):
+            sub_rel = sub_rel[:-5]
+        zen_profiles_dir = (home_dir if home_dir is not None else Path.home()) / "AppData" / "Roaming" / "zen" / "Profiles"
+        if zen_profiles_dir.is_dir():
+            for prof in sorted(zen_profiles_dir.glob("*.Default*")):
+                if not prof.is_dir():
+                    continue
+                prof_dst = prof.joinpath(*sub_rel.split("/"))
+                if prof_dst.parent.is_dir() and _write_if_changed(prof_dst, rendered, eol, bom):
+                    changed = True
+        return changed
+
     if rel == "extras/nilesoft-shell/imports/theme.nss":
         if home_dir is None:
             ns_dst = Path(r"C:\Program Files\Nilesoft Shell\imports\theme.nss")
@@ -563,13 +601,6 @@ def apply_runtime(
         print(f"ERROR    home/dot_config/colors/palette.yaml: {exc}", file=sys.stderr)
         errors += 1
 
-    zen_primary_rel_prefix = "home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/"
-    zen_profiles_dir = home / "AppData" / "Roaming" / "zen" / "Profiles"
-    other_zen_profiles = [
-        p for p in zen_profiles_dir.glob("*.Default*")
-        if p.is_dir() and p.name != "6lejpm5c.Default (release)"
-    ] if zen_profiles_dir.is_dir() else []
-
     scoop = _scoop_dir(home_dir)
 
     for target in pt.TARGETS if targets is None else targets:
@@ -621,6 +652,24 @@ def apply_runtime(
                         print(f"RUNTIME  {ide_rel}")
                     if ide_home_rel is not None and ide_dst is not None and ide_dst.is_file():
                         recorded_hashes[ide_home_rel] = _hash_normalized_text(ide_rendered)
+            elif target.rel == PS_THEME_TEMPLATE_REL:
+                for ps_rel in PS_PROFILE_TMPL_RELS:
+                    ps_src_path = root / ps_rel
+                    if not ps_src_path.is_file():
+                        continue
+                    ps_src, ps_eol, ps_bom = pt.read_text_preserve(ps_src_path)
+                    ps_rendered = _expand_chezmoi_template(
+                        ps_src,
+                        root,
+                        home,
+                        template_overrides={"powershell/10-env-and-theme.ps1": rendered},
+                    )
+                    ps_dst = _home_target_path(ps_rel, home)
+                    ps_home_rel = _home_relative_path(ps_rel)
+                    if ps_dst is not None and _write_if_changed(ps_dst, ps_rendered, ps_eol, ps_bom):
+                        print(f"RUNTIME  {ps_rel}")
+                    if ps_home_rel is not None and ps_dst is not None and ps_dst.is_file():
+                        recorded_hashes[ps_home_rel] = _hash_normalized_text(ps_rendered)
             elif target.rel.startswith("home/"):
                 dst = _home_target_path(target.rel, home)
                 home_rel = _home_relative_path(target.rel)
@@ -636,16 +685,6 @@ def apply_runtime(
                     copyq_themes = scoop / "apps" / "copyq" / "current" / "config" / "copyq" / "themes"
                     if copyq_themes.is_dir():
                         _write_if_changed(copyq_themes / "nebula-items.css", rendered, eol, bom)
-
-                # Zen Browser secondary profiles mirror
-                if target.rel.startswith(zen_primary_rel_prefix) and other_zen_profiles:
-                    sub_rel = target.rel[len(zen_primary_rel_prefix):]
-                    if sub_rel.endswith(".tmpl"):
-                        sub_rel = sub_rel[:-5]
-                    for prof in other_zen_profiles:
-                        prof_dst = prof.joinpath(*sub_rel.split("/"))
-                        if prof_dst.parent.is_dir():
-                            _write_if_changed(prof_dst, rendered, eol, bom)
             else:
                 if _deploy_extras_target(target.rel, rendered, eol, bom, home_dir):
                     print(f"RUNTIME  {target.rel}")
@@ -711,6 +750,26 @@ def _render_expected_home_file(
                 root,
                 home_dir,
                 template_overrides={"ide-shared-settings.json.tmpl": shared_rendered},
+            )
+        return None
+
+    ps_home_map = {
+        (_home_relative_path(r) or "").lower(): r for r in PS_PROFILE_TMPL_RELS
+    }
+    if norm_low in ps_home_map:
+        ps_rel = ps_home_map[norm_low]
+        ps_src = root / ps_rel
+        ps_theme_src = root / PS_THEME_TEMPLATE_REL
+        ps_target = _targets_by_rel().get(PS_THEME_TEMPLATE_REL)
+        if ps_src.is_file() and ps_theme_src.is_file() and ps_target is not None:
+            theme_text, _, _ = pt.read_text_preserve(ps_theme_src)
+            theme_rendered = ps_target.render(theme_text, palette)
+            ps_text, _, _ = pt.read_text_preserve(ps_src)
+            return _expand_chezmoi_template(
+                ps_text,
+                root,
+                home_dir,
+                template_overrides={"powershell/10-env-and-theme.ps1": theme_rendered},
             )
         return None
 

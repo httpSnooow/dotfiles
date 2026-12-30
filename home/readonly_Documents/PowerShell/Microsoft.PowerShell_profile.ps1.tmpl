@@ -1,3 +1,13 @@
 {{- include "readonly_Documents/WindowsPowerShell/profile.ps1" | trimPrefix "\ufeff" }}
-{{ "" }}
-{{- include "readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1" | trimPrefix "\ufeff" }}
+
+{{- includeTemplate "powershell/10-env-and-theme.ps1" . | trimPrefix "\ufeff" }}
+
+{{- includeTemplate "powershell/20-prompt-and-shell.ps1" . | trimPrefix "\ufeff" }}
+
+{{- includeTemplate "powershell/30-readline-and-completions.ps1" . | trimPrefix "\ufeff" }}
+
+{{- includeTemplate "powershell/40-tools-and-aliases.ps1" . | trimPrefix "\ufeff" }}
+
+{{- includeTemplate "powershell/50-navigation-and-git.ps1" . | trimPrefix "\ufeff" }}
+
+{{- includeTemplate "powershell/60-workflows-and-secrets.ps1" . | trimPrefix "\ufeff" }}

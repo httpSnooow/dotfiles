@@ -38,8 +38,21 @@ def _setup_sandbox(tmp_path: pathlib.Path, *, full_optional_dirs: bool = True) -
         dst_ghost.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ghost_png, dst_ghost)
 
-    # Copy all palette targets + IDE templates + yasb/config.yaml (corner-only target)
-    rels = [t.rel for t in pt.TARGETS] + list(pr.IDE_SETTINGS_TMPL_RELS) + ["home/dot_config/yasb/config.yaml"]
+    # Copy all palette targets + IDE/PowerShell templates + yasb/config.yaml (corner-only target)
+    ps_modules = [
+        p.relative_to(REPO_ROOT).as_posix()
+        for p in sorted((REPO_ROOT / "home" / ".chezmoitemplates" / "powershell").glob("*.ps1"))
+    ]
+    rels = (
+        [t.rel for t in pt.TARGETS]
+        + list(pr.IDE_SETTINGS_TMPL_RELS)
+        + list(pr.PS_PROFILE_TMPL_RELS)
+        + ps_modules
+        + [
+            "home/readonly_Documents/WindowsPowerShell/profile.ps1",
+            "home/dot_config/yasb/config.yaml",
+        ]
+    )
     for rel in rels:
         src = REPO_ROOT / rel
         if src.is_file():
@@ -59,7 +72,7 @@ def _setup_sandbox(tmp_path: pathlib.Path, *, full_optional_dirs: bool = True) -
         (fake_home / "scoop/persist/sioyek").mkdir(parents=True, exist_ok=True)
         (fake_home / "AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState").mkdir(parents=True, exist_ok=True)
         (fake_home / "AppData/Local/Packages/Microsoft.CommandPalette_8wekyb3d8bbwe/LocalState").mkdir(parents=True, exist_ok=True)
-        (fake_home / "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome").mkdir(parents=True, exist_ok=True)
+        (fake_home / "AppData/Roaming/zen/Profiles/primary.Default (release)/chrome").mkdir(parents=True, exist_ok=True)
         (fake_home / "AppData/Roaming/zen/Profiles/secondary.Default (test)/chrome").mkdir(parents=True, exist_ok=True)
         codex_dir = fake_home / ".codex"
         codex_dir.mkdir(parents=True, exist_ok=True)
@@ -126,9 +139,9 @@ def test_apply_runtime_zero_repo_dirt_and_deploys_home_extras_codex(tmp_path: pa
     deployed_pal = pl.load_palette(fake_home / ".config/colors/palette.yaml")
     assert deployed_pal["accent"]["rose"] == everforest["accent"]["rose"]
 
-    # Every home/ target deployed (excluding .chezmoitemplates/ partial which expands into all 3 IDEs)
+    # Every home/ target deployed (excluding .chezmoitemplates/ partials which expand into IDEs & PowerShell profiles)
     home_targets = [t for t in pt.TARGETS if t.rel.startswith("home/")]
-    assert len(home_targets) == 46
+    assert len(home_targets) == 40
     for t in home_targets:
         if t.rel == pr.IDE_SHARED_TEMPLATE_REL:
             for ide_rel in pr.IDE_SETTINGS_TMPL_RELS:
@@ -136,6 +149,14 @@ def test_apply_runtime_zero_repo_dirt_and_deploys_home_extras_codex(tmp_path: pa
                 assert dst is not None and dst.is_file(), f"Missing runtime IDE target for {ide_rel}: {dst}"
                 txt = dst.read_text(encoding="utf-8")
                 assert "{{" not in txt and "}}" not in txt, f"Unexpanded template tag in {dst}"
+            continue
+        if t.rel == pr.PS_THEME_TEMPLATE_REL:
+            for ps_rel in pr.PS_PROFILE_TMPL_RELS:
+                dst = pr._home_target_path(ps_rel, fake_home)
+                assert dst is not None and dst.is_file(), f"Missing runtime PS profile for {ps_rel}: {dst}"
+                txt = dst.read_text(encoding="utf-8")
+                assert "{{" not in txt and "}}" not in txt, f"Unexpanded template tag in {dst}"
+                assert everforest["accent"]["rose"] in txt
             continue
         dst = pr._home_target_path(t.rel, fake_home)
         assert dst is not None and dst.is_file(), f"Missing runtime target for {t.rel}: {dst}"
@@ -179,10 +200,10 @@ def test_apply_runtime_zero_repo_dirt_and_deploys_home_extras_codex(tmp_path: pa
         fake_home / ".config/copyq/nebula-items.css"
     ).read_bytes()
     assert (fake_home / "AppData/Roaming/zen/Profiles/secondary.Default (test)/chrome/rose-pine-nebula.css").read_bytes() == (
-        fake_home / "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css"
+        fake_home / "AppData/Roaming/zen/Profiles/primary.Default (release)/chrome/rose-pine-nebula.css"
     ).read_bytes()
     assert (fake_home / "AppData/Roaming/zen/Profiles/secondary.Default (test)/user.js").read_bytes() == (
-        fake_home / "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js"
+        fake_home / "AppData/Roaming/zen/Profiles/primary.Default (release)/user.js"
     ).read_bytes()
     codex_toml = (fake_home / ".codex/config.toml").read_text(encoding="utf-8")
     assert f'accent = "{everforest["accent"]["rose"]}"' in codex_toml

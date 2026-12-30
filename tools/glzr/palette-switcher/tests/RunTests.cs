@@ -167,7 +167,7 @@ namespace GlazePaletteSwitcher.Tests
                 AssertTrue(c1.Count >= 3, "Corrupt override must not crash catalog load");
 
                 string validPath = Path.Combine(tmpDir, "wallpapers.local.json");
-                string unicodeImg = "C:/Users/forro/Downloads/\u3010\u54f2\u98ce\u58c1\u7eb8\u3011\u5c0f\u5c4b-\u6674\u7a7a-\u6d77\u6d0b.jpg";
+                string unicodeImg = "C:/Users/dev/Downloads/\u3010\u54f2\u98ce\u58c1\u7eb8\u3011\u5c0f\u5c4b-\u6674\u7a7a-\u6d77\u6d0b.jpg";
                 string json = "{\"gruvbox-dark\":{\"monitors\":{\"0\":\"" + unicodeImg + "\",\"1\":\"3575762846\"}}}";
                 File.WriteAllText(validPath, json, Encoding.UTF8);
 
@@ -210,7 +210,7 @@ namespace GlazePaletteSwitcher.Tests
                 string projJsonEsc = Path.Combine(itemDir, "project.json").Replace("\\", "/");
                 File.WriteAllText(
                     weCfg,
-                    "{\"forro\":{\"general\":{\"profiles\":[{\"name\":\"my-theme\",\"selectedwallpapers\":{\"Monitor0\":{\"file\":\"" + projJsonEsc + "\"}}}]}}}",
+                    "{\"dev\":{\"general\":{\"profiles\":[{\"name\":\"my-theme\",\"selectedwallpapers\":{\"Monitor0\":{\"file\":\"" + projJsonEsc + "\"}}}]}}}",
                     Encoding.UTF8);
 
                 // 1. Explicit preview takes priority

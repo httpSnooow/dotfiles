@@ -12,7 +12,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts
 import generate_assets as ga  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-ZEN_PROFILE = REPO_ROOT / "home" / "AppData" / "Roaming" / "zen" / "Profiles" / "6lejpm5c.Default (release)"
+ZEN_PROFILE = REPO_ROOT / "extras" / "zen" / "profile"
 ZEN_CHROME = ZEN_PROFILE / "chrome"
 ZEN_CONFIG = REPO_ROOT / "home" / "dot_config" / "zen"
 SPACES_SCRIPT_PATH = REPO_ROOT / "extras" / "zen" / "apply-zen-spaces.py"

@@ -38,7 +38,7 @@ def _setup_sandbox(tmp_path: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path]:
 
     (fake_home / "scoop/persist/flow-launcher/UserData/Themes").mkdir(parents=True, exist_ok=True)
     (fake_home / "scoop/apps/copyq/current/config/copyq/themes").mkdir(parents=True, exist_ok=True)
-    (fake_home / "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome").mkdir(parents=True, exist_ok=True)
+    (fake_home / "AppData/Roaming/zen/Profiles/primary.Default (release)/chrome").mkdir(parents=True, exist_ok=True)
     return repo, fake_home
 
 
@@ -69,7 +69,7 @@ def test_runtime_overlay_never_dirties_repo_and_roundtrips_byte_for_byte(tmp_pat
         "windhawk": sc.windhawk_runtime_path(fake_home),
         "vencord": fake_home / "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
         "vscode": fake_home / ".config/vscode/custom.css",
-        "zen": fake_home / "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
+        "zen": fake_home / "AppData/Roaming/zen/Profiles/primary.Default (release)/chrome/rose-pine-nebula.css",
         "startpage": fake_home / ".config/zen/startpage/index.html",
     }
     rounded_runtime = {k: p.read_bytes() for k, p in runtime_paths.items()}
@@ -151,7 +151,6 @@ def test_filter_non_corner_drift_ignores_pure_corner_diffs_and_blocks_real_edits
         ".config/copyq/rose-pine-nebula.ini",
         ".config/vscode/custom.css",
         "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css",
-        "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css",
         ".config/zen/startpage/index.html",
     ]
     assert sc.filter_non_corner_drift(repo, fake_home, corner_home_rels) == []

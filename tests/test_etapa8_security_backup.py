@@ -29,9 +29,10 @@ def test_etapa8_tools_tracked_across_manifests_and_doctor():
     assert 'encryption = "age"' in chezmoi_tmpl
     assert "DOTFILES_AGE_RECIPIENT" in chezmoi_tmpl
 
-    profile = (
-        REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
-    ).read_text(encoding="utf-8")
+    profile = "\n".join(
+        p.read_text(encoding="utf-8-sig")
+        for p in sorted((REPO_ROOT / "home" / ".chezmoitemplates" / "powershell").glob("*.ps1"))
+    )
     for fn in ("secret-init", "secret-status", "secret-edit", "secret-run", "dots-backup", "dots-sync-tools"):
         assert f"function {fn}" in profile
 

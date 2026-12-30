@@ -223,24 +223,24 @@ namespace GlazeWezTermLauncher.Tests
         {
             AssertTrue(
                 SocketResolver.MatchesExpectedExecutable(
-                    @"C:\Users\forro\AppData\Local\Programs\WezTerm\wezterm-gui.exe",
-                    @"c:/Users/forro/AppData/Local/Programs/WezTerm/wezterm-gui.exe"),
+                    @"C:\Users\dev\AppData\Local\Programs\WezTerm\wezterm-gui.exe",
+                    @"c:/Users/dev/AppData/Local/Programs/WezTerm/wezterm-gui.exe"),
                 "same binary path matches regardless of case and slash");
 
             AssertTrue(
                 !SocketResolver.MatchesExpectedExecutable(
                     @"C:\Program Files\WezTerm\wezterm-gui.exe",
-                    @"C:\Users\forro\AppData\Local\Programs\WezTerm\wezterm-gui.exe"),
+                    @"C:\Users\dev\AppData\Local\Programs\WezTerm\wezterm-gui.exe"),
                 "different install binary does not match");
 
             AssertTrue(
-                !SocketResolver.MatchesExpectedExecutable(null, @"C:\Users\forro\AppData\Local\Programs\WezTerm\wezterm-gui.exe"),
+                !SocketResolver.MatchesExpectedExecutable(null, @"C:\Users\dev\AppData\Local\Programs\WezTerm\wezterm-gui.exe"),
                 "null actual path fails when expected is set");
         }
 
         private static void Test_SocketResolver_PrefersLocalAppDataInstallOverProgramFiles()
         {
-            string localDir = @"C:\Users\forro\AppData\Local\Programs\WezTerm";
+            string localDir = @"C:\Users\dev\AppData\Local\Programs\WezTerm";
             string pfDir = @"C:\Program Files\WezTerm";
 
             string bothExist = SocketResolver.SelectWezTermInstallDir(

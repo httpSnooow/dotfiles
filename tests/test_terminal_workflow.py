@@ -208,9 +208,18 @@ end
     assert proc.returncode == 0, f"WezTerm toggle Lua test failed:\n{proc.stderr}\n{proc.stdout}"
 
 
+def _all_ps_modules() -> list[pathlib.Path]:
+    return sorted((REPO_ROOT / "home" / ".chezmoitemplates" / "powershell").glob("*.ps1"))
+
+
+def _read_all_ps_profile_text() -> str:
+    return "\n".join(p.read_text(encoding="utf-8-sig") for p in _all_ps_modules())
+
+
 def test_powershell_profile_parses_cleanly_and_exposes_helpers(tmp_path):
-    ps_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
-    text = ps_path.read_text(encoding="utf-8-sig")
+    modules = _all_ps_modules()
+    assert len(modules) == 6
+    text = _read_all_ps_profile_text()
 
     for token in (
         "function lg",
@@ -230,24 +239,26 @@ def test_powershell_profile_parses_cleanly_and_exposes_helpers(tmp_path):
     ):
         assert token in text
 
-    ps_cmd = (
-        "$errs = $null; "
-        f"[void][System.Management.Automation.Language.Parser]::ParseFile('{ps_path}', [ref]$null, [ref]$errs); "
-        "if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }"
-    )
-    proc = subprocess.run(
-        ["pwsh", "-NoProfile", "-Command", ps_cmd],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
-    assert proc.returncode == 0, f"PowerShell syntax error: {proc.stderr}"
+    for mod_path in modules:
+        ps_cmd = (
+            "$errs = $null; "
+            f"[void][System.Management.Automation.Language.Parser]::ParseFile('{mod_path}', [ref]$null, [ref]$errs); "
+            "if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }"
+        )
+        proc = subprocess.run(
+            ["pwsh", "-NoProfile", "-Command", ps_cmd],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        assert proc.returncode == 0, f"PowerShell syntax error in {mod_path.name}:\n{proc.stderr}"
 
     # Verify runtime OSC override detection: active ONLY for Paper Minimal Post-it theme
     import sys
     sys.path.insert(0, str(REPO_ROOT / "scripts"))
     import palette_lib as pl
+    ps_path = REPO_ROOT / "home" / ".chezmoitemplates" / "powershell" / "40-tools-and-aliases.ps1"
     import palette_targets as pt
 
     micro_target = next(t for t in pt.TARGETS if t.rel == "home/dot_config/micro/colorschemes/rose-pine-nebula.micro")
@@ -627,8 +638,8 @@ assert(split_called and split_called.direction == "Right" and split_called.size 
 
 
 def test_powershell_profile_osc133_osc7_mise_atuin_carapace_and_sessionizer(tmp_path):
-    ps_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
-    text = ps_path.read_text(encoding="utf-8-sig")
+    text = _read_all_ps_profile_text()
+    ps_path = REPO_ROOT / "home" / ".chezmoitemplates" / "powershell" / "20-prompt-and-shell.ps1"
 
     for token in (
         "__Format-Osc7Cwd",
@@ -661,9 +672,9 @@ def test_powershell_profile_osc133_osc7_mise_atuin_carapace_and_sessionizer(tmp_
         "  if ($null -eq $fn) { throw \"Missing $name\" }; "
         "  Invoke-Expression $fn.Extent.Text "
         "}; "
-        "$osc = script:__Format-Osc7Cwd 'C:\\Users\\forro\\My Projects\\app'; "
+        "$osc = script:__Format-Osc7Cwd 'C:\\Users\\dev\\My Projects\\app'; "
         "$esc = [char]27; $bel = [char]7; "
-        "if ($osc -ne \"${esc}]7;file://localhost/C:/Users/forro/My%20Projects/app${bel}\") { throw \"Unexpected OSC 7: $osc\" }; "
+        "if ($osc -ne \"${esc}]7;file://localhost/C:/Users/dev/My%20Projects/app${bel}\") { throw \"Unexpected OSC 7: $osc\" }; "
         f"if (-not (script:__Test-MiseConfigInTree '{proj_with_mise}')) {{ throw 'Expected mise.toml to be detected up tree' }}; "
         f"if (script:__Test-MiseConfigInTree '{plain_dir}') {{ throw 'Expected false when no mise config exists' }}"
     )
@@ -725,7 +736,7 @@ def test_block_c_yazi_plugins_and_modern_cli_toolchain():
     assert any("lazygit" in r for r in runs)
     assert any("glow" in r for r in runs)
 
-    ps_text = (REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1").read_text(encoding="utf-8-sig")
+    ps_text = _read_all_ps_profile_text()
     for fn in ("function db", "function mdv", "function dft"):
         assert fn in ps_text
 
@@ -739,7 +750,7 @@ def test_stage3_cli_git_worktree_fzf_and_gitleaks():
     for name in ("ast-grep", "fx", "gitleaks", "jq", "poppler"):
         assert by_name.get(name) == "main", f"Missing main/{name} in packages.json"
 
-    ps_text = (REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1").read_text(encoding="utf-8-sig")
+    ps_text = _read_all_ps_profile_text()
     for marker in (
         "function fcd",
         "function rgi",
@@ -763,20 +774,20 @@ def test_stage3_cli_git_worktree_fzf_and_gitleaks():
     assert "gitleaks dir . --config .gitleaks.toml" in ci_yml.read_text(encoding="utf-8")
 
     if shutil.which("pwsh"):
-        profile_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
-        ps_check = (
-            "$errs = $null; "
-            f"[void][System.Management.Automation.Language.Parser]::ParseFile('{profile_path}', [ref]$null, [ref]$errs); "
-            "if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }"
-        )
-        res = subprocess.run(
-            ["pwsh", "-NoProfile", "-Command", ps_check],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
-        assert res.returncode == 0, f"PowerShell syntax error in profile:\n{res.stderr}"
+        for mod_path in _all_ps_modules():
+            ps_check = (
+                "$errs = $null; "
+                f"[void][System.Management.Automation.Language.Parser]::ParseFile('{mod_path}', [ref]$null, [ref]$errs); "
+                "if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }"
+            )
+            res = subprocess.run(
+                ["pwsh", "-NoProfile", "-Command", ps_check],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+            assert res.returncode == 0, f"PowerShell syntax error in {mod_path.name}:\n{res.stderr}"
 
 
