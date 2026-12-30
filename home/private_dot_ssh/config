@@ -1,0 +1,21 @@
+# =============================================================================
+# SSH Client Config — Modern Hardened Defaults (managed by chezmoi)
+# Machine-specific / work hosts go in untracked ~/.ssh/config.local
+# =============================================================================
+
+Include config.local
+
+Host github.com
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+    AddKeysToAgent yes
+
+Host *
+    AddKeysToAgent yes
+    IdentitiesOnly yes
+    ServerAliveInterval 60
+    ServerAliveCountMax 3
+    HashKnownHosts yes
+    Compression yes

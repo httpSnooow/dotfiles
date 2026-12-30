@@ -515,3 +515,220 @@ def test_yazi_openers_use_unified_placeholders():
             assert "%*" not in cmd, f"Legacy Windows placeholder %* breaks Yazi 26+: {cmd}"
             assert "%1" not in cmd, f"Legacy Windows placeholder %1 breaks Yazi 26+: {cmd}"
             assert '"%s' not in cmd, f"Do not quote Yazi %s/%s1 placeholders manually: {cmd}"
+
+
+def test_block_a_scoop_packages_and_configs():
+    pkg_path = REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json"
+    by_name = {app["Name"]: app["Source"] for app in json.loads(pkg_path.read_text(encoding="utf-8"))["apps"]}
+    assert by_name.get("atuin") == "main"
+    assert by_name.get("carapace-bin") == "extras"
+    assert by_name.get("mise") == "main"
+
+    bootstrap_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
+    for pkg in ("atuin", "carapace-bin", "mise"):
+        assert f'Name = "{pkg}"' in bootstrap_text
+
+    atuin_cfg = tomllib.loads((REPO_ROOT / "home" / "dot_atuin" / "config.toml").read_text(encoding="utf-8"))
+    assert atuin_cfg["auto_sync"] is False
+    assert atuin_cfg["update_check"] is False
+    assert atuin_cfg["sync"]["records"] is False
+    assert atuin_cfg["theme"]["name"] == "palette-sync"
+
+    mise_cfg = tomllib.loads((REPO_ROOT / "home" / "dot_config" / "mise" / "config.toml").read_text(encoding="utf-8"))
+    assert mise_cfg["settings"]["not_found_auto_install"] is False
+    assert mise_cfg["settings"]["idiomatic_version_file_enable_tools"] == []
+
+
+def test_wezterm_osc133_copy_mode_char_select_and_sessionizer(tmp_path):
+    wt_path = REPO_ROOT / "home" / "dot_wezterm.lua"
+    text = wt_path.read_text(encoding="utf-8")
+    for token in (
+        "ScrollToPrompt(-1)",
+        "ScrollToPrompt(1)",
+        "ActivateCopyMode",
+        "CharSelect",
+        'SelectTextAtMouseCursor("SemanticZone")',
+        "project_sessionizer_action",
+        "list_sessionizer_choices",
+    ):
+        assert token in text
+
+    if not shutil.which("nvim"):
+        pytest.skip("nvim not available")
+
+    harness = tmp_path / "sessionizer_harness.lua"
+    harness.write_text(
+        """
+local mock_wezterm = {
+  home_dir = "C:/Users/test",
+  font = function(x) return x end,
+  truncate_right = function(s, n) return s:sub(1, n) end,
+  on = function() end,
+  action_callback = function(fn) return fn end,
+  action = setmetatable({}, {
+    __index = function(_, k) return function(...) return { k, ... } end end,
+  }),
+  time = { call_after = function() end },
+  url = { parse = function() return nil end },
+  run_child_process = function()
+    return true, "C:\\\\Users\\\\test\\\\Desktop\\\\proj-a\\nC:\\\\Users\\\\test\\\\.local\\\\share\\\\chezmoi\\n", ""
+  end,
+}
+package.loaded["wezterm"] = mock_wezterm
+local cfg = assert(loadfile([[__WEZ__]]))()
+
+local by_key = {}
+for _, k in ipairs(cfg.keys) do
+  by_key[k.mods .. ":" .. k.key] = k.action
+end
+
+assert(by_key["CTRL|SHIFT:K"][1] == "ScrollToPrompt" and by_key["CTRL|SHIFT:K"][2] == -1)
+assert(by_key["CTRL|SHIFT:J"][1] == "ScrollToPrompt" and by_key["CTRL|SHIFT:J"][2] == 1)
+assert(by_key["CTRL|SHIFT:X"] ~= nil)
+assert(by_key["CTRL|SHIFT:Y"][1] == "CharSelect")
+
+local selector = nil
+local spawned = {}
+local split_called = false
+local title_set = nil
+local fake_tab = { set_title = function(_, t) title_set = t end }
+local fake_pane = { split = function(_, opts) split_called = opts end }
+local fake_mux = {
+  spawn_tab = function(_, opts)
+    table.insert(spawned, opts)
+    return fake_tab, fake_pane
+  end,
+}
+local fake_win = {
+  perform_action = function(_, a) selector = a end,
+  mux_window = function() return fake_mux end,
+}
+
+-- Dev workspace sessionizer (Ctrl+Shift+Alt+S)
+by_key["CTRL|SHIFT|ALT:S"](fake_win, nil)
+assert(selector and selector[1] == "InputSelector", "expected InputSelector")
+local opts = selector[2]
+assert(opts.fuzzy == true and #opts.choices == 2, "expected 2 deduplicated choices")
+opts.action(fake_win, nil, opts.choices[1].id, opts.choices[1].label)
+assert(#spawned == 1 and spawned[1].cwd == "C:\\\\Users\\\\test\\\\Desktop\\\\proj-a")
+assert(title_set == "proj-a", "expected tab title proj-a, got: " .. tostring(title_set))
+assert(split_called and split_called.direction == "Right" and split_called.size == 0.35)
+""".replace("__WEZ__", str(wt_path)),
+        encoding="utf-8",
+    )
+    proc = subprocess.run(
+        ["nvim", "--headless", "-u", "NONE", f"+luafile {harness}", "+qa"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode == 0, f"WezTerm sessionizer Lua test failed:\n{proc.stderr}\n{proc.stdout}"
+
+
+def test_powershell_profile_osc133_osc7_mise_atuin_carapace_and_sessionizer(tmp_path):
+    ps_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
+    text = ps_path.read_text(encoding="utf-8-sig")
+
+    for token in (
+        "__Format-Osc7Cwd",
+        "__Test-MiseConfigInTree",
+        "__Invoke-MiseHookEnv",
+        "133;A",
+        "133;B",
+        "133;C",
+        "133;D;",
+        "ATUIN_POWERSHELL_PROMPT_OFFSET",
+        "CARAPACE_BRIDGES",
+        "function mise",
+        "function p {",
+        "function pdev",
+        "function pn",
+    ):
+        assert token in text
+
+    proj_with_mise = tmp_path / "with_mise" / "nested" / "sub"
+    proj_with_mise.mkdir(parents=True)
+    (tmp_path / "with_mise" / "mise.toml").write_text('[tools]\nnode = "22"\n', encoding="utf-8")
+    plain_dir = tmp_path / "plain_dir"
+    plain_dir.mkdir(parents=True)
+
+    probe = (
+        "$errs = $null; "
+        f"$ast = [System.Management.Automation.Language.Parser]::ParseFile('{ps_path}', [ref]$null, [ref]$errs); "
+        "foreach ($name in @('script:__Format-Osc7Cwd', 'script:__Test-MiseConfigInTree')) { "
+        "  $fn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true); "
+        "  if ($null -eq $fn) { throw \"Missing $name\" }; "
+        "  Invoke-Expression $fn.Extent.Text "
+        "}; "
+        "$osc = script:__Format-Osc7Cwd 'C:\\Users\\forro\\My Projects\\app'; "
+        "$esc = [char]27; $bel = [char]7; "
+        "if ($osc -ne \"${esc}]7;file://localhost/C:/Users/forro/My%20Projects/app${bel}\") { throw \"Unexpected OSC 7: $osc\" }; "
+        f"if (-not (script:__Test-MiseConfigInTree '{proj_with_mise}')) {{ throw 'Expected mise.toml to be detected up tree' }}; "
+        f"if (script:__Test-MiseConfigInTree '{plain_dir}') {{ throw 'Expected false when no mise config exists' }}"
+    )
+    proc = subprocess.run(
+        ["pwsh", "-NoProfile", "-Command", probe],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode == 0, f"PowerShell Block A probe failed:\n{proc.stderr}\n{proc.stdout}"
+
+
+def test_block_c_yazi_plugins_and_modern_cli_toolchain():
+    pkg_path = REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json"
+    by_name = {app["Name"]: app["Source"] for app in json.loads(pkg_path.read_text(encoding="utf-8"))["apps"]}
+    expected_pkgs = {
+        "hyperfine": "main",
+        "yq": "main",
+        "tealdeer": "main",
+        "xh": "main",
+        "dust": "main",
+        "procs": "main",
+        "sd": "main",
+        "difftastic": "main",
+        "glow": "main",
+        "just": "main",
+        "lazysql": "extras",
+    }
+    bootstrap_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
+    for name, source in expected_pkgs.items():
+        assert by_name.get(name) == source, f"Missing {source}/{name} in packages.json"
+        assert f'Name = "{name}"' in bootstrap_text, f"Missing {name} in bootstrap.ps1"
+
+    yazi_dir = REPO_ROOT / "home" / "AppData" / "Roaming" / "yazi" / "config"
+    pkg_toml = tomllib.loads((yazi_dir / "package.toml").read_text(encoding="utf-8"))
+    uses = {d["use"] for d in pkg_toml["plugin"]["deps"]}
+    for dep in (
+        "yazi-rs/plugins:mime-ext",
+        "yazi-rs/plugins:smart-enter",
+        "yazi-rs/plugins:git",
+        "yazi-rs/plugins:full-border",
+        "yazi-rs/plugins:jump-to-char",
+    ):
+        assert dep in uses
+
+    init_lua = (yazi_dir / "init.lua").read_text(encoding="utf-8")
+    assert 'require("full-border"):setup' in init_lua
+    assert 'require("git"):setup' in init_lua
+
+    yazi_cfg = tomllib.loads((yazi_dir / "yazi.toml").read_text(encoding="utf-8"))
+    fetchers = yazi_cfg["plugin"]["prepend_fetchers"]
+    assert any(f.get("run") == "git" and f.get("url") == "*" for f in fetchers)
+
+    keymap_cfg = tomllib.loads((yazi_dir / "keymap.toml").read_text(encoding="utf-8"))
+    runs = [k["run"] for k in keymap_cfg["mgr"]["prepend_keymap"]]
+    assert "plugin smart-enter" in runs
+    assert "plugin jump-to-char" in runs
+    assert any("lazygit" in r for r in runs)
+    assert any("glow" in r for r in runs)
+
+    ps_text = (REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1").read_text(encoding="utf-8-sig")
+    for fn in ("function db", "function mdv", "function dft"):
+        assert fn in ps_text
+
+    git_text = (REPO_ROOT / "home" / "dot_gitconfig.tmpl").read_text(encoding="utf-8")
+    assert "dft = -c diff.external=difft diff" in git_text
+

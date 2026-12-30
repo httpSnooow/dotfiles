@@ -326,6 +326,75 @@ def test_micro_selection_contrast_across_all_presets_and_light_variants():
             assert pl.delta_e(hl_bg, sel_bg) >= 20.0, f"Selection too close to hlsearch for {preset.stem} ({variant})"
 
 
+def test_generated_eza_cava_and_yasb_config_targets():
+    p_grad = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes/rose-pine-nebula.yaml")
+    p_mono = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes/gruvbox-dark.yaml")
+
+    eza_t = next(t for t in pt.TARGETS if t.rel == "home/dot_config/eza/theme.yml")
+    eza_out = eza_t.render("", p_grad)
+    assert "colourful: true" in eza_out
+    assert p_grad["accent"]["foam"] in eza_out
+    assert p_grad["accent"]["rose"] in eza_out
+    assert p_grad["accent"]["pine"] in eza_out
+
+    cava_t = next(t for t in pt.TARGETS if t.rel == "home/dot_config/cava/config")
+    cava_grad = cava_t.render("", p_grad)
+    assert f"gradient_color_1 = '{p_grad['accent']['foam']}'" in cava_grad
+    assert f"gradient_color_3 = '{p_grad['accent']['iris']}'" in cava_grad
+    cava_mono = cava_t.render("", p_mono)
+    assert f"gradient_color_1 = '{p_mono['accent']['rose']}'" in cava_mono
+    assert f"gradient_color_3 = '{p_mono['accent']['rose']}'" in cava_mono
+
+    yasb_t = next(t for t in pt.TARGETS if t.rel == "home/dot_config/yasb/config.yaml")
+    yasb_src = (REPO_ROOT / yasb_t.rel).read_text(encoding="utf-8")
+    yasb_out = yasb_t.render(yasb_src, p_mono)
+    assert f'foreground: "{p_mono["accent"]["rose"]}"' in yasb_out
+    assert f'gradient_color_1: "{p_mono["accent"]["rose"]}"' in yasb_out
+
+
+def test_oklch_wallpaper_palette_extractor_wcag_aa(tmp_path):
+    from PIL import Image
+    import extract_wallpaper_palette as ewp
+
+    img_path = tmp_path / "sunset_forest.png"
+    img = Image.new("RGB", (160, 90), (24, 34, 58))
+    for x in range(160):
+        for y in range(45):
+            img.putpixel((x, y), (220, 115, 70))
+    img.save(img_path)
+
+    for appearance in ("dark", "light"):
+        yaml_text, summary = ewp.build_palette_yaml(img_path, appearance=appearance)
+        out_yaml = tmp_path / f"dyn-{appearance}.yaml"
+        out_yaml.write_text(yaml_text, encoding="utf-8")
+        loaded = pl.load_palette(out_yaml)
+        bg = loaded["base"]["background"]
+        for role in ("rose", "iris", "foam", "pine", "gold", "love"):
+            cr = pl.contrast_ratio(loaded["accent"][role], bg)
+            assert cr >= 4.5, f"WCAG AA failed for {appearance} {role}: CR={cr:.2f}"
+        assert summary["appearance"] == appearance
+
+
+def test_generated_atuin_theme_is_valid_toml_and_palette_synced():
+    import tomllib
+
+    target = next(t for t in pt.TARGETS if t.rel == "home/dot_atuin/themes/palette-sync.toml")
+    for preset_name in ("rose-pine-nebula", "paper-minimal"):
+        p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes" / f"{preset_name}.yaml")
+        out = target.render("", p)
+        data = tomllib.loads(out)
+        assert data["theme"]["name"] == "palette-sync"
+        colors = data["colors"]
+        assert colors["AlertInfo"] == p["accent"]["pine"]
+        assert colors["AlertWarn"] == p["accent"]["gold"]
+        assert colors["AlertError"] == p["accent"]["love"]
+        assert colors["Annotation"] == p["base"]["subtle"]
+        assert colors["Base"] == p["base"]["text"]
+        assert colors["Guidance"] == p["base"]["muted"]
+        assert colors["Important"] == p["accent"]["rose"]
+        assert colors["Title"] == p["accent"]["iris"]
+
+
 def test_generated_antigravity_cli_theme_transparent_and_palette_synced(tmp_path):
     cur = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
     target = next(t for t in pt.TARGETS if t.rel == "home/dot_gemini/antigravity-cli/themes/palette-sync.json")
@@ -767,6 +836,10 @@ def test_all_expected_targets_registered():
     assert "extras/mpv/mpv.conf" in rels
     assert "extras/sioyek/prefs_user.config" in rels
     assert "home/dot_config/micro/colorschemes/rose-pine-nebula.micro" in rels
+    assert "home/dot_config/eza/theme.yml" in rels
+    assert "home/dot_config/cava/config" in rels
+    assert "home/dot_config/yasb/config.yaml" in rels
+    assert "home/dot_atuin/themes/palette-sync.toml" in rels
     assert "home/dot_gemini/antigravity-cli/themes/palette-sync.json" in rels
     assert "extras/windows-themes/windows-theme.json" in rels
     assert "extras/windows-themes/Custom.theme" in rels
@@ -774,8 +847,8 @@ def test_all_expected_targets_registered():
     assert "home/dot_glzr/osd/theme.json" in rels
     assert "home/dot_glzr/workspace-overview/theme.json" in rels
     assert "extras/nilesoft-shell/imports/theme.nss" in rels
-    # 32 spec files + 6 generated (palette.lua, power-menu theme.json, osd theme.json, workspace-overview theme.json, micro, agy cli theme) + 9 JSON/JSONC + 3 Hyprland tools (flameshot, mpv, sioyek) + 2 Windows theme files + 1 Windhawk theme JSON + 1 Nilesoft theme.nss + 13 SVGs + 1 ghost-halfblock = 68
-    assert len(rels) == 68
+    # 32 spec files + 9 generated (palette.lua, power-menu, osd, overview, micro, eza, cava, atuin, agy cli) + 10 JSON/JSONC/fenced (3 IDEs + WT + CmdPal + focus-trail + win-anim + agy-powerline + vimium + yasb/config.yaml) + 3 Hyprland tools (flameshot, mpv, sioyek) + 2 Windows theme files + 1 Windhawk theme JSON + 1 Nilesoft theme.nss + 13 SVGs + 1 ghost-halfblock = 72
+    assert len(rels) == 72
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):

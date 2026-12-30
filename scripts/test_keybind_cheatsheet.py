@@ -45,6 +45,18 @@ def test_humanize_glaze_cmd_supports_current_helpers():
         )
         == "Open Workspace Overview (fullscreen hyprexpo 5x2 grid + Tab fuzzy window jumper)"
     )
+    assert (
+        kb._humanize_glaze_cmd(
+            "shell-exec --hide-window C:/Users/x/.glzr/flow/glazewm-flow.exe focus-or-spawn zen"
+        )
+        == "Run-or-Raise zen (focus, cycle or launch)"
+    )
+    assert (
+        kb._humanize_glaze_cmd(
+            "shell-exec --hide-window C:/Users/x/.glzr/flow/glazewm-flow.exe deep-work"
+        )
+        == "Toggle Deep Work Focus Mode (DND + stash chat/distractions)"
+    )
 
 
 def test_query_ranks_strong_matches_first_without_dropping_subtitle_matches(monkeypatch):
@@ -91,3 +103,4 @@ def test_parse_kanata_reads_rctrl_meh_comment():
     kanata_path = REPO_ROOT / "home" / "AppData" / "Roaming" / "kanata" / "kanata.kbd"
     entries = kb.parse_kanata(kanata_path)
     assert any("RCtrl + LAlt + LShift" in e["title"] for e in entries)
+    assert any("Layer Nav" in e["title"] for e in entries)

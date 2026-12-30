@@ -83,6 +83,8 @@ def test_flow_launcher_settings_and_plugins_parity():
     assert cfg["UseDropShadowEffect"] is False
     assert cfg["AutoUpdatePlugins"] is False
     assert cfg["LogLevel"] == "ERROR"
+    assert cfg["EnableDialogJump"] is True
+    assert any(item.get("Name") == "WezTerm + Yazi" for item in cfg.get("CustomExplorerList", []))
 
     shell_cfg = json.loads(SHELL_PATH.read_text(encoding="utf-8"))
     assert shell_cfg["Shell"] == 3  # Pwsh
@@ -99,6 +101,8 @@ def test_flow_launcher_settings_and_plugins_parity():
     assert plugins["525995402BEF4A8CA860D92F6D108092"]["ActionKeywords"] == ["{", "code"]
     assert plugins["F737A9223560B3C6833B5FFB8CDF78E5"]["ActionKeywords"] == ["*", "<"]
     assert "*" not in plugins["565B73353DBF4806919830B9202EE3BF"]["ActionKeywords"]
+    assert plugins["C04175CF5284406DAA9E30A85EC7DA76"]["Disabled"] is False  # Audio Device Selector
+    assert plugins["BB55C11CB9FB4AAF81B670D9FF0BFBEE"]["Disabled"] is False  # Search Unicode - Emoji
 
     ws_cfg = json.loads(WEBSEARCH_PATH.read_text(encoding="utf-8"))
     assert all(src["ActionKeyword"] != "*" for src in ws_cfg["SearchSources"]), (

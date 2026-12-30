@@ -19,6 +19,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
   - Calcula posição relativa do cursor em pixels para disparar o `glazewm-focus-trail` na troca de painéis/janelas.
   - Links `file://` abrem em split com `nvim -R`.
   - Quick Select (`Ctrl+Shift+Space`) configurado para hashes Git, UUIDs, paths Windows e URLs.
+  - **Shell Integration (OSC 133/7), CopyMode, CharSelect & Project Sessionizer:** `Ctrl+Shift+K/J` (`ScrollToPrompt(-1/1)`), `Ctrl+Shift+Clique` (`SelectTextAtMouseCursor("SemanticZone")`), `Ctrl+Shift+X` (`ActivateCopyMode`), `Ctrl+Shift+Y` (`CharSelect` Unicode/Nerd Fonts), `Ctrl+Shift+S` (fuzzy `InputSelector` sobre `zoxide` abrindo aba nomeada) e `Ctrl+Shift+Alt+S` (aba nomeada + layout dev 2 painéis 65/35), compatível com `--always-new-process`.
   - **Fix ConPTY (`Shift+Enter`, `Ctrl+Backspace`, `Ctrl+Shift+Setas/Home/End`):** `detect_tui_target(pane)` caminha pela árvore de processos (`get_foreground_process_name` + `get_foreground_process_info` + fallback `get_title`, preservando `nvim`/`vim`) para enviar `Ctrl+J` / `Ctrl+W` ao `agy` (que ativa `ENABLE_VIRTUAL_TERMINAL_INPUT`, onde o `OpenConsole.exe` sem CSI-u degrada ambos), `SendString("\r")` / `SendString("\x1b[8;14;127;1;2;1_\x1b[8;14;127;0;2;1_")` (win32-input-mode explícito de `Alt+Backspace` com `uChar=127`) e `micro_ctrl_shift_nav` (`win32-input-mode` explícito `Cs=280` para `Ctrl+Shift+{Left,Right,Up,Down,Home,End}`, contornando o padrão `ActivatePaneDirection` do WezTerm) ao `micro`, mantendo `SendKey`/`ActivatePaneDirection` nativos para os demais apps.
 
 ### Windows Terminal
@@ -29,7 +30,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 - **Fontes:**
   - `home/readonly_Documents/PowerShell/Microsoft.PowerShell_profile.ps1.tmpl` (PS 7)
   - `home/readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1` (PS 5.1, palette-synced) + `profile.ps1`
-- **Otimizações:** inicialização inline de Starship e Zoxide sem dot-source externo (economiza ~120–250 ms no startup), hook `zoxide add` assíncrono (fire-and-forget no `prompt`), `Clear-Host` removido do startup, `Set-PSReadLineOption` unificado em chamada única, `Ctrl+R`/`Ctrl+T` diretos via `fzf.exe` preservando 100% de `$env:FZF_DEFAULT_OPTS` (sem `Import-Module PSFzf`), `$env:FZF_DEFAULT_COMMAND` sem `--follow` e excluindo `AppData`/`scoop`/caches, carregamento lazy de `gh` e `codex`, Fastfetch sob demanda via `fetch`, aliases diretos sem shim do Scoop (`eza`, `bat`, `micro`, `lazygit`, `lazydocker`, `gh`, `yazi`, `api`, `pad`, `ff`).
+- **Otimizações:** inicialização inline de Starship e Zoxide sem dot-source externo (economiza ~120–250 ms no startup), hook `zoxide add` assíncrono (fire-and-forget no `prompt`), shell integration **OSC 133 (`A/B/C/D`) + OSC 7 (CWD)**, **Atuin** inline offline SQLite em `Ctrl+R` (sem `New-Module`/`Import-Module`, unificado com `OSC 133;C` em 1 único `PSConsoleHostReadLine` + binário direto, fallback automático para `fzf.exe` se ausente), **Carapace** (`carapace-bin`) via registro único `-Native` preservando completers nativos de `gh`/`codex`, **mise** lazy `hook-env` no `prompt` (verifica `.mise.toml`/`.tool-versions` em `.NET` `<0.2ms` — 0 ms fora de projetos), Project Sessionizer `p`/`pdev`/`pn`, `Clear-Host` removido do startup, `Set-PSReadLineOption` unificado em chamada única, `Ctrl+T` direto via `fzf.exe` preservando 100% de `$env:FZF_DEFAULT_OPTS` (sem `Import-Module PSFzf`), `$env:FZF_DEFAULT_COMMAND` sem `--follow` e excluindo `AppData`/`scoop`/caches, carregamento lazy de `gh` e `codex`, Fastfetch sob demanda via `fetch`, aliases diretos sem shim do Scoop (`eza`, `bat`, `micro`, `lazygit`, `lazydocker`, `gh`, `yazi`, `api`, `pad`, `ff`).
 - **Teste:** `scripts/test_terminal_workflow.py`.
 
 ## 2. CLI, TUIs & Mídia
@@ -40,7 +41,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 | **Fastfetch** | `home/dot_config/fastfetch/{config.jsonc,images/ghost.png,ghost-halfblock.txt}` | `config.jsonc` e `ghost-halfblock.txt` sincronizados pelo `sync_palette.py` |
 | **bat** | `home/dot_config/bat/{config,themes/Rose-Pine-Nebula.tmTheme}` | `run_onchange_after` roda `bat cache --build` quando o `.tmTheme` muda |
 | **btop** | `extras/btop/{btop.conf,themes/rose-pine-nebula.theme}` | `run_onchange_after` copia para **todos os paths detectados**: Scoop (`~/scoop/apps/btop/current`), WinGet Packages (`*btop*\btop4win`) e `WinGet\Links` |
-| **yazi** | `home/AppData/Roaming/yazi/config/` (`yazi.toml`, `init.lua`, `theme.toml.tmpl`) | `%APPDATA%\yazi\config\` (Yazi 26.9.1; `yazi.toml` registra `mime-ext.local`/`mime-ext.remote` em `prepend_fetchers` e `init.lua` configura `fallback_file1 = false`, evitando `file.exe` MSYS2; `poppler` via Scoop para `pdftoppm`) |
+| **yazi** | `home/AppData/Roaming/yazi/config/` (`yazi.toml`, `init.lua`, `keymap.toml`, `package.toml`, `theme.toml.tmpl`) | `%APPDATA%\yazi\config\` (Yazi 26.9.1; plugins `mime-ext`, `smart-enter` em `l`, `git` fetchers, `full-border`, `jump-to-char` em `F`; `Ctrl+G` Lazygit, `M` glow, `gc`/`gd`/`gw`; `poppler` via Scoop para `pdftoppm`) |
 | **lazygit / lazydocker** | `home/AppData/Local/lazygit/config.yml` · `home/AppData/Roaming/lazydocker/config.yml` | Palette-synced |
 | **gh-dash / posting** | `home/dot_config/gh-dash/config.yml` · `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/rose-pine-nebula.yaml` | Palette-synced |
 | **micro (scratchpad notepad)** | `home/dot_config/micro/{settings.json,bindings.json,colorschemes/rose-pine-nebula.micro}` | `~/.config/micro/` (`pad` abre `~/Documents/scratchpad.md`, `"truecolor": "on"`, seleção de alto contraste adaptativa via `pick_micro_selection` com WCAG AA+ >= 4.5:1 contra fundo/texto e distância do cursor/`hlsearch` em todos os temas, tema Post-it amarelo `#fff49a` + texto `#181818` + seleção azul `#ffffff,#0969da` com OSC 11/10/12 restaurado no `finally` **apenas no `paper-minimal`** via `# osc-override:` lido em runtime; nos demais temas acompanha a paleta e transparência do terminal, `bindings.json` com `Shift-Enter`→`InsertNewline`, `Ctrl-Shift-{Left,Right,Up,Down,Home,End}`→seleção de palavra/documento e `F24`/`Ctrl-Backspace`/`Ctrl-OldBackspace`/`Alt-OldBackspace`→`DeleteWordLeft`, Scoop `main/micro`) |
@@ -48,7 +49,10 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 | **mpv** | `extras/mpv/{mpv.conf,input.conf,script-opts/{osc,console}.conf}` | `~/scoop/persist/mpv/portable_config/` (`mpv.conf` usa bloco `@palette:start/@palette:end`) |
 | **yt-dlp** | `extras/yt-dlp/yt-dlp.conf` | `~/scoop/persist/yt-dlp/yt-dlp.conf` |
 | **Sioyek** | `extras/sioyek/{prefs_user.config,keys_user.config}` | `~/scoop/persist/sioyek/` (`prefs_user.config` usa bloco `@palette:start/@palette:end`) |
-| **Scoop Manifest** | `home/dot_config/scoop/packages.json` | Inventário de 36 pacotes Scoop (usado no `bootstrap.ps1`) |
+| **Atuin** | `home/dot_atuin/{config.toml,themes/palette-sync.toml}` | `~/.atuin/` (SQLite offline local, `Ctrl+R`, tema gerado por `sync_palette.py`, Scoop `main/atuin`) |
+| **mise** | `home/dot_config/mise/config.toml` | `~/.config/mise/config.toml` (lazy `hook-env` por projeto no `pwsh`, Scoop `main/mise`) |
+| **Modern CLIs / TUIs** | Scoop (`packages.json`) + `pwsh` aliases (`db`, `mdv`, `dft`) + Git alias `dft` | `hyperfine`, `yq`, `tealdeer` (`tldr`), `xh`, `dust`, `procs`, `sd`, `difftastic` (`difft`), `glow`, `just`, `lazysql` (todos registrados no Carapace) |
+| **Scoop Manifest** | `home/dot_config/scoop/packages.json` | Inventário de 51 pacotes Scoop (usado no `bootstrap.ps1`) |
 
 ## 3. Editores & IDEs
 
@@ -101,6 +105,5 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 - **Settings:** `AppData/Roaming/Vencord/settings/settings.json` está no `.chezmoiignore`; merge idempotente é feito via `bootstrap.ps1`.
 - **Teste:** `scripts/test_discord_theme.py`.
 
-### Docker & OBS Studio
+### Docker
 - **Docker:** `home/dot_docker/daemon.json`
-- **OBS Studio:** `extras/obs/` (restore manual para `%APPDATA%\obs-studio\`).

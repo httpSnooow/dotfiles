@@ -1,27 +1,28 @@
 ;; Configuração do Kanata
-;; Toque rápido (< 200ms) no Caps Lock -> Esc
-;; Segurar (>= 200ms) o Caps Lock      -> Caps Lock normal (ativa/desativa maiúsculas)
+;; Caps Lock (tap < 200ms)             -> Esc
+;; Caps Lock (hold >= 200ms)           -> Layer Nav (HJKL setas globais, U/O Home/End, I/P PgDn/PgUp, Bspc palavra, D Del, Tab CapsLock)
 ;; Shift direito                       -> Layer Meh (mousemaster F13-F18 + WezTerm RCtrl + LAlt + LShift)
 ;; Atalho de emergência para fechar o Kanata: LCtrl + Espaço + Esc
 
 (defcfg
   ;; Mantém desativado para o Kanata interceptar APENAS as teclas declaradas em defsrc
-  ;; e não conflitar com hooks globais do GlazeWM / PowerToys / Flow Launcher
+  ;; e não conflitar com hooks globais do GlazeWM / PowerToys / Flow Launcher / Espanso
   process-unmapped-keys no
-  ;; Reabilitado: como RShift agora usa layer-while-held (sem manter LAlt segurado),
+  ;; Reabilitado: como RShift e Caps agora usam layer-while-held (sem manter LAlt segurado),
   ;; o bug de bitmask 0b10000 do mousemaster v96 não mata mais LAlt pelas costas do Kanata,
   ;; e o Kanata volta a auto-corrigir keystates caso o foco mude para janelas elevadas.
   windows-sync-keystates yes
 )
 
 (defsrc
-  caps rsft
-  e f g h m s v spc ;
+  caps rsft tab bspc
+  d e f g h i j k l m o p s u v spc ;
 )
 
 (defalias
   ;; (tap-hold <tap-timeout-ms> <hold-timeout-ms> <tap-action> <hold-action>)
-  esc_caps (tap-hold 0 200 esc caps)
+  ;; Toque rápido = Esc; segurar = Navigation Layer (Caps Lock real em Caps+Tab)
+  esc_nav  (tap-hold 0 200 esc (layer-while-held nav))
 
   ;; Layer dedicada para Meh: segurar RShift não injeta nenhum modificador no Windows,
   ;; eliminando (1) o bug 0b10000 do mousemaster v96 que injetava -LAlt a cada 1s e
@@ -36,8 +37,19 @@
 )
 
 (deflayer base
-  @esc_caps @meh
-  _ _ _ _ _ _ _ _ _
+  @esc_nav @meh _ _
+  _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+)
+
+;; Mapeamento da layer Nav (segurar Caps Lock):
+;;   h / j / k / l : setas ← ↓ ↑ → em qualquer app
+;;   u / o         : Home / End
+;;   i / p         : PageDown / PageUp
+;;   bspc / d      : Ctrl+Backspace (apagar palavra) / Delete
+;;   tab           : Caps Lock real (toggle maiúsculas)
+(deflayer nav
+  _ _ caps C-bspc
+  del _ _ _ left pgdn down up rght _ end pgup _ home _ _ _
 )
 
 ;; Mapeamento da layer Meh (segurar RShift):
@@ -49,6 +61,6 @@
 ;;   ;   : f18 (mousemaster Position History)
 ;;   e/h/v : WezTerm (toggle-colorscheme / split right / split down)
 (deflayer meh
-  _ _
-  @meh_e f13 f16 @meh_h f15 f17 @meh_v f14 f18
+  _ _ _ _
+  _ @meh_e f13 f16 @meh_h _ _ _ _ f15 _ _ f17 _ @meh_v f14 f18
 )

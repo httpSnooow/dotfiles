@@ -95,6 +95,13 @@
       "FileArgument": "-select \u0022%f\u0022",
       "DirectoryArgument": "\u0022%d\u0022",
       "Editable": true
+    },
+    {
+      "Name": "WezTerm + Yazi",
+      "Path": "wezterm-gui",
+      "FileArgument": "start --always-new-process --cwd \u0022%d\u0022 -- yazi \u0022%f\u0022",
+      "DirectoryArgument": "start --always-new-process --cwd \u0022%d\u0022 -- yazi",
+      "Editable": true
     }
   ],
   "CustomBrowserIndex": 0,
@@ -132,7 +139,7 @@
       "Editable": false
     }
   ],
-  "EnableDialogJump": false,
+  "EnableDialogJump": true,
   "AutoDialogJump": false,
   "ShowDialogJumpWindow": false,
   "DialogJumpWindowPosition": "UnderDialog",
@@ -393,7 +400,7 @@
         ],
         "Priority": 0,
         "SearchDelayTime": null,
-        "Disabled": true,
+        "Disabled": false,
         "HomeDisabled": false
       },
       "BB55C11CB9FB4AAF81B670D9FF0BFBEE": {
@@ -405,7 +412,7 @@
         ],
         "Priority": 0,
         "SearchDelayTime": null,
-        "Disabled": true,
+        "Disabled": false,
         "HomeDisabled": false
       },
       "D87F82F1-5A19-46CC-B5CC-50430B2F77AB": {

@@ -40,6 +40,7 @@ bars:
         - "glazewm_tiling_direction"
         - "glazewm_binding_mode"
         - "media"
+        - "cava"
       center:
         - "clock"
       right:
@@ -113,6 +114,27 @@ widgets:
         on_left: "toggle_media_menu"
         on_middle: "do_nothing"
         on_right: "toggle_label"
+
+  cava:
+    type: "yasb.cava.CavaWidget"
+    options:
+      bar_height: 14
+      min_bar_height: 1
+      gradient: 1
+      reverse: 0
+      # @palette:start
+      foreground: "#bea3c7"
+      gradient_color_1: "#9ccfd8"
+      gradient_color_2: "#bea3c7"
+      gradient_color_3: "#c4a7e7"
+      # @palette:end
+      bars_number: 10
+      bar_spacing: 2
+      bar_width: 3
+      bar_type: "bars"
+      sleep_timer: 3
+      hide_empty: true
+      framerate: 60
 
   notifications:
     type: "yasb.notifications.NotificationsWidget"

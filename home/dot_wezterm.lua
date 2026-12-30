@@ -482,6 +482,117 @@ local function micro_ctrl_shift_nav(key, pane_dir, win32_seq)
   }
 end
 
+-- Sessionizer de projetos (Ctrl+Shift+S / Ctrl+Shift+Alt+S):
+-- Compatível com --always-new-process (sem wezterm-mux-server residente).
+-- Consulta os diretórios mais frequentes no zoxide e abre aba nomeada (ou layout dev 2 painéis).
+local function resolve_zoxide_exe()
+  local local_app = os.getenv("LOCALAPPDATA") or ""
+  if local_app ~= "" then
+    local winget = local_app .. "\\Microsoft\\WinGet\\Packages\\ajeetdsouza.zoxide_Microsoft.Winget.Source_8wekyb3d8bbwe\\zoxide.exe"
+    local f = io.open(winget, "rb")
+    if f then
+      f:close()
+      return winget
+    end
+  end
+  local scoop = wezterm.home_dir .. "/scoop/apps/zoxide/current/zoxide.exe"
+  local sf = io.open(scoop, "rb")
+  if sf then
+    sf:close()
+    return scoop
+  end
+  return "zoxide"
+end
+
+local function list_sessionizer_choices()
+  local choices = {}
+  local seen = {}
+  local home_norm = wezterm.home_dir:gsub("\\", "/"):gsub("/+$", ""):lower()
+
+  local function add_dir(raw)
+    if type(raw) ~= "string" then
+      return
+    end
+    local clean = raw:gsub("[\r\n]+$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if clean == "" then
+      return
+    end
+    local norm = clean:gsub("\\", "/"):gsub("/+$", "")
+    local key = norm:lower()
+    if seen[key] then
+      return
+    end
+    seen[key] = true
+    local base = norm:match("([^/]+)$") or norm
+    local display = norm
+    if key == home_norm then
+      base = "~"
+      display = "~"
+    elseif key:sub(1, #home_norm + 1) == home_norm .. "/" then
+      display = "~" .. norm:sub(#home_norm + 1)
+    end
+    table.insert(choices, {
+      id = clean,
+      label = string.format("%-24s  %s", base, display),
+    })
+  end
+
+  local ok, success, stdout = pcall(wezterm.run_child_process, { resolve_zoxide_exe(), "query", "-l" })
+  if ok and success and type(stdout) == "string" then
+    local count = 0
+    for line in stdout:gmatch("[^\r\n]+") do
+      add_dir(line)
+      count = count + 1
+      if count >= 35 then
+        break
+      end
+    end
+  end
+  add_dir(wezterm.home_dir .. "\\.local\\share\\chezmoi")
+  return choices
+end
+
+local function project_sessionizer_action(dev_layout)
+  return wezterm.action_callback(function(window, pane)
+    local choices = list_sessionizer_choices()
+    if #choices == 0 then
+      return
+    end
+    local title = dev_layout and "Dev Workspace (2 panes)" or "Project Sessionizer (new tab)"
+    window:perform_action(
+      act.InputSelector({
+        title = title,
+        choices = choices,
+        fuzzy = true,
+        fuzzy_description = title .. " > ",
+        action = wezterm.action_callback(function(inner_window, _inner_pane, id, _label)
+          if not id or id == "" then
+            return
+          end
+          local mux_win = inner_window:mux_window()
+          if not mux_win then
+            return
+          end
+          local tab, new_pane = mux_win:spawn_tab({ cwd = id })
+          if tab then
+            local norm = id:gsub("\\", "/"):gsub("/+$", "")
+            local name = norm:match("([^/]+)$") or norm
+            tab:set_title(name)
+          end
+          if dev_layout and new_pane then
+            new_pane:split({
+              direction = "Right",
+              size = 0.35,
+              cwd = id,
+            })
+          end
+        end),
+      }),
+      pane
+    )
+  end)
+end
+
 -- keymaps
 config.keys = {
   {
@@ -590,6 +701,19 @@ config.keys = {
   { key = "9", mods = "CTRL", action = act.PaneSelect },
   { key = "Z", mods = "CTRL|SHIFT", action = act.TogglePaneZoomState },
   { key = "L", mods = "CTRL|SHIFT", action = act.ShowDebugOverlay },
+  -- Shell integration (OSC 133): salta entre prompts anteriores/próximos no scrollback
+  { key = "K", mods = "CTRL|SHIFT", action = act.ScrollToPrompt(-1) },
+  { key = "J", mods = "CTRL|SHIFT", action = act.ScrollToPrompt(1) },
+  -- Copy Mode (Vim scrollback yank) & CharSelect (Nerd Font / Unicode picker)
+  { key = "X", mods = "CTRL|SHIFT", action = act.ActivateCopyMode },
+  {
+    key = "Y",
+    mods = "CTRL|SHIFT",
+    action = act.CharSelect({ copy_on_select = true, copy_to = "ClipboardAndPrimarySelection" }),
+  },
+  -- Project Sessionizer fuzzy (aba nomeada / layout dev 2 painéis no CWD do projeto)
+  { key = "S", mods = "CTRL|SHIFT", action = project_sessionizer_action(false) },
+  { key = "S", mods = "CTRL|SHIFT|ALT", action = project_sessionizer_action(true) },
   {
     key = "o",
     mods = "CTRL|ALT",
@@ -764,6 +888,19 @@ config.mouse_bindings = {
     mods = "CTRL",
     mouse_reporting = true,
     action = act.OpenLinkAtMouseCursor,
+  },
+  -- Ctrl+Shift+Clique seleciona toda a zona semântica (output completo de um comando via OSC 133)
+  {
+    event = { Down = { streak = 1, button = "Left" } },
+    mods = "CTRL|SHIFT",
+    mouse_reporting = false,
+    action = act.SelectTextAtMouseCursor("SemanticZone"),
+  },
+  {
+    event = { Down = { streak = 1, button = "Left" } },
+    mods = "CTRL|SHIFT",
+    mouse_reporting = true,
+    action = act.SelectTextAtMouseCursor("SemanticZone"),
   },
 }
 

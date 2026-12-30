@@ -82,6 +82,10 @@ Substituição posicional por regex preservando alpha e caixa (`hex6`, `argb` WP
 - `home/AppData/Local/nvim/lua/palette.lua` (gerado do zero — **nunca editar manualmente**)
 - `home/dot_glzr/power-menu/theme.json` (gerado do zero)
 - `home/dot_config/micro/colorschemes/rose-pine-nebula.micro` (gerado do zero — tema Post-it amarelo `#fff49a` com tinta escura `#181818` e cabeçalho `# osc-override:` apenas no `paper-minimal` / paletas com `terminal.background != base.background`; nos demais temas acompanha a paleta do terminal com fundo transparente)
+- `home/dot_config/eza/theme.yml` (gerado do zero — tema truecolor completo do `eza` via `$env:EZA_CONFIG_DIR`)
+- `home/dot_config/cava/config` (gerado do zero — gradiente de 3 tons ou mono para `cava` no terminal) + bloco `@palette:start/@palette:end` do `CavaWidget` em `home/dot_config/yasb/config.yaml`
+- `home/dot_atuin/themes/palette-sync.toml` (gerado do zero — tema do Atuin sincronizado com `base` + `accent`, ativo via `home/dot_atuin/config.toml`)
+- **Extrator OKLCH estilo *Matugen* (`scripts/extract_wallpaper_palette.py`):** gera `~/.config/colors/palettes/wallpaper-dynamic.yaml` (fora do Git, contraste WCAG AA >= 4.5:1 + `dawn`) a partir de qualquer wallpaper via `Alt+Shift+T` → `Ctrl+W` → `Ctrl+G` ou CLI `--apply`
 - `home/dot_gemini/antigravity-cli/themes/palette-sync.json` (gerado do zero — tema nativo `"Palette Sync"` do Antigravity CLI com 22 chaves de UI + 13 tokens `code`, `base: "terminal"`, `paintScreen: false` para manter transparência no WezTerm e live auto-reload)
 - `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/settings.json.tmpl` (patch JSONC preservando comentários: `workbench.colorCustomizations`, `editor.tokenColorCustomizations`, `editor.semanticTokenColorCustomizations` e `custom-ui-style.webview.stylesheet`)
 - `extras/windows-terminal/settings.json` (`profiles.defaults.cursorColor` + esquema `"Rose Pine Nebula"`)

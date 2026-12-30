@@ -346,3 +346,11 @@
   color: #bea3c7;
   font-weight: 600;
 }
+
+.cava-widget {
+  padding: 0 2px;
+}
+
+.cava-widget .widget-container {
+  padding: 0 10px;
+}

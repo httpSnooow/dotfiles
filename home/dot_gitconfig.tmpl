@@ -80,3 +80,7 @@
 	lg = "log --graph --abbrev-commit --decorate --format=format:'%C(bold #c4a7e7)%h%C(reset) - %C(#9ccfd8)(%ar)%C(reset) %C(#f8f2f5)%s%C(reset) %C(#6e6a86)- %an%C(reset)%C(auto)%d%C(reset)' --all"
 	last = log -1 HEAD --stat
 	unstage = reset HEAD --
+	dft = -c diff.external=difft diff
+
+[include]
+	path = ~/.gitconfig.local

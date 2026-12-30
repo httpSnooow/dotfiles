@@ -1,0 +1,100 @@
+# =============================================================================
+# Espanso Base Matches — Curated Dev & PT-BR Snippets (prefix `:` = zero misfires)
+# Deployed to: ~/scoop/persist/espanso/.espanso/match/base.yml
+# =============================================================================
+
+matches:
+  # --- Dates & Timestamps ---
+  - trigger: ":date"
+    replace: "{{mydate}}"
+    vars:
+      - name: mydate
+        type: date
+        params:
+          format: "%Y-%m-%d"
+
+  - trigger: ":dt"
+    replace: "{{mydt}}"
+    vars:
+      - name: mydt
+        type: date
+        params:
+          format: "%Y-%m-%d %H:%M"
+
+  - trigger: ":iso"
+    replace: "{{myiso}}"
+    vars:
+      - name: myiso
+        type: date
+        params:
+          format: "%Y-%m-%dT%H:%M:%S"
+
+  - trigger: ":hoje"
+    replace: "{{mybr}}"
+    vars:
+      - name: mybr
+        type: date
+        params:
+          format: "%d/%m/%Y"
+
+  # --- Identity & Links ---
+  - trigger: ":email"
+    replace: "gededeus@gmail.com"
+
+  - trigger: ":gh"
+    replace: "https://github.com/httpSnooow"
+
+  - trigger: ":li"
+    replace: "https://linkedin.com/in/gedo"
+
+  # --- Symbols & Typography ---
+  - trigger: ":->"
+    replace: "→"
+
+  - trigger: ":<-"
+    replace: "←"
+
+  - trigger: ":<->"
+    replace: "↔"
+
+  - trigger: ":=>"
+    replace: "⇒"
+
+  - trigger: ":mdash"
+    replace: "—"
+
+  - trigger: ":bullet"
+    replace: "• "
+
+  - trigger: ":check"
+    replace: "✅"
+
+  - trigger: ":warn"
+    replace: "⚠️"
+
+  - trigger: ":x"
+    replace: "❌"
+
+  - trigger: ":shrug"
+    replace: "¯\\_(ツ)_/¯"
+
+  # --- Dev / Markdown / Git ---
+  - trigger: ":cb"
+    replace: "```\n$|$\n```"
+
+  - trigger: ":todo"
+    replace: "// TODO(gui): "
+
+  - trigger: ":fixme"
+    replace: "// FIXME(gui): "
+
+  - trigger: ":pr"
+    replace: |
+      ## Resumo
+      $|$
+
+      ## Mudanças
+      - 
+
+      ## Validação
+      - [ ] Testes executados

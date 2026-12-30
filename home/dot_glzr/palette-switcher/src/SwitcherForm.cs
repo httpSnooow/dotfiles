@@ -260,6 +260,12 @@ namespace GlazePaletteSwitcher
                     ApplyWallpaperAsync(null, true);
                 return true;
             }
+            if (keyData == (Keys.Control | Keys.G) && _wallpaperMode)
+            {
+                if (!_applyingWallpaper && _wallpaperController != null && _wallpaperController.SelectedEntry != null)
+                    ExtractWallpaperPaletteAsync(_wallpaperController.SelectedEntry);
+                return true;
+            }
             if (keyData == (Keys.Control | Keys.B))
             {
                 if (_controller.Mode != SwitcherMode.Applying && !_applyingCorners && !_applyingWallpaper)
@@ -488,6 +494,114 @@ namespace GlazePaletteSwitcher
                         }
                         catch { thumb.Dispose(); }
                     }
+                }
+                catch { }
+            });
+        }
+
+        private void ExtractWallpaperPaletteAsync(WallpaperEntry entry)
+        {
+            if (entry == null || _applyingWallpaper || _applyingCorners || _controller.Mode == SwitcherMode.Applying)
+                return;
+
+            _applyingWallpaper = true;
+            _cornerStatusIsError = false;
+            _cornerNoticeTicks = 0;
+            _cornerStatusText = "Gerando paleta OKLCH de " + entry.DisplayName + "...";
+            _caretTimer.Interval = 60;
+            Invalidate();
+
+            bool useLight = _lightVariant;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                bool ok = false;
+                string errText = null;
+                try
+                {
+                    string pyExe = FindPythonExe();
+                    string scriptPath = Path.Combine(_repoRoot, "scripts", "extract_wallpaper_palette.py");
+                    StringBuilder sb = new StringBuilder();
+                    sb.Append("\"");
+                    sb.Append(scriptPath);
+                    sb.Append("\" \"");
+                    sb.Append(entry.FullPath);
+                    sb.Append("\"");
+                    if (useLight) sb.Append(" --light");
+                    if (!_options.DryRun) sb.Append(" --apply");
+
+                    ProcessStartInfo psi = new ProcessStartInfo
+                    {
+                        FileName = pyExe,
+                        Arguments = sb.ToString(),
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        StandardOutputEncoding = Encoding.UTF8,
+                        StandardErrorEncoding = Encoding.UTF8,
+                        CreateNoWindow = true
+                    };
+                    using (Process proc = Process.Start(psi))
+                    {
+                        if (proc != null)
+                        {
+                            StringBuilder outBuf = new StringBuilder();
+                            StringBuilder errBuf = new StringBuilder();
+                            object bufGate = new object();
+                            proc.OutputDataReceived += delegate(object s, DataReceivedEventArgs ev)
+                            {
+                                if (ev.Data != null) { lock (bufGate) { outBuf.AppendLine(ev.Data); } }
+                            };
+                            proc.ErrorDataReceived += delegate(object s, DataReceivedEventArgs ev)
+                            {
+                                if (ev.Data != null) { lock (bufGate) { errBuf.AppendLine(ev.Data); } }
+                            };
+                            proc.BeginOutputReadLine();
+                            proc.BeginErrorReadLine();
+
+                            bool exited = proc.WaitForExit(35000);
+                            if (exited)
+                                Thread.Sleep(80);
+                            else
+                                try { proc.Kill(); } catch { }
+                            try { proc.CancelOutputRead(); } catch { }
+                            try { proc.CancelErrorRead(); } catch { }
+
+                            string stdout, stderr;
+                            lock (bufGate)
+                            {
+                                stdout = outBuf.ToString();
+                                stderr = errBuf.ToString();
+                            }
+
+                            if (exited && proc.ExitCode == 0)
+                                ok = true;
+                            else
+                                errText = SwitcherController.FormatInlineError(!string.IsNullOrWhiteSpace(stderr) ? stderr : stdout);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    errText = SwitcherController.FormatInlineError(ex.Message);
+                }
+
+                try
+                {
+                    BeginInvoke((Action)delegate
+                    {
+                        _applyingWallpaper = false;
+                        if (ok)
+                        {
+                            CloseSafely();
+                        }
+                        else
+                        {
+                            _cornerStatusIsError = true;
+                            _cornerStatusText = string.IsNullOrWhiteSpace(errText) ? "Falha ao extrair paleta OKLCH" : errText;
+                            _cornerNoticeTicks = 45;
+                            Invalidate();
+                        }
+                    });
                 }
                 catch { }
             });
@@ -1786,7 +1900,7 @@ namespace GlazePaletteSwitcher
             }
 
             string hint = _wallpaperMode
-                ? "\u2191\u2193 / ^J^K navegar  \u00b7  Enter aplicar  \u00b7  ^R padr\u00e3o  \u00b7  ^W paletas  \u00b7  Esc voltar"
+                ? "\u2191\u2193 / ^J^K navegar  \u00b7  Enter aplicar  \u00b7  ^G gerar paleta  \u00b7  ^R padr\u00e3o  \u00b7  Esc voltar"
                 : "\u2191\u2193 / ^J^K navegar  \u00b7  ^W walls  \u00b7  ^L claro/escuro  \u00b7  ^B bordas  \u00b7  Enter aplicar";
             using (SolidBrush hb = new SolidBrush(t.Subtle))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })

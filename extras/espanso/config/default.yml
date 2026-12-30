@@ -1,0 +1,19 @@
+# =============================================================================
+# Espanso Default Config — Global Text Expansion (managed by chezmoi extras/)
+# Deployed to: ~/scoop/persist/espanso/.espanso/config/default.yml
+# =============================================================================
+
+# Disable double-tap toggle key so it never conflicts with Kanata / GlazeWM
+toggle_key: OFF
+
+# Quick fuzzy search bar for all snippets (conflict-free with Alt+Space / Ctrl+Shift+Space)
+search_shortcut: ALT+CTRL+SPACE
+
+# Keep UI silent and unobtrusive
+show_notifications: false
+show_icon: false
+
+# Auto selects fast injection with clipboard fallback for Unicode / PT-BR accents
+backend: Auto
+preserve_clipboard: true
+restore_clipboard_delay: 300

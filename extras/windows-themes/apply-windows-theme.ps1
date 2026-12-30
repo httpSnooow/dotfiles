@@ -25,7 +25,8 @@ param(
     [switch]$SkipFont,
     [switch]$SkipMetrics,
     [switch]$SkipWallpaper,
-    [switch]$SkipLockHygiene
+    [switch]$SkipLockHygiene,
+    [switch]$KeepWindowsSounds
 )
 
 $ErrorActionPreference = "Stop"
@@ -551,6 +552,41 @@ if (-not $SkipWallpaper -and $cfg.lock_screen) {
             } catch {
                 Write-Output "WARN: Lock screen sync failed: $($_.Exception.Message)"
             }
+        }
+    }
+}
+
+# 12. Windows Sound Hygiene (Silent `.None` scheme — eliminates jarring Win32 default dings)
+if (-not $KeepWindowsSounds) {
+    $schemesPath = "HKCU:\AppEvents\Schemes"
+    $defaultAppsPath = "HKCU:\AppEvents\Schemes\Apps\.Default"
+    $noisyEvents = @(
+        ".Default", "SystemAsterisk", "SystemExclamation", "SystemHand",
+        "SystemNotification", "WindowsUAC", "MenuCommand", "MenuPopup", "MailBeep"
+    )
+    if ($DryRun) {
+        Write-Output "DRY-RUN SOUND-HYGIENE: Schemes=(default)=.None + mute $($noisyEvents.Count) default Win32 events"
+    } else {
+        try {
+            if (Test-Path -LiteralPath $schemesPath) {
+                $curScheme = (Get-ItemProperty -LiteralPath $schemesPath -Name "(default)" -ErrorAction SilentlyContinue)."(default)"
+                if ($curScheme -ne ".None") {
+                    Set-ItemProperty -LiteralPath $schemesPath -Name "(default)" -Value ".None"
+                }
+            }
+            if (Test-Path -LiteralPath $defaultAppsPath) {
+                foreach ($ev in $noisyEvents) {
+                    $evCur = Join-Path $defaultAppsPath "$ev\.Current"
+                    if (Test-Path -LiteralPath $evCur) {
+                        $curWav = (Get-ItemProperty -LiteralPath $evCur -Name "(default)" -ErrorAction SilentlyContinue)."(default)"
+                        if (-not [string]::IsNullOrEmpty($curWav)) {
+                            Set-ItemProperty -LiteralPath $evCur -Name "(default)" -Value ""
+                        }
+                    }
+                }
+            }
+        } catch {
+            Write-Output "WARN: Sound hygiene failed: $($_.Exception.Message)"
         }
     }
 }

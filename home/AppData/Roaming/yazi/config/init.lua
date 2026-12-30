@@ -3,3 +3,11 @@
 require("mime-ext.local"):setup {
 	fallback_file1 = false,
 }
+
+require("full-border"):setup {
+	set = "rounded",
+}
+
+require("git"):setup {
+	order = 1500,
+}

@@ -76,7 +76,7 @@ Every surface — tiling WM, unified daemon host, status bar, native `.msstyles`
 
 ## Bootstrap
 
-On a clean Windows 11 installation, run PowerShell to install Scoop, all 36 CLI/desktop packages, winget apps (`YASB Reborn`, `Kanata GUI`), standalone utilities (`tacky-borders`, `mousemaster`, `AutoHideMouseCursor`), editor extensions, compile the unified `glazewm-daemon` host + C/C# helpers, and apply every config via [`bootstrap.ps1`](./bootstrap.ps1):
+On a clean Windows 11 installation, run PowerShell to install Scoop, all 51 CLI/desktop packages, winget apps (`YASB Reborn`, `Kanata GUI`), standalone utilities (`tacky-borders`, `mousemaster`, `AutoHideMouseCursor`), editor extensions, compile the unified `glazewm-daemon` host + C/C# helpers, and apply every config via [`bootstrap.ps1`](./bootstrap.ps1):
 
 ```powershell
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
@@ -86,7 +86,7 @@ irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | i
 **Repository layout**
 
 - [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): every file deployed into `$HOME` + `run_onchange_after` build/sync hook
-- [`extras/`](./extras/) — configs deployed outside `$HOME` (Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, mpv, Sioyek, yt-dlp, btop, OBS, Zen helper, agy-notify)
+- [`extras/`](./extras/) — configs deployed outside `$HOME` (Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, Espanso, mpv, Sioyek, yt-dlp, btop, Zen helper, agy-notify)
 - [`scripts/`](./scripts/) — palette &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, auto Dark/Light scheduler (`auto_appearance.ps1`), live wallpaper switcher (`apply_wallpaper.ps1`), SVG/Fastfetch generators, showcase capture (`capture-showcase.ps1`), and 24 `pytest` verification suites
 
 **Daily `chezmoi` workflow**
@@ -94,6 +94,7 @@ irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | i
 ```powershell
 dots-status                                 # safe 3-way status (filters local palette/corner overlays)
 dots-apply                                  # safe apply to $HOME (rebuilds changed helpers & re-applies overlays)
+dots-doctor                                 # live runtime healthcheck (9 daemon modules, LIFO order, ACLs, RAM, SSH signing)
 chezmoi edit ~/.wezterm.lua                 # edit a managed file
 chezmoi diff                                # preview pending changes
 git -C (chezmoi source-path) add -A         # stage changes in source repo
@@ -124,16 +125,16 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 
 | Domain | Tool | Tracked Path(s) |
 | :--- | :--- | :--- |
-| **Terminal** | WezTerm | [`home/dot_wezterm.lua`](./home/dot_wezterm.lua) (`pwsh.exe`, OpenGL+EGL, frosted Acrylic default + `Meh+E` clean glass / Post-it toggle, `file://` → `nvim -R` split, ConPTY fix for `agy`/`micro`) |
+| **Terminal** | WezTerm | [`home/dot_wezterm.lua`](./home/dot_wezterm.lua) (`pwsh.exe`, OpenGL+EGL, frosted Acrylic default + `Meh+E` clean glass / Post-it toggle, OSC 133/7 prompt jump `Ctrl+Shift+K/J` &amp; `SemanticZone`, `Ctrl+Shift+X` CopyMode, `Ctrl+Shift+Y` CharSelect, `Ctrl+Shift+S` fuzzy Project Sessionizer, `file://` → `nvim -R` split, ConPTY fix for `agy`/`micro`) |
 | **Terminal** | Windows Terminal | [`extras/windows-terminal/settings.json`](./extras/windows-terminal/settings.json) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **Prompt** | Starship | [`home/dot_config/starship.toml`](./home/dot_config/starship.toml) *(palette-synced + minimal light prompt)* |
-| **Shell** | PowerShell 5.1 &amp; 7 (`pwsh`) | [`home/readonly_Documents/WindowsPowerShell/`](./home/readonly_Documents/WindowsPowerShell/) + [`home/readonly_Documents/PowerShell/`](./home/readonly_Documents/PowerShell/) (inline Starship/Zoxide, native `fzf` `Ctrl+R`/`Ctrl+T`, lazy `gh`/`codex`, `dots-status`/`dots-apply`, `eza`, `yazi`, `lg`/`ld`/`ghd`/`api`/`pad`/`ff`) |
-| **CLI &amp; TUIs** | bat / Yazi / btop / lazygit / lazydocker / gh-dash / posting / micro | `home/dot_config/bat/`, `home/AppData/Roaming/yazi/config/`, [`extras/btop/`](./extras/btop/), `home/AppData/Local/lazygit/config.yml`, `home/AppData/Roaming/lazydocker/config.yml`, `home/dot_config/gh-dash/config.yml`, `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/`, `home/dot_config/micro/` (Post-it scratchpad via `pad`) |
+| **Shell** | PowerShell 5.1 &amp; 7 (`pwsh`) | [`home/readonly_Documents/WindowsPowerShell/`](./home/readonly_Documents/WindowsPowerShell/) + [`home/readonly_Documents/PowerShell/`](./home/readonly_Documents/PowerShell/) (inline Starship/Zoxide, OSC 133/7 shell integration, offline `Atuin` `Ctrl+R` + palette theme in `home/dot_atuin/`, zero-overhead `Carapace` universal completion, lazy `mise` per-project env/runtimes in `home/dot_config/mise/`, project sessionizer `p`/`pdev`/`pn`, native `fzf` `Ctrl+T`, lazy `gh`/`codex`, `dots-status`/`dots-apply`, `eza`, `yazi`, `lg`/`ld`/`ghd`/`api`/`pad`/`ff`) |
+| **CLI &amp; TUIs** | bat / Yazi / btop / lazygit / lazydocker / lazysql / gh-dash / posting / micro / Modern Rust CLIs | `home/dot_config/bat/`, `home/AppData/Roaming/yazi/config/` (`keymap.toml`, `package.toml`: `smart-enter`, `git`, `full-border`, `jump-to-char`), [`extras/btop/`](./extras/btop/), `home/AppData/Local/lazygit/config.yml`, `home/AppData/Roaming/lazydocker/config.yml`, `home/dot_config/gh-dash/config.yml`, `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/`, `home/dot_config/micro/` (Post-it scratchpad via `pad`), plus `hyperfine`, `yq`, `tealdeer` (`tldr`), `xh`, `dust`, `procs`, `sd`, `difftastic` (`dft`), `glow` (`mdv`), `just` &amp; `lazysql` (`db`) |
 | **Fetch** | Fastfetch | [`home/dot_config/fastfetch/`](./home/dot_config/fastfetch/) (`config.jsonc` + pixel-art `ghost.png` &amp; half-block fallback) |
-| **WM &amp; Bar** | GlazeWM + YASB Reborn | [`home/dot_glzr/glazewm/config.yaml.tmpl`](./home/dot_glzr/glazewm/config.yaml.tmpl) + [`home/dot_config/yasb/`](./home/dot_config/yasb/) (`config.yaml` &amp; `styles.css`; replaces Zebar) |
+| **WM &amp; Bar** | GlazeWM + YASB Reborn + Cava | [`home/dot_glzr/glazewm/config.yaml.tmpl`](./home/dot_glzr/glazewm/config.yaml.tmpl) + [`home/dot_config/yasb/`](./home/dot_config/yasb/) (`config.yaml` &amp; `styles.css` + palette-synced `CavaWidget` audio visualizer, `hide_empty: true`) + [`home/dot_config/cava/config`](./home/dot_config/cava/config) |
 | **WM Helpers** | Unified `glazewm-daemon` + Modals | [`home/dot_glzr/`](./home/dot_glzr/) — single-CLR [`daemon`](./home/dot_glzr/daemon/) host with crash-recovery supervisor &amp; idle memory trimmer hosting 9 continuous modules: `focus-trail`, `auto-tiling`, `smart-focus`, `scratchpad` (generic + named `special:term`/`pad`/`btop`), `window-animations` (move/swap + workspace `slidefade` + `960px` thumbnail cache, hot-reload), `osd` (volume, DDC/CI brightness, Night Light `hyprsunset`, mic mute, DND, CapsLock &amp; binding-mode HUD), `inactive-dim` (smart `dim_inactive` with media/terminal/fullscreen denylist), `idle-daemon` (`hypridle` dim → lock → DPMS off with fullscreen/audio inhibit) &amp; `workspace-overview` (`Alt+W` fullscreen `hyprexpo` 5×2 grid + `PrintWindow` live previews + drag-and-drop + `Tab` subsequence fuzzy window jumper) + `<5ms` C triggers + `power-menu` (`Alt+X`) + `palette-switcher` (`Alt+Shift+T` + `Ctrl+W` Wallpaper Picker) *(auto-compiled on `chezmoi apply`)* |
 | **WM Borders** | tacky-borders | [`home/dot_config/tacky-borders/config.yaml`](./home/dot_config/tacky-borders/config.yaml) *(2px active gradient/mono border + live Rounded ↔ Square switch)* |
-| **Navigation** | Kanata + mousemaster + AutoHideMouseCursor | [`home/AppData/Roaming/kanata/kanata.kbd`](./home/AppData/Roaming/kanata/kanata.kbd) (`Caps` tap → `Esc`, hold → `Caps`; dedicated `RShift` `meh` layer → `F13–F18` &amp; atomic chords) + [`home/dot_config/mousemaster/mousemaster.properties`](./home/dot_config/mousemaster/mousemaster.properties) (Hint Grid, UI Hints, Normal Mode, Bisection Grid) |
+| **Navigation &amp; Text** | Kanata + mousemaster + Espanso + AutoHideMouseCursor | [`home/AppData/Roaming/kanata/kanata.kbd`](./home/AppData/Roaming/kanata/kanata.kbd) (`Caps` tap → `Esc`, hold → global `Nav` layer `HJKL`/`U/O`/`I/P`/`Tab`=`Caps`; dedicated `RShift` `meh` layer → `F13–F18` &amp; atomic chords), [`home/dot_config/mousemaster/mousemaster.properties`](./home/dot_config/mousemaster/mousemaster.properties) (Hint Grid, UI Hints, Normal Mode, Bisection Grid) &amp; [`extras/espanso/`](./extras/espanso/) (global text expansion `:date`, `:email`, `:pr`, `:->`, `Ctrl+Alt+Space`) |
 | **Clipboard &amp; Capture** | CopyQ + Flameshot + QuickLook | [`home/dot_config/copyq/`](./home/dot_config/copyq/) (`rose-pine-nebula.ini`, `nebula-items.css`, `copyq-geom.c`, `apply.ps1`), [`home/AppData/Roaming/flameshot/flameshot.ini.tmpl`](./home/AppData/Roaming/flameshot/flameshot.ini.tmpl), `QuickLook` |
 | **Media &amp; Docs** | mpv + yt-dlp + Sioyek | [`extras/mpv/`](./extras/mpv/) (borderless Vim-bound player), [`extras/yt-dlp/yt-dlp.conf`](./extras/yt-dlp/yt-dlp.conf), [`extras/sioyek/`](./extras/sioyek/) (Zathura-like PDF reader) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **Browser** | Zen Browser | `home/AppData/Roaming/zen/Profiles/` (`userChrome.css`, `userContent.css`, `rose-pine-nebula.css`, `rose-pine-devtools.css`, `rose-pine-web.css`, **Nebula** 15 CSS modules, 2 active Zen Mods, `containers.json`, `customKeys.json`, Betterfox `user.js.tmpl`), `home/dot_config/zen/` (`vimium-options.json`, offline `startpage/index.html`), [`extras/zen/`](./extras/zen/) (`apply-zen-spaces.py`) |
@@ -141,14 +142,14 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **Editors** | Neovim | [`home/AppData/Local/nvim/`](./home/AppData/Local/nvim/) (lazy-loaded plugins, generated `palette.lua`, themed lualine &amp; Alpha dashboard, `init_vscode.lua`) |
 | **Chat** | Discord (Vencord) | [`home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css`](./home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css) + idempotent settings sync via `bootstrap.ps1` |
 | **AI &amp; CLI** | Antigravity / Codex / Claude / Copilot | `home/dot_gemini/` (rules, skills, hooks, `settings.json.tmpl`), [`extras/agy-plugins/agy-notify/`](./extras/agy-plugins/agy-notify/) (Windows toast on `Stop`), `home/dot_agy-powerline/`, [`home/dot_codex/`](./home/dot_codex/) (`statusline` + synced `palette-sync.tmTheme`), `home/dot_claude/settings.json`, `home/dot_github/copilot/` |
-| **Git** | Git &amp; GitHub CLI | [`home/dot_gitconfig.tmpl`](./home/dot_gitconfig.tmpl) (direct `delta.exe`, `histogram`, `zdiff3`, `rerere`, `fsmonitor`), `home/dot_gitignore_global`, `home/AppData/Roaming/GitHub CLI/config.yml` |
-| **Launcher** | Flow Launcher | [`extras/flow-launcher/`](./extras/flow-launcher/) (`Rose Pine Nebula.xaml`, `Alt+Space`, `Ctrl+J`/`Ctrl+K`, `Everything` engine, custom `KeybindCheatsheet` `kb` plugin) *(synced by `chezmoi` & `bootstrap.ps1`)* |
+| **Git &amp; SSH** | Git, GitHub CLI &amp; SSH | [`home/dot_gitconfig.tmpl`](./home/dot_gitconfig.tmpl) (direct `delta.exe`, `difft` alias, `histogram`, `zdiff3`, `rerere`, `fsmonitor`, `~/.gitconfig.local` SSH signing via `scripts/setup-git-signing.ps1`), `home/dot_gitignore_global`, `home/private_dot_ssh/config`, `home/.chezmoi.toml.tmpl`, `home/AppData/Roaming/GitHub CLI/config.yml` |
+| **Launcher** | Flow Launcher | [`extras/flow-launcher/`](./extras/flow-launcher/) (`Rose Pine Nebula.xaml`, `Alt+Space`, `Ctrl+J`/`Ctrl+K`, `Everything` engine, `DialogJump` `Ctrl+Alt+G`, `audio` &amp; `:` emoji plugins, `WezTerm + Yazi` explorer option, custom `KeybindCheatsheet` `kb` plugin) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **System** | PowerToys | [`extras/powertoys/`](./extras/powertoys/) (`settings.json`, `CmdPal`, `ColorPicker`, `TextExtractor`, `Keyboard Manager`, `FancyZones`) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **System** | Windhawk | [`extras/windhawk/`](./extras/windhawk/) (`userprofile.json` + `mods-settings.reg` — 53 mods: 30 active, 23 disabled + zero-UAC `windhawk-ctl.ps1` / `setup-windhawk-ctl-acl.ps1` + `apply-performance-exclusions.ps1` + palette/corner-synced `windhawk-theme.json` / `apply-windhawk-theme.ps1` across 11 visual mods incl. 5 WinUI XAML stylers, `alt-tab-flip-3d`, `modern-run-dialog-ui`, and `icon-resource-redirect`) |
 | **System** | Windows Themes, Lock Screen &amp; Menus | [`extras/windows-themes/`](./extras/windows-themes/) (live zero-UAC `AccentPalette`, Dark/Light, programmatic `.msstyles` recoloring over buttonless Niivu **AYU NA**, adaptive **Bibata-Modern-Ice/Classic** cursor, `Inter` v4.1 + optional `apply-system-font-substitute.ps1`, `hyprlock`-style lockscreen wallpaper &amp; Liquid Glass clock) + curated [`extras/nilesoft-shell/`](./extras/nilesoft-shell/) context menus + [`extras/wallpaper-engine/`](./extras/wallpaper-engine/) profiles |
 | **Showcase** | Screenshots &amp; Assets | [`scripts/capture-showcase.ps1`](./scripts/capture-showcase.ps1) + [`assets/screenshots/`](./assets/screenshots/README.md) + 14 auto-generated theme SVGs |
-| **System** | Docker &amp; OBS Studio | `home/dot_docker/daemon.json`, [`extras/obs/`](./extras/obs/) *(manual restore)* |
-| **Packages** | Scoop | [`home/dot_config/scoop/packages.json`](./home/dot_config/scoop/packages.json) (36 packages) |
+| **System** | Docker | `home/dot_docker/daemon.json` |
+| **Packages** | Scoop | [`home/dot_config/scoop/packages.json`](./home/dot_config/scoop/packages.json) (51 packages) |
 | **Colors** | Global Palette | [`home/dot_config/colors/palette.yaml`](./home/dot_config/colors/palette.yaml) + [`home/dot_config/colors/palettes/`](./home/dot_config/colors/palettes/) |
 
 </details>
@@ -168,8 +169,10 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | `Alt + ~` / `Alt + Shift + ~` | Toggle scratchpad / stash window to scratchpad `S` (`✦`) |
 | `Alt + Shift + Enter` / `Alt + G` / `Alt + B` | Named scratchpads (`special:term` / `special:pad` / `special:btop`, spawn on demand) |
 | `Alt + W` | Fullscreen Workspace Overview (`hyprexpo` 5×2 grid `HJKL` / `1–9` / `~` + drag-and-drop + `Tab` fuzzy window jumper with `^M` summon, `^1–9` move WS, `^S` scratchpad &amp; `^X` close) |
+| `Alt + Shift + Z / C / M` | Run-or-Raise (`glazewm-flow.exe`): focus, cycle or launch **Zen Browser** / **Code (IDE)** / **Discord** |
+| `Alt + Shift + X` | Toggle **Deep Work Focus Mode** (enables DND + stashes chat/distractions to `✦` and restores on 2nd press) |
 | `Alt + X` | Visual Power Menu (`Lock` / `Sleep` / `Reboot` / `Shutdown` / `Exit WM`) |
-| `Alt + Shift + T` | Visual Palette Switcher (`rofi`-style picker + live border preview + `Ctrl + W` Wallpaper Picker + `Ctrl + L` Dark/Light `dawn` toggle + `Ctrl + B` square ↔ rounded corners) |
+| `Alt + Shift + T` | Visual Palette Switcher (`rofi`-style picker + live border preview + `Ctrl + W` Wallpaper Picker + `Ctrl + G` OKLCH *Matugen*-style dynamic palette extraction + `Ctrl + L` Dark/Light `dawn` toggle + `Ctrl + B` square ↔ rounded corners) |
 | `Alt + N` / `Alt + Shift + N` | Notification Center drawer (`swaync`-style in YASB) / Toggle Do Not Disturb (Focus Assist + OSD) |
 | `Ctrl + Alt + N` / `Ctrl + Alt + F9 / F10` | Night Light (`hyprsunset` GPU gamma toggle `4200K ↔ 6500K` / warmer `-300K` / cooler `+300K` in OSD) |
 | `Ctrl + Alt + M` / `Ctrl + Alt + F11 / F12` | OSD Mic Mute toggle (synced with YASB) / DDC/CI external monitor brightness −5% / +5% *(+ volume keys, CapsLock &amp; binding-mode HUD)* |
@@ -183,16 +186,29 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | `PrintScreen` / `Ctrl + PrintScreen` | Flameshot GUI region capture / full screen to clipboard |
 | `Alt + Shift + R` / `W` / `P` / `E` | Reload config / redraw / pause bindings / exit GlazeWM |
 
-#### Kanata &amp; mousemaster (`Meh = Right Shift`)
+#### Kanata, mousemaster (`Meh = Right Shift`) &amp; Espanso
 
 | Shortcut | Action |
 | :--- | :--- |
-| `Caps Lock` *(tap / hold)* | `Esc` on tap / `Caps Lock` on hold |
+| `Caps Lock` *(tap / hold)* | `Esc` on tap / **Global Nav Layer** on hold (`HJKL` arrows, `U/O` Home/End, `I/P` PgDn/PgUp, `Bspc` delete word, `D` Del, `Tab` real Caps Lock) |
+| `Ctrl + Alt + Space` | Espanso fuzzy snippet search (`:date`, `:dt`, `:hoje`, `:email`, `:gh`, `:pr`, `:cb`, `:->`, etc.) |
 | `Meh + F` | Hint Grid *(2 keys → jump &amp; click; hold to drag)* |
 | `Meh + Space` | UI Hints *(Vimium-style overlay on active window controls)* |
 | `Meh + M` | Normal Mode *(HJKL cursor, `a`/`d` speed, `m/,/.` clicks, `r/e/w/t` scroll, `v` drag, hold `F1` cheatsheet)* |
 | `Meh + G` | Bisection Grid *(quadrants `u/i/j/k`)* |
 | `Meh + S` / `Meh + ;` | Jump between monitors / cursor position history |
+
+#### WezTerm & PowerShell (shell integration, Atuin, sessionizer)
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Ctrl + Shift + K / J` | Jump to previous / next prompt (OSC 133) |
+| `Ctrl + Shift + Click` | Select the whole output of a command (`SemanticZone`) |
+| `Ctrl + Shift + X` / `Y` | Copy Mode (Vim) / Char Select (emoji, Nerd Font, Unicode) |
+| `Ctrl + Shift + S` / `Ctrl + Shift + Alt + S` | Project Sessionizer: named tab / named tab + 2 panes |
+| `Ctrl + R` | Atuin offline history search (`Enter` run, `Tab` edit) |
+| `p` / `pdev` / `pn` | Project sessionizer in shell: cd / tab + split / new isolated window |
+| `<cmd> <Tab>` | Carapace completion for git, docker, cargo, uv, scoop, winget, etc. |
 
 #### CopyQ (`Alt + Shift + V`)
 
@@ -231,7 +247,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 </details>
 
 <details>
-<summary><strong>Manual Restore</strong> · Windhawk (53 mods), Phase 3 (Nilesoft + Lock Screen + Inter), Discord Vencord &amp; OBS</summary>
+<summary><strong>Manual Restore</strong> · Windhawk (53 mods), Phase 3 (Nilesoft + Lock Screen + Inter) &amp; Discord Vencord</summary>
 <br />
 
 #### Windhawk (53 mods — 30 active, 23 disabled)
@@ -256,13 +272,6 @@ VencordInstallerCli -install -branch stable
 ```
 
 The theme `rose-pine-nebula.theme.css` is synced by `chezmoi` and settings/plugins are merged idempotently by `bootstrap.ps1`.
-
-#### OBS Studio
-Copy saved scenes and profiles from [`extras/obs/`](./extras/obs/):
-
-```powershell
-Get-ChildItem ".\extras\obs" -Exclude "README.md" | Copy-Item -Destination "$env:APPDATA\obs-studio\" -Recurse -Force
-```
 
 </details>
 

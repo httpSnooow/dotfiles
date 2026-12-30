@@ -34,7 +34,8 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
 | `idle-daemon` | `glazewm-idle-daemon.exe` | Daemon de inatividade estilo `hypridle` (dim em 4m via WMI/DDC/CI com fallback automático de véu escuro click-through `WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_NOACTIVATE` por monitor e polling rápido `150ms` para restauração instantânea → `LockWorkStation` em 7m → DPMS monitor off em 9m via `DefWindowProcW(SC_MONITORPOWER)` em HWND próprio), sincronizado com `SessionSwitch`/`PowerModeChanged`, hot-reload em `config.json`, log de transições/inibições em `idle-daemon.log` e inibição inteligente por áudio ativo (Core Audio peak meter), fullscreen, jogos/apresentação (`SHQueryUserNotificationState`) e mídia/calls. |
 | `workspace-overview` | `glazewm-workspace-overview.exe` + `glazewm-workspace-overview-send.exe` | Overview fullscreen `Alt+W` residente no `glazewm-daemon.exe` (+ gatilho C `<5ms`, abertura em `~46ms`) estilo `hyprexpo` + `rofi -show window`: backdrop blur do wallpaper (zero ghosting), grade simétrica por monitor (`1–5` Mon 1, `6–9` Mon 2 + `✦` Scratchpad com slots vazios puláveis via `1–9` e `~`), aspect ratio exato (`16:10`/`16:9`), capturas assíncronas `960px` via `PrintWindow` (incl. janelas cloaked/scratchpad) + ícones reais HICON, arrastar-e-soltar janelas entre workspaces no Grid, e modo Lista Fuzzy (`Tab` ou digitar) com subsequência fuzzy + score + highlight dourado, `Enter` sem race condition, `^M` puxar, `^1–9` mover WS, `^S` scratchpad e `^X` fechar. Lê `theme.json` (incl. `surfaceStyle` glass/solid) e `corners.local.json`. |
 | `power-menu` | `glazewm-power-menu.exe` | Menu visual `Alt+X` (Lock/Sleep/Reboot/Shutdown/Exit WM). Lê `theme.json` gerado pelo `sync_palette.py`. |
-| `palette-switcher` | `glazewm-palette-switcher.exe` | Modal compacto `Alt+Shift+T` estilo `rofi`/`walker` (busca fuzzy, swatches, preview de wallpaper/mini-desktop, live preview `tacky-borders set-color`, modo **Wallpaper Picker `Ctrl+W`** estilo `swww` via `scripts/apply_wallpaper.ps1` com `Ctrl+R` reset, toggle Dark/Light `Ctrl+L` sintetizando variante `dawn`, toggle de cantos `Ctrl+B` e troca via `scripts/switch_palette.ps1`). Suporte opcional a agendamento automático Dark/Light via `scripts/auto_appearance.ps1`. |
+| `flow` | `glazewm-flow.exe` | Helper on-demand C# (`/target:winexe`) via WebSocket GlazeWM + COM `IQuietHoursSettings`: Run-or-Raise (`Alt+Shift+Z` Zen, `Alt+Shift+C` Code/IDE, `Alt+Shift+M` Discord) e toggle Deep Work Focus Mode (`Alt+Shift+X` — DND + stash/restore de chats para `S`). |
+| `palette-switcher` | `glazewm-palette-switcher.exe` | Modal compacto `Alt+Shift+T` estilo `rofi`/`walker` (busca fuzzy, swatches, preview de wallpaper/mini-desktop, live preview `tacky-borders set-color`, modo **Wallpaper Picker `Ctrl+W`** estilo `swww` via `scripts/apply_wallpaper.ps1` com **`Ctrl+G`** extrator OKLCH estilo *Matugen* via `scripts/extract_wallpaper_palette.py` e `Ctrl+R` reset, toggle Dark/Light `Ctrl+L` sintetizando variante `dawn`, toggle de cantos `Ctrl+B` e troca via `scripts/switch_palette.ps1`). Suporte opcional a agendamento automático Dark/Light via `scripts/auto_appearance.ps1`. |
 | `wezterm-launcher` | `glazewm-wezterm-launcher.exe` | Helper legado (`Alt+Enter` migrado para `wezterm-gui.exe start --always-new-process` direto em `glazewm/config.yaml.tmpl` para eliminar vazamento de ~12–20 MB Priv + VRAM/janela no ANGLE/EGL e ~110 ms do launcher .NET). |
 
 > **Atenção ao editar daemons:** se criar/renomear qualquer `.cs`, `.c` ou `build.ps1`, atualize a lista de hashes em `home/run_onchange_after_sync-extra-themes.ps1.tmpl`.
@@ -43,7 +44,7 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
 
 - **Fonte:** `home/dot_config/yasb/config.yaml` e `home/dot_config/yasb/styles.css` (palette-synced)
 - **Executável:** `C:\Program Files\YASB\yasb.exe` (instalado via WinGet)
-- **Layout Waybar enxuto (`10px` pílulas):** esquerda `glazewm_workspaces`, `glazewm_tiling_direction`, `glazewm_binding_mode` (`hide_if_no_active: true`), `media` (`hide_empty: true`, `controls_hide: true`, `media_menu.alignment: "left"`); centro `clock`; direita `systray` (`show_in_popup: true`, `show_unpinned: false`), `notifications` (`swaync`-style drawer em `Alt+N`), `dnd` (Focus Assist via WNF), `wifi` (Ethernet/Wi-Fi + `menu_config`), `microphone` (sync com `Ctrl+Alt+M` + `mic_menu`), `volume` (`scroll_step: 2` + `audio_menu`), `memory`, `cpu`, `battery`, `open_meteo`. Opacidade adaptativa em `render_yasb_styles` (`0.78` dark glass / `0.88` light glass / `0.98` solid).
+- **Layout Waybar enxuto (`10px` pílulas):** esquerda `glazewm_workspaces`, `glazewm_tiling_direction`, `glazewm_binding_mode` (`hide_if_no_active: true`), `media` (`hide_empty: true`, `controls_hide: true`, `media_menu.alignment: "left"`), `cava` (`yasb.cava.CavaWidget`, `hide_empty: true`, `sleep_timer: 3`, gradiente sincronizado via `@palette:start/@palette:end` + `karlstav.cava`); centro `clock`; direita `systray` (`show_in_popup: true`, `show_unpinned: false`), `notifications` (`swaync`-style drawer em `Alt+N`), `dnd` (Focus Assist via WNF), `wifi` (Ethernet/Wi-Fi + `menu_config`), `microphone` (sync com `Ctrl+Alt+M` + `mic_menu`), `volume` (`scroll_step: 2` + `audio_menu`), `memory`, `cpu`, `battery`, `open_meteo`. Opacidade adaptativa em `render_yasb_styles` (`0.78` dark glass / `0.88` light glass / `0.98` solid).
 - **Histórico:** substituiu o **Zebar** (~824 MB em 14 processos WebView2 → ~110 MB em 1 processo).
 - **Teste automatizado:** `scripts/test_yasb_setup.py`.
 
@@ -73,11 +74,16 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
 - **Fonte:** `home/AppData/Roaming/kanata/kanata.kbd` → `%APPDATA%\kanata\kanata.kbd`
 - **Binário:** `%LOCALAPPDATA%\Microsoft\WinGet\Links\kanata_windows_gui_winIOv2_x64.exe` (WinGet `jtroo.kanata_gui`)
 - **Mapeamentos:**
-  - `Caps Lock`: tap (`<200ms`) → `Esc` · hold (`>=200ms`) → `Caps Lock`
+  - `Caps Lock`: tap (`<200ms`) → `Esc` · hold (`>=200ms`) → **`(layer-while-held nav)`** (Navigation Layer global: `h/j/k/l` setas, `u/o` Home/End, `i/p` PgDn/PgUp, `bspc` `C-bspc`, `d` `del`, `tab` `caps` toggle real)
   - `Right Shift`: `(layer-while-held meh)` — **layer dedicada** (não segura `LAlt` no Windows):
     - `f / spc / m / g / s / ;` → `f13`–`f18` para o `mousemaster`
     - `e / h / v` → `(macro C-A-S-e/h/v)` (chord atômico ~1ms para o WezTerm)
   - **Atalho de emergência para fechar Kanata:** `LCtrl + Espaço + Esc`
+
+### Espanso (Global Text Expansion)
+- **Instalação:** Scoop `main/espanso` (`espansod.exe service start --unmanaged` no startup do GlazeWM, antes do Kanata).
+- **Fonte:** `extras/espanso/{config/default.yml,match/base.yml}` → deploy automático em `~/scoop/persist/espanso/.espanso/` via componente `espanso` de `run_onchange_after` e `bootstrap.ps1`.
+- **Atalhos/Triggers:** `toggle_key: OFF`, busca fuzzy em `Ctrl+Alt+Space`, gatilhos com prefixo `:` (`:date`, `:dt`, `:hoje`, `:iso`, `:email`, `:gh`, `:li`, `:pr`, `:cb`, `:todo`, `:->`, `:check`, etc.). Ignorado no GlazeWM e `tacky-borders`.
 - **Invariantes críticos (bugs resolvidos em `kanata.kbd`):**
   - `process-unmapped-keys no` — intercepta apenas `caps`, `rsft` e as 9 teclas da layer `meh`, evitando conflito com hooks do GlazeWM / PowerToys / Flow Launcher.
   - **Por que `layer-while-held meh` + `F13`–`F18` + `macro C-A-S-*` (em vez de segurar `(multi rctl lalt lsft)`):** o `mousemaster v96` tem um bug de bitmask em `WindowsPlatform.java:628` (`(info.flags & 0b10000)` testa `LLKHF_INJECTED` achando que é `LLKHF_ALTDOWN = 0b100000`), descartando todo `LAlt` injetado e disparando `Stuck key detected: leftalt -> injecting release` a cada 1s. Isso matava o `LAlt` no meio do `Meh` (quebrando `Meh+E/H/V` no WezTerm) e deixava `LAlt` dessincronizado (entrando em `SC_KEYMENU` modal no WezTerm sem barra de título até apertar `Esc`). Com a layer dedicada, `LAlt` nunca fica segurado e `windows-sync-keystates yes` volta a funcionar normalmente.
@@ -93,10 +99,10 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
 
 ## 6. Launcher, Clipboard & Captura
 
-- **Flow Launcher (`Alt+Space`, `Ctrl+J/K`):**
+- **Flow Launcher (`Alt+Space`, `Ctrl+J/K`, `Ctrl+Alt+G` DialogJump):**
   - **Instalação:** Scoop (`~/scoop/apps/flow-launcher/current/Flow.Launcher.exe`).
   - **Runtime:** `~/scoop/persist/flow-launcher/UserData/` (`Themes/`, `Settings/`, `Plugins/`).
-  - **Fonte:** `extras/flow-launcher/` — tema `Themes/Rose Pine Nebula.xaml` (palette-synced), `Settings/Settings.json`, plugin custom Python `Plugins/KeybindCheatsheet/` (prefixo `kb`).
+  - **Fonte:** `extras/flow-launcher/` — tema `Themes/Rose Pine Nebula.xaml` (palette-synced), `Settings/Settings.json` (`EnableDialogJump: true`, `Audio Device Selector`, `Search Unicode – Emoji`, `WezTerm + Yazi` em `CustomExplorerList`), plugin custom Python `Plugins/KeybindCheatsheet/` (prefixo `kb`).
   - **Sync:** automático via `run_onchange_after` (chave `flow`). Teste: `scripts/test_flow_launcher_theme.py`.
 - **CopyQ (`Alt+Shift+V`):**
   - **Instalação:** Scoop (`~/scoop/apps/copyq/current/copyq.exe`).
