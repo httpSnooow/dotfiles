@@ -52,6 +52,20 @@ namespace GlazePaletteSwitcher.Tests
 
         private static string FindRepoRoot()
         {
+            string[] starts = new string[] {
+                Directory.GetCurrentDirectory(),
+                AppDomain.CurrentDomain.BaseDirectory
+            };
+            for (int i = 0; i < starts.Length; i++)
+            {
+                DirectoryInfo dir = new DirectoryInfo(starts[i]);
+                while (dir != null)
+                {
+                    if (Directory.Exists(Path.Combine(dir.FullName, "home", "dot_config", "colors", "palettes")))
+                        return dir.FullName;
+                    dir = dir.Parent;
+                }
+            }
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             return Path.Combine(home, ".local", "share", "chezmoi");
         }
