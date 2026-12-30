@@ -763,13 +763,20 @@ def test_stage3_cli_git_worktree_fzf_and_gitleaks():
     assert "gitleaks dir . --config .gitleaks.toml" in ci_yml.read_text(encoding="utf-8")
 
     if shutil.which("pwsh"):
+        profile_path = REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
         ps_check = (
             "$errs = $null; "
-            "$raw = [Console]::In.ReadToEnd(); "
-            "[void][System.Management.Automation.Language.Parser]::ParseInput($raw, [ref]$null, [ref]$errs); "
+            f"[void][System.Management.Automation.Language.Parser]::ParseFile('{profile_path}', [ref]$null, [ref]$errs); "
             "if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }"
         )
-        res = subprocess.run(["pwsh", "-NoProfile", "-Command", ps_check], input=ps_text, capture_output=True, text=True, check=False)
+        res = subprocess.run(
+            ["pwsh", "-NoProfile", "-Command", ps_check],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
         assert res.returncode == 0, f"PowerShell syntax error in profile:\n{res.stderr}"
 
 
