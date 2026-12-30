@@ -17,7 +17,7 @@
   "hideTackyBorders": true,
   "border": {
     "enabled": true,
-    "widthPx": 3,
+    "widthPx": 2,
     "activeColors": [
       "#bea3c7",
       "#c4a7e7"
@@ -27,9 +27,15 @@
   "ipcUri": "ws://127.0.0.1:6123",
   "workspaceAnimation": {
     "enabled": true,
-    "durationMs": 155,
-    "slideFraction": 0.22,
-    "fade": true
+    "durationMs": 195,
+    "slideFraction": 0.2,
+    "fade": true,
+    "bezier": [
+      0.22,
+      1.0,
+      0.36,
+      1.0
+    ]
   },
   "processOpacity": {
     "wezterm-gui": 0.84

@@ -783,6 +783,52 @@ namespace GlazeWindowAnimations.Tests
                 AssertEqual(-1, AnimationEngine.ComputeWorkspaceSlideDirection("S", "A", CliOptions.WsTargetPrev), "prev fallback");
             });
 
+            Run("WorkspaceAnimation_BezierViewportAndSyncedCrossfade", delegate
+            {
+                AnimationConfig cfg = AnimationConfig.LoadFromJson(
+                    "{\"workspaceAnimation\":{\"enabled\":true,\"durationMs\":195,\"slideFraction\":0.20,\"fade\":true,\"bezier\":[0.22,1.0,0.36,1.0]}}");
+                AssertEqual(195, cfg.WorkspaceAnimDurationMs, "ws duration 195");
+                AssertNear(0.22, cfg.WorkspaceBezierX1, 1e-6, "ws bezier x1");
+                AssertNear(1.00, cfg.WorkspaceBezierY1, 1e-6, "ws bezier y1");
+                AssertNear(0.36, cfg.WorkspaceBezierX2, 1e-6, "ws bezier x2");
+                AssertNear(1.00, cfg.WorkspaceBezierY2, 1e-6, "ws bezier y2");
+
+                IntRect mon = new IntRect(0, 0, 1920, 1200);
+                IntRect work = new IntRect(0, 50, 1920, 1150);
+                List<IntRect> tiled = new List<IntRect> { new IntRect(12, 62, 1896, 1126) };
+                IntRect vpTiled = DCompWorkspaceStage.ComputeViewportBounds(mon, work, tiled);
+                AssertEqual(new IntRect(0, 50, 1920, 1150), vpTiled, "tiled viewport preserves YASB bar above y=50");
+
+                List<IntRect> fullscreen = new List<IntRect> { new IntRect(0, 0, 1920, 1200) };
+                IntRect vpFull = DCompWorkspaceStage.ComputeViewportBounds(mon, work, fullscreen);
+                AssertEqual(new IntRect(0, 0, 1920, 1200), vpFull, "fullscreen window expands viewport to y=0");
+
+                WorkspaceFrameState f0 = DCompWorkspaceStage.ComputeFrameState(0.0, 0.22, 1.0, 0.36, 1.0, 1, 384, true);
+                AssertNear(0.0, f0.LeaveOffsetX, 1e-3, "t=0 leave offset");
+                AssertNear(1.0, f0.LeaveOpacity, 1e-3, "t=0 leave opacity");
+                AssertNear(384.0, f0.EnterOffsetX, 1e-3, "t=0 enter offset");
+                AssertNear(0.0, f0.EnterOpacity, 1e-3, "t=0 enter opacity");
+
+                WorkspaceFrameState fMid = DCompWorkspaceStage.ComputeFrameState(0.5, 0.22, 1.0, 0.36, 1.0, 1, 384, true);
+                AssertTrue(fMid.EnterOpacity > 0.65f, "eased enter opacity accelerates with slide (not linear 0.5)");
+                AssertTrue(fMid.LeaveOpacity > 0.30f && fMid.LeaveOpacity < 0.70f, "balanced leave opacity stays visible mid-flight");
+                AssertTrue(fMid.EnterOffsetX > 0f && fMid.EnterOffsetX < 140f, "mid-flight enter offset smoothly decelerating");
+
+                WorkspaceFrameState fEnd = DCompWorkspaceStage.ComputeFrameState(1.0, 0.22, 1.0, 0.36, 1.0, 1, 384, true);
+                AssertNear(-384.0, fEnd.LeaveOffsetX, 1e-3, "t=1 leave offset");
+                AssertNear(0.0, fEnd.LeaveOpacity, 1e-3, "t=1 leave opacity");
+                AssertNear(0.0, fEnd.EnterOffsetX, 1e-3, "t=1 enter offset");
+                AssertNear(1.0, fEnd.EnterOpacity, 1e-3, "t=1 enter opacity");
+            });
+
+            Run("GlazeMonitorsParser_ParsesWorkingRect", delegate
+            {
+                string json = "{\"data\":{\"monitors\":[{\"id\":\"m1\",\"hasFocus\":true,\"x\":0,\"y\":0,\"width\":1920,\"height\":1200,\"workingRect\":{\"left\":0,\"top\":50,\"right\":1920,\"bottom\":1200},\"children\":[]}]}}";
+                GlazeTree tree = GlazeMonitorsParser.Parse(json);
+                AssertEqual(1, tree.Monitors.Count, "1 monitor parsed");
+                AssertEqual(new IntRect(0, 50, 1920, 1150), tree.Monitors[0].WorkingBounds, "workingRect parsed accurately");
+            });
+
             Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "\nSummary: {0} passed, {1} failed.", _passed, _failed));
             return _failed == 0 ? 0 : 1;
         }

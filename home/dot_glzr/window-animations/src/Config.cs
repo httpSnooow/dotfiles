@@ -53,6 +53,10 @@ namespace GlazeWindowAnimations
         public int WorkspaceAnimDurationMs { get; set; }
         public double WorkspaceSlideFraction { get; set; }
         public bool WorkspaceFade { get; set; }
+        public double WorkspaceBezierX1 { get; set; }
+        public double WorkspaceBezierY1 { get; set; }
+        public double WorkspaceBezierX2 { get; set; }
+        public double WorkspaceBezierY2 { get; set; }
         public string IpcUri { get; set; }
         public HashSet<string> SkipProcesses { get; set; }
         public Dictionary<string, double> ProcessOpacity { get; set; }
@@ -97,9 +101,13 @@ namespace GlazeWindowAnimations
                 InactiveBorderArgb = 0x881B313Cu,
                 HideTackyBorders = true,
                 WorkspaceAnimEnabled = true,
-                WorkspaceAnimDurationMs = 155,
-                WorkspaceSlideFraction = 0.22,
+                WorkspaceAnimDurationMs = 195,
+                WorkspaceSlideFraction = 0.20,
                 WorkspaceFade = true,
+                WorkspaceBezierX1 = 0.22,
+                WorkspaceBezierY1 = 1.0,
+                WorkspaceBezierX2 = 0.36,
+                WorkspaceBezierY2 = 1.0,
                 IpcUri = "ws://127.0.0.1:6123",
                 SkipProcesses = new HashSet<string>(StringComparer.OrdinalIgnoreCase),
                 ProcessOpacity = defaultOpacity
@@ -232,6 +240,26 @@ namespace GlazeWindowAnimations
                         bool wsFade;
                         if (TryGetBool(wsDict, "fade", out wsFade))
                             cfg.WorkspaceFade = wsFade;
+
+                        object wsBezierObj;
+                        if (TryGetValueIgnoreCase(wsDict, "bezier", out wsBezierObj))
+                        {
+                            object[] wsArr = wsBezierObj as object[];
+                            if (wsArr != null && wsArr.Length == 4)
+                            {
+                                double wx1, wy1, wx2, wy2;
+                                if (TryToDouble(wsArr[0], out wx1) &&
+                                    TryToDouble(wsArr[1], out wy1) &&
+                                    TryToDouble(wsArr[2], out wx2) &&
+                                    TryToDouble(wsArr[3], out wy2))
+                                {
+                                    cfg.WorkspaceBezierX1 = ClampDouble(wx1, 0.0, 1.0);
+                                    cfg.WorkspaceBezierY1 = ClampDouble(wy1, -1.0, 2.0);
+                                    cfg.WorkspaceBezierX2 = ClampDouble(wx2, 0.0, 1.0);
+                                    cfg.WorkspaceBezierY2 = ClampDouble(wy2, -1.0, 2.0);
+                                }
+                            }
+                        }
                     }
                 }
 

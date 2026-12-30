@@ -668,6 +668,11 @@ namespace GlazeWindowAnimations
 
         public static Dictionary<IntPtr, CapturedSpriteBitmap> CaptureWindows(List<CaptureTarget> targets)
         {
+            return CaptureWindows(targets, false);
+        }
+
+        public static Dictionary<IntPtr, CapturedSpriteBitmap> CaptureWindows(List<CaptureTarget> targets, bool forceDirectPrintWindow)
+        {
             Dictionary<IntPtr, CapturedSpriteBitmap> results = new Dictionary<IntPtr, CapturedSpriteBitmap>();
             if (targets == null || targets.Count == 0)
                 return results;
@@ -676,13 +681,13 @@ namespace GlazeWindowAnimations
 
             if (targets.Count == 1)
             {
-                capturedArray[0] = CaptureSingleWindow(targets[0]);
+                capturedArray[0] = CaptureSingleWindow(targets[0], forceDirectPrintWindow);
             }
             else
             {
                 Parallel.For(0, targets.Count, delegate(int idx)
                 {
-                    capturedArray[idx] = CaptureSingleWindow(targets[idx]);
+                    capturedArray[idx] = CaptureSingleWindow(targets[idx], forceDirectPrintWindow);
                 });
             }
 
@@ -697,7 +702,68 @@ namespace GlazeWindowAnimations
             return results;
         }
 
-        private static CapturedSpriteBitmap CaptureSingleWindow(CaptureTarget target)
+        /// <summary>
+        /// Fast opaque screen-region BitBlt (~1.5ms) used to freeze an empty workspace wallpaper
+        /// behind the TOPMOST DirectComposition stage while destination windows uncloak.
+        /// </summary>
+        public static int[] CaptureScreenRectOpaque(IntRect rect)
+        {
+            if (rect.IsEmpty)
+                return null;
+
+            int w = rect.Width;
+            int h = rect.Height;
+            IntPtr screenDc = GetDC(IntPtr.Zero);
+            if (screenDc == IntPtr.Zero)
+                return null;
+
+            IntPtr memDc = IntPtr.Zero;
+            IntPtr hBmp = IntPtr.Zero;
+            IntPtr oldObj = IntPtr.Zero;
+
+            try
+            {
+                memDc = CreateCompatibleDC(screenDc);
+                if (memDc == IntPtr.Zero)
+                    return null;
+
+                BITMAPINFO bmi = new BITMAPINFO();
+                bmi.bmiHeader.biSize = (uint)Marshal.SizeOf(typeof(BITMAPINFOHEADER));
+                bmi.bmiHeader.biWidth = w;
+                bmi.bmiHeader.biHeight = -h;
+                bmi.bmiHeader.biPlanes = 1;
+                bmi.bmiHeader.biBitCount = 32;
+                bmi.bmiHeader.biCompression = BI_RGB;
+
+                IntPtr bits;
+                hBmp = CreateDIBSection(screenDc, ref bmi, DIB_RGB_COLORS, out bits, IntPtr.Zero, 0);
+                if (hBmp == IntPtr.Zero || bits == IntPtr.Zero)
+                    return null;
+
+                oldObj = SelectObject(memDc, hBmp);
+                if (!BitBlt(memDc, 0, 0, w, h, screenDc, rect.X, rect.Y, SRCCOPY))
+                    return null;
+
+                int[] pixels = new int[w * h];
+                Marshal.Copy(bits, pixels, 0, pixels.Length);
+                int opaqueMask = unchecked((int)0xFF000000);
+                for (int i = 0; i < pixels.Length; i++)
+                    pixels[i] |= opaqueMask;
+                return pixels;
+            }
+            finally
+            {
+                if (oldObj != IntPtr.Zero && memDc != IntPtr.Zero)
+                    SelectObject(memDc, oldObj);
+                if (hBmp != IntPtr.Zero)
+                    DeleteObject(hBmp);
+                if (memDc != IntPtr.Zero)
+                    DeleteDC(memDc);
+                ReleaseDC(IntPtr.Zero, screenDc);
+            }
+        }
+
+        private static CapturedSpriteBitmap CaptureSingleWindow(CaptureTarget target, bool forceDirectPrintWindow)
         {
             if (target == null || target.Handle == IntPtr.Zero || target.VisualRect.IsEmpty)
                 return null;
@@ -739,10 +805,9 @@ namespace GlazeWindowAnimations
                 int[] pixels = new int[w * h];
                 bool captured = false;
 
-                // Use PrintWindow(PW_RENDERFULLCONTENT) ONLY for clear translucent windows (e.g. WezTerm 0.7 without Acrylic)
-                // so wallpaper isn't baked in. Opaque and Acrylic-frosted windows use ~1ms BitBlt (zero wallpaper bleed
-                // because rounded corners are cleanly masked in alpha, and 10-30x faster capture for 4-window layouts).
-                if (effectiveOpacity < 0.995)
+                // Use PrintWindow(PW_RENDERFULLCONTENT) for clear translucent windows OR whenever capturing
+                // destination windows behind our TOPMOST workspace stage (where screenDc holds the leaving workspace).
+                if (forceDirectPrintWindow || effectiveOpacity < 0.995)
                 {
                     captured = PrintWindow(target.Handle, memDc, PW_RENDERFULLCONTENT);
                     if (captured)
@@ -755,6 +820,8 @@ namespace GlazeWindowAnimations
 
                 if (!captured)
                 {
+                    if (forceDirectPrintWindow)
+                        return null;
                     if (!BitBlt(memDc, 0, 0, w, h, screenDc, target.VisualRect.X, target.VisualRect.Y, SRCCOPY))
                         return null;
                     Marshal.Copy(bits, pixels, 0, pixels.Length);
