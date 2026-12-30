@@ -87,3 +87,21 @@ def test_yasb_waybar_lean_widgets_and_styles():
         ".media-menu",
     ):
         assert selector in css, f"Missing CSS selector: {selector}"
+
+
+def test_yasb_media_positioned_left_after_workspaces():
+    cfg = CONFIG_PATH.read_text(encoding="utf-8")
+
+    left_match = re.search(r"      left:\n((?:        - .+\n)+)", cfg)
+    center_match = re.search(r"      center:\n((?:        - .+\n)+)", cfg)
+    assert left_match and center_match
+
+    left_widgets = re.findall(r'- "([^"]+)"', left_match.group(1))
+    center_widgets = re.findall(r'- "([^"]+)"', center_match.group(1))
+
+    assert "media" in left_widgets
+    assert left_widgets.index("media") > left_widgets.index("glazewm_workspaces")
+    assert center_widgets == ["clock"]
+
+    media_menu_match = re.search(r"      media_menu:\n((?:        .+\n)+)", cfg)
+    assert media_menu_match and 'alignment: "left"' in media_menu_match.group(1)

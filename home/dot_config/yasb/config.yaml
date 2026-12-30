@@ -39,9 +39,9 @@ bars:
         - "glazewm_workspaces"
         - "glazewm_tiling_direction"
         - "glazewm_binding_mode"
+        - "media"
       center:
         - "clock"
-        - "media"
       right:
         - "systray"
         - "notifications"
@@ -105,7 +105,7 @@ widgets:
         round_corners: true
         round_corners_type: "normal"
         border_color: "None"
-        alignment: "center"
+        alignment: "left"
         direction: "down"
         show_source: true
         show_volume_slider: true

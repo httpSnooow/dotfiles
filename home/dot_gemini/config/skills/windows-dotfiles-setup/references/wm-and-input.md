@@ -43,7 +43,7 @@ Todos moram em `home/dot_glzr/<nome>/` e são compilados automaticamente pelo `r
 
 - **Fonte:** `home/dot_config/yasb/config.yaml` e `home/dot_config/yasb/styles.css` (palette-synced)
 - **Executável:** `C:\Program Files\YASB\yasb.exe` (instalado via WinGet)
-- **Layout Waybar enxuto (`10px` pílulas):** esquerda `glazewm_workspaces`, `glazewm_tiling_direction`, `glazewm_binding_mode` (`hide_if_no_active: true`); centro `clock`, `media` (`hide_empty: true`, `controls_hide: true`); direita `systray` (`show_in_popup: true`, `show_unpinned: false`), `notifications` (`swaync`-style drawer em `Alt+N`), `dnd` (Focus Assist via WNF), `wifi` (Ethernet/Wi-Fi + `menu_config`), `microphone` (sync com `Ctrl+Alt+M` + `mic_menu`), `volume` (`scroll_step: 2` + `audio_menu`), `memory`, `cpu`, `battery`, `open_meteo`. Opacidade adaptativa em `render_yasb_styles` (`0.78` dark glass / `0.88` light glass / `0.98` solid).
+- **Layout Waybar enxuto (`10px` pílulas):** esquerda `glazewm_workspaces`, `glazewm_tiling_direction`, `glazewm_binding_mode` (`hide_if_no_active: true`), `media` (`hide_empty: true`, `controls_hide: true`, `media_menu.alignment: "left"`); centro `clock`; direita `systray` (`show_in_popup: true`, `show_unpinned: false`), `notifications` (`swaync`-style drawer em `Alt+N`), `dnd` (Focus Assist via WNF), `wifi` (Ethernet/Wi-Fi + `menu_config`), `microphone` (sync com `Ctrl+Alt+M` + `mic_menu`), `volume` (`scroll_step: 2` + `audio_menu`), `memory`, `cpu`, `battery`, `open_meteo`. Opacidade adaptativa em `render_yasb_styles` (`0.78` dark glass / `0.88` light glass / `0.98` solid).
 - **Histórico:** substituiu o **Zebar** (~824 MB em 14 processos WebView2 → ~110 MB em 1 processo).
 - **Teste automatizado:** `scripts/test_yasb_setup.py`.
 
