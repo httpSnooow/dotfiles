@@ -72,8 +72,10 @@ def test_flow_launcher_settings_and_plugins_parity():
     assert cfg["ResultSubFont"] == "JetBrainsMono NF"
     assert cfg["SelectNextItemHotkey2"] == "Ctrl + J"
     assert cfg["SelectPrevItemHotkey2"] == "Ctrl + K"
-    assert cfg["SearchWindowScreen"] == "Primary"
+    assert cfg["SearchWindowScreen"] == "Focus"
     assert cfg["SearchWindowAlign"] == "Center"
+    assert cfg["IgnoreHotkeysOnFullscreen"] is True
+    assert cfg["PluginSettings"]["PythonExecutablePath"] == ""
     assert cfg["LastQueryMode"] == "Empty"
     assert cfg["UseClock"] is False
     assert cfg["UseSound"] is False

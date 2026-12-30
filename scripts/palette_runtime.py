@@ -787,7 +787,8 @@ def classify_chezmoi_status(root: Path, home_dir: Path, status_lines: list[str])
     conflicts: list[str] = []
     pending: list[str] = []
 
-    for line in status_lines:
+    for raw_line in status_lines:
+        line = raw_line.lstrip("\ufeff")
         if len(line) < 3:
             continue
         col0 = line[0]

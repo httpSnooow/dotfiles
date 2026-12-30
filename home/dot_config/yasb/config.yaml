@@ -262,7 +262,7 @@ widgets:
       label: "<span class='icon'>\udb80\udced</span> {%a %d %b %H:%M}"
       label_alt: "<span class='icon'>\udb80\udced</span> {%A %d %B %H:%M:%S}"
       locale: "en_US"
-      update_interval: 1000
+      update_interval: 5000
       timezones: []
       calendar:
         blur: true

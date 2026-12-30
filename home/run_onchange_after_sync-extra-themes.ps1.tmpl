@@ -185,7 +185,21 @@ if (Test-ComponentChanged "flow") {
         Copy-Item (Join-Path $flSrc "Themes\Rose Pine Nebula.xaml") (Join-Path $flThemesDir "Rose Pine Nebula.xaml") -Force
         $flSettingsDst = Join-Path $flDstRoot "Settings"
         New-Item -ItemType Directory -Force $flSettingsDst | Out-Null
-        Copy-Item (Join-Path $flSrc "Settings\Settings.json") (Join-Path $flSettingsDst "Settings.json") -Force
+        $flSettingsDstFile = Join-Path $flSettingsDst "Settings.json"
+        Copy-Item (Join-Path $flSrc "Settings\Settings.json") $flSettingsDstFile -Force
+        try {
+            $pyCmd = Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($pyCmd -and $pyCmd.Source -and (Test-Path $flSettingsDstFile)) {
+                $flJson = Get-Content $flSettingsDstFile -Raw -Encoding UTF8 | ConvertFrom-Json
+                if ($flJson.PluginSettings -and [string]::IsNullOrWhiteSpace($flJson.PluginSettings.PythonExecutablePath)) {
+                    $flJson.PluginSettings.PythonExecutablePath = $pyCmd.Source
+                    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+                    [System.IO.File]::WriteAllText($flSettingsDstFile, ($flJson | ConvertTo-Json -Depth 12), $utf8NoBom)
+                }
+            }
+        } catch {
+            Write-Warning "Flow Launcher PythonExecutablePath resolution skipped: $($_.Exception.Message)"
+        }
         $flPluginSrc = Join-Path $flSrc "Plugins\KeybindCheatsheet"
         if (Test-Path $flPluginSrc) {
             $flPluginDst = Join-Path $flDstRoot "Plugins\KeybindCheatsheet"

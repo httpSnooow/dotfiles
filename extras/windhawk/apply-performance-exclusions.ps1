@@ -34,16 +34,24 @@ $excludeArray = @(
     "Code.exe", "Cursor.exe", "Antigravity.exe", "Discord.exe", "obs64.exe",
     "Flow.Launcher.exe", "QuickLook.exe", "copyq.exe", "flameshot.exe",
     "wallpaper64.exe", "wallpaperservice32.exe",
-    "RadeonSoftware.exe", "AMDRSSrcExt.exe", "AMDRSServ.exe", "cncmd.exe", "vgtray.exe",
+    "RadeonSoftware.exe", "AMDRSSrcExt.exe", "AMDRSServ.exe", "cncmd.exe",
+    "vgtray.exe", "vgc.exe", "vgm.exe", "RiotClientServices.exe", "RiotClientUx.exe",
+    "RiotClientUxRender.exe", "RiotClientCrashHandler.exe",
+    "LeagueClient.exe", "LeagueClientUx.exe", "LeagueClientUxRender.exe", "League of Legends.exe",
+    "VALORANT.exe", "VALORANT-Win64-Shipping.exe",
+    "steam.exe", "steamwebhelper.exe", "cs2.exe", "quakelive_steam.exe", "Brawlhalla.exe", "FPSAimTrainer.exe",
+    "EasyAntiCheat.exe", "EasyAntiCheat_EOS.exe", "BEService.exe",
     "sihost.exe", "RuntimeBroker.exe", "UserOOBEBroker.exe", "CrossDeviceResume.exe", "TextInputHost.exe",
     "PowerToys.exe", "PowerToys.QuickAccess.exe", "PowerToys.ColorPickerUI.exe", "PowerToys.PowerOCR.exe"
 )
 $excludeList = $excludeArray -join "|"
 $pfsInclude = "electron.exe|brave.exe|chrome.exe"
+$edbfsInclude = "explorer.exe"
 
 $rootInfo = Split-WindhawkRegistryPath $RegistryRoot
 $engineSettingsSub = "$($rootInfo.SubPath)\Settings"
 $pfsSub = "$($rootInfo.SubPath)\Mods\prevent-focus-stealing"
+$edbfsSub = "$($rootInfo.SubPath)\Mods\explorer-details-better-file-sizes"
 $rwValueRights = [System.Security.AccessControl.RegistryRights]::QueryValues `
     -bor [System.Security.AccessControl.RegistryRights]::SetValue
 
@@ -89,6 +97,25 @@ if (Test-WindhawkSubKeyExists -RootInfo $rootInfo -SubPath $pfsSub) {
         Write-Output "OK: prevent-focus-stealing restringido a $pfsInclude."
     } finally {
         if ($pk) { $pk.Close() }
+    }
+}
+
+if (Test-WindhawkSubKeyExists -RootInfo $rootInfo -SubPath $edbfsSub) {
+    $ekMod = $null
+    try {
+        try {
+            $ekMod = $rootInfo.Hive.OpenSubKey(
+                $edbfsSub,
+                [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+                $rwValueRights
+            )
+        } catch [System.UnauthorizedAccessException], [System.Security.SecurityException] {
+            throw "Permission denied updating '$edbfsSub'. Run extras\windhawk\setup-windhawk-ctl-acl.ps1 as Admin once (or run this script elevated)."
+        }
+        $ekMod.SetValue("Include", $edbfsInclude, [Microsoft.Win32.RegistryValueKind]::String)
+        Write-Output "OK: explorer-details-better-file-sizes restringido a $edbfsInclude."
+    } finally {
+        if ($ekMod) { $ekMod.Close() }
     }
 }
 

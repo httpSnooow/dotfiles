@@ -37,7 +37,7 @@ namespace GlazeDaemon
         private static extern bool CloseHandle(IntPtr hObject);
 
         private const uint PROCESS_SET_QUOTA = 0x0100;
-        private static readonly string[] AuxiliaryTrimTargets = new[] { "Flow.Launcher", "mousemaster", "copyq", "flameshot" };
+        private static readonly string[] AuxiliaryTrimTargets = new[] { "Flow.Launcher", "mousemaster", "copyq", "flameshot", "QuickLook" };
 
         [STAThread]
         public static int Main(string[] args)
