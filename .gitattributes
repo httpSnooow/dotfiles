@@ -1,0 +1,29 @@
+# Normalize line endings consistently across Windows & CI runners
+* text=auto eol=lf
+
+# POSIX shell scripts & git hooks MUST stay LF (breaks Git Bash / sh otherwise)
+*.sh text eol=lf
+.githooks/* text eol=lf
+
+# Windows-native formats that require CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.reg text eol=crlf
+
+# Binary assets (never attempt text diff or EOL normalization)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.cur binary
+*.ani binary
+*.msstyles binary
+*.ttf binary
+*.otf binary
+*.woff2 binary
+*.zip binary
+*.7z binary
+*.exe binary
+*.dll binary
+*.pdb binary
