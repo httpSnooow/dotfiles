@@ -6,6 +6,9 @@ __pycache__/
 dist/
 build/
 
+# Local showcase recordings (drag & drop onto GitHub Issues/PRs for README embeds)
+assets/recordings/
+
 # Local agent / tool state & session planning docs
 .superpowers/
 docs/superpowers/

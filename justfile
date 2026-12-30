@@ -19,9 +19,9 @@ test:
 test-cs:
     python scripts/run_csharp_tests.py
 
-# Lint Python scripts with ruff (if installed)
+# Lint Python scripts and tests with ruff (if installed)
 lint:
-    ruff check scripts/
+    ruff check scripts/ tests/
 
 # Verify all chezmoi templates parse and render without errors
 templates:
@@ -43,6 +43,22 @@ apply:
 doctor:
     pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/dots-doctor.ps1
 
-# Regenerate README dark/light SVG assets from active palette.yaml
+# Regenerate README dark/light SVG assets & social preview PNG from active palette.yaml
 assets:
     python scripts/generate_assets.py
+
+# Capture all showcase screenshots automatically & refresh social preview PNG
+screenshots:
+    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/capture-showcase.ps1 -Shot all -AutoStage -RefreshAssets
+
+# Record a 20s GitHub-ready MP4 demo (guided free recording)
+record:
+    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/record-showcase.ps1 -Preset free -DurationSeconds 20 -OpenFolder
+
+# Record a hands-free choreographed MP4 demo (tiling + palette switcher + hyprexpo + control center)
+record-demo:
+    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/record-showcase.ps1 -Preset demo -AutoStage -OpenFolder
+
+# Record an automated live palette-switching MP4 reel (dark -> dawn light -> presets -> restore)
+record-palettes:
+    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/record-showcase.ps1 -Preset palette-reel -AutoStage -OpenFolder

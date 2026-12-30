@@ -22,7 +22,7 @@
     & ".\scripts\capture-showcase.ps1" -Shot all -Optimize
 #>
 param(
-    [ValidateSet("desktop", "terminal", "tiling", "browser", "editor", "switcher", "light", "all")]
+    [ValidateSet("desktop", "terminal", "tiling", "browser", "editor", "switcher", "light", "overview", "control-center", "explorer", "core", "all")]
     [string]$Shot = "desktop",
     [int]$MonitorIndex = 0,
     [int]$DelaySeconds = 3,
@@ -36,6 +36,8 @@ param(
     [switch]$SkipLightSwitch,
     [switch]$Immediate,
     [switch]$Optimize,
+    [switch]$RefreshAssets,
+    [switch]$CopyPath,
     [switch]$DryRun
 )
 
@@ -47,16 +49,24 @@ if (-not $OutputDir) {
 }
 
 $ShotSpecs = [ordered]@{
-    desktop  = "Clean desktop (empty workspace showing YASB bar + wallpaper)"
-    terminal = "WezTerm frosted Acrylic with Starship prompt + fastfetch"
-    tiling   = "GlazeWM tiling layout (WezTerm fastfetch + btop + yazi + tacky-borders)"
-    browser  = "Zen Browser with Nebula CSS + offline Startpage"
-    editor   = "Neovim read-only inside WezTerm (palette.lua + lualine)"
-    switcher = "Palette Switcher modal (Alt+Shift+T) showing ^L Dark/Light & ^B Corner toggles"
-    light    = "Light variant (Ctrl+L dawn synthesis or Paper Minimal + terminal)"
+    desktop          = "Clean desktop (empty workspace showing YASB bar + wallpaper)"
+    terminal         = "WezTerm frosted Acrylic with Starship prompt + fastfetch"
+    tiling           = "GlazeWM tiling layout (WezTerm fastfetch + btop + yazi + tacky-borders)"
+    browser          = "Zen Browser with Nebula CSS + offline Startpage"
+    editor           = "Neovim read-only inside WezTerm (palette.lua + lualine)"
+    switcher         = "Palette Switcher modal (Alt+Shift+T) showing ^L Dark/Light & ^B Corner toggles"
+    light            = "Light variant (Ctrl+L dawn synthesis or Paper Minimal + terminal)"
+    overview         = "Fullscreen Workspace Overview (Alt+W hyprexpo 5x2 grid with live previews)"
+    "control-center" = "Flow Control Center modal (quick toggles, media, brightness & audio)"
+    explorer         = "Frosted Acrylic Windows Explorer styled via Windhawk & Nilesoft Shell"
 }
 
-$targets = if ($Shot -eq "all") { @($ShotSpecs.Keys) } else { @($Shot) }
+$CoreShots = @("desktop", "terminal", "tiling", "browser", "editor", "switcher", "light")
+$targets = switch ($Shot) {
+    "all"  { @($ShotSpecs.Keys) }
+    "core" { $CoreShots }
+    default { @($Shot) }
+}
 
 function Get-GlazeWorkspaces {
     $glaze = Get-Command glazewm -ErrorAction SilentlyContinue
@@ -150,9 +160,15 @@ if ($DryRun) {
                 "editor"   { $stageNote = " [stage: wezterm-gui -> nvim -R scripts/palette_targets.py]" }
                 "switcher" { $stageNote = " [stage: wezterm-gui + glazewm-palette-switcher --auto-close-ms 3500]" }
                 "light"    { $stageNote = if ($SkipLightSwitch) { " [stage: skipped switch]" } else { " [stage: switch_palette ($LightMode) + wezterm fastfetch -> restore]" } }
+                "overview" { $stageNote = " [stage: workspace-overview send.exe toggle -> capture -> toggle]" }
+                "control-center" { $stageNote = " [stage: glazewm-control-center --auto-close-ms 3200]" }
+                "explorer" { $stageNote = " [stage: explorer.exe $RepoRoot]" }
             }
         }
         Write-Output "DRY-RUN CAPTURE: $name -> $outFile ($($ShotSpecs[$name]))$stageNote"
+    }
+    if ($RefreshAssets) {
+        Write-Output "DRY-RUN REFRESH-ASSETS: python scripts/generate_assets.py"
     }
     if ($AutoStage) {
         Write-Output "DRY-RUN CLEANUP: close temporary showcase windows and restore original workspace & palette"
@@ -219,6 +235,8 @@ $glazeCmd = Get-Command glazewm -ErrorAction SilentlyContinue
 $wezExe = Find-WezTermExe
 $zenExe = Find-ZenExe
 $switcherExe = Join-Path $env:USERPROFILE ".glzr\palette-switcher\glazewm-palette-switcher.exe"
+$overviewSendExe = Join-Path $env:USERPROFILE ".glzr\workspace-overview\send.exe"
+$controlCenterExe = Join-Path $env:USERPROFILE ".glzr\control-center\glazewm-control-center.exe"
 $switchScript = Join-Path $RepoRoot "scripts\switch_palette.ps1"
 
 function Save-MonitorScreenshot([string]$OutPath) {
@@ -380,6 +398,49 @@ try {
                         Start-Sleep -Milliseconds 1800
                         Save-MonitorScreenshot $outFile
                     }
+                    "overview" {
+                        if (Test-Path -LiteralPath $overviewSendExe) {
+                            & $overviewSendExe toggle 2>&1 | Out-Null
+                            Start-Sleep -Milliseconds 1200
+                            try {
+                                Save-MonitorScreenshot $outFile
+                            } finally {
+                                & $overviewSendExe toggle 2>&1 | Out-Null
+                                Start-Sleep -Milliseconds 350
+                            }
+                        } else {
+                            Write-Warning "workspace-overview send.exe not found at $overviewSendExe"
+                        }
+                    }
+                    "control-center" {
+                        if (Test-Path -LiteralPath $controlCenterExe) {
+                            $ccProc = Start-Process -FilePath $controlCenterExe -ArgumentList @("--auto-close-ms", "3200") -PassThru
+                            Start-Sleep -Milliseconds 1000
+                            Save-MonitorScreenshot $outFile
+                            if ($ccProc -and -not $ccProc.HasExited) {
+                                Start-Sleep -Milliseconds 350
+                                $tempProcs.Add($ccProc)
+                            }
+                        } else {
+                            Write-Warning "glazewm-control-center.exe not found at $controlCenterExe"
+                        }
+                    }
+                    "explorer" {
+                        $expPidsBefore = New-Object System.Collections.Generic.HashSet[uint32]
+                        foreach ($ep in (Get-Process -Name "explorer" -ErrorAction SilentlyContinue)) { [void]$expPidsBefore.Add([uint32]$ep.Id) }
+                        $expHwndsBefore = [ShowcaseWin32]::SnapshotVisibleWindowsByPids($expPidsBefore)
+
+                        Start-Process -FilePath "explorer.exe" -ArgumentList @($RepoRoot) | Out-Null
+                        Start-Sleep -Milliseconds 1600
+                        Save-MonitorScreenshot $outFile
+
+                        $expPidsAfter = New-Object System.Collections.Generic.HashSet[uint32]
+                        foreach ($ep in (Get-Process -Name "explorer" -ErrorAction SilentlyContinue)) { [void]$expPidsAfter.Add([uint32]$ep.Id) }
+                        $expHwndsAfter = [ShowcaseWin32]::SnapshotVisibleWindowsByPids($expPidsAfter)
+                        foreach ($h in $expHwndsAfter) {
+                            if (-not $expHwndsBefore.Contains($h)) { $tempHwnds.Add($h) }
+                        }
+                    }
                 }
             } finally {
                 Close-TempProcesses $tempProcs $tempHwnds
@@ -409,6 +470,22 @@ try {
     if ($AutoStage -and $origWorkspace) {
         Focus-GlazeWorkspace $origWorkspace
     }
+}
+
+if ($RefreshAssets) {
+    $genScript = Join-Path $RepoRoot "scripts\generate_assets.py"
+    if (Test-Path -LiteralPath $genScript) {
+        Write-Output "Refreshing README SVGs & .github/assets/social-preview.png..."
+        & python $genScript
+    }
+}
+
+if ($CopyPath) {
+    $clipTarget = if ($targets.Count -eq 1) { Join-Path $OutputDir "$($targets[0]).$Format" } else { $OutputDir }
+    try {
+        Set-Clipboard -Value $clipTarget
+        Write-Output "Copied path to clipboard: $clipTarget"
+    } catch {}
 }
 
 exit 0

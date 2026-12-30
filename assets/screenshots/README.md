@@ -1,33 +1,43 @@
-# Showcase Screenshots
+# Showcase Screenshots & Recordings
 
-Capture standardized screenshots into this folder using [`scripts/capture-showcase.ps1`](../../scripts/capture-showcase.ps1):
+Automated capture scripts for generating consistent, DPI-aware screenshots and GitHub-ready videos of the Windows 11 environment.
+
+## Screenshots (`scripts/capture-showcase.ps1`)
+
+Captures crisp WebP (or PNG) screenshots into `assets/screenshots/` on an isolated GlazeWM workspace without touching your open windows:
 
 ```powershell
-# Fully automatic staging + capture of all 7 scenes (uses an empty GlazeWM workspace & restores everything after)
-& ".\scripts\capture-showcase.ps1" -Shot all -AutoStage -Optimize
+# All 10 scenes (7 core + overview, control-center, explorer) & refresh social-preview.png
+just screenshots
 
-# Auto-stage a single scene (e.g. tiling or switcher)
-& ".\scripts\capture-showcase.ps1" -Shot tiling -AutoStage -Optimize
-& ".\scripts\capture-showcase.ps1" -Shot light -AutoStage -LightMode paper-minimal -Optimize
+# Only the 7 core README scenes
+pwsh -File scripts/capture-showcase.ps1 -Shot core -AutoStage -RefreshAssets
 
-# Preview the auto-stage plan without opening/closing any windows
-& ".\scripts\capture-showcase.ps1" -Shot all -AutoStage -DryRun
-
-# Guided manual mode (prompts + 3s countdown per scene)
-& ".\scripts\capture-showcase.ps1" -Shot all -Optimize
+# Single scene (copies full Windows path to clipboard for instant upload)
+pwsh -File scripts/capture-showcase.ps1 -Shot switcher -AutoStage -RefreshAssets -CopyPath
 ```
 
-## Recommended Shot List
+Available shots: `desktop`, `terminal`, `tiling`, `browser`, `editor`, `switcher`, `light`, `overview`, `control-center`, `explorer` (plus groups `core` and `all`).
 
-| File | Auto-Staged Scene (`-AutoStage`) |
-| :--- | :--- |
-| `desktop.webp` | Focuses an empty GlazeWM workspace (YASB bar + Wallpaper Engine) |
-| `terminal.webp` | Opens isolated WezTerm frosted Acrylic running `fastfetch` |
-| `tiling.webp` | Opens 3 tiled WezTerm windows (`fastfetch` + `btop` + `yazi`) with `tacky-borders` |
-| `browser.webp` | Opens an isolated Zen Browser window on the offline Nebula Startpage (closed cleanly without touching existing browser windows) |
-| `editor.webp` | Opens Neovim read-only (`nvim -R scripts/palette_targets.py`) inside WezTerm |
-| `switcher.webp` | Opens WezTerm + `glazewm-palette-switcher.exe --auto-close-ms 3200` showing `^L` Dark/Light & `^B` Corner toggles |
-| `light.webp` | Temporarily switches to the `dawn` Light variant (or `-LightMode paper-minimal`), captures with WezTerm, then restores your original palette |
+## Screen Recordings (`scripts/record-showcase.ps1`)
 
-Recommended resolution: `1920x1200` or `1920x1080`.  
-Optional manual optimization: `magick screenshot.png -strip -quality 86 screenshot.webp`
+Records smooth H.264 MP4 (`yuv420p` + `faststart`, `< 10 MB` GitHub drag-and-drop ready), 2-pass palette GIF, or VP9 WebM clips into gitignored `assets/recordings/` (automatically copies the full Windows path to clipboard):
+
+```powershell
+# Guided 20s free recording (press 'q' in FFmpeg to stop early)
+just record
+
+# Hands-free choreographed demo (tiling + Palette Switcher + hyprexpo Overview + Control Center)
+just record-demo
+
+# Automated live palette-switching reel (active dark -> dawn light -> presets -> restore)
+just record-palettes
+
+# Export as 2-pass high-quality GIF (15fps, 1280px)
+pwsh -File scripts/record-showcase.ps1 -Preset palette-reel -AutoStage -Format gif -OpenFolder
+```
+
+### Embedding MP4 in `README.md`
+1. Open any GitHub Issue or PR comment on the repo.
+2. Drag & drop the recorded `.mp4` from `assets/recordings/` (Explorer opens directly on the file with `-OpenFolder`).
+3. Copy the generated `https://github.com/user-attachments/assets/...` URL and paste it into `README.md`.
