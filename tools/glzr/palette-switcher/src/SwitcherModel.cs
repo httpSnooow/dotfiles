@@ -235,7 +235,7 @@ namespace GlazePaletteSwitcher
             _applyingPreset = preset;
             _mode = SwitcherMode.Applying;
             _errorMessage = string.Empty;
-            _statusMessage = "Aplicando " + preset.Name + "...";
+            _statusMessage = "Applying " + preset.Name + "...";
         }
 
         public void CompleteApplySuccess()
@@ -255,7 +255,7 @@ namespace GlazePaletteSwitcher
         public static string FormatInlineError(string rawOutput)
         {
             if (string.IsNullOrWhiteSpace(rawOutput))
-                return "Falha ao aplicar paleta.";
+                return "Failed to apply palette.";
 
             string[] lines = rawOutput.Replace("\r\n", "\n").Split('\n');
             string first = null;
@@ -277,7 +277,7 @@ namespace GlazePaletteSwitcher
             }
 
             if (first == null)
-                return "Falha ao aplicar paleta.";
+                return "Failed to apply palette.";
             if (second == null)
                 return first;
 

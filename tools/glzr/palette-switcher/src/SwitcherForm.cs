@@ -507,7 +507,7 @@ namespace GlazePaletteSwitcher
             _applyingWallpaper = true;
             _cornerStatusIsError = false;
             _cornerNoticeTicks = 0;
-            _cornerStatusText = "Gerando paleta OKLCH de " + entry.DisplayName + "...";
+            _cornerStatusText = "Extracting OKLCH palette from " + entry.DisplayName + "...";
             _caretTimer.Interval = 60;
             Invalidate();
 
@@ -597,7 +597,7 @@ namespace GlazePaletteSwitcher
                         else
                         {
                             _cornerStatusIsError = true;
-                            _cornerStatusText = string.IsNullOrWhiteSpace(errText) ? "Falha ao extrair paleta OKLCH" : errText;
+                            _cornerStatusText = string.IsNullOrWhiteSpace(errText) ? "Failed to extract OKLCH palette" : errText;
                             _cornerNoticeTicks = 45;
                             Invalidate();
                         }
@@ -618,8 +618,8 @@ namespace GlazePaletteSwitcher
             _cornerStatusIsError = false;
             _cornerNoticeTicks = 0;
             _cornerStatusText = resetDefault
-                ? "Restaurando wallpaper padrão..."
-                : ("Aplicando " + entry.DisplayName + "...");
+                ? "Restoring default wallpaper..."
+                : ("Applying " + entry.DisplayName + "...");
             _caretTimer.Interval = 60;
             Invalidate();
 
@@ -719,7 +719,7 @@ namespace GlazePaletteSwitcher
                                     _wallpaperController.MarkActive(resetDefault ? null : entry.FullPath);
                                 _cornerStatusIsError = false;
                                 _cornerStatusText = resetDefault
-                                    ? "Wallpaper padrão restaurado"
+                                    ? "Default wallpaper restored"
                                     : ("Wallpaper aplicado: " + entry.DisplayName);
                                 _cornerNoticeTicks = 5;
                                 try { Activate(); SetForegroundWindow(Handle); } catch { }
@@ -727,7 +727,7 @@ namespace GlazePaletteSwitcher
                             else
                             {
                                 _cornerStatusIsError = true;
-                                _cornerStatusText = errText ?? "Falha ao aplicar wallpaper.";
+                                _cornerStatusText = errText ?? "Failed to apply wallpaper.";
                                 _cornerNoticeTicks = 8;
                             }
                             Invalidate();
@@ -743,8 +743,8 @@ namespace GlazePaletteSwitcher
             _lightVariant = !_lightVariant;
             _cornerStatusIsError = false;
             _cornerStatusText = _lightVariant
-                ? "Modo Claro (Dawn) ativado — pressione Enter para aplicar"
-                : "Modo Escuro ativado — pressione Enter para aplicar";
+                ? "Light Mode (Dawn) enabled — press Enter to apply"
+                : "Dark Mode enabled — press Enter to apply";
             _cornerNoticeTicks = 6;
             Invalidate();
         }
@@ -793,7 +793,7 @@ namespace GlazePaletteSwitcher
             _applyingCorners = true;
             _cornerStatusIsError = false;
             _cornerNoticeTicks = 0;
-            _cornerStatusText = nextSquare ? "Aplicando bordas quadradas..." : "Aplicando bordas arredondadas...";
+            _cornerStatusText = nextSquare ? "Applying square corners..." : "Applying rounded corners...";
             _caretTimer.Interval = 60;
             ApplyRoundedRegion();
             Invalidate();
@@ -868,7 +868,7 @@ namespace GlazePaletteSwitcher
 
                             if (!exited)
                             {
-                                errorText = "Timeout ao alternar bordas (20s).";
+                                errorText = "Timed out switching corners (20s).";
                                 _log("Corner toggle timeout (" + targetStyle + ")");
                             }
                             else if (proc.ExitCode == 0)
@@ -1018,7 +1018,7 @@ namespace GlazePaletteSwitcher
 
                             if (!exited)
                             {
-                                errorText = "Timeout ao aplicar paleta (60s).";
+                                errorText = "Timed out applying palette (60s).";
                                 _log("Apply timeout (" + preset.Id + ")");
                             }
                             else if (proc.ExitCode == 0)
@@ -1217,7 +1217,7 @@ namespace GlazePaletteSwitcher
             // Query text or placeholder
             string activeQuery = _wallpaperMode && _wallpaperController != null ? _wallpaperController.Query : _controller.Query;
             bool hasQuery = !string.IsNullOrEmpty(activeQuery);
-            string display = hasQuery ? activeQuery : (_wallpaperMode ? "Buscar wallpaper..." : "Buscar paleta...");
+            string display = hasQuery ? activeQuery : (_wallpaperMode ? "Search wallpaper..." : "Search palette...");
             Color textColor = hasQuery ? t.Text : t.Muted;
             Font searchFont = hasQuery ? _fontSearch : _fontSearchPlaceholder;
 
@@ -1303,7 +1303,7 @@ namespace GlazePaletteSwitcher
                     g.DrawEllipse(vIconPen, vIconRect);
             }
 
-            string varLabel = _lightVariant ? "Claro" : "Escuro";
+            string varLabel = _lightVariant ? "Light" : "Dark";
             Rectangle vLblRect = new Rectangle(
                 _variantToggleRect.Left + S(23),
                 _variantToggleRect.Top,
@@ -1353,7 +1353,7 @@ namespace GlazePaletteSwitcher
                 g.DrawPath(iconPen, iconPath);
             }
 
-            string cornerLabel = _squareCorners ? "Quadradas" : "Arredondadas";
+            string cornerLabel = _squareCorners ? "Square" : "Rounded";
             Rectangle labelRect = new Rectangle(
                 _cornerToggleRect.Left + S(25),
                 _cornerToggleRect.Top,
@@ -1379,8 +1379,8 @@ namespace GlazePaletteSwitcher
             // Count badge pill
             int shown = _wallpaperMode && _wallpaperController != null ? _wallpaperController.FilteredEntries.Count : _controller.FilteredPresets.Count;
             int total = _wallpaperMode && _wallpaperController != null ? _wallpaperController.AllEntries.Count : _controller.AllPresets.Count;
-            string unitSingular = _wallpaperMode ? "wall" : "tema";
-            string unitPlural = _wallpaperMode ? "walls" : "temas";
+            string unitSingular = _wallpaperMode ? "wall" : "theme";
+            string unitPlural = _wallpaperMode ? "walls" : "themes";
             string badge = shown == total
                 ? string.Format("{0} {1}", total, total == 1 ? unitSingular : unitPlural)
                 : string.Format("{0}/{1}", shown, total);
@@ -1420,7 +1420,7 @@ namespace GlazePaletteSwitcher
                     using (SolidBrush eb = new SolidBrush(t.Muted))
                     using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                     {
-                        g.DrawString("Nenhuma paleta encontrada", _fontEmpty, eb, _listRect, sf);
+                        g.DrawString("No matching palette found", _fontEmpty, eb, _listRect, sf);
                     }
                     return;
                 }
@@ -1532,7 +1532,7 @@ namespace GlazePaletteSwitcher
                 using (SolidBrush eb = new SolidBrush(t.Muted))
                 using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 {
-                    g.DrawString("Nenhum wallpaper em ~/Pictures/wallpapers", _fontEmpty, eb, _listRect, sf);
+                    g.DrawString("No wallpapers found in ~/Pictures/wallpapers", _fontEmpty, eb, _listRect, sf);
                 }
                 return;
             }
@@ -1608,7 +1608,7 @@ namespace GlazePaletteSwitcher
                 using (SolidBrush b = new SolidBrush(t.Muted))
                 using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 {
-                    g.DrawString("Selecione uma paleta para visualizar", _fontMeta, b, _previewRect, sf);
+                    g.DrawString("Select a palette to preview", _fontMeta, b, _previewRect, sf);
                 }
                 return;
             }
@@ -1866,7 +1866,7 @@ namespace GlazePaletteSwitcher
                     g.FillRectangle(pb, Rectangle.Intersect(prog, _footerRect));
                 }
 
-                string statusMsg = (_applyingCorners || _applyingWallpaper) ? (_cornerStatusText ?? "Aplicando...") : _controller.StatusMessage;
+                string statusMsg = (_applyingCorners || _applyingWallpaper) ? (_cornerStatusText ?? "Applying...") : _controller.StatusMessage;
                 using (SolidBrush tb = new SolidBrush(t.Rose))
                 using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 {
@@ -1877,7 +1877,7 @@ namespace GlazePaletteSwitcher
 
             if (_controller.Mode == SwitcherMode.Error)
             {
-                string err = _controller.ErrorMessage + "  \u00b7  Enter tentar novamente  \u00b7  Esc fechar";
+                string err = _controller.ErrorMessage + "  \u00b7  Enter retry  \u00b7  Esc close";
                 Rectangle padRect = new Rectangle(_footerRect.Left + S(14), _footerRect.Top, _footerRect.Width - S(28), _footerRect.Height);
                 using (SolidBrush eb = new SolidBrush(t.Love))
                 using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
@@ -1900,8 +1900,8 @@ namespace GlazePaletteSwitcher
             }
 
             string hint = _wallpaperMode
-                ? "\u2191\u2193 / ^J^K navegar  \u00b7  Enter aplicar  \u00b7  ^G gerar paleta  \u00b7  ^R padr\u00e3o  \u00b7  Esc voltar"
-                : "\u2191\u2193 / ^J^K navegar  \u00b7  ^W walls  \u00b7  ^L claro/escuro  \u00b7  ^B bordas  \u00b7  Enter aplicar";
+                ? "\u2191\u2193 / ^J^K navigate  \u00b7  Enter apply  \u00b7  ^G extract palette  \u00b7  ^R default  \u00b7  Esc back"
+                : "\u2191\u2193 / ^J^K navigate  \u00b7  ^W walls  \u00b7  ^L dark/light  \u00b7  ^B corners  \u00b7  Enter apply";
             using (SolidBrush hb = new SolidBrush(t.Subtle))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {

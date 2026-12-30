@@ -1,20 +1,25 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    Bootstrap script para restaurar o setup completo em uma máquina nova.
+    Modular bootstrap script to provision a clean Windows 11 machine with httpSnooow/dotfiles.
 
 .DESCRIPTION
-    Instala Scoop, buckets, apps, aplica dotfiles via chezmoi e instala
-    extensões do VSCode/Antigravity IDE. Funciona em Windows 11 limpo.
-    Não requer Python, Node ou qualquer runtime externo.
+    Installs Scoop, buckets, CLI/desktop packages, applies dotfiles via chezmoi,
+    syncs external app configs, and installs editor extensions in user-space.
+    Supports modular flags (-DryRun, -SkipPackages, -SkipExtras, -SkipExtensions,
+    -RunAdminSetup, -RepoUrl) for forks and selective adoption.
 
 .NOTES
-    Repositório: https://github.com/httpSnooow/dotfiles
-    Autor: httpSnooow
+    Repository: https://github.com/httpSnooow/dotfiles
+    Author: httpSnooow
 #>
 param(
     [switch]$RunAdminSetup,
-    [switch]$SkipExtensions
+    [switch]$SkipPackages,
+    [switch]$SkipExtras,
+    [switch]$SkipExtensions,
+    [switch]$DryRun,
+    [string]$RepoUrl = "https://github.com/httpSnooow/dotfiles.git"
 )
 
 # ---------------------------------------------------------------------------
@@ -48,71 +53,71 @@ function Test-IsAdmin {
 
 function Warn-IfElevated {
     if (Test-IsAdmin) {
-        Write-Warn "Rodando em sessão elevada (Administrador)."
-        Write-Host "  Scoop, chezmoi e CopyQ funcionam melhor em PowerShell normal (user-space)." -ForegroundColor DarkGray
-        Write-Host "  Dica: rode bootstrap.ps1 sem Admin e use -RunAdminSetup apenas para as ACLs finais." -ForegroundColor DarkGray
+        Write-Warn "Running in an elevated session (Administrator)."
+        Write-Host "  Scoop, chezmoi, and CopyQ work best in a normal user-space PowerShell." -ForegroundColor DarkGray
+        Write-Host "  Tip: run bootstrap.ps1 without Admin and pass -RunAdminSetup only for final ACLs." -ForegroundColor DarkGray
     } else {
-        Write-Success "Rodando em user-space (recomendado para Scoop, chezmoi e CopyQ)"
+        Write-Success "Running in user-space (recommended for Scoop, chezmoi, and CopyQ)"
     }
 }
 
 function Invoke-AdminPhase {
     if (-not $RunAdminSetup) { return }
-    Write-Step "Fase privilegiada (Windhawk ACL + Phase 3 Nilesoft/LockScreen)..."
+    Write-Step "Privileged phase (Windhawk ACL + Phase 3 Nilesoft/LockScreen)..."
     $chezmoiSrc = Join-Path $env:USERPROFILE ".local\share\chezmoi"
     $scriptsToRun = @(
         (Join-Path $chezmoiSrc "extras\windhawk\setup-windhawk-ctl-acl.ps1"),
         (Join-Path $chezmoiSrc "extras\windows-themes\setup-phase3-admin.ps1")
     ) | Where-Object { Test-Path $_ }
     if ($scriptsToRun.Count -eq 0) {
-        Write-Warn "Nenhum script de fase Admin encontrado em $chezmoiSrc."
+        Write-Warn "No privileged setup scripts found in $chezmoiSrc."
         return
     }
     $cmd = ($scriptsToRun | ForEach-Object { "& `"$_`"" }) -join "; "
     if (Test-IsAdmin) {
         Invoke-Expression $cmd
     } else {
-        Write-Host "  Solicitando elevação UAC apenas para scripts de ACL/sistema..." -ForegroundColor DarkGray
+        Write-Host "  Requesting UAC elevation only for ACL/system setup scripts..." -ForegroundColor DarkGray
         Start-Process pwsh -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$cmd`"" -Verb RunAs -Wait
     }
 }
 
 # ---------------------------------------------------------------------------
-# 1. Instalar Scoop
+# 1. Install Scoop
 # ---------------------------------------------------------------------------
 function Install-Scoop {
-    Write-Step "Verificando Scoop..."
+    Write-Step "Checking Scoop..."
     if (Get-Command scoop -ErrorAction SilentlyContinue) {
-        Write-Success "Scoop já está instalado ($(scoop --version | Select-Object -First 1))"
+        Write-Success "Scoop is already installed ($(scoop --version | Select-Object -First 1))"
         return
     }
-    Write-Host "  Instalando Scoop..." -ForegroundColor DarkGray
+    Write-Host "  Installing Scoop..." -ForegroundColor DarkGray
     Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
     try {
         Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
-        Write-Success "Scoop instalado com sucesso"
+        Write-Success "Scoop installed successfully"
     } catch {
-        Write-Err "Falha ao instalar o Scoop: $_"
+        Write-Err "Failed to install Scoop: $_"
         exit 1
     }
-    # Recarregar PATH
+    # Reload PATH
     $env:PATH = [System.Environment]::GetEnvironmentVariable("PATH", "Machine") + ";" +
                 [System.Environment]::GetEnvironmentVariable("PATH", "User")
 }
 
 # ---------------------------------------------------------------------------
-# 2. Adicionar buckets necessários
+# 2. Add required Scoop buckets
 # ---------------------------------------------------------------------------
 function Add-ScoopBuckets {
-    Write-Step "Configurando buckets do Scoop..."
+    Write-Step "Configuring Scoop buckets..."
     $buckets = @("extras", "nerd-fonts", "versions")
     foreach ($bucket in $buckets) {
         $installed = scoop bucket list 2>$null | Where-Object { $_ -match "^$bucket\s" }
         if ($installed) {
-            Write-Warn "Bucket '$bucket' já adicionado"
+            Write-Warn "Bucket '$bucket' already added"
         } else {
             scoop bucket add $bucket 2>$null
-            Write-Success "Bucket '$bucket' adicionado"
+            Write-Success "Bucket '$bucket' added"
         }
     }
 }
@@ -227,28 +232,27 @@ function Install-Apps {
 # 4. Aplicar dotfiles com chezmoi
 # ---------------------------------------------------------------------------
 function Apply-Dotfiles {
-    Write-Step "Aplicando dotfiles com chezmoi..."
-    $repo = "https://github.com/httpSnooow/dotfiles.git"
+    Write-Step "Applying dotfiles with chezmoi..."
+    $repo = $RepoUrl
 
     if (-not (Get-Command chezmoi -ErrorAction SilentlyContinue)) {
-        Write-Err "chezmoi não encontrado no PATH. Verifique a instalação do Scoop."
+        Write-Err "chezmoi not found in PATH. Check Scoop installation."
         return
     }
 
-    # Verificar se já está inicializado
     $chezmoiSrc = "$env:USERPROFILE\.local\share\chezmoi"
     if (Test-Path $chezmoiSrc) {
-        Write-Warn "chezmoi já inicializado. Rodando 'chezmoi update'..."
+        Write-Warn "chezmoi already initialized. Running 'chezmoi update'..."
         chezmoi update -v
     } else {
-        Write-Host "  Clonando e aplicando $repo..." -ForegroundColor DarkGray
+        Write-Host "  Cloning and applying $repo..." -ForegroundColor DarkGray
         chezmoi init --apply $repo
     }
 
     if ($LASTEXITCODE -eq 0) {
-        Write-Success "Dotfiles aplicados com sucesso"
+        Write-Success "Dotfiles applied successfully"
     } else {
-        Write-Err "chezmoi retornou erro (código $LASTEXITCODE)"
+        Write-Err "chezmoi exited with code $LASTEXITCODE"
     }
 }
 
@@ -794,12 +798,28 @@ function Show-ManualChecklist {
 # ---------------------------------------------------------------------------
 Write-Header
 Warn-IfElevated
-Install-Scoop
-Add-ScoopBuckets
-Install-Apps
+
+if ($DryRun) {
+    Write-Step "Dry-run plan (no changes will be made):"
+    Write-Host "  RepoUrl        : $RepoUrl" -ForegroundColor DarkGray
+    Write-Host "  Packages       : $(if ($SkipPackages) { 'SKIPPED (-SkipPackages)' } else { 'Install Scoop + buckets + packages.json' })" -ForegroundColor DarkGray
+    Write-Host "  Dotfiles       : chezmoi init/update --apply" -ForegroundColor DarkGray
+    Write-Host "  Extras         : $(if ($SkipExtras) { 'SKIPPED (-SkipExtras)' } else { 'WinGet, standalone tools, Windhawk/Theme/Zen/Vencord sync' })" -ForegroundColor DarkGray
+    Write-Host "  Extensions     : $(if ($SkipExtensions) { 'SKIPPED (-SkipExtensions)' } else { 'VS Code & Antigravity IDE extensions' })" -ForegroundColor DarkGray
+    Write-Host "  Admin ACLs     : $(if ($RunAdminSetup) { 'ENABLED (-RunAdminSetup)' } else { 'OPT-IN (pass -RunAdminSetup)' })" -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Success "Dry-run complete. Re-run without -DryRun to execute."
+    exit 0
+}
+
+if (-not $SkipPackages) {
+    Install-Scoop
+    Add-ScoopBuckets
+    Install-Apps
+}
 Apply-Dotfiles
-Install-PowerShellModules
-Restore-ExtraConfigs
+if (-not $SkipPackages) { Install-PowerShellModules }
+if (-not $SkipExtras) { Restore-ExtraConfigs }
 if (-not $SkipExtensions) { Install-Extensions }
 Invoke-AdminPhase
 Show-ManualChecklist
