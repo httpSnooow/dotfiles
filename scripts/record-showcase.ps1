@@ -45,6 +45,7 @@ param(
     [double]$MaxSizeMB = 9.5,
     [switch]$AutoStage,
     [switch]$IncludeCursor,
+    [switch]$NoAudio,
     [switch]$NoClipboard,
     [switch]$OpenFolder,
     [switch]$DryRun
@@ -155,11 +156,30 @@ function Build-CaptureArgs {
 }
 
 function Build-EncodeArgs {
-    param([string]$InputPath, [string]$FinalPath, [string]$TargetFormat, [int]$WidthCap, [int]$QualityCrf, [int]$TargetFps)
+    param([string]$InputPath, [string]$FinalPath, [string]$TargetFormat, [int]$WidthCap, [int]$QualityCrf, [int]$TargetFps, [string]$AudioPath = "")
     # Clamp width to <= WidthCap while keeping even dimensions required by yuv420p
     $scaleFilter = "scale='min($WidthCap,iw)':-2:flags=lanczos"
+    $hasAudio = ($AudioPath -and (Test-Path -LiteralPath $AudioPath))
     switch ($TargetFormat) {
         "mp4" {
+            if ($hasAudio) {
+                return @(
+                    "-y", "-hide_banner", "-loglevel", "warning",
+                    "-i", $InputPath,
+                    "-stream_loop", "-1", "-i", $AudioPath,
+                    "-map", "0:v:0", "-map", "1:a:0",
+                    "-vf", $scaleFilter,
+                    "-c:v", "libx264",
+                    "-preset", "slow",
+                    "-crf", "$QualityCrf",
+                    "-pix_fmt", "yuv420p",
+                    "-c:a", "aac",
+                    "-b:a", "128k",
+                    "-shortest",
+                    "-movflags", "+faststart",
+                    $FinalPath
+                )
+            }
             return @(
                 "-y", "-hide_banner", "-loglevel", "warning",
                 "-i", $InputPath,
@@ -174,6 +194,24 @@ function Build-EncodeArgs {
             )
         }
         "webm" {
+            if ($hasAudio) {
+                return @(
+                    "-y", "-hide_banner", "-loglevel", "warning",
+                    "-i", $InputPath,
+                    "-stream_loop", "-1", "-i", $AudioPath,
+                    "-map", "0:v:0", "-map", "1:a:0",
+                    "-vf", $scaleFilter,
+                    "-c:v", "libvpx-vp9",
+                    "-b:v", "0",
+                    "-crf", "$([math]::Min(40, $QualityCrf + 8))",
+                    "-row-mt", "1",
+                    "-pix_fmt", "yuv420p",
+                    "-c:a", "libopus",
+                    "-b:a", "96k",
+                    "-shortest",
+                    $FinalPath
+                )
+            }
             return @(
                 "-y", "-hide_banner", "-loglevel", "warning",
                 "-i", $InputPath,
@@ -211,7 +249,7 @@ if ($DryRun) {
     if ($AutoStage) {
         Write-Output "DRY-RUN AUTOSTAGE: stage_workspace=$resolvedStageWs active_palette=$($palState.Preset)($($palState.Variant))"
         if ($Preset -eq "demo") {
-            Write-Output "DRY-RUN CHOREOGRAPHY: focus ws $resolvedStageWs -> 3x wezterm (btop + fastfetch + yazi) -> palette-switcher (Alt+Shift+T) -> workspace-overview (Alt+W) -> control-center -> cleanup"
+            Write-Output "DRY-RUN CHOREOGRAPHY: focus ws $resolvedStageWs -> 4x wezterm (btop + fastfetch + yazi + cava with ambient audio) -> palette-switcher (Alt+Shift+T) -> workspace-overview (Alt+W) -> control-center -> cleanup"
         } elseif ($Preset -eq "palette-reel") {
             $reelList = ($ReelPresets -join ", ")
             Write-Output "DRY-RUN CHOREOGRAPHY: focus ws $resolvedStageWs -> wezterm fastfetch -> dawn light -> [$reelList] -> restore $($palState.Preset)($($palState.Variant))"
@@ -266,6 +304,10 @@ $switcherExe = Join-Path $env:USERPROFILE ".glzr\palette-switcher\glazewm-palett
 $overviewSendExe = Join-Path $env:USERPROFILE ".glzr\workspace-overview\glazewm-workspace-overview-send.exe"
 $controlCenterExe = Join-Path $env:USERPROFILE ".glzr\control-center\glazewm-control-center.exe"
 $switchScript = Join-Path $RepoRoot "scripts\switch_palette.ps1"
+$audioGenScript = Join-Path $RepoRoot "scripts\generate_showcase_audio.py"
+$cavaConfigPath = Join-Path $env:USERPROFILE ".config\cava\config"
+$cavaCmd = Get-Command cava -ErrorAction SilentlyContinue
+$ffplayCmd = Get-Command ffplay -ErrorAction SilentlyContinue
 
 function Focus-GlazeWorkspace([string]$WsName) {
     if ($glazeCmd -and $WsName) {
@@ -292,11 +334,14 @@ function Close-TempProcesses([System.Collections.Generic.List[object]]$Procs) {
 }
 
 $rawPath = "$OutPath.raw.mp4"
+$audioWav = Join-Path $env:TEMP "dotfiles-record-audio.wav"
+$useAudio = (-not $NoAudio) -and (Test-Path -LiteralPath $audioGenScript)
 $origWorkspace = if ($AutoStage) { Get-FocusedWorkspaceName } else { "" }
 $origPalette = if ($AutoStage) { Get-ActiveLocalPaletteState } else { $null }
 $paletteSwitched = $false
 $tempProcs = New-Object System.Collections.Generic.List[object]
 $ffProc = $null
+$audioProc = $null
 
 Write-Host ""
 Write-Host "=== Showcase Recorder ($Preset · $Format · ${capW}x${capH} @ ${Fps}fps · ${effectiveDuration}s) ===" -ForegroundColor Cyan
@@ -317,39 +362,59 @@ try {
         Focus-GlazeWorkspace $resolvedStageWs
         Start-Sleep -Milliseconds 500
 
+        # Pre-generate ambient WAV BEFORE starting FFmpeg so the video has zero dead startup time
+        if ($Preset -eq "demo" -and $useAudio -and $ffplayCmd) {
+            & python $audioGenScript --out $audioWav --duration 12 --volume 0.30 | Out-Null
+            if (Test-Path -LiteralPath $audioWav) {
+                $audioProc = Start-Process -FilePath $ffplayCmd.Source -ArgumentList @(
+                    "-nodisp", "-loglevel", "quiet", "-loop", "0", "-volume", "65", $audioWav
+                ) -WindowStyle Hidden -PassThru
+                if ($audioProc) { $tempProcs.Add($audioProc) }
+            }
+        }
+
         $ffProc = Start-Process -FilePath $ffmpeg.Source -ArgumentList $captureArgs -NoNewWindow -PassThru
         Start-Sleep -Milliseconds 600
 
         if ($Preset -eq "demo") {
-            # Beat 1: Clean desktop (1.5s) -> Tiling 3 panes (4.5s)
-            Start-Sleep -Milliseconds 1200
+            # Beat 1: Clean desktop (1.2s) -> Tiling 4 panes with live Cava visualizer
+            Start-Sleep -Milliseconds 1100
             $tempProcs.Add((Start-TempWezTerm @("btop") @("--config", "font_size=10.0")))
-            Start-Sleep -Milliseconds 900
+            Start-Sleep -Milliseconds 850
             $tempProcs.Add((Start-TempWezTerm @("pwsh", "-NoLogo", "-NoExit", "-Command", "Clear-Host; fastfetch") @("--config", "font_size=10.5")))
-            Start-Sleep -Milliseconds 900
+            Start-Sleep -Milliseconds 850
             $tempProcs.Add((Start-TempWezTerm @("yazi", $RepoRoot)))
-            Start-Sleep -Milliseconds 2600
+            Start-Sleep -Milliseconds 850
+            if ($cavaCmd) {
+                if ($glazeCmd) {
+                    & $glazeCmd.Source command set-tiling-direction vertical 2>&1 | Out-Null
+                    Start-Sleep -Milliseconds 180
+                }
+                $cavaArgs = if (Test-Path -LiteralPath $cavaConfigPath) { @($cavaCmd.Source, "-p", $cavaConfigPath) } else { @($cavaCmd.Source) }
+                $tempProcs.Add((Start-TempWezTerm $cavaArgs))
+            }
+            Start-Sleep -Milliseconds 2500
 
-            # Beat 2: Palette Switcher modal (3.5s)
+            # Beat 2: Palette Switcher modal (3.4s)
             if (Test-Path -LiteralPath $switcherExe) {
                 $swProc = Start-Process -FilePath $switcherExe -ArgumentList @("--auto-close-ms", "3400", "--dry-run") -PassThru
                 if ($swProc) { $tempProcs.Add($swProc) }
-                Start-Sleep -Milliseconds 3800
+                Start-Sleep -Milliseconds 3700
             }
 
-            # Beat 3: Workspace Overview hyprexpo (3.2s)
+            # Beat 3: Workspace Overview hyprexpo (3.0s)
             if (Test-Path -LiteralPath $overviewSendExe) {
                 & $overviewSendExe toggle 2>&1 | Out-Null
-                Start-Sleep -Milliseconds 3000
+                Start-Sleep -Milliseconds 2900
                 & $overviewSendExe toggle 2>&1 | Out-Null
-                Start-Sleep -Milliseconds 600
+                Start-Sleep -Milliseconds 550
             }
 
             # Beat 4: Control Center (2.6s)
             if (Test-Path -LiteralPath $controlCenterExe) {
                 $ccProc = Start-Process -FilePath $controlCenterExe -ArgumentList @("--auto-close-ms", "2600") -PassThru
                 if ($ccProc) { $tempProcs.Add($ccProc) }
-                Start-Sleep -Milliseconds 2900
+                Start-Sleep -Milliseconds 2800
             }
         } elseif ($Preset -eq "palette-reel") {
             $tempProcs.Add((Start-TempWezTerm @("pwsh", "-NoLogo", "-NoExit", "-Command", "Clear-Host; fastfetch")))
@@ -384,7 +449,8 @@ try {
     }
 
     Write-Host "Encoding optimized $Format ($MaxWidth px max width)..." -ForegroundColor Cyan
-    $encodeArgs = Build-EncodeArgs -InputPath $rawPath -FinalPath $OutPath -TargetFormat $Format -WidthCap $MaxWidth -QualityCrf $Crf -TargetFps $Fps
+    $muxAudioPath = if ($useAudio -and (Test-Path -LiteralPath $audioWav) -and ($Format -ne "gif")) { $audioWav } else { "" }
+    $encodeArgs = Build-EncodeArgs -InputPath $rawPath -FinalPath $OutPath -TargetFormat $Format -WidthCap $MaxWidth -QualityCrf $Crf -TargetFps $Fps -AudioPath $muxAudioPath
     & $ffmpeg.Source @encodeArgs
     if ($LASTEXITCODE -ne 0) {
         throw "FFmpeg encoding failed with exit code $LASTEXITCODE"
@@ -412,8 +478,9 @@ try {
     if ($ffProc -and -not $ffProc.HasExited) {
         try { Stop-Process -Id $ffProc.Id -Force -ErrorAction SilentlyContinue } catch {}
     }
-    Remove-Item -LiteralPath $rawPath -Force -ErrorAction SilentlyContinue
     Close-TempProcesses $tempProcs
+    Remove-Item -LiteralPath $rawPath -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $audioWav -Force -ErrorAction SilentlyContinue
     if ($paletteSwitched -and $origPalette -and (Test-Path -LiteralPath $switchScript)) {
         Write-Host "Restoring original palette: $($origPalette.Preset) ($($origPalette.Variant))..." -ForegroundColor DarkGray
         & pwsh -NoProfile -ExecutionPolicy Bypass -File $switchScript -Preset $origPalette.Preset -Variant $origPalette.Variant -Force -SkipFlowRestart | Out-Null

@@ -38,6 +38,7 @@ param(
     [switch]$Optimize,
     [switch]$RefreshAssets,
     [switch]$CopyPath,
+    [switch]$NoAudio,
     [switch]$DryRun
 )
 
@@ -51,7 +52,7 @@ if (-not $OutputDir) {
 $ShotSpecs = [ordered]@{
     desktop          = "Clean desktop (empty workspace showing YASB bar + wallpaper)"
     terminal         = "WezTerm frosted Acrylic with Starship prompt + fastfetch"
-    tiling           = "GlazeWM tiling layout (WezTerm fastfetch + btop + yazi + tacky-borders)"
+    tiling           = "GlazeWM tiling layout (WezTerm fastfetch + btop + yazi + cava audio visualizer + tacky-borders)"
     browser          = "Zen Browser with Nebula CSS + offline Startpage"
     editor           = "Neovim read-only inside WezTerm (palette.lua + lualine)"
     switcher         = "Palette Switcher modal (Alt+Shift+T) showing ^L Dark/Light & ^B Corner toggles"
@@ -155,7 +156,7 @@ if ($DryRun) {
             switch ($name) {
                 "desktop"  { $stageNote = " [stage: focus ws $resolvedStageWs]" }
                 "terminal" { $stageNote = " [stage: wezterm-gui -> fastfetch]" }
-                "tiling"   { $stageNote = " [stage: 3x wezterm-gui -> fastfetch + btop + yazi]" }
+                "tiling"   { $stageNote = " [stage: 4x wezterm-gui -> btop + fastfetch + yazi + cava (with ambient audio)]" }
                 "browser"  { $stageNote = " [stage: zen --new-window startpage/index.html]" }
                 "editor"   { $stageNote = " [stage: wezterm-gui -> nvim -R scripts/palette_targets.py]" }
                 "switcher" { $stageNote = " [stage: wezterm-gui + glazewm-palette-switcher --auto-close-ms 3500]" }
@@ -238,6 +239,19 @@ $switcherExe = Join-Path $env:USERPROFILE ".glzr\palette-switcher\glazewm-palett
 $overviewSendExe = Join-Path $env:USERPROFILE ".glzr\workspace-overview\glazewm-workspace-overview-send.exe"
 $controlCenterExe = Join-Path $env:USERPROFILE ".glzr\control-center\glazewm-control-center.exe"
 $switchScript = Join-Path $RepoRoot "scripts\switch_palette.ps1"
+$audioGenScript = Join-Path $RepoRoot "scripts\generate_showcase_audio.py"
+$cavaConfigPath = Join-Path $env:USERPROFILE ".config\cava\config"
+$cavaCmd = Get-Command cava -ErrorAction SilentlyContinue
+$ffplayCmd = Get-Command ffplay -ErrorAction SilentlyContinue
+
+function Start-ShowcaseAudio([string]$WavPath) {
+    if ($NoAudio -or -not $ffplayCmd -or -not (Test-Path -LiteralPath $audioGenScript)) { return $null }
+    & python $audioGenScript --out $WavPath --duration 12 --volume 0.30 | Out-Null
+    if (-not (Test-Path -LiteralPath $WavPath)) { return $null }
+    return Start-Process -FilePath $ffplayCmd.Source -ArgumentList @(
+        "-nodisp", "-loglevel", "quiet", "-loop", "0", "-volume", "65", $WavPath
+    ) -WindowStyle Hidden -PassThru
+}
 
 function Save-MonitorScreenshot([string]$OutPath) {
     $tmpPng = if ($Format -eq "webp") { "$OutPath.tmp.png" } else { $OutPath }
@@ -335,13 +349,32 @@ try {
                         Save-MonitorScreenshot $outFile
                     }
                     "tiling" {
-                        $tempProcs.Add((Start-TempWezTerm @("btop") @("--config", "font_size=10.0")))
-                        Start-Sleep -Milliseconds 1100
-                        $tempProcs.Add((Start-TempWezTerm @("pwsh", "-NoLogo", "-NoExit", "-Command", "Clear-Host; fastfetch") @("--config", "font_size=10.5")))
-                        Start-Sleep -Milliseconds 1100
-                        $tempProcs.Add((Start-TempWezTerm @("yazi", $RepoRoot)))
-                        Start-Sleep -Milliseconds 2200
-                        Save-MonitorScreenshot $outFile
+                        $audioWav = Join-Path $env:TEMP "dotfiles-showcase-audio.wav"
+                        $audioProc = Start-ShowcaseAudio $audioWav
+                        if ($audioProc) { $tempProcs.Add($audioProc) }
+                        try {
+                            $tempProcs.Add((Start-TempWezTerm @("btop") @("--config", "font_size=10.0")))
+                            Start-Sleep -Milliseconds 1100
+                            $tempProcs.Add((Start-TempWezTerm @("pwsh", "-NoLogo", "-NoExit", "-Command", "Clear-Host; fastfetch") @("--config", "font_size=10.5")))
+                            Start-Sleep -Milliseconds 1100
+                            $tempProcs.Add((Start-TempWezTerm @("yazi", $RepoRoot)))
+                            Start-Sleep -Milliseconds 1100
+                            if ($cavaCmd) {
+                                if ($glazeCmd) {
+                                    & $glazeCmd.Source command set-tiling-direction vertical 2>&1 | Out-Null
+                                    Start-Sleep -Milliseconds 200
+                                }
+                                $cavaArgs = if (Test-Path -LiteralPath $cavaConfigPath) { @($cavaCmd.Source, "-p", $cavaConfigPath) } else { @($cavaCmd.Source) }
+                                $tempProcs.Add((Start-TempWezTerm $cavaArgs))
+                                Start-Sleep -Milliseconds 2200
+                            } else {
+                                Start-Sleep -Milliseconds 1600
+                            }
+                            Save-MonitorScreenshot $outFile
+                        } finally {
+                            Close-TempProcesses $tempProcs $tempHwnds
+                            Remove-Item -LiteralPath $audioWav -Force -ErrorAction SilentlyContinue
+                        }
                     }
                     "browser" {
                         if (-not $zenExe) {

@@ -38,6 +38,7 @@ def test_record_showcase_dry_run_presets_and_formats():
     out = res_demo.stdout
     assert "DRY-RUN RECORD: preset=demo format=mp4 fps=30" in out
     assert "DRY-RUN AUTOSTAGE:" in out
+    assert "cava with ambient audio" in out
     assert "workspace-overview (Alt+W)" in out
     assert "-f gdigrab" in out
     assert "-movflags +faststart" in out
@@ -70,3 +71,19 @@ def test_record_showcase_dry_run_presets_and_formats():
     assert res_webm.returncode == 0, res_webm.stderr + res_webm.stdout
     assert "format=webm fps=30 duration=12s" in res_webm.stdout
     assert "libvpx-vp9" in res_webm.stdout
+
+
+def test_generate_showcase_audio_produces_valid_stereo_wav(tmp_path):
+    import sys
+    import wave
+
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import generate_showcase_audio as gsa  # noqa: E402
+
+    wav_path = gsa.synthesize_showcase_wav(tmp_path / "loop.wav", duration_s=1.0, volume=0.25)
+    assert wav_path.is_file()
+    with wave.open(str(wav_path), "rb") as wf:
+        assert wf.getnchannels() == 2
+        assert wf.getsampwidth() == 2
+        assert wf.getframerate() == 44100
+        assert wf.getnframes() == 44100
