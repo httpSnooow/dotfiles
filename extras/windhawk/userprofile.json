@@ -5,6 +5,15 @@
   },
   "id": "{294E435C-52E2-4C85-9CAE-B439F5672EBC}",
   "mods": {
+    "alt-tab-flip-3d": {
+      "latestVersion": "1.8.0",
+      "version": "1.8.0"
+    },
+    "cursor-motion-blur": {
+      "disabled": true,
+      "latestVersion": "2.0",
+      "version": "2.0"
+    },
     "custom-corner-radius": {
       "disabled": true,
       "latestVersion": "1.4",
@@ -15,16 +24,38 @@
       "latestVersion": "1.4.2",
       "version": "1.4.2"
     },
+    "desktop-snowfall": {
+      "disabled": true,
+      "latestVersion": "1.2.1",
+      "version": "1.2.1"
+    },
+    "explorer-context-menu-classic": {
+      "disabled": true,
+      "latestVersion": "1.0.2",
+      "version": "1.0.2"
+    },
     "explorer-details-better-file-sizes": {
       "latestVersion": "1.6",
       "version": "1.6"
+    },
+    "explorer-hide-focus-border": {
+      "latestVersion": "1.0.0",
+      "version": "1.0.0"
+    },
+    "explorer-treeline-killer": {
+      "latestVersion": "1.0.1",
+      "version": "1.0.1"
+    },
+    "file-explorer-content-animation": {
+      "latestVersion": "1.0.4",
+      "version": "1.0.4"
     },
     "fix-explorer-white-flash": {
       "latestVersion": "1.4",
       "version": "1.4"
     },
     "hide-start-button": {
-      "latestVersion": "1.0",
+      "latestVersion": "1.0.1",
       "version": "1.0"
     },
     "hide-titlebar-elements": {
@@ -36,29 +67,56 @@
       "version": "1.3"
     },
     "invisible-borders": {
+      "disabled": true,
       "latestVersion": "1.0.0",
-      "version": "1.0.0",
-      "disabled": true
+      "version": "1.0.0"
+    },
+    "lock-screen-clock-styler": {
+      "latestVersion": "3.2.0",
+      "version": "3.1.0"
     },
     "macos-minimize-animation": {
-      "version": "3.3.1",
+      "disabled": true,
       "latestVersion": "3.3.1",
-      "disabled": true
+      "version": "3.3.1"
+    },
+    "modern-run-dialog-ui": {
+      "disabled": true,
+      "latestVersion": "7.0.1.0",
+      "version": "7.0.1.0"
+    },
+    "modernize-folder-picker-dialog": {
+      "latestVersion": "1.0.0",
+      "version": "1.0.0"
+    },
+    "mond-desktop-clock": {
+      "disabled": true,
+      "latestVersion": "5.1",
+      "version": "5.1"
+    },
+    "no-focus-rectangle": {
+      "latestVersion": "1.0.2",
+      "version": "1.0.2"
     },
     "overhaulded-alt-tab": {
       "disabled": true,
       "latestVersion": "1.3.3",
       "version": "1.3.3"
     },
+    "pointer-afterimage-motion-blur": {
+      "disabled": true,
+      "latestVersion": "1.2",
+      "version": "1.2"
+    },
     "prevent-focus-stealing": {
+      "disabled": true,
       "latestVersion": "1.0.2",
-      "version": "1.0.2",
-      "disabled": true
+      "version": "1.0.2"
     },
     "radial-window-switcher": {
+      "disabled": true,
       "latestVersion": "1.0.0",
-      "version": "1.0.0",
-      "disabled": true
+      "version": "1.0.0"
     },
     "shell-flyout-positions": {
       "latestVersion": "1.4",
@@ -69,9 +127,17 @@
       "latestVersion": "3.2",
       "version": "3.1"
     },
+    "taskbar-auto-hide-keyboard-only": {
+      "latestVersion": "2.3.1",
+      "version": "2.3.1"
+    },
     "taskbar-autohide-instant-show": {
       "latestVersion": "2.2",
       "version": "2.2"
+    },
+    "taskbar-button-click": {
+      "latestVersion": "1.0.9",
+      "version": "1.0.9"
     },
     "taskbar-dock-animation": {
       "disabled": true,
@@ -79,9 +145,9 @@
       "version": "1.9.3"
     },
     "taskbar-dock-animation-plus": {
+      "disabled": true,
       "latestVersion": "2.0.1",
-      "version": "2.0.1",
-      "disabled": true
+      "version": "2.0.1"
     },
     "taskbar-elastic-pill": {
       "latestVersion": "2.0.1",
@@ -96,6 +162,10 @@
       "disabled": true,
       "latestVersion": "1.3.5",
       "version": "1.3.3"
+    },
+    "taskbar-thumbnails": {
+      "latestVersion": "1.2.1",
+      "version": "1.2.1"
     },
     "taskbar-tray-system-icon-tweaks": {
       "latestVersion": "1.3.2",
@@ -119,9 +189,14 @@
       "version": "1.4"
     },
     "volu-macos-volume-hud": {
+      "disabled": true,
       "latestVersion": "1.0.0",
-      "version": "1.0.0",
-      "disabled": true
+      "version": "1.0.0"
+    },
+    "win11-accent-border": {
+      "disabled": true,
+      "latestVersion": "1.0.5",
+      "version": "1.0.5"
     },
     "windows-11-file-explorer-styler": {
       "latestVersion": "1.7.2",
@@ -150,92 +225,17 @@
     },
     "windows-animations": {
       "disabled": false,
-      "version": "1.3.7",
-      "latestVersion": "1.3.7"
+      "latestVersion": "1.3.7",
+      "version": "1.3.7"
     },
     "winui-context-menu-animation": {
-      "version": "1.0.2.1",
-      "latestVersion": "1.0.2.1"
-    },
-    "modernize-folder-picker-dialog": {
-      "version": "1.0.0",
-      "latestVersion": "1.0.0"
-    },
-    "alt-tab-flip-3d": {
-      "version": "1.8.0",
-      "latestVersion": "1.8.0"
-    },
-    "lock-screen-clock-styler": {
-      "version": "3.1.0",
-      "latestVersion": "3.2.0"
-    },
-    "pointer-afterimage-motion-blur": {
-      "version": "1.2",
-      "latestVersion": "1.2",
-      "disabled": true
-    },
-    "win11-accent-border": {
-      "version": "1.0.5",
-      "latestVersion": "1.0.5",
-      "disabled": true
+      "latestVersion": "1.0.2.1",
+      "version": "1.0.2.1"
     },
     "wobbly-windows": {
-      "version": "0.115.4",
+      "disabled": true,
       "latestVersion": "0.115.4",
-      "disabled": true
-    },
-    "mond-desktop-clock": {
-      "version": "5.1",
-      "disabled": true,
-      "latestVersion": "5.1"
-    },
-    "modern-run-dialog-ui": {
-      "version": "7.0.1.0",
-      "disabled": true,
-      "latestVersion": "7.0.1.0"
-    },
-    "cursor-motion-blur": {
-      "version": "2.0",
-      "disabled": true,
-      "latestVersion": "2.0"
-    },
-    "desktop-snowfall": {
-      "version": "1.2.1",
-      "disabled": true,
-      "latestVersion": "1.2.1"
-    },
-    "explorer-hide-focus-border": {
-      "version": "1.0.0",
-      "latestVersion": "1.0.0"
-    },
-    "taskbar-auto-hide-keyboard-only": {
-      "version": "2.3.1",
-      "latestVersion": "2.3.1"
-    },
-    "no-focus-rectangle": {
-      "version": "1.0.2",
-      "latestVersion": "1.0.2"
-    },
-    "explorer-treeline-killer": {
-      "version": "1.0.1",
-      "latestVersion": "1.0.1"
-    },
-    "taskbar-thumbnails": {
-      "version": "1.2.1",
-      "latestVersion": "1.2.1"
-    },
-    "explorer-context-menu-classic": {
-      "version": "1.0.2",
-      "latestVersion": "1.0.2",
-      "disabled": true
-    },
-    "file-explorer-content-animation": {
-      "version": "1.0.4",
-      "latestVersion": "1.0.4"
-    },
-    "taskbar-button-click": {
-      "version": "1.0.9",
-      "latestVersion": "1.0.9"
+      "version": "0.115.4"
     }
   },
   "os": "10.0.26200"

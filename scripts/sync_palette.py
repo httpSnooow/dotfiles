@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
         return 0
 
     if args.classify_status:
-        raw_lines = [line.rstrip("\r\n") for line in sys.stdin if line.rstrip("\r\n")]
+        raw_lines = [line.lstrip("\ufeff").rstrip("\r\n") for line in sys.stdin if line.lstrip("\ufeff").rstrip("\r\n")]
         try:
             classified = pr.classify_chezmoi_status(root, home_override or Path.home(), raw_lines)
         except pl.PaletteError as exc:

@@ -95,12 +95,12 @@ def test_runtime_hashes_distinguish_repo_edit_from_manual_home_edit(tmp_path: pa
     assert ".wezterm.lua" in recorded
     assert ".config/yasb/config.yaml" in recorded
 
-    # 2. Clean state: 0 conflicts, 0 pending
+    # 2. Clean state (including UTF-8 BOM on line 0 from Windows PowerShell 5.1): 0 conflicts, 0 pending
     res_clean = pr.classify_chezmoi_status(
         repo,
         fake_home,
         [
-            "MM .wezterm.lua",
+            "\ufeffMM .wezterm.lua",
             "MM .config/yasb/styles.css",
             "MM .config/yasb/config.yaml",
             "MM .glzr/glazewm/config.yaml",

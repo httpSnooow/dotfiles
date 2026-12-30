@@ -140,6 +140,11 @@ if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'd
         }
         Set-PSReadLineKeyHandler -Key UpArrow -Function HistorySearchBackward
         Set-PSReadLineKeyHandler -Key DownArrow -Function HistorySearchForward
+        Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
+        Set-PSReadLineKeyHandler -Chord 'Ctrl+d' -Function DeleteCharOrExit
+        if ($psrl.Version -ge [version]'2.2.0') {
+            Set-PSReadLineKeyHandler -Key F2 -Function SwitchPredictionView
+        }
 
         $script:__fzfExe = [System.IO.Path]::Combine($env:LOCALAPPDATA, "Microsoft\WinGet\Packages\junegunn.fzf_Microsoft.Winget.Source_8wekyb3d8bbwe\fzf.exe")
         if (-not [System.IO.File]::Exists($script:__fzfExe)) { $script:__fzfExe = "fzf" }

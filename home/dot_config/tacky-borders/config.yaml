@@ -40,7 +40,7 @@ global:
       - type: Fade
         duration: 150
         easing: EaseInOutQuad
-    fps: 30
+    fps: 60
     enabled: True
 
   effects:
@@ -202,6 +202,6 @@ window_rules:
     name: "Picture-in-Picture"
     enabled: False
 
-  - match: Process
-    name: "seelen-ui"
+  - match: Class
+    name: "WinUIDesktopWin32WindowClass"
     enabled: False

@@ -17,8 +17,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 try {
-    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-    [Console]::InputEncoding = [System.Text.Encoding]::UTF8
+    $utf8Console = New-Object System.Text.UTF8Encoding($false)
+    [Console]::OutputEncoding = $utf8Console
+    [Console]::InputEncoding = $utf8Console
 } catch {
 }
 
