@@ -4,8 +4,8 @@ general:
   startup_commands:
     # anterior: - "shell-exec zebar" (~824 MB WS em 14 processos WebView2 -> migrado para YASB ~110 MB em 1 processo)
     - "shell-exec C:/Program Files/YASB/yasb.exe"
-    # Unified C# daemon host (single CLR hosting focus-trail, auto-tiling, smart-focus, scratchpad, window-animations, osd, inactive-dim, idle-daemon & workspace-overview)
-    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/daemon/glazewm-daemon.exe"
+    # Unified C# daemon host supervised by pure-C watchdog (~1.5 MB, 0% idle CPU) hosting 9 continuous modules
+    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/daemon/glazewm-daemon-watch.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/.glzr/tacky-borders/tacky-borders.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flameshot/current/bin/flameshot.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flow-launcher/current/Flow.Launcher.exe"
@@ -169,6 +169,7 @@ window_rules:
     match:
       - window_process: {equals: "yasb"}
       - window_process: {equals: "glazewm-daemon"}
+      - window_process: {equals: "glazewm-daemon-watch"}
       - window_process: {equals: "glazewm-focus-trail"}
       - window_process: {equals: "glazewm-smart-focus"}
       - window_process: {equals: "glazewm-smart-focus-send"}
@@ -184,6 +185,8 @@ window_rules:
       - window_process: {equals: "glazewm-power-menu"}
       - window_process: {equals: "glazewm-palette-switcher"}
       - window_process: {equals: "glazewm-flow"}
+      - window_process: {equals: "glazewm-control-center"}
+      - window_process: {equals: "glazewm-wallpaper-transition"}
       - window_process: {equals: "tacky-borders"}
       - window_process: {equals: "espansod"}
       - window_process: {equals: "AutoHideMouseCursor"}
@@ -283,6 +286,12 @@ keybindings:
     bindings: ["alt+shift+m"]
   - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/flow/glazewm-flow.exe deep-work"]
     bindings: ["alt+shift+x"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/flow/glazewm-flow.exe capture"]
+    bindings: ["alt+shift+g"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/control-center/glazewm-control-center.exe"]
+    bindings: ["alt+shift+o"]
+  - commands: ["shell-exec --hide-window python {{ .chezmoi.homeDir }}/.config/yasb/status_badges.py --toggle-caffeine"]
+    bindings: ["alt+shift+i"]
 
   # Scratchpad (Hyprland specialworkspace + named special:term/pad/btop slots: resident daemon + <5ms C trigger).
   - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/scratchpad/glazewm-scratchpad-send.exe toggle"]

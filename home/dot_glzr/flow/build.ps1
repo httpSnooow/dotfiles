@@ -13,13 +13,15 @@ if (-not (Test-Path $Csc)) {
 $Refs = @(
     "/r:System.dll",
     "/r:System.Core.dll",
+    "/r:System.Drawing.dll",
+    "/r:System.Windows.Forms.dll",
     "/r:System.Web.Extensions.dll"
 )
 
 if ($Test) {
     $SrcDir = Join-Path $Root "src"
     $LogicFiles = Get-ChildItem -Path $SrcDir -Filter "*.cs" |
-        Where-Object { $_.Name -ne "Program.cs" } |
+        Where-Object { $_.Name -ne "Program.cs" -and $_.Name -ne "QuickCaptureForm.cs" } |
         ForEach-Object { $_.FullName }
     $TestFile = Join-Path $Root "tests\RunTests.cs"
     $TestExe = Join-Path $Root "tests\RunTests.exe"

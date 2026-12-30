@@ -99,6 +99,10 @@ window_rules:
     enabled: False
 
   - match: Process
+    name: "glazewm-daemon-watch"
+    enabled: False
+
+  - match: Process
     name: "glazewm-focus-trail"
     enabled: False
 
@@ -152,6 +156,14 @@ window_rules:
 
   - match: Process
     name: "glazewm-flow"
+    enabled: False
+
+  - match: Process
+    name: "glazewm-control-center"
+    enabled: False
+
+  - match: Process
+    name: "glazewm-wallpaper-transition"
     enabled: False
 
   - match: Process

@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
+using System.Windows.Forms;
 
 namespace GlazeFlow
 {
@@ -73,6 +74,21 @@ namespace GlazeFlow
     {
         private const string IpcUri = "ws://127.0.0.1:6123";
 
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDPIAware();
+
         private sealed class AppTarget
         {
             public string[] Processes;
@@ -113,6 +129,26 @@ namespace GlazeFlow
                         Tuple.Create(Path.Combine(LocalApp(), @"Discord\Update.exe"), "--processStart Discord.exe"),
                         Tuple.Create(Path.Combine(LocalApp(), @"Programs\Vesktop\Vesktop.exe"), ""))
                 }
+            },
+            {
+                "term",
+                new AppTarget
+                {
+                    Processes = new[] { "wezterm-gui" },
+                    ResolveSpawn = () => FirstExisting(
+                        Tuple.Create(Path.Combine(LocalApp(), @"Programs\WezTerm\wezterm-gui.exe"), "start --always-new-process"),
+                        Tuple.Create(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"scoop\apps\wezterm\current\wezterm-gui.exe"), "start --always-new-process"))
+                }
+            },
+            {
+                "sioyek",
+                new AppTarget
+                {
+                    Processes = new[] { "sioyek" },
+                    ResolveSpawn = () => FirstExisting(
+                        Tuple.Create(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"scoop\apps\sioyek\current\sioyek.exe"), ""),
+                        Tuple.Create("sioyek.exe", ""))
+                }
             }
         };
 
@@ -147,6 +183,18 @@ namespace GlazeFlow
                 if (cmd == "deep-work")
                 {
                     return RunDeepWork().GetAwaiter().GetResult();
+                }
+                if (cmd == "capture")
+                {
+                    return RunQuickCapture(args);
+                }
+                if (cmd == "scene" && args.Length >= 2)
+                {
+                    return RunScene(args[1].Trim()).GetAwaiter().GetResult();
+                }
+                if (cmd == "pomo")
+                {
+                    return RunPomodoro(args);
                 }
                 return 1;
             }
@@ -216,6 +264,207 @@ namespace GlazeFlow
                 SaveState(statePath, plan.NextState);
                 return 0;
             }
+        }
+
+        private static string GetForegroundContextLabel()
+        {
+            try
+            {
+                IntPtr fg = GetForegroundWindow();
+                if (fg == IntPtr.Zero) return string.Empty;
+                uint pid;
+                GetWindowThreadProcessId(fg, out pid);
+                string proc = string.Empty;
+                if (pid > 0)
+                {
+                    try { using (Process p = Process.GetProcessById((int)pid)) { proc = p.ProcessName; } } catch { }
+                }
+                StringBuilder sb = new StringBuilder(256);
+                GetWindowText(fg, sb, sb.Capacity);
+                string title = sb.ToString().Trim();
+                if (!string.IsNullOrEmpty(proc) && !string.IsNullOrEmpty(title))
+                {
+                    if (title.Length > 28) title = title.Substring(0, 27) + "…";
+                    return proc + " · " + title;
+                }
+                return !string.IsNullOrEmpty(proc) ? proc : title;
+            }
+            catch { return string.Empty; }
+        }
+
+        private static int RunQuickCapture(string[] args)
+        {
+            try
+            {
+                if (!SetProcessDpiAwarenessContext(new IntPtr(-4)))
+                    SetProcessDPIAware();
+            }
+            catch { try { SetProcessDPIAware(); } catch { } }
+
+            string prefill = string.Empty;
+            bool demoMode = false;
+            string contextOverride = null;
+            for (int i = 1; i < args.Length; i++)
+            {
+                if (string.Equals(args[i], "--prefill", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                    prefill = args[++i];
+                else if (string.Equals(args[i], "--context", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                    contextOverride = args[++i];
+                else if (string.Equals(args[i], "--demo", StringComparison.OrdinalIgnoreCase))
+                    demoMode = true;
+            }
+
+            string ctx = contextOverride ?? GetForegroundContextLabel();
+            string homeDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            CaptureTheme theme = CaptureTheme.Load(homeDir);
+
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+
+            using (QuickCaptureForm form = new QuickCaptureForm(theme, ctx, prefill, demoMode))
+            {
+                if (form.ShowDialog() == DialogResult.OK && !string.IsNullOrWhiteSpace(form.CapturedNote))
+                {
+                    string entry = FlowEngine.FormatQuickCaptureEntry(form.CapturedNote, ctx, DateTime.Now);
+                    if (!string.IsNullOrEmpty(entry))
+                    {
+                        string docsDir = Path.Combine(homeDir, "Documents");
+                        Directory.CreateDirectory(docsDir);
+                        string padPath = Path.Combine(docsDir, "scratchpad.md");
+                        AppendCaptureEntry(padPath, entry);
+                    }
+                }
+            }
+            return 0;
+        }
+
+        private static void AppendCaptureEntry(string padPath, string entry)
+        {
+            UTF8Encoding utf8NoBom = new UTF8Encoding(false);
+            if (!File.Exists(padPath))
+            {
+                File.WriteAllText(padPath, "# Scratchpad\n\n## Inbox\n" + entry + "\n", utf8NoBom);
+                return;
+            }
+            string existing = File.ReadAllText(padPath, Encoding.UTF8);
+            string sep = (existing.Length > 0 && !existing.EndsWith("\n")) ? "\n" : "";
+            File.AppendAllText(padPath, sep + entry + "\n", utf8NoBom);
+        }
+
+        private static async Task<int> RunScene(string sceneName)
+        {
+            string exeDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)
+                ?? AppDomain.CurrentDomain.BaseDirectory;
+            string scenesPath = Path.Combine(exeDir, "scenes.json");
+            if (!File.Exists(scenesPath))
+                return 1;
+
+            JavaScriptSerializer ser = new JavaScriptSerializer();
+            Dictionary<string, SceneDef> scenes = ser.Deserialize<Dictionary<string, SceneDef>>(File.ReadAllText(scenesPath, Encoding.UTF8));
+            if (scenes == null) return 1;
+
+            SceneDef selected = null;
+            foreach (KeyValuePair<string, SceneDef> kv in scenes)
+            {
+                if (string.Equals(kv.Key, sceneName, StringComparison.OrdinalIgnoreCase))
+                {
+                    selected = kv.Value;
+                    if (selected != null && string.IsNullOrEmpty(selected.Name))
+                        selected.Name = kv.Key;
+                    break;
+                }
+            }
+            if (selected == null) return 1;
+
+            if (selected.EnableDeepWork)
+            {
+                string dwPath = Path.Combine(exeDir, "deep-work-state.json");
+                DeepWorkState dw = LoadState(dwPath);
+                if (!dw.Active)
+                    await RunDeepWork();
+            }
+
+            Dictionary<string, string[]> procMap = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, AppTarget> kv in Targets)
+                procMap[kv.Key] = kv.Value.Processes;
+
+            using (ClientWebSocket ws = await ConnectAsync())
+            {
+                string monitorsJson = await SendAndReceiveAsync(ws, "query monitors");
+                List<FlowWindow> windows = FlowEngine.ParseWindowsFromMonitorsJson(monitorsJson);
+                ScenePlan plan = FlowEngine.PlanScene(selected, windows, procMap);
+
+                foreach (string targetKey in plan.SpawnTargets)
+                {
+                    AppTarget t;
+                    if (Targets.TryGetValue(targetKey, out t))
+                    {
+                        Tuple<string, string> spawn = t.ResolveSpawn();
+                        if (spawn != null && !string.IsNullOrWhiteSpace(spawn.Item1))
+                        {
+                            try
+                            {
+                                Process.Start(new ProcessStartInfo
+                                {
+                                    FileName = spawn.Item1,
+                                    Arguments = spawn.Item2 ?? "",
+                                    UseShellExecute = true
+                                });
+                            }
+                            catch { }
+                        }
+                    }
+                }
+
+                foreach (string ipcCmd in plan.Commands)
+                {
+                    await SendAndReceiveAsync(ws, ipcCmd);
+                }
+            }
+            return 0;
+        }
+
+        private static int RunPomodoro(string[] args)
+        {
+            string exeDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)
+                ?? AppDomain.CurrentDomain.BaseDirectory;
+            string pomoPath = Path.Combine(exeDir, "pomodoro-state.json");
+            string sub = args.Length >= 2 ? args[1].Trim().ToLowerInvariant() : "25";
+
+            JavaScriptSerializer ser = new JavaScriptSerializer();
+            UTF8Encoding utf8NoBom = new UTF8Encoding(false);
+
+            if (sub == "stop" || sub == "off" || sub == "clear")
+            {
+                if (File.Exists(pomoPath)) File.Delete(pomoPath);
+                // Also clear any active Pomodoro timer inside deep-work-state.json without disabling Deep Work
+                string dwPath = Path.Combine(exeDir, "deep-work-state.json");
+                if (File.Exists(dwPath))
+                {
+                    DeepWorkState dw = LoadState(dwPath);
+                    if (dw.Active && !string.IsNullOrEmpty(dw.PomodoroEndUtc))
+                    {
+                        dw.PomodoroEndUtc = null;
+                        SaveState(dwPath, dw);
+                    }
+                }
+                return 0;
+            }
+
+            int mins = 25;
+            if (!int.TryParse(sub, out mins) || mins < 1 || mins > 240)
+                mins = 25;
+
+            PomodoroState st = new PomodoroState
+            {
+                Active = true,
+                DurationMinutes = mins,
+                EndUtc = DateTime.UtcNow.AddMinutes(mins).ToString("o"),
+                Label = "POMO",
+                Notified = false
+            };
+            File.WriteAllText(pomoPath, ser.Serialize(st), utf8NoBom);
+            return 0;
         }
 
         private static DeepWorkState LoadState(string path)

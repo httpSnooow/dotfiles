@@ -14,6 +14,8 @@ internal static class RunTests
         TestParseMonitorsJson();
         TestFocusOrSpawn();
         TestDeepWorkToggle();
+        TestPlanScene();
+        TestQuickCaptureFormat();
         Console.WriteLine("All GlazeFlow C# unit tests passed!");
         return 0;
     }
@@ -89,6 +91,7 @@ internal static class RunTests
         // Turn ON
         DeepWorkPlan onPlan = FlowEngine.PlanDeepWorkToggle(wins, new DeepWorkState(), FlowEngine.DndUnrestricted);
         Assert(onPlan.NextActive, "active ON");
+        Assert(onPlan.NextState.PomodoroMinutes == 25 && !string.IsNullOrEmpty(onPlan.NextState.PomodoroEndUtc), "deep work starts 25m pomodoro");
         Assert(onPlan.TargetDndProfile == FlowEngine.DndPriorityOnly, "DND PriorityOnly");
         Assert(onPlan.Commands.Count == 1 && onPlan.Commands[0] == "command move --container-id w-disc --workspace S", "stash Discord to S");
         Assert(onPlan.NextState.Stashed.Count == 1 && onPlan.NextState.Stashed[0].Workspace == "7", "remember WS 7");
@@ -99,5 +102,44 @@ internal static class RunTests
         Assert(!offPlan.NextActive, "active OFF");
         Assert(offPlan.TargetDndProfile == FlowEngine.DndUnrestricted, "restore DND Unrestricted");
         Assert(offPlan.Commands.Count == 1 && offPlan.Commands[0] == "command move --container-id w-disc --workspace 7", "restore Discord to WS 7");
+    }
+
+    private static void TestPlanScene()
+    {
+        SceneDef scene = new SceneDef
+        {
+            Name = "dev",
+            FocusWorkspace = "1",
+            EnableDeepWork = false,
+            Slots = new List<SceneSlot>
+            {
+                new SceneSlot { Target = "term", Workspace = "1", SpawnIfMissing = true },
+                new SceneSlot { Target = "code", Workspace = "2", SpawnIfMissing = true },
+                new SceneSlot { Target = "zen",  Workspace = "3", SpawnIfMissing = false }
+            }
+        };
+        List<FlowWindow> wins = new List<FlowWindow>
+        {
+            new FlowWindow { Id = "w-term", ProcessName = "wezterm-gui", WorkspaceName = "4", HasFocus = true }
+        };
+        Dictionary<string, string[]> map = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "term", new[] { "wezterm-gui" } },
+            { "code", new[] { "Code", "Antigravity" } },
+            { "zen",  new[] { "zen" } }
+        };
+        ScenePlan plan = FlowEngine.PlanScene(scene, wins, map);
+        Assert(plan.Commands.Count == 2, "move term + focus ws 1");
+        Assert(plan.Commands[0] == "command move --container-id w-term --workspace 1", "move term to WS 1");
+        Assert(plan.Commands[1] == "command focus --workspace 1", "focus WS 1");
+        Assert(plan.SpawnTargets.Count == 1 && plan.SpawnTargets[0] == "code", "spawn missing code only");
+    }
+
+    private static void TestQuickCaptureFormat()
+    {
+        DateTime dt = new DateTime(2026, 12, 30, 14, 30, 0);
+        string line = FlowEngine.FormatQuickCaptureEntry("  revisar PR #42\n", "wezterm-gui · dotfiles", dt);
+        Assert(line == "- [2026-12-30 14:30] (wezterm-gui · dotfiles) revisar PR #42", "formatted capture with context");
+        Assert(FlowEngine.FormatQuickCaptureEntry("   ", "ctx", dt) == string.Empty, "empty note rejected");
     }
 }

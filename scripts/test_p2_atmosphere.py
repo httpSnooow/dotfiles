@@ -1,4 +1,4 @@
-"""Hermetic tests for P2 atmosphere scripts: auto_appearance.ps1 & apply_wallpaper.ps1."""
+"""Hermetic tests for P2 atmosphere script: apply_wallpaper.ps1."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ import subprocess
 
 PWSH = shutil.which("pwsh") or shutil.which("powershell")
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-AUTO_APP_SCRIPT = REPO_ROOT / "scripts" / "auto_appearance.ps1"
 APPLY_WP_SCRIPT = REPO_ROOT / "scripts" / "apply_wallpaper.ps1"
+CIRCADIAN_SCRIPT = REPO_ROOT / "scripts" / "circadian_theme.ps1"
 
 
 def _assert_pwsh_syntax(script_path: pathlib.Path) -> None:
@@ -26,47 +26,47 @@ def _assert_pwsh_syntax(script_path: pathlib.Path) -> None:
 
 
 def test_p2_scripts_syntax():
-    _assert_pwsh_syntax(AUTO_APP_SCRIPT)
     _assert_pwsh_syntax(APPLY_WP_SCRIPT)
+    _assert_pwsh_syntax(CIRCADIAN_SCRIPT)
 
 
-def test_auto_appearance_day_night_noop_and_paper_guard(tmp_path: pathlib.Path):
+def test_circadian_theme_dry_run_day_and_night(tmp_path: pathlib.Path):
     fake_home = tmp_path / "home"
     colors = fake_home / ".config" / "colors"
     colors.mkdir(parents=True)
     (colors / "palette.local.json").write_text(
-        json.dumps({"preset": "catppuccin-mocha", "variant": "dark"}), encoding="utf-8"
+        json.dumps({"preset": "catppuccin-mocha", "appearance": "dark"}),
+        encoding="utf-8",
     )
 
-    # Daytime (12h) while dark -> requests switch to light
+    # Daytime (10:00) while active is dark -> recommends switching to light & Night Light off
     res_day = subprocess.run(
-        [PWSH, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(AUTO_APP_SCRIPT),
-         "-HomeDir", str(fake_home), "-RepoRoot", str(REPO_ROOT), "-NowHour", "12", "-DryRun"],
+        [PWSH, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(CIRCADIAN_SCRIPT),
+         "-Apply", "-DryRun", "-Now", "2026-12-30 10:00",
+         "-HomeDir", str(fake_home), "-RepoRoot", str(REPO_ROOT)],
         capture_output=True, text=True, check=False,
     )
     assert res_day.returncode == 0, res_day.stderr
-    assert "DRY-RUN: Would switch catppuccin-mocha from 'dark' -> 'light'" in res_day.stdout
+    assert "Would switch 'catppuccin-mocha' from 'dark' to 'light'" in res_day.stdout
+    assert "Night Light enabled=False" in res_day.stdout
 
-    # Nighttime (21h) while already dark -> NOOP
+    # Nighttime (21:00) while active is dark -> no palette switch, Night Light on
     res_night = subprocess.run(
-        [PWSH, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(AUTO_APP_SCRIPT),
-         "-HomeDir", str(fake_home), "-RepoRoot", str(REPO_ROOT), "-NowHour", "21", "-DryRun"],
+        [PWSH, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(CIRCADIAN_SCRIPT),
+         "-Apply", "-DryRun", "-Now", "2026-12-30 21:00",
+         "-HomeDir", str(fake_home), "-RepoRoot", str(REPO_ROOT)],
         capture_output=True, text=True, check=False,
     )
     assert res_night.returncode == 0, res_night.stderr
-    assert "NOOP: catppuccin-mocha already in 'dark'" in res_night.stdout
+    assert "appearance already 'dark'" in res_night.stdout
+    assert "Night Light enabled=True" in res_night.stdout
 
-    # paper-minimal is light-only -> SKIP at night
-    (colors / "palette.local.json").write_text(
-        json.dumps({"preset": "paper-minimal", "variant": "light"}), encoding="utf-8"
-    )
-    res_paper = subprocess.run(
-        [PWSH, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(AUTO_APP_SCRIPT),
-         "-HomeDir", str(fake_home), "-RepoRoot", str(REPO_ROOT), "-NowHour", "22", "-DryRun"],
+    # Install / Uninstall DryRun
+    res_inst = subprocess.run(
+        [PWSH, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(CIRCADIAN_SCRIPT), "-Install", "-DryRun"],
         capture_output=True, text=True, check=False,
     )
-    assert res_paper.returncode == 0, res_paper.stderr
-    assert "SKIP: paper-minimal is light-only" in res_paper.stdout
+    assert res_inst.returncode == 0 and "Dotfiles-Circadian-Theme" in res_inst.stdout
 
 
 def test_apply_wallpaper_dry_run_set_and_reset(tmp_path: pathlib.Path):

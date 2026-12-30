@@ -23,11 +23,57 @@ namespace GlazeFlow
     {
         public bool Active { get; set; }
         public string PrevDndProfile { get; set; }
+        public string PomodoroEndUtc { get; set; }
+        public int PomodoroMinutes { get; set; }
         public List<StashedWindow> Stashed { get; set; }
 
         public DeepWorkState()
         {
             Stashed = new List<StashedWindow>();
+        }
+    }
+
+    public sealed class PomodoroState
+    {
+        public bool Active { get; set; }
+        public string EndUtc { get; set; }
+        public int DurationMinutes { get; set; }
+        public string Label { get; set; }
+        public bool Notified { get; set; }
+    }
+
+    public sealed class SceneSlot
+    {
+        public string Target { get; set; }
+        public string Workspace { get; set; }
+        public bool SpawnIfMissing { get; set; }
+    }
+
+    public sealed class SceneDef
+    {
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public string FocusWorkspace { get; set; }
+        public bool EnableDeepWork { get; set; }
+        public List<SceneSlot> Slots { get; set; }
+
+        public SceneDef()
+        {
+            Slots = new List<SceneSlot>();
+        }
+    }
+
+    public sealed class ScenePlan
+    {
+        public List<string> Commands;
+        public List<string> SpawnTargets;
+        public string FocusWorkspace;
+        public bool EnableDeepWork;
+
+        public ScenePlan()
+        {
+            Commands = new List<string>();
+            SpawnTargets = new List<string>();
         }
     }
 
@@ -192,7 +238,9 @@ namespace GlazeFlow
                 DeepWorkState nextState = new DeepWorkState
                 {
                     Active = true,
-                    PrevDndProfile = string.IsNullOrWhiteSpace(currentDndProfile) ? DndUnrestricted : currentDndProfile
+                    PrevDndProfile = string.IsNullOrWhiteSpace(currentDndProfile) ? DndUnrestricted : currentDndProfile,
+                    PomodoroMinutes = 25,
+                    PomodoroEndUtc = DateTime.UtcNow.AddMinutes(25).ToString("o")
                 };
                 DeepWorkPlan plan = new DeepWorkPlan
                 {
@@ -260,6 +308,81 @@ namespace GlazeFlow
 
                 return plan;
             }
+        }
+
+        public static ScenePlan PlanScene(
+            SceneDef scene,
+            IList<FlowWindow> windows,
+            IDictionary<string, string[]> targetProcessMap)
+        {
+            ScenePlan plan = new ScenePlan
+            {
+                FocusWorkspace = scene != null ? scene.FocusWorkspace : null,
+                EnableDeepWork = scene != null && scene.EnableDeepWork
+            };
+            if (scene == null || scene.Slots == null)
+                return plan;
+
+            HashSet<string> usedIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (SceneSlot slot in scene.Slots)
+            {
+                if (slot == null || string.IsNullOrWhiteSpace(slot.Target) || string.IsNullOrWhiteSpace(slot.Workspace))
+                    continue;
+                string[] procNames;
+                if (targetProcessMap == null || !targetProcessMap.TryGetValue(slot.Target, out procNames))
+                    procNames = new[] { slot.Target };
+
+                FlowWindow found = null;
+                if (windows != null)
+                {
+                    foreach (FlowWindow w in windows)
+                    {
+                        if (w == null || string.IsNullOrWhiteSpace(w.Id) || usedIds.Contains(w.Id))
+                            continue;
+                        if (MatchesAnyProcess(w.ProcessName, procNames))
+                        {
+                            found = w;
+                            break;
+                        }
+                    }
+                }
+
+                if (found != null)
+                {
+                    usedIds.Add(found.Id);
+                    if (!string.Equals(found.WorkspaceName, slot.Workspace, StringComparison.Ordinal))
+                    {
+                        plan.Commands.Add(string.Format("command move --container-id {0} --workspace {1}", found.Id, slot.Workspace));
+                    }
+                }
+                else if (slot.SpawnIfMissing)
+                {
+                    plan.SpawnTargets.Add(slot.Target);
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(plan.FocusWorkspace))
+            {
+                plan.Commands.Add("command focus --workspace " + plan.FocusWorkspace);
+            }
+
+            return plan;
+        }
+
+        public static string FormatQuickCaptureEntry(string note, string context, DateTime localNow)
+        {
+            string cleanNote = (note ?? string.Empty).Replace("\r", " ").Replace("\n", " ").Trim();
+            if (string.IsNullOrEmpty(cleanNote))
+                return string.Empty;
+            string ts = localNow.ToString("yyyy-MM-dd HH:mm");
+            string cleanCtx = (context ?? string.Empty).Replace("\r", " ").Replace("\n", " ").Trim();
+            if (!string.IsNullOrEmpty(cleanCtx))
+            {
+                if (cleanCtx.Length > 48)
+                    cleanCtx = cleanCtx.Substring(0, 47) + "…";
+                return string.Format("- [{0}] ({1}) {2}", ts, cleanCtx, cleanNote);
+            }
+            return string.Format("- [{0}] {1}", ts, cleanNote);
         }
 
         private static bool MatchesAnyProcess(string processName, IList<string> targets)
