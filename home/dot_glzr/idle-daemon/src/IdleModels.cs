@@ -165,9 +165,40 @@ namespace GlazeIdleDaemon
         }
     }
 
+    public static class IdleDimMath
+    {
+        public static double ComputeOverlayOpacity(int targetBrightnessPercent)
+        {
+            int clamped = Math.Max(5, Math.Min(80, targetBrightnessPercent));
+            double opacity = 1.0 - (clamped / 100.0);
+            if (opacity < 0.20) return 0.20;
+            if (opacity > 0.85) return 0.85;
+            return Math.Round(opacity, 3);
+        }
+
+        public static int ComputeProbeThresholdSec(IdleConfig cfg)
+        {
+            if (cfg == null)
+                return 30;
+
+            int minPositive = int.MaxValue;
+            if (cfg.DimTimeoutSec > 0 && cfg.DimTimeoutSec < minPositive)
+                minPositive = cfg.DimTimeoutSec;
+            if (cfg.LockTimeoutSec > 0 && cfg.LockTimeoutSec < minPositive)
+                minPositive = cfg.LockTimeoutSec;
+            if (cfg.DpmsOffTimeoutSec > 0 && cfg.DpmsOffTimeoutSec < minPositive)
+                minPositive = cfg.DpmsOffTimeoutSec;
+
+            if (minPositive == int.MaxValue)
+                return 30;
+
+            return Math.Max(5, minPositive - 5);
+        }
+    }
+
     public static class InhibitPolicy
     {
-        public static bool ShouldInhibit(
+        public static string GetInhibitReason(
             bool systemBusyOrPresentation,
             bool foregroundFullscreen,
             bool audioPlaying,
@@ -176,21 +207,21 @@ namespace GlazeIdleDaemon
             IdleConfig config)
         {
             if (config == null)
-                return false;
+                return string.Empty;
 
             if (systemBusyOrPresentation)
-                return true;
+                return "system-busy";
 
             if (config.InhibitOnFullscreen && foregroundFullscreen)
-                return true;
+                return "fullscreen";
 
             if (config.InhibitOnAudio && audioPlaying)
-                return true;
+                return "audio";
 
             if (!string.IsNullOrWhiteSpace(foregroundProcess) &&
                 config.InhibitProcesses != null &&
                 config.InhibitProcesses.Contains(foregroundProcess.Trim()))
-                return true;
+                return "process:" + foregroundProcess.Trim();
 
             if (!string.IsNullOrWhiteSpace(foregroundTitle) && config.InhibitTitleKeywords != null)
             {
@@ -199,11 +230,28 @@ namespace GlazeIdleDaemon
                     string kw = config.InhibitTitleKeywords[i];
                     if (!string.IsNullOrEmpty(kw) &&
                         foregroundTitle.IndexOf(kw, StringComparison.OrdinalIgnoreCase) >= 0)
-                        return true;
+                        return "title:" + kw;
                 }
             }
 
-            return false;
+            return string.Empty;
+        }
+
+        public static bool ShouldInhibit(
+            bool systemBusyOrPresentation,
+            bool foregroundFullscreen,
+            bool audioPlaying,
+            string foregroundProcess,
+            string foregroundTitle,
+            IdleConfig config)
+        {
+            return !string.IsNullOrEmpty(GetInhibitReason(
+                systemBusyOrPresentation,
+                foregroundFullscreen,
+                audioPlaying,
+                foregroundProcess,
+                foregroundTitle,
+                config));
         }
     }
 
@@ -212,17 +260,62 @@ namespace GlazeIdleDaemon
         public IdleStage Stage { get; private set; }
         public bool BrightnessDimmed { get; private set; }
 
+        public void Reset()
+        {
+            Stage = IdleStage.Active;
+            BrightnessDimmed = false;
+        }
+
+        public void NotifySessionLocked()
+        {
+            if (Stage < IdleStage.Locked)
+                Stage = IdleStage.Locked;
+            BrightnessDimmed = false;
+        }
+
         public IdleAction Evaluate(int idleSeconds, bool isInhibited, IdleConfig cfg)
+        {
+            return Evaluate(idleSeconds, isInhibited, cfg, false);
+        }
+
+        public IdleAction Evaluate(int idleSeconds, bool isInhibited, IdleConfig cfg, bool sessionLocked)
         {
             if (cfg == null || !cfg.Enabled)
             {
                 if (BrightnessDimmed)
                 {
-                    Stage = IdleStage.Active;
+                    Stage = sessionLocked ? IdleStage.Locked : IdleStage.Active;
                     BrightnessDimmed = false;
                     return IdleAction.RestoreBrightness;
                 }
-                Stage = IdleStage.Active;
+                Stage = sessionLocked ? IdleStage.Locked : IdleStage.Active;
+                return IdleAction.None;
+            }
+
+            if (sessionLocked)
+            {
+                if (Stage < IdleStage.Locked)
+                    Stage = IdleStage.Locked;
+
+                if (BrightnessDimmed)
+                {
+                    BrightnessDimmed = false;
+                    return IdleAction.RestoreBrightness;
+                }
+
+                if (cfg.DpmsOffTimeoutSec > 0)
+                {
+                    if (idleSeconds < cfg.DpmsOffTimeoutSec)
+                    {
+                        Stage = IdleStage.Locked;
+                        return IdleAction.None;
+                    }
+                    if (!isInhibited && Stage < IdleStage.DpmsOff)
+                    {
+                        Stage = IdleStage.DpmsOff;
+                        return IdleAction.DpmsOff;
+                    }
+                }
                 return IdleAction.None;
             }
 
@@ -239,9 +332,15 @@ namespace GlazeIdleDaemon
                 return shouldRestore ? IdleAction.RestoreBrightness : IdleAction.None;
             }
 
-            // Inhibited while dimmed -> restore brightness and stay Active
+            // Inhibited: restore brightness if pre-lock, never regress an already-locked session back to Active
             if (isInhibited)
             {
+                if (Stage >= IdleStage.Locked)
+                {
+                    BrightnessDimmed = false;
+                    return IdleAction.None;
+                }
+
                 bool shouldRestore = BrightnessDimmed;
                 Stage = IdleStage.Active;
                 BrightnessDimmed = false;
@@ -251,12 +350,14 @@ namespace GlazeIdleDaemon
             if (cfg.DpmsOffTimeoutSec > 0 && idleSeconds >= cfg.DpmsOffTimeoutSec && Stage < IdleStage.DpmsOff)
             {
                 Stage = IdleStage.DpmsOff;
+                BrightnessDimmed = false;
                 return IdleAction.DpmsOff;
             }
 
             if (cfg.LockTimeoutSec > 0 && idleSeconds >= cfg.LockTimeoutSec && Stage < IdleStage.Locked)
             {
                 Stage = IdleStage.Locked;
+                BrightnessDimmed = false;
                 return IdleAction.Lock;
             }
 
