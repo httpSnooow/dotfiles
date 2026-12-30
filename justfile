@@ -23,6 +23,10 @@ test-cs:
 lint:
     ruff check scripts/ tests/
 
+# Lint PowerShell scripts with PSScriptAnalyzer
+lint-ps:
+    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/lint_powershell.ps1
+
 # Verify all chezmoi templates parse and render without errors
 templates:
     python scripts/verify_templates.py

@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: dotfiles-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -14,7 +17,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install CLI verification tools (Neovim, chezmoi & gitleaks)
         run: |
@@ -31,8 +34,15 @@ jobs:
       - name: Scan repository for accidental secrets (gitleaks)
         run: gitleaks dir . --config .gitleaks.toml --redact --no-banner
 
+      - name: Lint PowerShell scripts (PSScriptAnalyzer)
+        run: |
+          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
+            Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force -AllowClobber
+          }
+          pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/lint_powershell.ps1
+
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: "pip"

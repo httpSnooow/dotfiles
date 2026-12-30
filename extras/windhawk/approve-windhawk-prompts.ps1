@@ -328,8 +328,8 @@ public static class WindhawkPromptApproverWin32 {
             }
         }
 
-        $matches = [WindhawkPromptApproverWin32]::FindMatchingDialogs($Titles)
-        foreach ($dlg in $matches) {
+        $matchedDialogs = [WindhawkPromptApproverWin32]::FindMatchingDialogs($Titles)
+        foreach ($dlg in $matchedDialogs) {
             if (-not (Test-ProcessAllowed -ProcessId $dlg.ProcessId)) {
                 continue
             }
