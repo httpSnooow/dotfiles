@@ -174,10 +174,12 @@ def test_bootstrap_reproducibility_and_cursor_parity():
     by_name = {app["Name"]: app["Source"] for app in pkg_data["apps"]}
     assert by_name.get("uv") == "main"
 
-    # Verify Cursor settings parity with VS Code
+    # Verify Cursor settings parity with VS Code via shared .chezmoitemplates/ partial
     import palette_lib as pl
     p = pl.load_palette(REPO_ROOT / "home" / "dot_config" / "colors" / "palette.yaml")
     cursor_text = (REPO_ROOT / "home" / "AppData" / "Roaming" / "Cursor" / "User" / "settings.json.tmpl").read_text(encoding="utf-8")
+    assert 'includeTemplate "ide-shared-settings.json.tmpl"' in cursor_text
+    shared_text = (REPO_ROOT / "home" / ".chezmoitemplates" / "ide-shared-settings.json.tmpl").read_text(encoding="utf-8")
     for marker in (
         '"custom-ui-style.webview.stylesheet"',
         '"editor.tokenColorCustomizations"',
@@ -188,7 +190,7 @@ def test_bootstrap_reproducibility_and_cursor_parity():
         f'"gitDecoration.addedResourceForeground": "{p["accent"]["pine"]}"',
         f'"errorLens.errorForeground": "{p["accent"]["love"]}"',
     ):
-        assert marker in cursor_text, f"Cursor settings missing VS Code parity key: {marker}"
+        assert marker in shared_text, f"Shared IDE template missing VS Code parity key: {marker}"
 
 
 def test_bibata_modern_ice_cursor_automation():

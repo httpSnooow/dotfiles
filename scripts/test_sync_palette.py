@@ -488,9 +488,7 @@ def _strip_jsonc(text: str) -> str:
 
 
 JSON_TARGETS = [
-    "home/AppData/Roaming/Code/User/settings.json.tmpl",
-    "home/AppData/Roaming/Antigravity IDE/User/settings.json.tmpl",
-    "home/AppData/Roaming/Cursor/User/settings.json.tmpl",
+    "home/.chezmoitemplates/ide-shared-settings.json.tmpl",
     "extras/windows-terminal/settings.json",
     "extras/powertoys/CmdPal/settings.json",
     "home/dot_config/zen/vimium-options.json",
@@ -513,9 +511,7 @@ def test_json_targets_registered_and_valid_after_render(rel):
 
 
 @pytest.mark.parametrize("rel", [
-    "home/AppData/Roaming/Code/User/settings.json.tmpl",
-    "home/AppData/Roaming/Antigravity IDE/User/settings.json.tmpl",
-    "home/AppData/Roaming/Cursor/User/settings.json.tmpl",
+    "home/.chezmoitemplates/ide-shared-settings.json.tmpl",
     "extras/windows-terminal/settings.json",
     "extras/powertoys/CmdPal/settings.json",
     "home/dot_glzr/window-animations/config.json",
@@ -530,16 +526,27 @@ def test_json_targets_exact_parity(rel):
 
 
 def test_ide_trio_share_identical_color_customizations(tmp_path):
+    import palette_runtime as pr
+
     swapped = _swapped_palette(tmp_path)
+    shared_rel = "home/.chezmoitemplates/ide-shared-settings.json.tmpl"
+    target = next(t for t in pt.TARGETS if t.rel == shared_rel)
+    shared_text, _, _ = pt.read_text_preserve(REPO_ROOT / shared_rel)
+    rendered_shared = target.render(shared_text, swapped)
     blocks = []
     token_blocks = []
     semantic_blocks = []
     for ide in ("Code", "Antigravity IDE", "Cursor"):
-        rel = f"home/AppData/Roaming/{ide}/User/settings.json.tmpl"
-        target = next(t for t in pt.TARGETS if t.rel == rel)
-        text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
-        out = target.render(text, swapped)
-        data = json.loads(_strip_jsonc(out))
+        ide_rel = f"home/AppData/Roaming/{ide}/User/settings.json.tmpl"
+        ide_text, _, _ = pt.read_text_preserve(REPO_ROOT / ide_rel)
+        assert 'includeTemplate "ide-shared-settings.json.tmpl"' in ide_text
+        expanded = pr._expand_chezmoi_template(
+            ide_text,
+            REPO_ROOT,
+            tmp_path,
+            template_overrides={"ide-shared-settings.json.tmpl": rendered_shared},
+        )
+        data = json.loads(_strip_jsonc(expanded))
         blocks.append(data["workbench.colorCustomizations"])
         token_blocks.append(data["editor.tokenColorCustomizations"])
         semantic_blocks.append(data["editor.semanticTokenColorCustomizations"])
@@ -850,8 +857,9 @@ def test_all_expected_targets_registered():
     assert "home/dot_glzr/osd/theme.json" in rels
     assert "home/dot_glzr/workspace-overview/theme.json" in rels
     assert "extras/nilesoft-shell/imports/theme.nss" in rels
-    # 32 spec files + 9 generated (palette.lua, power-menu, osd, overview, micro, eza, cava, atuin, agy cli) + 10 JSON/JSONC/fenced (3 IDEs + WT + CmdPal + focus-trail + win-anim + agy-powerline + vimium + yasb/config.yaml) + 3 Hyprland tools (flameshot, mpv, sioyek) + 2 Windows theme files + 1 Windhawk theme JSON + 1 Nilesoft theme.nss + 13 SVGs + 1 ghost-halfblock = 72
-    assert len(rels) == 72
+    # 32 spec files + 9 generated (palette.lua, power-menu, osd, overview, micro, eza, cava, atuin, agy cli) + 8 JSON/JSONC/fenced (shared IDE template + WT + CmdPal + focus-trail + win-anim + agy-powerline + vimium + yasb/config.yaml) + 3 Hyprland tools (flameshot, mpv, sioyek) + 2 Windows theme files + 1 Windhawk theme JSON + 1 Nilesoft theme.nss + 13 SVGs + 1 ghost-halfblock = 70
+    assert "home/.chezmoitemplates/ide-shared-settings.json.tmpl" in rels
+    assert len(rels) == 70
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):
@@ -891,7 +899,7 @@ def test_respec_supports_root_and_virtual_targets_and_rejects_unknown(tmp_path, 
         "home/dot_gitconfig.tmpl",
         "extras/windows-terminal/settings.json",
         "home/dot_config/zen/vimium-options.json",
-        "home/AppData/Roaming/Code/User/settings.json.tmpl",
+        "home/.chezmoitemplates/ide-shared-settings.json.tmpl",
     ):
         dst = tmp_path / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -900,7 +908,7 @@ def test_respec_supports_root_and_virtual_targets_and_rejects_unknown(tmp_path, 
     assert sp.main(["--root", str(tmp_path), "--respec", "home/dot_gitconfig.tmpl"]) == 0
     assert sp.main(["--root", str(tmp_path), "--respec", "extras/windows-terminal/settings.json"]) == 0
     assert sp.main(["--root", str(tmp_path), "--respec", "home/dot_config/zen/vimium-options.json"]) == 0
-    assert sp.main(["--root", str(tmp_path), "--respec", "home/AppData/Roaming/Code/User/settings.json.tmpl"]) == 0
+    assert sp.main(["--root", str(tmp_path), "--respec", "home/.chezmoitemplates/ide-shared-settings.json.tmpl"]) == 0
     # Ensure specs file stays LF-only
     assert b"\r\n" not in specs_copy.read_bytes()
     # Unknown target exits cleanly with 1 (no unhandled KeyError)
@@ -1073,14 +1081,13 @@ def test_paper_minimal_light_solid_roundtrip_restores_dark_byte_for_byte(tmp_pat
     assert wt_scheme["background"] == "#ffffff"
     assert wt_scheme["selectionBackground"] == "#e8e8e8"
 
-    for ide in ("Code", "Antigravity IDE", "Cursor"):
-        ide_cfg = json.loads(
-            _strip_jsonc((tmp_path / f"home/AppData/Roaming/{ide}/User/settings.json.tmpl").read_text(encoding="utf-8"))
-        )
-        assert ide_cfg["workbench.colorTheme"] == "Light Modern"
-        assert ide_cfg["workbench.iconTheme"] is None
-        assert ide_cfg["glassit.alpha"] == 255
-        assert ide_cfg["workbench.colorCustomizations"]["editor.background"] == "#ffffff"
+    ide_cfg = json.loads(
+        _strip_jsonc((tmp_path / "home/.chezmoitemplates/ide-shared-settings.json.tmpl").read_text(encoding="utf-8"))
+    )
+    assert ide_cfg["workbench.colorTheme"] == "Light Modern"
+    assert ide_cfg["workbench.iconTheme"] is None
+    assert ide_cfg["glassit.alpha"] == 255
+    assert ide_cfg["workbench.colorCustomizations"]["editor.background"] == "#ffffff"
 
     vsc_css = (tmp_path / "home/dot_config/vscode/custom.css").read_text(encoding="utf-8")
     assert "rgba(0, 0, 0, 0.14)" in vsc_css

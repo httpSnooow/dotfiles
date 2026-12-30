@@ -38,8 +38,8 @@ def _setup_sandbox(tmp_path: pathlib.Path, *, full_optional_dirs: bool = True) -
         dst_ghost.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ghost_png, dst_ghost)
 
-    # Copy all palette targets + yasb/config.yaml (corner-only target)
-    rels = [t.rel for t in pt.TARGETS] + ["home/dot_config/yasb/config.yaml"]
+    # Copy all palette targets + IDE templates + yasb/config.yaml (corner-only target)
+    rels = [t.rel for t in pt.TARGETS] + list(pr.IDE_SETTINGS_TMPL_RELS) + ["home/dot_config/yasb/config.yaml"]
     for rel in rels:
         src = REPO_ROOT / rel
         if src.is_file():
@@ -126,10 +126,17 @@ def test_apply_runtime_zero_repo_dirt_and_deploys_home_extras_codex(tmp_path: pa
     deployed_pal = pl.load_palette(fake_home / ".config/colors/palette.yaml")
     assert deployed_pal["accent"]["rose"] == everforest["accent"]["rose"]
 
-    # Every home/ target deployed; all 8 .tmpl files have zero leftover template tags
+    # Every home/ target deployed (excluding .chezmoitemplates/ partial which expands into all 3 IDEs)
     home_targets = [t for t in pt.TARGETS if t.rel.startswith("home/")]
-    assert len(home_targets) == 48
+    assert len(home_targets) == 46
     for t in home_targets:
+        if t.rel == pr.IDE_SHARED_TEMPLATE_REL:
+            for ide_rel in pr.IDE_SETTINGS_TMPL_RELS:
+                dst = pr._home_target_path(ide_rel, fake_home)
+                assert dst is not None and dst.is_file(), f"Missing runtime IDE target for {ide_rel}: {dst}"
+                txt = dst.read_text(encoding="utf-8")
+                assert "{{" not in txt and "}}" not in txt, f"Unexpanded template tag in {dst}"
+            continue
         dst = pr._home_target_path(t.rel, fake_home)
         assert dst is not None and dst.is_file(), f"Missing runtime target for {t.rel}: {dst}"
         if t.rel.endswith(".tmpl"):
