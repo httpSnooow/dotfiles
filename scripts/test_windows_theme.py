@@ -308,7 +308,7 @@ def test_nilesoft_curated_menu_files_and_hooks():
     for rel in ("shell.nss", "modify.nss", "hyprland-actions.nss"):
         assert rel in setup_txt, f"setup-phase3-admin.ps1 missing deployment/ACL for {rel}"
 
-    hook_txt = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
+    hook_txt = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_30_sync-os-themes.ps1.tmpl").read_text(encoding="utf-8")
     assert "nilesoftmenu" in hook_txt
     assert "extras/nilesoft-shell/shell.nss" in hook_txt
     assert "extras/nilesoft-shell/imports/hyprland-actions.nss" in hook_txt
@@ -618,7 +618,7 @@ def test_apply_windows_theme_programdata_recolor_and_use_base_flag(tmp_path):
 
 
 def test_chezmoi_onchange_hook_wires_wintheme_hashes_and_env_guards():
-    hook = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
+    hook = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_30_sync-os-themes.ps1.tmpl").read_text(encoding="utf-8")
     for rel in (
         "extras/windows-themes/windows-theme.json",
         "extras/windows-themes/Custom.theme",
@@ -628,7 +628,7 @@ def test_chezmoi_onchange_hook_wires_wintheme_hashes_and_env_guards():
         "scripts/msstyles_recolor.py",
         "scripts/render_lockscreen_wallpaper.py",
     ):
-        assert hook.count(rel) >= 2, f"{rel} must appear in both header comment and $hashes['wintheme']"
+        assert rel in hook, f"{rel} must appear in $hashes['wintheme']"
     assert 'Test-ComponentChanged "wintheme"' in hook
     assert "windows-themes\\apply-windows-theme.ps1" in hook
     assert "DOTFILES_SKIP_WINTHEME" in hook

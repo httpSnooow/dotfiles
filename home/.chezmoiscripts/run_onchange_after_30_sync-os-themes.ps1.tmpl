@@ -1,0 +1,221 @@
+#Requires -Version 5.1
+# Chezmoi modular lifecycle hook (30/30): syncs zero-UAC OS themes (Windows Theme,
+# Bibata cursor, Inter font, Lock Screen, Windhawk WinUI/exclusions, Nilesoft Shell).
+
+$ErrorActionPreference = "Stop"
+
+$repoRoot = {{ .chezmoi.workingTree | quote }}
+$extrasRoot = Join-Path $repoRoot "extras"
+$stateDir = Join-Path $env:LOCALAPPDATA "chezmoi-theme-sync"
+$stateFile = Join-Path $stateDir "state.json"
+
+$state = @{}
+if (Test-Path $stateFile) {
+    try {
+        $loaded = Get-Content $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($loaded) {
+            foreach ($prop in $loaded.PSObject.Properties) {
+                $state[$prop.Name] = [string]$prop.Value
+            }
+        }
+    } catch {
+        $state = @{}
+    }
+}
+
+$hashes = @{
+    wintheme      = "{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/windows-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/Custom.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-windows-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-bibata-cursor.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-inter-font.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windows-themes/apply-lockscreen-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "scripts/msstyles_recolor.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "scripts/render_lockscreen_wallpaper.py") | sha256sum }}"
+    windhawktheme = "{{ include (joinPath .chezmoi.workingTree "extras/windhawk/windhawk-theme.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-windhawk-theme.ps1") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/windhawk/approve-windhawk-prompts.ps1") | sha256sum }}"
+    windhawkexcl  = {{ include (joinPath .chezmoi.workingTree "extras/windhawk/apply-performance-exclusions.ps1") | sha256sum | quote }}
+    nilesoft      = {{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/theme.nss") | sha256sum | quote }}
+    nilesoftmenu  = "{{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/shell.nss") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/modify.nss") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/nilesoft-shell/imports/hyprland-actions.nss") | sha256sum }}"
+}
+
+function Test-ComponentChanged([string]$key, [string[]]$mustExistPaths = @()) {
+    foreach ($p in $mustExistPaths) {
+        if ($p -and -not (Test-Path $p)) { return $true }
+    }
+    return ($state[$key] -ne $hashes[$key])
+}
+
+function Invoke-NativeCommand {
+    param(
+        [Parameter(Mandatory = $true)][string]$Exe,
+        [Parameter(Mandatory = $true)][string[]]$Arguments
+    )
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $output = & $Exe @Arguments 2>&1
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+    return @{
+        ExitCode = $code
+        Output   = ($output | Out-String).Trim()
+    }
+}
+
+$script:RuntimeOverlayRendered = $false
+function Ensure-LocalRuntimeThemeConfigs {
+    $localPalettePath = Join-Path $env:USERPROFILE ".config\colors\palette.local.json"
+    $localCornersPath = Join-Path $env:USERPROFILE ".config\colors\corners.local.json"
+    $hasLocalPalette = Test-Path -LiteralPath $localPalettePath
+    $hasSquareCorners = $false
+    if (Test-Path -LiteralPath $localCornersPath) {
+        try {
+            $cObj = Get-Content -LiteralPath $localCornersPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($cObj -and "$($cObj.style)".Trim().ToLowerInvariant() -eq "square") { $hasSquareCorners = $true }
+        } catch {
+        }
+    }
+    if (-not ($hasLocalPalette -or $hasSquareCorners)) {
+        return $false
+    }
+    if (-not $script:RuntimeOverlayRendered) {
+        $syncPy = Join-Path $repoRoot "scripts\sync_palette.py"
+        if (Test-Path -LiteralPath $syncPy) {
+            $res = Invoke-NativeCommand -Exe "python" -Arguments @($syncPy, "--root", $repoRoot, "--apply-runtime", "--files-only")
+            if ($res.ExitCode -ne 0) {
+                Write-Warning "Local runtime palette overlay failed (exit $($res.ExitCode)): $($res.Output)"
+                return $false
+            }
+            $script:RuntimeOverlayRendered = $true
+        } else {
+            return $false
+        }
+    }
+    return $true
+}
+
+# 1. Native Windows Theme & Adaptive Bibata Cursor (zero-UAC)
+if ($env:DOTFILES_SKIP_WINTHEME -ne "1") {
+    $winThemeScript = Join-Path $extrasRoot "windows-themes\apply-windows-theme.ps1"
+    $winThemeCfg = Join-Path $extrasRoot "windows-themes\windows-theme.json"
+    $winThemeFile = Join-Path $extrasRoot "windows-themes\Custom.theme"
+    $rtWinCfg = Join-Path $stateDir "windows-theme.runtime.json"
+    $rtWinTheme = Join-Path $stateDir "Custom.runtime.theme"
+    $cursorCfgPath = if (Test-Path -LiteralPath $rtWinCfg) { $rtWinCfg } else { $winThemeCfg }
+    $expectedCursorTheme = "Bibata-Modern-Ice"
+    if (Test-Path $cursorCfgPath) {
+        try {
+            $wtParsed = Get-Content -LiteralPath $cursorCfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($wtParsed -and $wtParsed.cursor_theme) { $expectedCursorTheme = [string]$wtParsed.cursor_theme }
+        } catch {
+        }
+    }
+    $bibataPointer = Join-Path $env:USERPROFILE ".local\share\cursors\$expectedCursorTheme\$expectedCursorTheme-Regular-Windows\Pointer.cur"
+    if ((Test-Path $winThemeScript) -and (Test-ComponentChanged "wintheme" @($bibataPointer))) {
+        if (Ensure-LocalRuntimeThemeConfigs) {
+            if (Test-Path -LiteralPath $rtWinCfg) { $winThemeCfg = $rtWinCfg }
+            if (Test-Path -LiteralPath $rtWinTheme) { $winThemeFile = $rtWinTheme }
+        }
+        try {
+            & $winThemeScript -ConfigPath $winThemeCfg -ThemePath $winThemeFile -RepoRoot $repoRoot
+            $state["wintheme"] = $hashes["wintheme"]
+        } catch {
+            Write-Warning "Windows theme sync failed: $($_.Exception.Message)"
+        }
+    }
+}
+
+# 2. Windhawk WinUI 3 / XAML + DWM Tint + Icon Redirect (zero-UAC)
+if ($env:DOTFILES_SKIP_WINDHAWK_THEME -eq "1") {
+    if ($env:DOTFILES_WINDHAWK_THEME_MANAGED -eq "1") {
+        $state["windhawktheme"] = $hashes["windhawktheme"]
+    }
+} else {
+    $whThemeScript = Join-Path $extrasRoot "windhawk\apply-windhawk-theme.ps1"
+    $whThemeCfg = Join-Path $extrasRoot "windhawk\windhawk-theme.json"
+    if ((Test-Path $whThemeScript) -and (Test-ComponentChanged "windhawktheme")) {
+        if (Ensure-LocalRuntimeThemeConfigs) {
+            $rtWhCfg = Join-Path $stateDir "windhawk-theme.runtime.json"
+            if (Test-Path -LiteralPath $rtWhCfg) { $whThemeCfg = $rtWhCfg }
+        }
+        if (Test-Path $whThemeCfg) {
+            try {
+                $global:LASTEXITCODE = 0
+                $whOut = & $whThemeScript -ConfigPath $whThemeCfg 2>&1
+                $whCode = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
+                $whText = (@($whOut) | ForEach-Object { "$_" }) -join "`n"
+                $aclMissing = $whText -match "Windhawk ACL not configured"
+                if ($whCode -eq 0 -and -not $aclMissing) {
+                    $state["windhawktheme"] = $hashes["windhawktheme"]
+                } elseif ($aclMissing) {
+                    Write-Warning "Windhawk theme sync skipped (ACL not configured yet; run extras\windhawk\setup-palette-sync-acl.ps1 as Admin once)."
+                } else {
+                    Write-Warning "Windhawk theme sync exited with code ${whCode}: $whText"
+                }
+            } catch {
+                Write-Warning "Windhawk theme sync failed: $($_.Exception.Message)"
+            }
+        }
+    }
+}
+
+# 3. Windhawk performance exclusions (zero-UAC with -SkipDefender after setup-windhawk-ctl-acl.ps1)
+if ($env:DOTFILES_SKIP_WINDHAWK_EXCL -ne "1") {
+    $whExclScript = Join-Path $extrasRoot "windhawk\apply-performance-exclusions.ps1"
+    if ((Test-Path $whExclScript) -and (Test-ComponentChanged "windhawkexcl")) {
+        try {
+            $global:LASTEXITCODE = 0
+            $whExclOut = & $whExclScript -SkipDefender 2>&1
+            $whExclCode = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
+            $whExclText = (@($whExclOut) | ForEach-Object { "$_" }) -join "`n"
+            $aclMissing = $whExclText -match "Permission denied|setup-windhawk-ctl-acl"
+            if ($whExclCode -eq 0 -and -not $aclMissing) {
+                $state["windhawkexcl"] = $hashes["windhawkexcl"]
+            } elseif ($aclMissing) {
+                Write-Warning "Windhawk exclusions sync skipped (ACL not configured yet; run extras\windhawk\setup-windhawk-ctl-acl.ps1 as Admin once)."
+            } else {
+                Write-Warning "Windhawk exclusions sync exited with code ${whExclCode}: $whExclText"
+            }
+        } catch {
+            Write-Warning "Windhawk exclusions sync failed: $($_.Exception.Message)"
+        }
+    }
+}
+
+# 4. Nilesoft Shell theme sync (zero-UAC once setup-phase3-admin.ps1 installs & grants ACL)
+if (Test-ComponentChanged "nilesoft") {
+    $nsSrc = Join-Path $extrasRoot "nilesoft-shell\imports\theme.nss"
+    $nsDst = "C:\Program Files\Nilesoft Shell\imports\theme.nss"
+    if ((Test-Path $nsSrc) -and (Test-Path (Split-Path $nsDst -Parent))) {
+        try {
+            Copy-Item -LiteralPath $nsSrc -Destination $nsDst -Force
+            $state["nilesoft"] = $hashes["nilesoft"]
+        } catch [System.UnauthorizedAccessException] {
+            Write-Warning "Nilesoft Shell theme sync skipped (ACL not granted on theme.nss yet; run extras\windows-themes\setup-phase3-admin.ps1 as Admin once)."
+        } catch {
+            Write-Warning "Nilesoft Shell theme sync failed: $($_.Exception.Message)"
+        }
+    }
+}
+
+# 5. Nilesoft Shell curated menu sync (shell.nss, modify.nss, hyprland-actions.nss)
+if (Test-ComponentChanged "nilesoftmenu") {
+    $nsRoot = "C:\Program Files\Nilesoft Shell"
+    if (Test-Path $nsRoot) {
+        $nsMenuPairs = @(
+            @{ Src = (Join-Path $extrasRoot "nilesoft-shell\shell.nss");                    Dst = (Join-Path $nsRoot "shell.nss") },
+            @{ Src = (Join-Path $extrasRoot "nilesoft-shell\imports\modify.nss");           Dst = (Join-Path $nsRoot "imports\modify.nss") },
+            @{ Src = (Join-Path $extrasRoot "nilesoft-shell\imports\hyprland-actions.nss"); Dst = (Join-Path $nsRoot "imports\hyprland-actions.nss") }
+        )
+        try {
+            foreach ($pair in $nsMenuPairs) {
+                if (Test-Path $pair.Src) {
+                    Copy-Item -LiteralPath $pair.Src -Destination $pair.Dst -Force
+                }
+            }
+            $state["nilesoftmenu"] = $hashes["nilesoftmenu"]
+        } catch [System.UnauthorizedAccessException] {
+            Write-Warning "Nilesoft Shell curated menu sync skipped (ACL not granted on shell.nss/imports yet; run extras\windows-themes\setup-phase3-admin.ps1 -SkipLockScreen as Admin once)."
+        } catch {
+            Write-Warning "Nilesoft Shell curated menu sync failed: $($_.Exception.Message)"
+        }
+    }
+}
+
+New-Item -ItemType Directory -Force $stateDir | Out-Null
+$state | ConvertTo-Json -Depth 4 | Set-Content -Path $stateFile -Encoding UTF8
