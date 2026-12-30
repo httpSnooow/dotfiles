@@ -47,7 +47,7 @@ if ($Test) {
     if ($SrcFiles.Count -eq 0) {
         throw "No source files found in src\"
     }
-    $TargetDir = if ($OutDir) { $OutDir } else { $Root }
+    $TargetDir = if ($OutDir) { $OutDir } else { Join-Path $env:USERPROFILE ".glzr\palette-switcher" }
     New-Item -ItemType Directory -Force $TargetDir | Out-Null
     $OutExe = Join-Path $TargetDir "glazewm-palette-switcher.exe"
     $ArgsList = @("/nologo", "/target:winexe", "/optimize+", "/out:$OutExe") + $Refs + $SrcFiles

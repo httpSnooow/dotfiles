@@ -1,5 +1,6 @@
 param(
-    [switch]$Test
+    [switch]$Test,
+    [string]$OutDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -12,7 +13,8 @@ if (-not (Test-Path $Csc)) {
 
 $Refs = @(
     "/r:System.dll",
-    "/r:System.Core.dll"
+    "/r:System.Core.dll",
+    "/r:System.Web.Extensions.dll"
 )
 
 if ($Test) {
@@ -43,7 +45,9 @@ if ($Test) {
     if ($SrcFiles.Count -eq 0) {
         throw "No source files found in src\"
     }
-    $OutExe = Join-Path $Root "glazewm-wezterm-launcher.exe"
+    $TargetDir = if ($OutDir) { $OutDir } else { Join-Path $env:USERPROFILE ".glzruto-tiling" }
+    if (-not (Test-Path $TargetDir)) { New-Item -ItemType Directory -Force $TargetDir | Out-Null }
+    $OutExe = Join-Path $TargetDir "glazewm-auto-tiling.exe"
     $ArgsList = @("/nologo", "/target:winexe", "/optimize+", "/out:$OutExe") + $Refs + $SrcFiles
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) {

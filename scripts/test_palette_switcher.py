@@ -473,13 +473,13 @@ def test_palette_switcher_wired_in_wm_borders_chezmoi_and_cheatsheet():
 
     hook_text = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
     for rel in (
-        "dot_glzr/palette-switcher/build.ps1",
-        "dot_glzr/palette-switcher/src/Program.cs",
-        "dot_glzr/palette-switcher/src/PalettePreset.cs",
-        "dot_glzr/palette-switcher/src/WallpaperPreviewResolver.cs",
-        "dot_glzr/palette-switcher/src/SwitcherModel.cs",
-        "dot_glzr/palette-switcher/src/BorderPreviewClient.cs",
-        "dot_glzr/palette-switcher/src/SwitcherForm.cs",
+        "tools/glzr/palette-switcher/build.ps1",
+        "tools/glzr/palette-switcher/src/Program.cs",
+        "tools/glzr/palette-switcher/src/PalettePreset.cs",
+        "tools/glzr/palette-switcher/src/WallpaperPreviewResolver.cs",
+        "tools/glzr/palette-switcher/src/SwitcherModel.cs",
+        "tools/glzr/palette-switcher/src/BorderPreviewClient.cs",
+        "tools/glzr/palette-switcher/src/SwitcherForm.cs",
     ):
         assert hook_text.count(rel) >= 2, f"Expected hash in header and $hashes for {rel}"
     assert 'Build-GlazeHelperViaScript -Key "paletteswitcher"' in hook_text
@@ -611,7 +611,7 @@ def test_tracked_wallpapers_manifest_and_sync_profiles(tmp_path):
     assert "Start-Process -FilePath $weExe" in we_block
     assert "Invoke-Native -Exe $weExe" not in we_block
 
-    form_text = (REPO_ROOT / "home" / "dot_glzr" / "palette-switcher" / "src" / "SwitcherForm.cs").read_text(encoding="utf-8")
+    form_text = (REPO_ROOT / "tools" / "glzr" / "palette-switcher" / "src" / "SwitcherForm.cs").read_text(encoding="utf-8")
     assert "proc.BeginOutputReadLine();" in form_text
     assert "proc.WaitForExit(60000);" in form_text
     assert "proc.StandardOutput.ReadToEnd()" not in form_text

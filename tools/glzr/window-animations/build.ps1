@@ -47,7 +47,9 @@ if ($Test) {
     if ($SrcFiles.Count -eq 0) {
         throw "No source files found in src\"
     }
-    $OutExe = Join-Path $Root "glazewm-window-animations.exe"
+    $TargetDir = if ($OutDir) { $OutDir } else { Join-Path $env:USERPROFILE ".glzr\window-animations" }
+    if (-not (Test-Path $TargetDir)) { New-Item -ItemType Directory -Force $TargetDir | Out-Null }
+    $OutExe = Join-Path $TargetDir "glazewm-window-animations.exe"
     $ArgsList = @("/nologo", "/target:winexe", "/optimize+", "/out:$OutExe") + $Refs + $SrcFiles
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) {
@@ -57,7 +59,7 @@ if ($Test) {
 
     $SendSrc = Join-Path $SrcDir "send.c"
     if (Test-Path $SendSrc) {
-        $SendExe = Join-Path $Root "glazewm-window-animations-send.exe"
+        $SendExe = Join-Path $TargetDir "glazewm-window-animations-send.exe"
         $GccCmd = Get-Command gcc -ErrorAction SilentlyContinue
         $ClCmd = Get-Command cl -ErrorAction SilentlyContinue
 

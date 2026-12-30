@@ -1,5 +1,6 @@
 param(
-    [switch]$Test
+    [switch]$Test,
+    [string]$OutDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,12 +15,18 @@ $Refs = @(
     "/r:System.dll",
     "/r:System.Core.dll",
     "/r:System.Drawing.dll",
-    "/r:System.Windows.Forms.dll"
+    "/r:System.Windows.Forms.dll",
+    "/r:System.Web.Extensions.dll"
 )
 
 if ($Test) {
     $SrcDir = Join-Path $Root "src"
-    $LogicFiles = @(Join-Path $SrcDir "TransitionMath.cs")
+    $LogicFiles = @()
+    if (Test-Path $SrcDir) {
+        $LogicFiles = Get-ChildItem -Path $SrcDir -Filter "*.cs" |
+            Where-Object { $_.Name -ne "Program.cs" -and $_.Name -ne "PowerMenuForm.cs" } |
+            ForEach-Object { $_.FullName }
+    }
     $TestFile = Join-Path $Root "tests\RunTests.cs"
     $TestExe = Join-Path $Root "tests\RunTests.exe"
 
@@ -33,8 +40,16 @@ if ($Test) {
     exit $LASTEXITCODE
 } else {
     $SrcDir = Join-Path $Root "src"
+    if (-not (Test-Path $SrcDir)) {
+        throw "src directory not found at $SrcDir"
+    }
     $SrcFiles = Get-ChildItem -Path $SrcDir -Filter "*.cs" | ForEach-Object { $_.FullName }
-    $OutExe = Join-Path $Root "glazewm-wallpaper-transition.exe"
+    if ($SrcFiles.Count -eq 0) {
+        throw "No source files found in src\"
+    }
+    $TargetDir = if ($OutDir) { $OutDir } else { Join-Path $env:USERPROFILE ".glzr\power-menu" }
+    if (-not (Test-Path $TargetDir)) { New-Item -ItemType Directory -Force $TargetDir | Out-Null }
+    $OutExe = Join-Path $TargetDir "glazewm-power-menu.exe"
     $ArgsList = @("/nologo", "/target:winexe", "/optimize+", "/out:$OutExe") + $Refs + $SrcFiles
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) {

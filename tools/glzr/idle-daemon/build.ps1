@@ -1,5 +1,6 @@
 param(
-    [switch]$Test
+    [switch]$Test,
+    [string]$OutDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -15,16 +16,17 @@ $Refs = @(
     "/r:System.Core.dll",
     "/r:System.Drawing.dll",
     "/r:System.Windows.Forms.dll",
-    "/r:System.Web.Extensions.dll"
+    "/r:System.Web.Extensions.dll",
+    "/r:System.Management.dll"
 )
 
 if ($Test) {
     $SrcDir = Join-Path $Root "src"
     $LogicFiles = Get-ChildItem -Path $SrcDir -Filter "*.cs" |
-        Where-Object { $_.Name -in @("OverviewTheme.cs", "OverviewModels.cs") } |
+        Where-Object { $_.Name -eq "IdleModels.cs" } |
         ForEach-Object { $_.FullName }
     $TestFile = Join-Path $Root "tests\RunTests.cs"
-    $TestExe = Join-Path $env:TEMP "GlazeWorkspaceOverviewTests.exe"
+    $TestExe = Join-Path $env:TEMP "GlazeIdleDaemonTests.exe"
 
     $ArgsList = @("/nologo", "/target:exe", "/debug+", "/out:$TestExe") + $Refs + $LogicFiles + @($TestFile)
     & $Csc @ArgsList
@@ -35,21 +37,11 @@ if ($Test) {
 } else {
     $SrcDir = Join-Path $Root "src"
     $SrcFiles = Get-ChildItem -Path $SrcDir -Filter "*.cs" | ForEach-Object { $_.FullName }
-    $OutExe = Join-Path $Root "glazewm-workspace-overview.exe"
+    $TargetDir = if ($OutDir) { $OutDir } else { Join-Path $env:USERPROFILE ".glzr\idle-daemon" }
+    if (-not (Test-Path $TargetDir)) { New-Item -ItemType Directory -Force $TargetDir | Out-Null }
+    $OutExe = Join-Path $TargetDir "glazewm-idle-daemon.exe"
     $ArgsList = @("/nologo", "/target:winexe", "/optimize+", "/out:$OutExe") + $Refs + $SrcFiles
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     Write-Output "Built: $OutExe"
-
-    $SendSrc = Join-Path $SrcDir "send.c"
-    if (Test-Path $SendSrc) {
-        $GccCmd = Get-Command gcc -ErrorAction SilentlyContinue
-        if (-not $GccCmd) {
-            throw "gcc.exe not found in PATH to build glazewm-workspace-overview-send.exe"
-        }
-        $SendExe = Join-Path $Root "glazewm-workspace-overview-send.exe"
-        & $GccCmd.Source -O2 -s -mwindows -municode $SendSrc -o $SendExe -luser32 -lkernel32
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        Write-Output "Built: $SendExe"
-    }
 }
