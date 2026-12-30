@@ -223,3 +223,47 @@ def test_block_d_ssh_config_git_signing_and_chezmoi_template():
         assert parsed["diff"]["pager"] == "delta"
         assert parsed["git"]["autoCommit"] is False
         assert parsed["data"]["profile"] == "personal"
+
+
+def test_dots_doctor_detects_stale_daemon_pid(tmp_path):
+    if not PWSH:
+        pytest.skip("pwsh not available")
+    stale_status = tmp_path / "status.json"
+    stale_status.write_text(
+        json.dumps(
+            {
+                "running": True,
+                "pid": 999999,
+                "updatedUtc": "2026-01-01T00:00:00Z",
+                "modules": {
+                    m: {"status": "running", "restarts": 0, "lastError": ""}
+                    for m in (
+                        "focus-trail",
+                        "auto-tiling",
+                        "smart-focus",
+                        "scratchpad",
+                        "window-animations",
+                        "osd",
+                        "inactive-dim",
+                        "idle-daemon",
+                        "workspace-overview",
+                    )
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    doctor_ps1 = REPO_ROOT / "scripts" / "dots-doctor.ps1"
+    proc = subprocess.run(
+        [PWSH, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(doctor_ps1), "-Json", "-StatusPath", str(stale_status)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    data = json.loads(proc.stdout)
+    mod_check = next(c for c in data["checks"] if c["category"] == "Daemon" and c["name"] == "9 Modules")
+    assert mod_check["status"] == "FAIL"
+    assert "stale status.json" in mod_check["detail"]
+    assert "999999" in mod_check["detail"]
+

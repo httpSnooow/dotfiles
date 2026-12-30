@@ -3,8 +3,8 @@
   "pollIntervalMs": 2000,
   "dimTimeoutSec": 240,
   "dimBrightnessPercent": 20,
-  "lockTimeoutSec": 420,
-  "dpmsOffTimeoutSec": 540,
+  "lockTimeoutSec": 0,
+  "dpmsOffTimeoutSec": 0,
   "inhibitOnFullscreen": true,
   "inhibitOnAudio": true,
   "inhibitProcesses": [

@@ -125,10 +125,16 @@ namespace GlazeIdleDaemon
                             string inhibitReason = string.Empty;
                             string fgProc = string.Empty;
                             bool sessionLocked = false;
+                            string caffeinePath = Path.Combine(Path.GetDirectoryName(configPath) ?? string.Empty, "caffeine.enabled");
+                            bool caffeineActive = File.Exists(caffeinePath);
 
                             // Only query desktop/COM/foreground when near or past earliest threshold or non-Active (0% idle overhead)
                             int minThreshold = IdleDimMath.ComputeProbeThresholdSec(cfg);
-                            if (cfg.Enabled && (idleSec >= minThreshold || machine.BrightnessDimmed || machine.Stage >= IdleStage.Locked))
+                            if (caffeineActive)
+                            {
+                                inhibitReason = "caffeine";
+                            }
+                            else if (cfg.Enabled && (idleSec >= minThreshold || machine.BrightnessDimmed || machine.Stage >= IdleStage.Locked))
                             {
                                 sessionLocked = bridge.IsSessionLocked();
                                 bool sysBusy = bridge.IsSystemBusyOrPresentation();

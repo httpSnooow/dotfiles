@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
@@ -70,11 +71,22 @@ namespace GlazeDaemon
             if (opts.StatusOnly)
             {
                 if (File.Exists(_statusPath))
-                    Console.WriteLine(File.ReadAllText(_statusPath));
-                else
-                    Console.WriteLine("{\"running\": false}");
-                return 0;
+                {
+                    string raw = File.ReadAllText(_statusPath);
+                    int livePid;
+                    if (TryValidateStatusPid(raw, out livePid))
+                    {
+                        Console.WriteLine(raw);
+                        return 0;
+                    }
+                    Console.WriteLine("{\"running\": false, \"stale\": true, \"pid\": " + livePid + "}");
+                    return 1;
+                }
+                Console.WriteLine("{\"running\": false}");
+                return 1;
             }
+
+            RegisterGlobalExceptionLogging();
 
             bool createdNew;
             using (Mutex mutex = new Mutex(true, InstanceMutexName, out createdNew))
@@ -86,12 +98,15 @@ namespace GlazeDaemon
                 stopEvt.Reset();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+
+                StopOrphanedStandaloneModules(opts);
 
                 List<ModuleSpec> specs = BuildModuleSpecs(opts);
                 Log("Starting glazewm-daemon (PID=" + Process.GetCurrentProcess().Id + ", modules=" + specs.Count + ")");
 
                 using (ModuleSupervisor supervisor = new ModuleSupervisor(specs, Log, WriteStatusSnapshot))
-                using (System.Threading.Timer trimTimer = new System.Threading.Timer(delegate { TrimProcessMemory(); }, null, 12000, 300000))
+                using (System.Threading.Timer trimTimer = new System.Threading.Timer(delegate { TrimProcessMemory(); }, null, 12000, 180000))
                 {
                     AppDomain.CurrentDomain.ProcessExit += delegate { try { stopEvt.Set(); } catch { } };
                     supervisor.Start();
@@ -234,6 +249,86 @@ namespace GlazeDaemon
                             {
                                 try { SetProcessWorkingSetSize(h, new IntPtr(-1), new IntPtr(-1)); }
                                 finally { CloseHandle(h); }
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        private static void RegisterGlobalExceptionLogging()
+        {
+            AppDomain.CurrentDomain.UnhandledException += delegate(object sender, UnhandledExceptionEventArgs e)
+            {
+                Exception ex = e.ExceptionObject as Exception;
+                string detail = ex != null
+                    ? ex.GetType().FullName + ": " + ex.Message + " | " + (ex.StackTrace ?? string.Empty).Replace(Environment.NewLine, " <- ")
+                    : Convert.ToString(e.ExceptionObject);
+                Log("[FATAL] UnhandledException (terminating=" + e.IsTerminating + "): " + detail);
+            };
+            Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
+            {
+                Exception ex = e.Exception;
+                Log("[ERROR] ThreadException: " + (ex != null ? ex.GetType().Name + ": " + ex.Message : "unknown"));
+            };
+            TaskScheduler.UnobservedTaskException += delegate(object sender, UnobservedTaskExceptionEventArgs e)
+            {
+                Log("[WARN] UnobservedTaskException: " + e.Exception.GetBaseException().Message);
+                e.SetObserved();
+            };
+        }
+
+        private static bool TryValidateStatusPid(string rawJson, out int pid)
+        {
+            pid = 0;
+            try
+            {
+                JavaScriptSerializer ser = new JavaScriptSerializer();
+                Dictionary<string, object> obj = ser.Deserialize<Dictionary<string, object>>(rawJson);
+                if (obj == null) return false;
+                bool running = obj.ContainsKey("running") && Convert.ToBoolean(obj["running"]);
+                if (obj.ContainsKey("pid"))
+                    pid = Convert.ToInt32(obj["pid"]);
+                if (!running || pid <= 0)
+                    return false;
+                using (Process p = Process.GetProcessById(pid))
+                {
+                    return !p.HasExited && string.Equals(p.ProcessName, "glazewm-daemon", StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void StopOrphanedStandaloneModules(DaemonOptions opts)
+        {
+            string[] all = DaemonOptions.AllModules;
+            for (int i = 0; i < all.Length; i++)
+            {
+                string mod = all[i];
+                if (!opts.IsModuleEnabled(mod))
+                    continue;
+                string procName = "glazewm-" + mod;
+                try
+                {
+                    Process[] procs = Process.GetProcessesByName(procName);
+                    for (int j = 0; j < procs.Length; j++)
+                    {
+                        using (Process p = procs[j])
+                        {
+                            try
+                            {
+                                Log("Stopping orphaned standalone module " + procName + " (PID=" + p.Id + ") before hosted startup");
+                                p.Kill();
+                                p.WaitForExit(1000);
+                            }
+                            catch
+                            {
                             }
                         }
                     }
