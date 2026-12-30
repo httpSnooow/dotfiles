@@ -66,6 +66,44 @@ def test_neovim_dashboard_lua_syntax_and_palette(allowed_hexes):
         assert proc.returncode == 0, f"Lua syntax error in {lua_file.name}: {proc.stderr}"
 
 
+def test_neovim_gold_standard_plugins_syntax_and_palette():
+    plugins_dir = REPO_ROOT / "home" / "AppData" / "Local" / "nvim" / "lua" / "plugins"
+    expected_plugins = {
+        "gitsigns.lua": ("lewis6991/gitsigns.nvim", "<leader>gs", "<leader>gp", "<leader>gb", "GitSignsAdd"),
+        "diffview.lua": ("sindrets/diffview.nvim", "<leader>gd", "<leader>gh", "diff3_mixed", "DiffviewFilePanelTitle"),
+        "trouble.lua": ("folke/trouble.nvim", "<leader>xx", "<leader>xs", "<leader>xr", "TroubleNormal"),
+        "grapple.lua": ("cbochs/grapple.nvim", "<leader>ha", "<leader>hl", "<leader>1", 'scope = "git_branch"'),
+        "grug-far.lua": ("MagicDuck/grug-far.nvim", "<leader>sr", "<leader>sw", "<leader>sf", "GrugFarResultsMatch"),
+    }
+
+    for fname, markers in expected_plugins.items():
+        path = plugins_dir / fname
+        assert path.is_file(), f"Missing Neovim plugin file: {fname}"
+        txt = path.read_text(encoding="utf-8")
+        for m in markers:
+            assert m in txt, f"Missing marker {m!r} in {fname}"
+        # Zero hardcoded hex literals — colors must come from palette.lua
+        assert not re.findall(r"#[0-9a-fA-F]{6}", txt), f"Hardcoded hex found in {fname}"
+        if fname != "grapple.lua":
+            assert 'require, "palette"' in txt or 'require("palette")' in txt, f"Missing palette require in {fname}"
+
+    if shutil.which("nvim"):
+        for fname in expected_plugins:
+            path = plugins_dir / fname
+            lua_check = (
+                "local f, err = loadfile([[" + str(path) + "]]); "
+                "if not f then io.stderr:write(err); os.exit(1) end"
+            )
+            proc = subprocess.run(
+                ["nvim", "--headless", "-u", "NONE", "+lua " + lua_check, "+qa"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            assert proc.returncode == 0, f"Lua syntax error in {fname}: {proc.stderr}"
+
+
 def test_gh_dash_and_posting_configs_use_palette(allowed_hexes):
 
     ghd_path = REPO_ROOT / "home" / "dot_config" / "gh-dash" / "config.yml"

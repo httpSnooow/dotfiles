@@ -8,7 +8,7 @@ vim.cmd("set scrolloff=5")
 vim.cmd("autocmd FileType sql setlocal noautoindent")
 vim.cmd("autocmd FileType sql setlocal nosmartindent")
 vim.cmd("autocmd FileType sql setlocal nocindent")
-vim.cmd("set signcolumn=no")
+vim.cmd("set signcolumn=yes:1")
 vim.cmd("set foldmethod=expr")
 vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 vim.cmd("set foldlevel=99")
@@ -48,8 +48,8 @@ vim.cmd("set shellcmdflag=-c")
 vim.cmd("set shellquote=")
 vim.cmd("set shellxquote=")
 
--- stop right-shift when errors/warning appear
-vim.o.signcolumn = "no"
+-- fixed 1-col gutter: prevents right-shift while keeping gitsigns & LSP signs visible
+vim.o.signcolumn = "yes:1"
 vim.o.completeopt = "menuone,noselect,preview"
 
 vim.opt.tabstop = 2

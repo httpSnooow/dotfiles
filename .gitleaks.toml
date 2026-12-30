@@ -1,0 +1,21 @@
+# Gitleaks configuration for dotfiles repository
+# Extends built-in rules and narrowly allowlists known non-secret false positives.
+title = "dotfiles gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Benign cache hashes, RFC 6455 local WebSocket handshake key, and documentation examples"
+paths = [
+  '''^extras/windows-themes/windows-theme\.json$''',
+  '''^home/dot_config/copyq/copyq-geom\.c$''',
+  '''^home/dot_gemini/config/rules/seguranca\.md$''',
+  '''^home/dot_gemini/config/rules/contratos-e-api-design\.md$''',
+]
+regexes = [
+  '''dGhlIHNhbXBsZSBub25jZQ==''',
+  '''"cache_key":\s*"[0-9a-f]{8,16}"''',
+  '''const apiKey = "sk-''',
+  '''Idempotency-Key:\s*[0-9a-f-]{36}''',
+]

@@ -732,3 +732,44 @@ def test_block_c_yazi_plugins_and_modern_cli_toolchain():
     git_text = (REPO_ROOT / "home" / "dot_gitconfig.tmpl").read_text(encoding="utf-8")
     assert "dft = -c diff.external=difft diff" in git_text
 
+
+def test_stage3_cli_git_worktree_fzf_and_gitleaks():
+    pkg_path = REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json"
+    by_name = {app["Name"]: app["Source"] for app in json.loads(pkg_path.read_text(encoding="utf-8"))["apps"]}
+    for name in ("ast-grep", "fx", "gitleaks", "jq", "poppler"):
+        assert by_name.get(name) == "main", f"Missing main/{name} in packages.json"
+
+    ps_text = (REPO_ROOT / "home" / "readonly_Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1").read_text(encoding="utf-8-sig")
+    for marker in (
+        "function fcd",
+        "function rgi",
+        "function gw",
+        "function fgb",
+        "function fgl",
+        "function fgs",
+        "-Chord 'Ctrl+Alt+d'",
+        "-Chord 'Ctrl+Alt+f'",
+        "'ast-grep'",
+        "'fx'",
+        "'gitleaks'",
+    ):
+        assert marker in ps_text, f"Missing Stage 3 PowerShell feature: {marker}"
+
+    gl_cfg = REPO_ROOT / ".gitleaks.toml"
+    hook = REPO_ROOT / ".githooks" / "pre-commit"
+    ci_yml = REPO_ROOT / ".github" / "workflows" / "ci.yml"
+    assert gl_cfg.is_file(), "Missing .gitleaks.toml"
+    assert hook.is_file() and "gitleaks protect --staged" in hook.read_text(encoding="utf-8")
+    assert "gitleaks dir . --config .gitleaks.toml" in ci_yml.read_text(encoding="utf-8")
+
+    if shutil.which("pwsh"):
+        ps_check = (
+            "$errs = $null; "
+            "$raw = [Console]::In.ReadToEnd(); "
+            "[void][System.Management.Automation.Language.Parser]::ParseInput($raw, [ref]$null, [ref]$errs); "
+            "if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }"
+        )
+        res = subprocess.run(["pwsh", "-NoProfile", "-Command", ps_check], input=ps_text, capture_output=True, text=True, check=False)
+        assert res.returncode == 0, f"PowerShell syntax error in profile:\n{res.stderr}"
+
+

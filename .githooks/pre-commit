@@ -1,0 +1,13 @@
+#!/bin/sh
+# Pre-commit secret scanner powered by gitleaks (configured via git config core.hooksPath .githooks)
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --config .gitleaks.toml --redact --no-banner
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    echo ""
+    echo "[gitleaks] Commit blocked: potential secret detected in staged changes." >&2
+    echo "[gitleaks] Review the finding above or update .gitleaks.toml if it is a verified false positive." >&2
+    exit "$status"
+  fi
+fi
+exit 0

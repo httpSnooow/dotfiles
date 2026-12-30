@@ -72,6 +72,18 @@ return {
       return ""
     end
 
+    local function grapple_status()
+      if not package.loaded["grapple"] then
+        return ""
+      end
+      local ok, grapple = pcall(require, "grapple")
+      if not ok or not grapple.exists() then
+        return ""
+      end
+      local idx = grapple.name_or_index()
+      return idx and ("󰛢 " .. tostring(idx)) or ""
+    end
+
     local function non_default_fileinfo()
       local parts = {}
       local enc = vim.bo.fileencoding
@@ -172,6 +184,11 @@ return {
               unnamed = "[No Name]",
               newfile = "[New]",
             },
+          },
+          {
+            grapple_status,
+            color = { fg = p.iris, gui = "bold" },
+            padding = { left = 0, right = 1 },
           },
           {
             "diagnostics",
