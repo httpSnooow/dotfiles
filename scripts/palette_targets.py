@@ -2249,8 +2249,7 @@ def render_windows_custom_theme(_text: str, p: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-for _ide in ("Code", "Antigravity IDE", "Cursor"):
-    TARGETS.append(Target(f"home/AppData/Roaming/{_ide}/User/settings.json.tmpl", render_ide_settings))
+TARGETS.append(Target("home/.chezmoitemplates/ide-shared-settings.json.tmpl", render_ide_settings))
 TARGETS.extend([
     Target("extras/windows-terminal/settings.json", render_windows_terminal),
     Target("extras/powertoys/CmdPal/settings.json", render_cmdpal),

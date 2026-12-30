@@ -66,8 +66,9 @@ def write_spec(root: Path, rel: str, modes: list[str], p: dict) -> dict[str, lis
     return _write_spec_text(rel, text, modes, p)
 
 
+IDE_SHARED_REL = "home/.chezmoitemplates/ide-shared-settings.json.tmpl"
 IDE_SETTINGS_RELS = frozenset(
-    f"home/AppData/Roaming/{ide}/User/settings.json.tmpl" for ide in ("Code", "Antigravity IDE", "Cursor")
+    {IDE_SHARED_REL, *(f"home/AppData/Roaming/{ide}/User/settings.json.tmpl" for ide in ("Code", "Antigravity IDE", "Cursor"))}
 )
 
 
@@ -75,7 +76,8 @@ def respec_target(root: Path, rel: str, p: dict) -> dict[str, dict[str, list[str
     """Regenerate specs for either a direct file target or a virtual-backed JSON/JSONC target."""
     specs = json.loads(pt.SPECS_PATH.read_text(encoding="utf-8"))
     if rel in IDE_SETTINGS_RELS:
-        text, _, _ = pt.read_text_preserve(root / rel)
+        src_rel = IDE_SHARED_REL if (root / IDE_SHARED_REL).is_file() else rel
+        text, _, _ = pt.read_text_preserve(root / src_rel)
         cc_text = pt.extract_jsonc_value(text, ["workbench.colorCustomizations"])
         ws_text = pt.extract_jsonc_value(text, ["custom-ui-style.webview.stylesheet"])
         return {

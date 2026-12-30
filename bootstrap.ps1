@@ -12,6 +12,10 @@
     Repositório: https://github.com/httpSnooow/dotfiles
     Autor: httpSnooow
 #>
+param(
+    [switch]$RunAdminSetup,
+    [switch]$SkipExtensions
+)
 
 # ---------------------------------------------------------------------------
 # Helpers de output colorido
@@ -34,19 +38,43 @@ function Write-Header  {
 }
 
 # ---------------------------------------------------------------------------
-# 0. Verificar elevação de privilégios
+# 0. Verificar privilégios (padrão user-space; elevação apenas para fase Admin)
 # ---------------------------------------------------------------------------
-function Assert-Admin {
-    $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+function Test-IsAdmin {
+    return ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
         [Security.Principal.WindowsBuiltInRole]::Administrator
     )
-    if (-not $isAdmin) {
-        Write-Warn "Não está rodando como Administrador."
-        Write-Host "  Relançando com elevação..." -ForegroundColor DarkGray
-        Start-Process powershell "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" -Verb RunAs
-        exit
+}
+
+function Warn-IfElevated {
+    if (Test-IsAdmin) {
+        Write-Warn "Rodando em sessão elevada (Administrador)."
+        Write-Host "  Scoop, chezmoi e CopyQ funcionam melhor em PowerShell normal (user-space)." -ForegroundColor DarkGray
+        Write-Host "  Dica: rode bootstrap.ps1 sem Admin e use -RunAdminSetup apenas para as ACLs finais." -ForegroundColor DarkGray
+    } else {
+        Write-Success "Rodando em user-space (recomendado para Scoop, chezmoi e CopyQ)"
     }
-    Write-Success "Rodando como Administrador"
+}
+
+function Invoke-AdminPhase {
+    if (-not $RunAdminSetup) { return }
+    Write-Step "Fase privilegiada (Windhawk ACL + Phase 3 Nilesoft/LockScreen)..."
+    $chezmoiSrc = Join-Path $env:USERPROFILE ".local\share\chezmoi"
+    $scriptsToRun = @(
+        (Join-Path $chezmoiSrc "extras\windhawk\setup-windhawk-ctl-acl.ps1"),
+        (Join-Path $chezmoiSrc "extras\windows-themes\setup-phase3-admin.ps1")
+    ) | Where-Object { Test-Path $_ }
+    if ($scriptsToRun.Count -eq 0) {
+        Write-Warn "Nenhum script de fase Admin encontrado em $chezmoiSrc."
+        return
+    }
+    $cmd = ($scriptsToRun | ForEach-Object { "& `"$_`"" }) -join "; "
+    if (Test-IsAdmin) {
+        Invoke-Expression $cmd
+    } else {
+        Write-Host "  Solicitando elevação UAC apenas para scripts de ACL/sistema..." -ForegroundColor DarkGray
+        Start-Process pwsh -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$cmd`"" -Verb RunAs -Wait
+    }
 }
 
 # ---------------------------------------------------------------------------
@@ -765,12 +793,13 @@ function Show-ManualChecklist {
 # MAIN
 # ---------------------------------------------------------------------------
 Write-Header
-Assert-Admin
+Warn-IfElevated
 Install-Scoop
 Add-ScoopBuckets
 Install-Apps
 Apply-Dotfiles
 Install-PowerShellModules
 Restore-ExtraConfigs
-Install-Extensions
+if (-not $SkipExtensions) { Install-Extensions }
+Invoke-AdminPhase
 Show-ManualChecklist

@@ -212,8 +212,17 @@ def resolve_active_preset_path(root: Path, home_dir: Path | None = None) -> tupl
 # Chezmoi path mapping & template expansion
 # ---------------------------------------------------------------------------
 
+IDE_SHARED_TEMPLATE_REL = "home/.chezmoitemplates/ide-shared-settings.json.tmpl"
+IDE_SETTINGS_TMPL_RELS = tuple(
+    f"home/AppData/Roaming/{ide}/User/settings.json.tmpl" for ide in ("Code", "Antigravity IDE", "Cursor")
+)
+_INCLUDE_TRIM_RE = re.compile(
+    r'\{\{-?\s*includeTemplate\s+"([^"]+)"\s+\.\s*\|\s*trim\s*\|\s*trimPrefix\s+"\{"\s*\|\s*trimSuffix\s+"\}"\s*\|\s*trimSuffix\s+"\\n"\s*-?\}\}'
+)
+
+
 def _home_relative_path(rel: str) -> str | None:
-    if not rel.startswith("home/"):
+    if not rel.startswith("home/") or rel.startswith("home/.chezmoitemplates/"):
         return None
     parts = list(Path(rel).parts[1:])
     mapped: list[str] = []
@@ -240,12 +249,32 @@ def _home_target_path(rel: str, home_dir: Path) -> Path | None:
     return home_dir.joinpath(*rel_home.split("/"))
 
 
-def _expand_chezmoi_template(text: str, root: Path, home_dir: Path) -> str:
+def _expand_chezmoi_template(
+    text: str,
+    root: Path,
+    home_dir: Path,
+    template_overrides: dict[str, str] | None = None,
+) -> str:
+    def _replace_include_trim(match: re.Match[str]) -> str:
+        name = match.group(1)
+        if template_overrides and name in template_overrides:
+            body = template_overrides[name]
+        else:
+            tmpl_path = root / "home" / ".chezmoitemplates" / name
+            body = pt.read_text_preserve(tmpl_path)[0] if tmpl_path.is_file() else ""
+        body = body.strip()
+        if body.startswith("{"):
+            body = body[1:]
+        if body.endswith("}"):
+            body = body[:-1]
+        return body.rstrip("\n")
+
+    expanded = _INCLUDE_TRIM_RE.sub(_replace_include_trim, text)
     home_fwd = str(home_dir).replace("\\", "/")
     home_esc = home_fwd.replace("/", "\\\\")
     repo_fwd = str(root).replace("\\", "/")
     rendered = (
-        text.replace(_TMPL_HOMEDIR_ESC, home_esc)
+        expanded.replace(_TMPL_HOMEDIR_ESC, home_esc)
         .replace(_TMPL_HOMEDIR, home_fwd)
         .replace(_TMPL_WORKING_TREE, repo_fwd)
     )
@@ -253,7 +282,7 @@ def _expand_chezmoi_template(text: str, root: Path, home_dir: Path) -> str:
         chezmoi_exe = shutil.which("chezmoi")
         if chezmoi_exe:
             res = subprocess.run(
-                [chezmoi_exe, "execute-template"],
+                [chezmoi_exe, "execute-template", "--source", str(root), "--working-tree", str(root)],
                 input=rendered.encode("utf-8"),
                 capture_output=True,
                 creationflags=CREATE_NO_WINDOW if os.name == "nt" else 0,
@@ -574,7 +603,25 @@ def apply_runtime(
             continue
 
         try:
-            if target.rel.startswith("home/"):
+            if target.rel == IDE_SHARED_TEMPLATE_REL:
+                for ide_rel in IDE_SETTINGS_TMPL_RELS:
+                    ide_src_path = root / ide_rel
+                    if not ide_src_path.is_file():
+                        continue
+                    ide_src, ide_eol, ide_bom = pt.read_text_preserve(ide_src_path)
+                    ide_rendered = _expand_chezmoi_template(
+                        ide_src,
+                        root,
+                        home,
+                        template_overrides={"ide-shared-settings.json.tmpl": rendered},
+                    )
+                    ide_dst = _home_target_path(ide_rel, home)
+                    ide_home_rel = _home_relative_path(ide_rel)
+                    if ide_dst is not None and _write_if_changed(ide_dst, ide_rendered, ide_eol, ide_bom):
+                        print(f"RUNTIME  {ide_rel}")
+                    if ide_home_rel is not None and ide_dst is not None and ide_dst.is_file():
+                        recorded_hashes[ide_home_rel] = _hash_normalized_text(ide_rendered)
+            elif target.rel.startswith("home/"):
                 dst = _home_target_path(target.rel, home)
                 home_rel = _home_relative_path(target.rel)
                 if dst is not None and _write_if_changed(dst, rendered, eol, bom):
@@ -648,6 +695,25 @@ def _render_expected_home_file(
     if norm_low == ".config/colors/palette.yaml":
         return _expected_palette_yaml_text(preset_path, home_dir)
 
+    ide_home_map = {
+        (_home_relative_path(r) or "").lower(): r for r in IDE_SETTINGS_TMPL_RELS
+    }
+    if norm_low in ide_home_map:
+        ide_rel = ide_home_map[norm_low]
+        ide_src = root / ide_rel
+        shared_src = root / IDE_SHARED_TEMPLATE_REL
+        if ide_src.is_file() and shared_src.is_file():
+            shared_text, _, _ = pt.read_text_preserve(shared_src)
+            shared_rendered = pt.render_ide_settings(shared_text, palette)
+            ide_text, _, _ = pt.read_text_preserve(ide_src)
+            return _expand_chezmoi_template(
+                ide_text,
+                root,
+                home_dir,
+                template_overrides={"ide-shared-settings.json.tmpl": shared_rendered},
+            )
+        return None
+
     pal_target = palette_by_home_rel.get(norm_low)
     cor_target = corner_by_home_rel.get(norm_low)
     if pal_target is None and cor_target is None:
@@ -712,12 +778,18 @@ def filter_non_local_drift(
             corner_by_home_rel[hr.lower()] = ct
 
     genuine: list[str] = []
+    ide_home_rels = {(_home_relative_path(r) or "").lower() for r in IDE_SETTINGS_TMPL_RELS}
     for raw in drifted_paths:
         norm = _normalize_home_rel(raw)
         if not norm:
             continue
         norm_low = norm.lower()
-        if palette_only and norm_low != ".config/colors/palette.yaml" and norm_low not in palette_by_home_rel:
+        if (
+            palette_only
+            and norm_low != ".config/colors/palette.yaml"
+            and norm_low not in palette_by_home_rel
+            and norm_low not in ide_home_rels
+        ):
             continue
 
         disk_path = home_dir.joinpath(*norm.split("/"))
