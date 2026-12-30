@@ -40,8 +40,8 @@ def _humanize_glaze_cmd(cmd: str) -> str:
         return "Open power menu (wlogout)"
     if "glazewm-palette-switcher.exe" in c:
         return "Open palette switcher (theme picker + Ctrl+B square/rounded borders)"
-    if "glazewm-workspace-overview.exe" in c:
-        return "Open Workspace Overview (hyprexpo grid + Tab fuzzy window jumper)"
+    if "glazewm-workspace-overview-send.exe" in c or "glazewm-workspace-overview.exe" in c:
+        return "Open Workspace Overview (fullscreen hyprexpo 5x2 grid + Tab fuzzy window jumper)"
     if "glazewm-scratchpad-send.exe" in c or "glazewm-scratchpad.exe" in c:
         action = c.split()[-1].lower()
         if action == "toggle":
@@ -210,6 +210,8 @@ CURATED_ENTRIES: list[dict[str, str]] = [
     {"keys": "Ctrl + Alt + N", "title": "Ctrl + Alt + N  —  Toggle Night Light / hyprsunset (4200K <-> 6500K)", "sub": "[OSD] Hardware GPU gamma temperature toggle", "source": "OSD"},
     {"keys": "Ctrl + Alt + F9 / F10", "title": "Ctrl + Alt + F9 / F10  —  Night Light warmer / cooler (-300K / +300K)", "sub": "[OSD] Fine-tune screen color temperature (2700K..6500K)", "source": "OSD"},
     {"keys": "Alt + Shift + T -> Ctrl + W", "title": "Alt + Shift + T -> Ctrl + W  —  Wallpaper Picker (swww mode)", "sub": "[Palette Switcher] Pick wallpaper, sync Wallpaper Engine + Lock Screen", "source": "Palette Switcher"},
+    {"keys": "Alt + W -> 1..9 / ~", "title": "Alt + W -> 1..9 / ~  —  Jump directly to workspace 1..9 (even empty) or Scratchpad", "sub": "[Workspace Overview] Fullscreen hyprexpo 5x2 grid (HJKL navigate, drag window to move)", "source": "Workspace Overview"},
+    {"keys": "Alt + W -> Tab / a..z", "title": "Alt + W -> Tab / a..z  —  Fuzzy window jumper (subsequence search + live preview)", "sub": "[Workspace Overview] Enter focus, ^M summon, ^1..9 move WS, ^S scratchpad, ^X close", "source": "Workspace Overview"},
     {"keys": "Alt + Shift + V", "title": "Alt + Shift + V  —  Clipboard history (j/k, / search, F8 preview)", "sub": "[CopyQ] Hyprland clipboard manager", "source": "CopyQ"},
     {"keys": "PrintScreen", "title": "PrintScreen  —  Interactive screenshot & annotate (Flameshot GUI)", "sub": "[Flameshot] Region capture, blur, arrows, pin & copy", "source": "Flameshot"},
     {"keys": "Ctrl + PrintScreen", "title": "Ctrl + PrintScreen  —  Capture a screen to clipboard", "sub": "[Flameshot] A monitor selection may appear", "source": "Flameshot"},

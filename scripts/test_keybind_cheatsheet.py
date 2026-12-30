@@ -39,6 +39,12 @@ def test_humanize_glaze_cmd_supports_current_helpers():
         )
         == "Focus window left"
     )
+    assert (
+        kb._humanize_glaze_cmd(
+            "shell-exec --hide-window C:/Users/x/.glzr/workspace-overview/glazewm-workspace-overview-send.exe toggle"
+        )
+        == "Open Workspace Overview (fullscreen hyprexpo 5x2 grid + Tab fuzzy window jumper)"
+    )
 
 
 def test_query_ranks_strong_matches_first_without_dropping_subtitle_matches(monkeypatch):

@@ -47,7 +47,8 @@ if ($Test) {
         "window-animations",
         "osd",
         "inactive-dim",
-        "idle-daemon"
+        "idle-daemon",
+        "workspace-overview"
     )
     $SrcFiles = New-Object System.Collections.Generic.List[string]
     foreach ($dir in $ModuleDirs) {

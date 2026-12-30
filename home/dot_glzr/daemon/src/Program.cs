@@ -134,6 +134,9 @@ namespace GlazeDaemon
             if (opts.IsModuleEnabled("idle-daemon"))
                 list.Add(new ModuleSpec("idle-daemon", ct => GlazeIdleDaemon.Program.RunHosted(Path.Combine(root, "idle-daemon"), ct)));
 
+            if (opts.IsModuleEnabled("workspace-overview"))
+                list.Add(new ModuleSpec("workspace-overview", ct => GlazeWorkspaceOverview.Program.RunHosted(Path.Combine(root, "workspace-overview"), ct)));
+
             return list;
         }
 
