@@ -16,15 +16,14 @@ from __future__ import annotations
 import argparse
 import colorsys
 import ctypes
-from ctypes import wintypes
 import io
 import json
 import math
 import os
-from pathlib import Path
 import shutil
 import struct
-import sys
+from ctypes import wintypes
+from pathlib import Path
 from typing import Any
 
 from palette_lib import mix, parse_hex

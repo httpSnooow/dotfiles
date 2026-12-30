@@ -1,0 +1,8 @@
+LICENSE
+README.md
+pyproject.toml
+windows_dotfiles.egg-info/PKG-INFO
+windows_dotfiles.egg-info/SOURCES.txt
+windows_dotfiles.egg-info/dependency_links.txt
+windows_dotfiles.egg-info/requires.txt
+windows_dotfiles.egg-info/top_level.txt

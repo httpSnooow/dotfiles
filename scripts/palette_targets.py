@@ -7,17 +7,18 @@ resolved palette, and return the new text. BOM / EOL are re-applied on write.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import colorsys
 import functools
 import hashlib
 import html
 import json
-from pathlib import Path
 import re
 import sys
-from typing import Any, Callable
 import unicodedata
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 import generate_assets as ga
 from palette_lib import PaletteError, contrast_ratio, delta_e, fmt_argb_obj, mix, parse_hex, shift_lightness, to_hex
@@ -203,10 +204,10 @@ def literal_rgb(lit: str, mode: str) -> str:
     """Return the literal's color as lowercase ``#rrggbb``."""
     if mode == "css_rgba":
         r, g, b = [int(x) for x in re.findall(r"\d+", lit)[:3]]
-        return "#{:02x}{:02x}{:02x}".format(r, g, b)
+        return f"#{r:02x}{g:02x}{b:02x}"
     if mode in ("ansi", "triplet"):
         r, g, b = [int(x) for x in re.findall(r"\d+", lit[4:] if mode == "ansi" else lit)][-3:]
-        return "#{:02x}{:02x}{:02x}".format(r, g, b)
+        return f"#{r:02x}{g:02x}{b:02x}"
     if mode == "badge":
         return "#" + lit.lower()
     return "#" + split_literal(lit, mode)[1].lower()
@@ -261,7 +262,7 @@ def recolor(text: str, mode: str, spec: str, palette: dict[str, Any]) -> str:
             f"(a color was added/removed: run `python scripts/sync_palette.py --respec <path>`)"
         )
     out, pos = [], 0
-    for m, tok in zip(matches, tokens):
+    for m, tok in zip(matches, tokens, strict=True):
         out.append(text[pos : m.start()])
         lit = m.group(0)
         if tok == "=":

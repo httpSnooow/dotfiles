@@ -339,7 +339,6 @@ def _deploy_extras_target(
     bom: bool,
     home_dir: Path | None,
 ) -> bool:
-    home = home_dir or Path.home()
     scoop = _scoop_dir(home_dir)
     local_app = _local_appdata_dir(home_dir)
     sync_dir = runtime_sync_dir(home_dir)

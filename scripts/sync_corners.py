@@ -19,9 +19,7 @@ Scoop persist, and a runtime Windhawk JSON cache without dirtying ``git status``
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import ctypes
-from ctypes import wintypes
 import difflib
 import json
 import os
@@ -30,9 +28,11 @@ import shutil
 import subprocess
 import sys
 import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from ctypes import wintypes
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 LOCAL_STATE_REL = Path(".config") / "colors" / "corners.local.json"

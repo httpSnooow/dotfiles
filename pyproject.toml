@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "windows-dotfiles"
 version = "1.0.0"
@@ -15,6 +19,9 @@ dev = [
     "ruff>=0.8,<1.0",
 ]
 
+[tool.setuptools]
+py-modules = []
+
 [tool.pytest.ini_options]
 testpaths = ["scripts"]
 addopts = "-ra"
@@ -28,10 +35,11 @@ src = ["scripts"]
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = [
     "E501",  # long lines in test assertions / regexes / embedded scripts
+    "E741",  # standard HLS/OKLCH color-space variable names (l, m, s)
     "B007",  # loop control variable not used
     "B023",  # function definition does not bind loop variable
     "UP017", # datetime.timezone.utc compatibility
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"scripts/test_*.py" = ["B011", "F841"]
+"scripts/test_*.py" = ["B011", "E402", "F841"]

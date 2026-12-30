@@ -101,7 +101,7 @@ def _build_radial_mask(
     width: int,
     height: int,
     radial_strength: float,
-) -> "Any":
+) -> Any:
     """Build a smooth elliptical radial vignette alpha mask at compact resolution."""
     from PIL import Image
 
@@ -133,7 +133,7 @@ def _build_top_scrim_mask(
     width: int,
     height: int,
     top_scrim_strength: float,
-) -> "Any":
+) -> Any:
     """Build a smooth top-band gradient alpha mask for Lock Screen clock legibility."""
     from PIL import Image
 
@@ -157,7 +157,7 @@ def _build_vignette_mask(
     height: int,
     radial_strength: float,
     top_scrim_strength: float,
-) -> "Any":
+) -> Any:
     """Build a smooth radial + top-weighted vignette alpha mask at reduced res then upscale."""
     from PIL import Image
 
