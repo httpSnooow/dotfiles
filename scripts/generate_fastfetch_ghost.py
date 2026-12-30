@@ -4,10 +4,10 @@
 from __future__ import annotations
 
 import argparse
-from collections import deque
 import pathlib
 import sys
 import urllib.request
+from collections import deque
 
 from PIL import Image
 

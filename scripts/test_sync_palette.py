@@ -354,6 +354,7 @@ def test_generated_eza_cava_and_yasb_config_targets():
 
 def test_oklch_wallpaper_palette_extractor_wcag_aa(tmp_path):
     from PIL import Image
+
     import extract_wallpaper_palette as ewp
 
     img_path = tmp_path / "sunset_forest.png"

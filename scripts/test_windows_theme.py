@@ -21,7 +21,6 @@ if str(SCRIPTS_DIR) not in sys.path:
 import palette_lib as pl
 import palette_targets as pt
 
-
 WIN32_COLOR_KEYS = (
     "Scrollbar",
     "Background",
@@ -683,8 +682,9 @@ def test_windows_theme_includes_explorer_compact_mode(tmp_path: Path):
 
 
 def test_render_lockscreen_wallpaper_preserves_source_and_supports_overrides(tmp_path: Path):
-    import render_lockscreen_wallpaper as rlw
     from PIL import Image
+
+    import render_lockscreen_wallpaper as rlw
 
     src_dir = tmp_path / "pictures"
     out_dir = tmp_path / "lockscreen_cache"
@@ -779,7 +779,7 @@ def test_apply_lockscreen_theme_dry_run_clock_and_policies(tmp_path: Path):
         )
         assert proc.returncode == 0, proc.stderr + proc.stdout
         assert "DRY-RUN LOCKSCREEN-WP (RENDER):" in proc.stdout
-        assert f"style=macos align=topCenter offset=40 sec=off font=Inter/semibold" in proc.stdout
+        assert "style=macos align=topCenter offset=40 sec=off font=Inter/semibold" in proc.stdout
         assert f"glass={expected_glass}" in proc.stdout
         assert "DisableLockScreenAppNotifications=1" in proc.stdout
         assert expected_acrylic in proc.stdout

@@ -8,8 +8,6 @@ import pathlib
 import shutil
 import subprocess
 
-import pytest
-
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 SWITCH_SCRIPT = REPO_ROOT / "scripts" / "switch_palette.ps1"
 PWSH = shutil.which("pwsh") or shutil.which("powershell")
@@ -78,7 +76,7 @@ def test_switch_palette_dry_run_default_safe_mode_plan(tmp_path):
         "DRY-RUN WINDHAWK: apply-windhawk-theme.ps1",
     ]
     positions = [out.find(s) for s in steps]
-    for s, pos in zip(steps, positions):
+    for s, pos in zip(steps, positions, strict=True):
         assert pos >= 0, f"Missing expected step {s!r} in:\n{out}"
     assert positions == sorted(positions), f"Steps out of order in:\n{out}"
     assert "chezmoi apply" not in out.lower(), f"Runtime switch must not invoke chezmoi apply:\n{out}"

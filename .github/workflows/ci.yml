@@ -32,11 +32,20 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Python test dependencies
-        run: python -m pip install --upgrade pytest pillow
+      - name: Install Python verification dependencies (pinned in pyproject.toml)
+        run: python -m pip install --upgrade ".[dev]"
+
+      - name: Lint Python scripts (ruff)
+        run: ruff check scripts/
 
       - name: Verify palette single-source-of-truth parity
         run: python scripts/sync_palette.py --check
 
-      - name: Run dotfiles test suite
+      - name: Verify chezmoi templates & rendered PowerShell syntax
+        run: python scripts/verify_templates.py
+
+      - name: Run all C# daemon/helper unit test suites
+        run: python scripts/run_csharp_tests.py
+
+      - name: Run dotfiles Python test suite
         run: pytest -q

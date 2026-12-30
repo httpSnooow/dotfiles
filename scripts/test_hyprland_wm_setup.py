@@ -5,8 +5,6 @@ from __future__ import annotations
 import pathlib
 import re
 
-import palette_lib as pl  # noqa: E402
-
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 

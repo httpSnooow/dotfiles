@@ -12,8 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image
 import pytest
+from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = REPO_ROOT / "scripts"

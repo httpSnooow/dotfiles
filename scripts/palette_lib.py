@@ -153,12 +153,12 @@ def fmt_rgba(h: str, alpha: float) -> str:
 
 def fmt_hex_alpha(h: str, alpha: float) -> str:
     """CSS/VS Code ``#rrggbbaa``."""
-    return h.lower() + "{:02x}".format(_alpha_byte(alpha))
+    return h.lower() + f"{_alpha_byte(alpha):02x}"
 
 
 def fmt_argb(h: str, alpha: float) -> str:
     """WPF/XAML ``#AARRGGBB`` (uppercase)."""
-    return "#{:02X}{}".format(_alpha_byte(alpha), h[1:].upper())
+    return f"#{_alpha_byte(alpha):02X}{h[1:].upper()}"
 
 
 def fmt_ansi_fg(h: str) -> str:
@@ -176,7 +176,7 @@ def fmt_argb_obj(h: str, a: int = 255) -> dict[str, int]:
 
 def mix(c1: str, c2: str, t: float) -> str:
     a, b = parse_hex(c1), parse_hex(c2)
-    return to_hex(tuple(int(x * (1 - t) + y * t + 0.5) for x, y in zip(a, b)))  # type: ignore[arg-type]
+    return to_hex(tuple(int(x * (1 - t) + y * t + 0.5) for x, y in zip(a, b, strict=True)))  # type: ignore[arg-type]
 
 
 def shift_lightness(c: str, delta: float) -> str:
@@ -634,7 +634,7 @@ def load_preset_metadata(path: Path | str, local_overrides_path: Path | str | No
 def _hsl_string(h: str) -> str:
     r, g, b = (v / 255 for v in parse_hex(h))
     hue, light, sat = colorsys.rgb_to_hls(r, g, b)
-    return "hsl({}, {}%, {}%)".format(round(hue * 360) % 360, round(sat * 100), round(light * 100))
+    return f"hsl({round(hue * 360) % 360}, {round(sat * 100)}%, {round(light * 100)}%)"
 
 
 def write_metadata(path: Path | str) -> bool:
