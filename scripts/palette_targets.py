@@ -1372,12 +1372,25 @@ def _slugify_palette_name(name: str) -> str:
     return slug or "custom-palette"
 
 
+_KNOWN_EXTERNAL_SHA256: dict[str, str] = {
+    "extras/windows-themes/AYU/AYU - Dark (Night) NA.msstyles": (
+        "fb5091d1c5cf27444b6463916fbb7130adc18760f1b25617632e0be2a2fda0d8"
+    ),
+    "extras/windows-themes/AYU/AYU - Light NA.msstyles": (
+        "5174adb5ba0cf7ae94be7bd957d7bfc39ed1275310e94ea2085cca94324952a8"
+    ),
+}
+
+
 @functools.lru_cache(maxsize=8)
 def _repo_file_sha256(rel_path: str) -> str:
     full = REPO_ROOT / rel_path
-    if not full.is_file():
-        return "missing"
-    return hashlib.sha256(full.read_bytes()).hexdigest()
+    if full.is_file():
+        return hashlib.sha256(full.read_bytes()).hexdigest()
+    ext_ayu = Path.home() / ".local" / "share" / "chezmoi-assets" / "AYU" / Path(rel_path).name
+    if ext_ayu.is_file():
+        return hashlib.sha256(ext_ayu.read_bytes()).hexdigest()
+    return _KNOWN_EXTERNAL_SHA256.get(rel_path, "missing")
 
 
 @functools.lru_cache(maxsize=1)
@@ -1415,9 +1428,11 @@ _LOCK_SCREEN_ANSI_PRESETS: dict[str, str] = {
 
 def _resolve_static_wallpaper(p: dict[str, Any], slug: str) -> str:
     wp_dir = REPO_ROOT / "home" / "Pictures" / "wallpapers"
+    home_wp_dir = Path.home() / "Pictures" / "wallpapers"
     wp_cfg = p.get("wallpaper") if isinstance(p.get("wallpaper"), dict) else {}
     prof_name = str(wp_cfg.get("profile") or "").strip().lower()
     profiles_map = _load_wallpaper_profile_files()
+    managed_files = set(profiles_map.values())
     candidates: list[str] = []
     if prof_name and prof_name in profiles_map:
         candidates.append(profiles_map[prof_name])
@@ -1430,7 +1445,7 @@ def _resolve_static_wallpaper(p: dict[str, Any], slug: str) -> str:
         candidates.append(f"{slug}{ext}")
         candidates.append(f"{short_slug}-0{ext}")
     for fname in candidates:
-        if (wp_dir / fname).is_file():
+        if fname in managed_files or (wp_dir / fname).is_file() or (home_wp_dir / fname).is_file():
             return rf"%USERPROFILE%\Pictures\wallpapers\{fname}"
     return r"%SystemRoot%\Resources\Themes\AYU\Wallpapers\steve-johnson-unsplash.jpg"
 _WINDOWS_CURSOR_ROLES: tuple[tuple[str, str], ...] = (

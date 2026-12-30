@@ -486,12 +486,16 @@ def test_tracked_wallpapers_manifest_and_sync_profiles(tmp_path):
     manifest_path = REPO_ROOT / "extras" / "wallpaper-engine" / "profiles.json"
     sync_py = REPO_ROOT / "extras" / "wallpaper-engine" / "sync_profiles.py"
     sync_ps1 = REPO_ROOT / "extras" / "wallpaper-engine" / "sync-profiles.ps1"
-    walls_dir = REPO_ROOT / "home" / "Pictures" / "wallpapers"
+    ext_toml = REPO_ROOT / "home" / ".chezmoiexternal.toml.tmpl"
 
     assert manifest_path.is_file()
     assert sync_py.is_file()
     assert sync_ps1.is_file()
-    assert walls_dir.is_dir()
+    assert ext_toml.is_file()
+    ext_text = ext_toml.read_text(encoding="utf-8")
+    assert '["Pictures/wallpapers"]' in ext_text
+    assert "wallpapers-v1.zip" in ext_text
+    assert "checksum.sha256" in ext_text
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     by_name = {p["name"]: p for p in manifest["profiles"]}
@@ -504,12 +508,16 @@ def test_tracked_wallpapers_manifest_and_sync_profiles(tmp_path):
         prof = pl.load_preset_metadata(preset_yaml)["wallpaper"]["profile"]
         assert prof in by_name, f"Preset {preset_yaml.stem} profile {prof!r} missing from profiles.json"
 
-    # Every image referenced in profiles.json must exist in home/Pictures/wallpapers/
+    # Populate a hermetic wallpapers dir (and check local ~/Pictures/wallpapers if fetched)
+    walls_dir = tmp_path / "wallpapers"
+    walls_dir.mkdir(parents=True, exist_ok=True)
+    live_walls = pathlib.Path.home() / "Pictures" / "wallpapers"
     for prof in manifest["profiles"]:
         assert prof["selectedwallpapers"], f"Empty selectedwallpapers in {prof['name']}"
         for mon, info in prof["selectedwallpapers"].items():
-            img = walls_dir / info["file"]
-            assert img.is_file(), f"Missing tracked wallpaper {info['file']} for {prof['name']}/{mon}"
+            (walls_dir / info["file"]).write_bytes(b"stub")
+            if live_walls.is_dir():
+                assert (live_walls / info["file"]).is_file(), f"Missing deployed wallpaper {info['file']} for {prof['name']}/{mon}"
 
     # End-to-end test of sync-profiles.ps1 against a temporary config.json
     fake_cfg = tmp_path / "config.json"

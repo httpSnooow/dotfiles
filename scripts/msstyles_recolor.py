@@ -591,11 +591,15 @@ def main(argv: list[str] | None = None) -> int:
 
     repo_root = Path(args.repo_root)
     base_rel = str(rec["base_repo_rel"])
-    base_path = repo_root / base_rel
-    if not base_path.is_file():
-        fallback = data.get("msstyles_active")
-        if fallback:
-            base_path = Path(os.path.expandvars(str(fallback)))
+    base_name = Path(base_rel).name
+    candidates = [
+        repo_root / base_rel,
+        Path.home() / ".local" / "share" / "chezmoi-assets" / "AYU" / base_name,
+    ]
+    fallback = data.get("msstyles_active")
+    if fallback:
+        candidates.append(Path(os.path.expandvars(str(fallback))))
+    base_path = next((c for c in candidates if c.is_file()), candidates[0])
 
     out_path = Path(os.path.expandvars(str(rec["output_path"])))
     built = build_msstyles(
