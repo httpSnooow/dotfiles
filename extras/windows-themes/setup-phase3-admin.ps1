@@ -12,10 +12,10 @@
          with macOS Liquid Glass + Inter font + active palette text color (or -ClockStyle override)
          and applies HKLM Lock/Logon policies (disable lock app notifications + palette-aware logon blur).
 .EXAMPLE
-    # Run once from an elevated PowerShell:
-    & "C:\Users\forro\.local\share\chezmoi\extras\windows-themes\setup-phase3-admin.ps1"
+    # Run once from an elevated PowerShell (inside the dotfiles repo root):
+    & ".\extras\windows-themes\setup-phase3-admin.ps1"
     # Or only update Lock Screen clock & policies (skip Nilesoft):
-    & "C:\Users\forro\.local\share\chezmoi\extras\windows-themes\setup-phase3-admin.ps1" -SkipNilesoft
+    & ".\extras\windows-themes\setup-phase3-admin.ps1" -SkipNilesoft
 #>
 param(
     [string]$TargetUser = $env:USERNAME,

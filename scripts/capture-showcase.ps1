@@ -30,6 +30,8 @@ param(
     [string]$StageWorkspace = "",
     [ValidateSet("dawn", "paper-minimal")]
     [string]$LightMode = "dawn",
+    [ValidateSet("webp", "png")]
+    [string]$Format = "webp",
     [switch]$AutoStage,
     [switch]$SkipLightSwitch,
     [switch]$Immediate,
@@ -137,7 +139,7 @@ if ($DryRun) {
         Write-Output "DRY-RUN AUTOSTAGE: monitor=$MonitorIndex stage_workspace=$resolvedStageWs light_mode=$LightMode active_palette=$($palState.Preset)($($palState.Variant))"
     }
     foreach ($name in $targets) {
-        $outFile = Join-Path $OutputDir "$name.png"
+        $outFile = Join-Path $OutputDir "$name.$Format"
         $stageNote = ""
         if ($AutoStage) {
             switch ($name) {
@@ -220,6 +222,7 @@ $switcherExe = Join-Path $env:USERPROFILE ".glzr\palette-switcher\glazewm-palett
 $switchScript = Join-Path $RepoRoot "scripts\switch_palette.ps1"
 
 function Save-MonitorScreenshot([string]$OutPath) {
+    $tmpPng = if ($Format -eq "webp") { "$OutPath.tmp.png" } else { $OutPath }
     $bmp = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
     try {
         $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -228,11 +231,18 @@ function Save-MonitorScreenshot([string]$OutPath) {
         } finally {
             $g.Dispose()
         }
-        $bmp.Save($OutPath, [System.Drawing.Imaging.ImageFormat]::Png)
+        $bmp.Save($tmpPng, [System.Drawing.Imaging.ImageFormat]::Png)
     } finally {
         $bmp.Dispose()
     }
-    if ($Optimize -and $magick) {
+    if ($Format -eq "webp") {
+        if ($magick) {
+            & $magick.Source $tmpPng -strip -quality 86 $OutPath
+        } else {
+            & python -c "from PIL import Image; Image.open(r'$tmpPng').save(r'$OutPath', 'WEBP', quality=86, method=6)"
+        }
+        Remove-Item -LiteralPath $tmpPng -Force -ErrorAction SilentlyContinue
+    } elseif ($Optimize -and $magick) {
         & $magick.Source $OutPath -strip -define png:compression-level=9 $OutPath
     }
     $sizeKb = [math]::Round((Get-Item -LiteralPath $OutPath).Length / 1KB, 1)
@@ -283,7 +293,7 @@ $tempHwnds = New-Object System.Collections.Generic.List[long]
 
 try {
     foreach ($name in $targets) {
-        $outFile = Join-Path $OutputDir "$name.png"
+        $outFile = Join-Path $OutputDir "$name.$Format"
         Write-Output ""
         Write-Output "=== Shot: $name ($($bounds.Width)x$($bounds.Height)) ==="
         Write-Output "Scene: $($ShotSpecs[$name])"

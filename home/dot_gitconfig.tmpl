@@ -12,9 +12,8 @@
 # =============================================================================
 
 [user]
-	name = httpSnooow
-	# anterior: email = seu@email.com
-	email = gededeus@gmail.com
+	name = {{ get . "git_name" | default "httpSnooow" }}
+	email = {{ get . "git_email" | default "gededeus@gmail.com" }}
 
 [init]
 	defaultBranch = main

@@ -21,13 +21,13 @@ Capture standardized screenshots into this folder using [`scripts/capture-showca
 
 | File | Auto-Staged Scene (`-AutoStage`) |
 | :--- | :--- |
-| `desktop.png` | Focuses an empty GlazeWM workspace (YASB bar + Wallpaper Engine) |
-| `terminal.png` | Opens isolated WezTerm frosted Acrylic running `fastfetch` |
-| `tiling.png` | Opens 3 tiled WezTerm windows (`fastfetch` + `btop` + `yazi`) with `tacky-borders` |
-| `browser.png` | Opens an isolated Zen Browser window on the offline Nebula Startpage (closed cleanly without touching existing browser windows) |
-| `editor.png` | Opens Neovim read-only (`nvim -R scripts/palette_targets.py`) inside WezTerm |
-| `switcher.png` | Opens WezTerm + `glazewm-palette-switcher.exe --auto-close-ms 3200` showing `^L` Dark/Light & `^B` Corner toggles |
-| `light.png` | Temporarily switches to the `dawn` Light variant (or `-LightMode paper-minimal`), captures with WezTerm, then restores your original palette |
+| `desktop.webp` | Focuses an empty GlazeWM workspace (YASB bar + Wallpaper Engine) |
+| `terminal.webp` | Opens isolated WezTerm frosted Acrylic running `fastfetch` |
+| `tiling.webp` | Opens 3 tiled WezTerm windows (`fastfetch` + `btop` + `yazi`) with `tacky-borders` |
+| `browser.webp` | Opens an isolated Zen Browser window on the offline Nebula Startpage (closed cleanly without touching existing browser windows) |
+| `editor.webp` | Opens Neovim read-only (`nvim -R scripts/palette_targets.py`) inside WezTerm |
+| `switcher.webp` | Opens WezTerm + `glazewm-palette-switcher.exe --auto-close-ms 3200` showing `^L` Dark/Light & `^B` Corner toggles |
+| `light.webp` | Temporarily switches to the `dawn` Light variant (or `-LightMode paper-minimal`), captures with WezTerm, then restores your original palette |
 
 Recommended resolution: `1920x1200` or `1920x1080`.  
-Optional manual resize/optimization: `magick screenshot.png -resize 1920x -strip -define png:compression-level=9 screenshot.png`
+Optional manual optimization: `magick screenshot.png -strip -quality 86 screenshot.webp`
