@@ -12,9 +12,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Install CLI verification tools (Neovim & chezmoi)
+      - name: Install CLI verification tools (Neovim, chezmoi & gitleaks)
         run: |
-          choco install neovim chezmoi --no-progress -y
+          choco install neovim chezmoi gitleaks --no-progress -y
           $nvimBin = (Get-ChildItem 'C:\tools\neovim','C:\ProgramData\chocolatey\bin' -Recurse -Filter 'nvim.exe' -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
           if ($nvimBin) {
             $nvimBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
@@ -22,6 +22,10 @@ jobs:
           }
           nvim --version | Select-Object -First 1
           chezmoi --version
+          gitleaks version
+
+      - name: Scan repository for accidental secrets (gitleaks)
+        run: gitleaks dir . --config .gitleaks.toml --redact --no-banner
 
       - name: Set up Python
         uses: actions/setup-python@v7

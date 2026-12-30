@@ -22,7 +22,14 @@ return {
 		},
 	},
 	config = function(_, opts)
-		require("which-key").setup(opts)
+		local wk = require("which-key")
+		wk.setup(opts)
+		wk.add({
+			{ "<leader>g", group = "Git (Gitsigns / Diffview)" },
+			{ "<leader>x", group = "Diagnostics (Trouble)" },
+			{ "<leader>h", group = "Pinned Files (Grapple) & Split" },
+			{ "<leader>s", group = "Search & Replace (GrugFar)" },
+		})
 	end,
 	keys = {
 		{
