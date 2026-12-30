@@ -19,11 +19,13 @@ internal static class RunTests
     public static int Main()
     {
         // 1. Options parsing
+        AssertEq(9, DaemonOptions.AllModules.Length, "all modules count");
         DaemonOptions def = DaemonOptions.Parse(new string[0], @"C:\glzr");
         AssertEq(false, def.StopOnly, "default stop");
         AssertEq(false, def.StatusOnly, "default status");
         AssertEq(true, def.IsModuleEnabled("osd"), "default osd enabled");
         AssertEq(true, def.IsModuleEnabled("focus-trail"), "default focus-trail enabled");
+        AssertEq(true, def.IsModuleEnabled("workspace-overview"), "default workspace-overview enabled");
 
         DaemonOptions only = DaemonOptions.Parse(new[] { "--only=osd,focus-trail", "--glzr-dir=D:\\x" }, @"C:\glzr");
         AssertEq(@"D:\x", only.GlzrRoot, "glzr-dir override");

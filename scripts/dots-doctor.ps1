@@ -14,7 +14,8 @@
 #>
 param(
     [switch]$Deep,
-    [switch]$Json
+    [switch]$Json,
+    [string]$StatusPath = ""
 )
 
 $ErrorActionPreference = "Continue"
@@ -41,6 +42,7 @@ $coreSpecs = @(
     @{ Label = "GlazeWM";             Pattern = "glazewm";             Required = $true  },
     @{ Label = "YASB Reborn";         Pattern = "yasb";                Required = $true  },
     @{ Label = "glazewm-daemon";      Pattern = "glazewm-daemon";      Required = $true  },
+    @{ Label = "glazewm-watchdog";    Pattern = "glazewm-daemon-watch"; Required = $false },
     @{ Label = "tacky-borders";       Pattern = "tacky-borders";       Required = $true  },
     @{ Label = "Flow Launcher";       Pattern = "Flow.Launcher";       Required = $true  },
     @{ Label = "CopyQ";               Pattern = "copyq";               Required = $false },
@@ -68,15 +70,18 @@ foreach ($spec in $coreSpecs) {
 }
 Add-Check "Runtime" "Total Core RAM" "OK" ("{0:N1} MB across running core processes" -f $totalRamMb)
 
-# 2. Unified glazewm-daemon 9 modules via status.json
-$statusPath = Join-Path $env:USERPROFILE ".glzr\daemon\status.json"
+# 2. Unified glazewm-daemon 9 modules via status.json (with live PID verification + orphan check)
+$statusFile = if ($StatusPath) { $StatusPath } else { Join-Path $env:USERPROFILE ".glzr\daemon\status.json" }
 $expectedModules = @(
     "focus-trail", "auto-tiling", "smart-focus", "scratchpad",
     "window-animations", "osd", "inactive-dim", "idle-daemon", "workspace-overview"
 )
-if (Test-Path -LiteralPath $statusPath) {
+$liveDaemonPids = @($procMap["glazewm-daemon"] | ForEach-Object { [int]$_.Id })
+if (Test-Path -LiteralPath $statusFile) {
     try {
-        $stObj = Get-Content -LiteralPath $statusPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $stObj = Get-Content -LiteralPath $statusFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        $statusPid = if ($null -ne $stObj.pid) { [int]$stObj.pid } else { 0 }
+        $pidAlive = ($statusPid -gt 0) -and ($liveDaemonPids -contains $statusPid)
         $badMods = @()
         $restartedMods = @()
         foreach ($mod in $expectedModules) {
@@ -88,18 +93,34 @@ if (Test-Path -LiteralPath $statusPath) {
                 $restartedMods += "${mod}(restarts=$($mProp.Value.restarts))"
             }
         }
-        if (-not $stObj.running -or $badMods.Count -gt 0) {
+        if (-not $pidAlive) {
+            $ageNote = if ($stObj.updatedUtc) { ", updated=$($stObj.updatedUtc)" } else { "" }
+            Add-Check "Daemon" "9 Modules" "FAIL" "stale status.json (PID $statusPid not running$ageNote)"
+        } elseif (-not $stObj.running -or $badMods.Count -gt 0) {
             Add-Check "Daemon" "9 Modules" "FAIL" ("unhealthy: " + ($badMods -join ", "))
         } elseif ($restartedMods.Count -gt 0) {
             Add-Check "Daemon" "9 Modules" "WARN" ("all running, restarts: " + ($restartedMods -join ", "))
         } else {
-            Add-Check "Daemon" "9 Modules" "OK" "all 9/9 running, 0 restarts (PID $($stObj.pid))"
+            Add-Check "Daemon" "9 Modules" "OK" "all 9/9 running, 0 restarts (PID $statusPid verified live)"
         }
     } catch {
         Add-Check "Daemon" "status.json" "FAIL" "invalid JSON: $($_.Exception.Message)"
     }
 } else {
-    Add-Check "Daemon" "status.json" "FAIL" "missing $statusPath"
+    Add-Check "Daemon" "status.json" "FAIL" "missing $statusFile"
+}
+
+$orphans = @()
+foreach ($mod in $expectedModules) {
+    $oProcs = @(Get-Process -Name "glazewm-$mod" -ErrorAction SilentlyContinue)
+    if ($oProcs.Count -gt 0) {
+        $orphans += "glazewm-$mod(PID=$((($oProcs | ForEach-Object { $_.Id }) -join ',')))"
+    }
+}
+if ($orphans.Count -eq 0) {
+    Add-Check "Daemon" "Orphan Helpers" "OK" "no standalone module processes competing with host"
+} else {
+    Add-Check "Daemon" "Orphan Helpers" "WARN" ("standalone running: " + ($orphans -join ", "))
 }
 
 # 3. LIFO WH_KEYBOARD_LL hook order invariant (mousemaster & espansod MUST start before Kanata)
@@ -202,7 +223,7 @@ if ($gpgFmt -eq "ssh" -and $gpgSign -eq "true" -and $signKey -and (Test-Path -Li
 }
 
 # 7. Modern Toolchain presence
-$tools = @("atuin", "carapace", "mise", "espanso", "ya", "tldr", "hyperfine", "yq", "xh", "dust", "procs", "sd", "difft", "glow", "just", "lazysql")
+$tools = @("atuin", "carapace", "mise", "espanso", "ya", "tldr", "hyperfine", "jq", "yq", "xh", "dust", "procs", "sd", "difft", "glow", "just", "lazysql", "ast-grep", "fx", "gitleaks", "age", "sops", "restic")
 $missingTools = @($tools | Where-Object { -not (Get-Command $_ -ErrorAction SilentlyContinue) })
 if ($missingTools.Count -eq 0) {
     Add-Check "Toolchain" "Modern CLI/TUIs" "OK" "all $($tools.Count)/$($tools.Count) available on PATH"

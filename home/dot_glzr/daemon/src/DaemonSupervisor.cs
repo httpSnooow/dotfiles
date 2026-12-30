@@ -14,7 +14,10 @@ namespace GlazeDaemon
             "smart-focus",
             "scratchpad",
             "window-animations",
-            "osd"
+            "osd",
+            "inactive-dim",
+            "idle-daemon",
+            "workspace-overview"
         };
 
         public bool StopOnly { get; set; }

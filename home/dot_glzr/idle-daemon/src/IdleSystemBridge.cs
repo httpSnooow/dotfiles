@@ -535,8 +535,7 @@ namespace GlazeIdleDaemon
                 int quns;
                 if (SHQueryUserNotificationState(out quns) == 0)
                 {
-                    // 2 = QUNS_BUSY, 3 = QUNS_RUNNING_D3D_FULL_SCREEN, 4 = QUNS_PRESENTATION_MODE
-                    return quns == 2 || quns == 3 || quns == 4;
+                    return InhibitPolicy.IsSystemBusyFromQuns(quns, _overlayManager.IsActive);
                 }
             }
             catch { }

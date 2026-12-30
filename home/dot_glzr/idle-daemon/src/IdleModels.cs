@@ -45,8 +45,8 @@ namespace GlazeIdleDaemon
                 PollIntervalMs = 2000,
                 DimTimeoutSec = 240,
                 DimBrightnessPercent = 20,
-                LockTimeoutSec = 420,
-                DpmsOffTimeoutSec = 540,
+                LockTimeoutSec = 0,
+                DpmsOffTimeoutSec = 0,
                 InhibitOnFullscreen = true,
                 InhibitOnAudio = true,
                 InhibitProcesses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -198,6 +198,18 @@ namespace GlazeIdleDaemon
 
     public static class InhibitPolicy
     {
+        public static bool IsSystemBusyFromQuns(int quns, bool overlayActive)
+        {
+            // 2 = QUNS_BUSY, 3 = QUNS_RUNNING_D3D_FULL_SCREEN, 4 = QUNS_PRESENTATION_MODE
+            // Ignore QUNS_BUSY while our own fullscreen dim overlay is active, since Windows
+            // classifies any fullscreen topmost window (including DimOverlayForm) as QUNS_BUSY.
+            if (quns == 3 || quns == 4)
+                return true;
+            if (quns == 2)
+                return !overlayActive;
+            return false;
+        }
+
         public static string GetInhibitReason(
             bool systemBusyOrPresentation,
             bool foregroundFullscreen,
