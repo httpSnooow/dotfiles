@@ -7,25 +7,27 @@ This repository manages a reproducible, keyboard-first **Windows 11** environmen
 ```text
 dotfiles/
 ├── home/                         # chezmoi source root (.chezmoiroot) -> deployed into $HOME
-│   ├── .chezmoi.toml.tmpl        # Portable machine data (profile, git_name, git_email, optional age)
+│   ├── .chezmoi.toml.tmpl        # Portable machine data (profile, git_name, git_email, opt-in flags, optional age)
 │   ├── .chezmoiexternal.toml.tmpl# Declarative SHA-256 external archives (wallpapers + AYU .msstyles)
-│   ├── .chezmoiignore            # Machine-local / credential files excluded from apply
-│   ├── .chezmoiscripts/          # Modular lifecycle hooks (10 extras, 20 glzr build, 30 OS themes, zz98/zz99 overlays)
-│   ├── .chezmoitemplates/        # Reusable partials (shared IDE settings for VS Code / Antigravity / Cursor)
-│   ├── dot_config/               # XDG-style configs (palette.yaml, yasb, tacky-borders, starship, bat, copyq, ...)
+│   ├── .chezmoiignore            # Template-aware exclusions (machine-local files & opt-in personal AI rules for forks)
+│   ├── .chezmoiscripts/          # Modular lifecycle hooks (05 packages, 10 extras, 20 glzr build, 30 OS themes, zz98/zz99 overlays)
+│   ├── .chezmoitemplates/        # Reusable partials (shared IDE settings + 6 modular PowerShell profile segments)
+│   ├── dot_config/               # XDG-style configs (palette.yaml, packages/winget.json, scoop/packages.json, yasb, starship, ...)
 │   ├── dot_glzr/                 # Runtime WM configs only (GlazeWM config.yaml.tmpl + daemon JSON configs)
-│   └── AppData/                  # Windows AppData configs (Neovim, IDEs, Zen Browser, Kanata, Vencord, ...)
+│   └── AppData/                  # Windows AppData configs (Neovim, IDEs, Kanata, Vencord, Yazi, ...)
 ├── tools/
 │   └── glzr/                     # 16 native C#/C GlazeWM daemon & modal projects (src/, tests/, build.ps1)
-├── extras/                       # Configs deployed outside $HOME (Scoop persist, MSIX, ProgramData, Registry)
-├── scripts/                      # Palette/corner sync engines, msstyles recolorer, doctor & sync wrapper
-├── tests/                        # 25 pytest verification suites (configured in pyproject.toml)
+├── extras/                       # Configs deployed outside $HOME (Zen profile template, Flow Launcher, PowerToys, Windhawk, Themes, ...)
+├── scripts/                      # Palette/corner sync engines (palette_targets/ package), PowerShell linter, doctor & sync wrapper
+├── tests/                        # 26 pytest verification suites (configured in pyproject.toml)
 ├── assets/                       # Auto-generated dark/light SVGs + WebP showcase screenshots
-├── .github/                      # Windows CI, Dependabot, YAML Issue Forms, PR template & social preview
+├── .github/                      # SHA-pinned Windows CI, Dependabot (actions + pip), YAML Issue Forms, PR template & social preview
+├── SECURITY.md                   # Vulnerability disclosure policy & security design principles
+├── CODE_OF_CONDUCT.md            # Contributor Covenant v2.1
 ├── CONTRIBUTING.md               # Contribution & new palette guide
 ├── CHANGELOG.md                  # Release history (Keep a Changelog)
 ├── bootstrap.ps1                 # Modular user-space bootstrap (-DryRun, -SkipPackages, -RunAdminSetup)
-└── justfile                      # Task runner (`just check`, `just test`, `just test-cs`, `just apply`, `just doctor`)
+└── justfile                      # Task runner (`just check`, `just lint`, `just lint-ps`, `just test`, `just test-cs`, `just doctor`)
 ```
 
 ## Core Architectural Invariants
@@ -48,10 +50,11 @@ dotfiles/
    - One-time Admin scripts (`extras/windhawk/setup-windhawk-ctl-acl.ps1`, `extras/windows-themes/setup-phase3-admin.ps1`) grant narrowly scoped ACLs so daily palette/corner/theme/lockscreen/menu switches run 100% zero-UAC while keeping security-sensitive targets (DWM, LockApp, `C:\ProgramData\Windhawk`) Admin-only.
 
 5. **Verification Pipeline**
-   - Run `just check` locally (or via GitHub Actions on `windows-latest`):
+   - Run `just check` / `just lint` / `just lint-ps` locally (or via least-privilege, SHA-pinned GitHub Actions on `windows-latest`):
      1. `gitleaks` secret scan (also enforced on every commit via `.githooks/pre-commit`)
-     2. `ruff check scripts/ tests/`
-     3. `python scripts/sync_palette.py --check`
-     4. `python scripts/verify_templates.py` (renders every `.tmpl` and parses rendered PowerShell hooks via AST)
-     5. `python scripts/run_csharp_tests.py` (compiles and executes all 16 C# unit test suites)
-     6. `pytest -q` (25 Python verification suites)
+     2. `PSScriptAnalyzer` (`scripts/lint_powershell.ps1` + `.PSScriptAnalyzerSettings.psd1`)
+     3. `ruff check scripts/ tests/`
+     4. `python scripts/sync_palette.py --check`
+     5. `python scripts/verify_templates.py` (renders every `.tmpl` + `.chezmoiignore` and parses rendered PowerShell hooks via AST)
+     6. `python scripts/run_csharp_tests.py` (compiles and executes all 16 C# unit test suites)
+     7. `pytest -q` (26 Python verification suites)

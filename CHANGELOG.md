@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Security & community governance files (`SECURITY.md`, `CODE_OF_CONDUCT.md`), least-privilege `permissions: contents: read`, SHA-pinned GitHub Actions, `PSScriptAnalyzer` linting (`.PSScriptAnalyzerSettings.psd1`, `scripts/lint_powershell.ps1`, `just lint-ps`), and `pip` Dependabot monitoring.
+- Declarative WinGet manifest (`home/dot_config/packages/winget.json`) and opt-in `home/.chezmoiscripts/run_onchange_before_05_install-packages.ps1.tmpl` hook (`auto_sync_packages`).
+- Template-aware opt-in exclusion for personal Portuguese AI rules/skills in `home/.chezmoiignore` (`include_personal_ai_rules`) for cleaner community forks.
+- Inspect-before-running `bootstrap.ps1` instructions in `README.md`.
 - Dynamic OpenGraph social preview PNG generator (`.github/assets/social-preview.png`) compositing real desktop captures (`tiling.webp` + `switcher.webp`).
 - Dedicated **Native GlazeWM Suite** and **Customization and Cherry-Pick** sections in `README.md`, promoting live desktop screenshots above the fold.
 - Interactive `promptStringOnce` onboarding in `home/.chezmoi.toml.tmpl` for portable forks (with non-interactive env var fallbacks for CI).
@@ -13,6 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Community health files: `CONTRIBUTING.md`, `CHANGELOG.md`, GitHub YAML Issue Forms, Discussions routing, and PR template.
 
 ### Changed
+- Moved Zen Browser profile template out of `home/AppData/Roaming/zen/Profiles/<machine-id>/` into portable `extras/zen/profile/` deployed across all `*.Default*` profiles (eliminating phantom profile folders on other machines).
+- Modularized the monolithic 1,058-line PowerShell profile into 6 focused templates under `home/.chezmoitemplates/powershell/` (inlined at `chezmoi apply` time with zero startup latency penalty) and refactored `scripts/palette_targets.py` into a modular `scripts/palette_targets/` package (`core`, `spec_apps`, `apps`, `windows_os`).
+- Completed English standardization in `bootstrap.ps1` and replaced remaining personal username placeholders in test fixtures/docstrings.
 - Standardized public CLI and Palette Switcher UI strings to English (`bootstrap.ps1`, `tools/glzr/palette-switcher`).
 - Replaced macOS traffic lights in Hero/Social SVGs with authentic GlazeWM workspace indicator pills and synced package/mod counts (`59 packages`, `53 Windhawk mods`).
 - Parameterized personal identity paths/handles across Git, Neovim Alpha, Espanso (`personal.yml.example`), Antigravity CLI, Zen Browser profile discovery, and PowerToys Run.

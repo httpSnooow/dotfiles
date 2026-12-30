@@ -123,22 +123,38 @@ Beyond declarative dotfiles, [`tools/glzr/`](./tools/glzr/) ships **16 native C#
 On a clean Windows 11 installation, run PowerShell to install Scoop, all 59 CLI/desktop packages, winget apps (`YASB Reborn`, `Kanata GUI`), standalone utilities (`tacky-borders`, `mousemaster`, `AutoHideMouseCursor`), editor extensions, compile the unified `glazewm-daemon` host + C/C# helpers, and apply every config via [`bootstrap.ps1`](./bootstrap.ps1):
 
 ```powershell
+# Recommended: inspect before running (supports -DryRun, -SkipPackages, -SkipExtras, -SkipExtensions, -RunAdminSetup)
+Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 -OutFile .\bootstrap.ps1
+.\bootstrap.ps1 -DryRun
+.\bootstrap.ps1
+```
+
+<details>
+<summary><strong>Quick One-Liner</strong> (pipe directly to PowerShell)</summary>
+<br />
+
+```powershell
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
 irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | iex
 ```
 
+</details>
+
 **Repository layout** *(see [`docs/architecture.md`](./docs/architecture.md))*
 
-- [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): declarative dotfiles deployed into `$HOME`, modular hooks in [`.chezmoiscripts/`](./home/.chezmoiscripts/), shared IDE partials in [`.chezmoitemplates/`](./home/.chezmoitemplates/), and SHA-256 external archives in [`.chezmoiexternal.toml.tmpl`](./home/.chezmoiexternal.toml.tmpl)
+- [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): declarative dotfiles deployed into `$HOME`, modular hooks in [`.chezmoiscripts/`](./home/.chezmoiscripts/), shared IDE &amp; PowerShell partials in [`.chezmoitemplates/`](./home/.chezmoitemplates/), and SHA-256 external archives in [`.chezmoiexternal.toml.tmpl`](./home/.chezmoiexternal.toml.tmpl)
 - [`tools/glzr/`](./tools/glzr/) — 16 native C#/C GlazeWM daemon & modal projects (`src/`, `tests/`, `build.ps1`), auto-compiled into `$HOME\.glzr\` on `chezmoi apply`
-- [`extras/`](./extras/) — configs deployed outside `$HOME` (Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, Espanso, mpv, Sioyek, yt-dlp, btop, Zen helper, agy-notify)
-- [`scripts/`](./scripts/) — palette &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), SVG/Fastfetch/social-preview generators, and showcase capture (`capture-showcase.ps1`)
-- [`tests/`](./tests/) — 25 `pytest` verification suites (complementing the 16 C# suites under `tools/glzr/*/tests/`, all wired into `just check` and GitHub Actions CI)
+- [`extras/`](./extras/) — configs deployed outside `$HOME` (portable Zen Browser profile template, Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, Espanso, mpv, Sioyek, yt-dlp, btop, agy-notify)
+- [`scripts/`](./scripts/) — modular palette (`palette_targets/`) &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), PowerShell linter (`lint_powershell.ps1`), SVG/Fastfetch/social-preview generators, and showcase capture (`capture-showcase.ps1`)
+- [`tests/`](./tests/) — 26 `pytest` verification suites (complementing the 16 C# suites under `tools/glzr/*/tests/`, all wired into `just check` and SHA-pinned GitHub Actions CI)
 
 **Daily `chezmoi` &amp; `just` workflow**
 
 ```powershell
-just check                                  # full verification (palette parity, 25 pytest, 16 C# suites, templates, gitleaks)
+just check                                  # full verification (palette parity, 26 pytest, 16 C# suites, templates, gitleaks)
+just lint                                   # Python lint (ruff)
+just lint-ps                                # PowerShell lint (PSScriptAnalyzer)
 dots-status                                 # safe 3-way status (filters local palette/corner overlays)
 dots-apply                                  # safe apply to $HOME (rebuilds changed helpers & re-applies overlays)
 dots-doctor                                 # live runtime healthcheck (9 daemon modules, LIFO order, ACLs, RAM, SSH signing)
@@ -193,7 +209,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **Terminal** | WezTerm | [`home/dot_wezterm.lua`](./home/dot_wezterm.lua) (`pwsh.exe`, OpenGL+EGL, frosted Acrylic default + `Meh+E` clean glass / Post-it toggle, OSC 133/7 prompt jump `Ctrl+Shift+K/J` &amp; `SemanticZone`, `Ctrl+Shift+X` CopyMode, `Ctrl+Shift+Y` CharSelect, `Ctrl+Shift+S` fuzzy Project Sessionizer, `file://` → `nvim -R` split, ConPTY fix for `agy`/`micro`) |
 | **Terminal** | Windows Terminal | [`extras/windows-terminal/settings.json`](./extras/windows-terminal/settings.json) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **Prompt** | Starship | [`home/dot_config/starship.toml`](./home/dot_config/starship.toml) *(palette-synced + minimal light prompt)* |
-| **Shell** | PowerShell 5.1 &amp; 7 (`pwsh`) | [`home/readonly_Documents/WindowsPowerShell/`](./home/readonly_Documents/WindowsPowerShell/) + [`home/readonly_Documents/PowerShell/`](./home/readonly_Documents/PowerShell/) (inline Starship/Zoxide, OSC 133/7 shell integration, offline `Atuin` `Ctrl+R` + palette theme in `home/dot_atuin/`, zero-overhead `Carapace` universal completion, lazy `mise` per-project env/runtimes in `home/dot_config/mise/`, project sessionizer `p`/`pdev`/`pn`, native `fzf` `Ctrl+T`, lazy `gh`/`codex`, `dots-status`/`dots-apply`, `eza`, `yazi`, `lg`/`ld`/`ghd`/`api`/`pad`/`ff`) |
+| **Shell** | PowerShell 5.1 &amp; 7 (`pwsh`) | [`home/.chezmoitemplates/powershell/`](./home/.chezmoitemplates/powershell/) (6 modular templates inlined into [`WindowsPowerShell/`](./home/readonly_Documents/WindowsPowerShell/) + [`PowerShell/`](./home/readonly_Documents/PowerShell/) with zero extra startup I/O: inline Starship/Zoxide, OSC 133/7 shell integration, offline `Atuin` `Ctrl+R` + palette theme in `home/dot_atuin/`, zero-overhead `Carapace` universal completion, lazy `mise` per-project env/runtimes in `home/dot_config/mise/`, project sessionizer `p`/`pdev`/`pn`, native `fzf` `Ctrl+T`, lazy `gh`/`codex`, `dots-status`/`dots-apply`, `eza`, `yazi`, `lg`/`ld`/`ghd`/`api`/`pad`/`ff`) |
 | **CLI &amp; TUIs** | bat / Yazi / btop / lazygit / lazydocker / lazysql / gh-dash / posting / micro / Modern Rust CLIs | `home/dot_config/bat/`, `home/AppData/Roaming/yazi/config/` (`keymap.toml`, `package.toml`: `smart-enter`, `git`, `full-border`, `jump-to-char`), [`extras/btop/`](./extras/btop/), `home/AppData/Local/lazygit/config.yml`, `home/AppData/Roaming/lazydocker/config.yml`, `home/dot_config/gh-dash/config.yml`, `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/`, `home/dot_config/micro/` (Post-it scratchpad via `pad`), plus `hyperfine`, `yq`, `tealdeer` (`tldr`), `xh`, `dust`, `procs`, `sd`, `difftastic` (`dft`), `glow` (`mdv`), `just` &amp; `lazysql` (`db`) |
 | **Fetch** | Fastfetch | [`home/dot_config/fastfetch/`](./home/dot_config/fastfetch/) (`config.jsonc` + pixel-art `ghost.png` &amp; half-block fallback) |
 | **WM &amp; Bar** | GlazeWM + YASB Reborn + Cava | [`home/dot_glzr/glazewm/config.yaml.tmpl`](./home/dot_glzr/glazewm/config.yaml.tmpl) + [`home/dot_config/yasb/`](./home/dot_config/yasb/) (`config.yaml` &amp; `styles.css` + palette-synced `CavaWidget` audio visualizer, `hide_empty: true`) + [`home/dot_config/cava/config`](./home/dot_config/cava/config) |
@@ -202,7 +218,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **Navigation &amp; Text** | Kanata + mousemaster + Espanso + AutoHideMouseCursor | [`home/AppData/Roaming/kanata/kanata.kbd`](./home/AppData/Roaming/kanata/kanata.kbd) (`Caps` tap → `Esc`, hold → global `Nav` layer `HJKL`/`U/O`/`I/P`/`Tab`=`Caps`; dedicated `RShift` `meh` layer → `F13–F18` &amp; atomic chords), [`home/dot_config/mousemaster/mousemaster.properties`](./home/dot_config/mousemaster/mousemaster.properties) (Hint Grid, UI Hints, Normal Mode, Bisection Grid) &amp; [`extras/espanso/`](./extras/espanso/) (global text expansion `:date`, `:email`, `:pr`, `:->`, `Ctrl+Alt+Space`) |
 | **Clipboard &amp; Capture** | CopyQ + Flameshot + QuickLook | [`home/dot_config/copyq/`](./home/dot_config/copyq/) (`rose-pine-nebula.ini`, `nebula-items.css`, `copyq-geom.c`, `apply.ps1`), [`home/AppData/Roaming/flameshot/flameshot.ini.tmpl`](./home/AppData/Roaming/flameshot/flameshot.ini.tmpl), `QuickLook` |
 | **Media &amp; Docs** | mpv + yt-dlp + Sioyek | [`extras/mpv/`](./extras/mpv/) (borderless Vim-bound player), [`extras/yt-dlp/yt-dlp.conf`](./extras/yt-dlp/yt-dlp.conf), [`extras/sioyek/`](./extras/sioyek/) (Zathura-like PDF reader) *(synced by `chezmoi` & `bootstrap.ps1`)* |
-| **Browser** | Zen Browser | `home/AppData/Roaming/zen/Profiles/` (`userChrome.css`, `userContent.css`, `rose-pine-nebula.css`, `rose-pine-devtools.css`, `rose-pine-web.css`, **Nebula** 15 CSS modules, 2 active Zen Mods, `containers.json`, `customKeys.json`, Betterfox `user.js.tmpl`), `home/dot_config/zen/` (`vimium-options.json`, offline `startpage/index.html`), [`extras/zen/`](./extras/zen/) (`apply-zen-spaces.py`) |
+| **Browser** | Zen Browser | [`extras/zen/profile/`](./extras/zen/profile/) (portable profile template synced to every `*.Default*` profile: `userChrome.css`, `userContent.css`, `rose-pine-nebula.css`, `rose-pine-devtools.css`, `rose-pine-web.css`, **Nebula** 15 CSS modules, 2 active Zen Mods, `containers.json`, `customKeys.json`, Betterfox `user.js.tmpl`), [`home/dot_config/zen/`](./home/dot_config/zen/) (`vimium-options.json`, offline `startpage/index.html`), [`extras/zen/apply-zen-spaces.py`](./extras/zen/apply-zen-spaces.py) |
 | **Editors** | VS Code / Antigravity IDE / Cursor | `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/` (`settings.json.tmpl`, `keybindings.json`, `extensions.json`) + [`home/dot_config/vscode/`](./home/dot_config/vscode/) (`custom.css` + Neovide-style `smear-cursor.js`) |
 | **Editors** | Neovim | [`home/AppData/Local/nvim/`](./home/AppData/Local/nvim/) (lazy-loaded plugins, generated `palette.lua`, themed lualine &amp; Alpha dashboard, `init_vscode.lua`) |
 | **Chat** | Discord (Vencord) | [`home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css`](./home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css) + idempotent settings sync via `bootstrap.ps1` |
@@ -214,7 +230,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **System** | Windows Themes, Lock Screen &amp; Menus | [`extras/windows-themes/`](./extras/windows-themes/) (live zero-UAC `AccentPalette`, Dark/Light, programmatic `.msstyles` recoloring over buttonless Niivu **AYU NA**, adaptive **Bibata-Modern-Ice/Classic** cursor, `Inter` v4.1 + optional `apply-system-font-substitute.ps1`, `hyprlock`-style lockscreen wallpaper &amp; Liquid Glass clock) + curated [`extras/nilesoft-shell/`](./extras/nilesoft-shell/) context menus + [`extras/wallpaper-engine/`](./extras/wallpaper-engine/) profiles |
 | **Showcase** | Screenshots &amp; Assets | [`scripts/capture-showcase.ps1`](./scripts/capture-showcase.ps1) + [`assets/screenshots/`](./assets/screenshots/README.md) + 14 auto-generated theme SVGs |
 | **System** | Docker | `home/dot_docker/daemon.json` |
-| **Packages** | Scoop | [`home/dot_config/scoop/packages.json`](./home/dot_config/scoop/packages.json) (59 packages) |
+| **Packages** | Scoop + WinGet | [`home/dot_config/scoop/packages.json`](./home/dot_config/scoop/packages.json) (59 packages) + [`home/dot_config/packages/winget.json`](./home/dot_config/packages/winget.json) (declarative WinGet manifest + opt-in `05_install-packages` hook) |
 | **Colors** | Global Palette | [`home/dot_config/colors/palette.yaml`](./home/dot_config/colors/palette.yaml) + [`home/dot_config/colors/palettes/`](./home/dot_config/colors/palettes/) |
 
 </details>

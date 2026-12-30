@@ -28,8 +28,9 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 
 ### PowerShell 5.1 & PowerShell 7 (`pwsh`)
 - **Fontes:**
-  - `home/readonly_Documents/PowerShell/Microsoft.PowerShell_profile.ps1.tmpl` (PS 7)
-  - `home/readonly_Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1` (PS 5.1, palette-synced) + `profile.ps1`
+  - `home/.chezmoitemplates/powershell/{10-env-and-theme,20-prompt-and-shell,30-readline-and-completions,40-tools-and-aliases,50-navigation-and-git,60-workflows-and-secrets}.ps1` (`10-env-and-theme.ps1` é palette-synced)
+  - `home/readonly_Documents/WindowsPowerShell/{Microsoft.PowerShell_profile.ps1.tmpl,profile.ps1}` (PS 5.1)
+  - `home/readonly_Documents/PowerShell/Microsoft.PowerShell_profile.ps1.tmpl` (PS 7 — inline sem overhead de I/O extra no startup)
 - **Otimizações:** inicialização inline de Starship e Zoxide sem dot-source externo (economiza ~120–250 ms no startup), hook `zoxide add` assíncrono (fire-and-forget no `prompt`), shell integration **OSC 133 (`A/B/C/D`) + OSC 7 (CWD)**, **Atuin** inline offline SQLite em `Ctrl+R` (sem `New-Module`/`Import-Module`, unificado com `OSC 133;C` em 1 único `PSConsoleHostReadLine` + binário direto, fallback automático para `fzf.exe` se ausente), **Carapace** (`carapace-bin`) via registro único `-Native` preservando completers nativos de `gh`/`codex`, **mise** lazy `hook-env` no `prompt` (verifica `.mise.toml`/`.tool-versions` em `.NET` `<0.2ms` — 0 ms fora de projetos), Project Sessionizer `p`/`pdev`/`pn`, `Clear-Host` removido do startup, `Set-PSReadLineOption` unificado em chamada única, `Ctrl+T` direto via `fzf.exe` preservando 100% de `$env:FZF_DEFAULT_OPTS` (sem `Import-Module PSFzf`), `$env:FZF_DEFAULT_COMMAND` sem `--follow` e excluindo `AppData`/`scoop`/caches, carregamento lazy de `gh` e `codex`, Fastfetch sob demanda via `fetch`, aliases diretos sem shim do Scoop (`eza`, `bat`, `micro`, `lazygit`, `lazydocker`, `gh`, `yazi`, `api`, `pad`, `ff`).
 - **Teste:** `scripts/test_terminal_workflow.py`.
 
@@ -91,10 +92,10 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 ## 5. Browser, Chat & Outros Apps
 
 ### Zen Browser
-- **Perfil fonte:** `home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/`
-  - `user.js.tmpl` (Betterfox + prefs), `containers.json`, `customKeys.json`
+- **Perfil fonte (portável):** `extras/zen/profile/`
+  - `user.js.tmpl` (Betterfox + prefs), `containers.json`, `customKeys.json`, `zen-themes.json`
   - `chrome/`: `userChrome.css`, `userContent.css`, `rose-pine-nebula.css`, `rose-pine-devtools.css`, `rose-pine-web.css` + 15 módulos CSS do tema **Nebula**
-  - **Espelhamento automático:** passo 9 de `run_onchange_after` copia `chrome/` e `user.js` para qualquer outro perfil `*.Default*` existente e sincroniza `zen-space-routing.jsonlz4` (`defaultRouteExternal = "most-recent-space"`, desativando Mini Zen para links externos) via `apply-zen-spaces.py --routing-only`.
+  - **Deploy automático:** `home/.chezmoiscripts/run_onchange_after_10_deploy-extras.ps1.tmpl` aplica `extras/zen/profile/` (renderizando `user.js.tmpl` → `user.js`) para **todos** os perfis `*.Default*` existentes em `%APPDATA%\zen\Profiles\` e sincroniza `zen-space-routing.jsonlz4` (`defaultRouteExternal = "most-recent-space"`) via `apply-zen-spaces.py --routing-only`.
   - **Links externos + GlazeWM cloak:** `user.js.tmpl` define `browser.link.open_newwindow = 3`, `browser.link.open_newwindow.override.external = 3` e `widget.prefer_windows_on_current_virtual_desktop = false` para reusar a janela existente mesmo quando ocultada por DWM cloak em outro workspace.
 - **Extras do Zen:**
   - `home/dot_config/zen/vimium-options.json` (CSS de hints palette-synced)
