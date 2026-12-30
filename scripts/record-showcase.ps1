@@ -263,7 +263,7 @@ if (-not (Test-Path -LiteralPath $OutputDir)) {
 $glazeCmd = Get-Command glazewm -ErrorAction SilentlyContinue
 $wezExe = Find-WezTermExe
 $switcherExe = Join-Path $env:USERPROFILE ".glzr\palette-switcher\glazewm-palette-switcher.exe"
-$overviewSendExe = Join-Path $env:USERPROFILE ".glzr\workspace-overview\send.exe"
+$overviewSendExe = Join-Path $env:USERPROFILE ".glzr\workspace-overview\glazewm-workspace-overview-send.exe"
 $controlCenterExe = Join-Path $env:USERPROFILE ".glzr\control-center\glazewm-control-center.exe"
 $switchScript = Join-Path $RepoRoot "scripts\switch_palette.ps1"
 

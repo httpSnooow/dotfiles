@@ -46,15 +46,20 @@ Every surface — tiling WM, unified daemon host, status bar, native `.msstyles`
 </p>
 
 <details>
-<summary><strong>More Screenshots</strong> · Clean Desktop, Neovim over Frosted Acrylic &amp; WezTerm + Fastfetch</summary>
+<summary><strong>More Screenshots</strong> · Workspace Overview (<code>Alt+W</code>), Control Center, Windows Explorer, Neovim, WezTerm &amp; Clean Desktop</summary>
 <br />
 
 <p align="center">
-  <a href="./assets/screenshots/editor.webp"><img src="./assets/screenshots/editor.webp" alt="Neovim transparent over WezTerm frosted Acrylic" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/terminal.webp"><img src="./assets/screenshots/terminal.webp" alt="WezTerm frosted Acrylic with Starship and Fastfetch" width="48.8%" /></a>
+  <a href="./assets/screenshots/overview.webp"><img src="./assets/screenshots/overview.webp" alt="Fullscreen Workspace Overview (Alt+W hyprexpo 5x2 grid with live previews)" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/control-center.webp"><img src="./assets/screenshots/control-center.webp" alt="Flow Control Center modal with toggles, sliders and SMTC media controls" width="48.8%" /></a>
 </p>
 <p align="center">
-  <a href="./assets/screenshots/desktop.webp"><img src="./assets/screenshots/desktop.webp" alt="Clean Windows 11 desktop with YASB Reborn status bar" width="72%" /></a>
+  <a href="./assets/screenshots/explorer.webp"><img src="./assets/screenshots/explorer.webp" alt="Frosted Rosé Pine Nebula Windows Explorer via Windhawk and Nilesoft Shell" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/editor.webp"><img src="./assets/screenshots/editor.webp" alt="Neovim transparent over WezTerm frosted Acrylic" width="48.8%" /></a>
+</p>
+<p align="center">
+  <a href="./assets/screenshots/terminal.webp"><img src="./assets/screenshots/terminal.webp" alt="WezTerm frosted Acrylic with Starship and Fastfetch" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/desktop.webp"><img src="./assets/screenshots/desktop.webp" alt="Clean Windows 11 desktop with YASB Reborn status bar" width="48.8%" /></a>
 </p>
 
 </details>

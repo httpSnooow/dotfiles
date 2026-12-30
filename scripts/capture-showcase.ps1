@@ -160,7 +160,7 @@ if ($DryRun) {
                 "editor"   { $stageNote = " [stage: wezterm-gui -> nvim -R scripts/palette_targets.py]" }
                 "switcher" { $stageNote = " [stage: wezterm-gui + glazewm-palette-switcher --auto-close-ms 3500]" }
                 "light"    { $stageNote = if ($SkipLightSwitch) { " [stage: skipped switch]" } else { " [stage: switch_palette ($LightMode) + wezterm fastfetch -> restore]" } }
-                "overview" { $stageNote = " [stage: workspace-overview send.exe toggle -> capture -> toggle]" }
+                "overview" { $stageNote = " [stage: glazewm-workspace-overview-send.exe toggle -> capture -> toggle]" }
                 "control-center" { $stageNote = " [stage: glazewm-control-center --auto-close-ms 3200]" }
                 "explorer" { $stageNote = " [stage: explorer.exe $RepoRoot]" }
             }
@@ -235,7 +235,7 @@ $glazeCmd = Get-Command glazewm -ErrorAction SilentlyContinue
 $wezExe = Find-WezTermExe
 $zenExe = Find-ZenExe
 $switcherExe = Join-Path $env:USERPROFILE ".glzr\palette-switcher\glazewm-palette-switcher.exe"
-$overviewSendExe = Join-Path $env:USERPROFILE ".glzr\workspace-overview\send.exe"
+$overviewSendExe = Join-Path $env:USERPROFILE ".glzr\workspace-overview\glazewm-workspace-overview-send.exe"
 $controlCenterExe = Join-Path $env:USERPROFILE ".glzr\control-center\glazewm-control-center.exe"
 $switchScript = Join-Path $RepoRoot "scripts\switch_palette.ps1"
 
@@ -268,8 +268,11 @@ function Save-MonitorScreenshot([string]$OutPath) {
 }
 
 function Focus-GlazeWorkspace([string]$WsName) {
-    if ($glazeCmd -and $WsName) {
+    if (-not ($glazeCmd -and $WsName)) { return }
+    for ($attempt = 0; $attempt -lt 3; $attempt++) {
         & $glazeCmd.Source command focus --workspace $WsName 2>&1 | Out-Null
+        Start-Sleep -Milliseconds 350
+        if ((Get-FocusedWorkspaceName) -eq $WsName) { return }
     }
 }
 
@@ -323,7 +326,7 @@ try {
             try {
                 switch ($name) {
                     "desktop" {
-                        Start-Sleep -Milliseconds 450
+                        Start-Sleep -Milliseconds 1200
                         Save-MonitorScreenshot $outFile
                     }
                     "terminal" {
@@ -384,19 +387,31 @@ try {
                         }
                     }
                     "light" {
-                        if (-not $SkipLightSwitch -and (Test-Path -LiteralPath $switchScript)) {
-                            $targetPreset = if ($LightMode -eq "paper-minimal") { "paper-minimal" } else { $origPalette.Preset }
-                            $targetVariant = if ($LightMode -eq "paper-minimal") { "dark" } else { "light" }
-                            Write-Output "Switching temporarily to $targetPreset ($targetVariant)..."
-                            & pwsh -NoProfile -ExecutionPolicy Bypass -File $switchScript -Preset $targetPreset -Variant $targetVariant -Force -SkipFlowRestart | Out-Null
-                            $paletteSwitched = $true
-                            Start-Sleep -Milliseconds 1200
+                        try {
+                            if (-not $SkipLightSwitch -and (Test-Path -LiteralPath $switchScript)) {
+                                $targetPreset = if ($LightMode -eq "paper-minimal") { "paper-minimal" } else { $origPalette.Preset }
+                                $targetVariant = if ($LightMode -eq "paper-minimal") { "dark" } else { "light" }
+                                Write-Output "Switching temporarily to $targetPreset ($targetVariant)..."
+                                & pwsh -NoProfile -ExecutionPolicy Bypass -File $switchScript -Preset $targetPreset -Variant $targetVariant -Force -SkipFlowRestart | Out-Null
+                                $paletteSwitched = $true
+                                Start-Sleep -Milliseconds 2600
+                            }
+                            # Re-resolve an empty workspace AFTER palette switch so any transient icon-cache console stays isolated
+                            $lightWs = Resolve-StageWorkspace -Requested "" -MonIdx $MonitorIndex
+                            Focus-GlazeWorkspace $lightWs
+                            Start-Sleep -Milliseconds 500
+                            $tempProcs.Add((Start-TempWezTerm @("pwsh", "-NoLogo", "-NoExit", "-Command", "Clear-Host; fastfetch")))
+                            Start-Sleep -Milliseconds 2000
+                            Save-MonitorScreenshot $outFile
+                        } finally {
+                            Close-TempProcesses $tempProcs $tempHwnds
+                            if ($paletteSwitched -and $origPalette -and (Test-Path -LiteralPath $switchScript)) {
+                                Write-Output "Restoring original palette immediately after 'light' shot: $($origPalette.Preset) ($($origPalette.Variant))..."
+                                & pwsh -NoProfile -ExecutionPolicy Bypass -File $switchScript -Preset $origPalette.Preset -Variant $origPalette.Variant -Force -SkipFlowRestart | Out-Null
+                                $paletteSwitched = $false
+                                Start-Sleep -Milliseconds 3200
+                            }
                         }
-                        Focus-GlazeWorkspace $resolvedStageWs
-                        Start-Sleep -Milliseconds 400
-                        $tempProcs.Add((Start-TempWezTerm @("pwsh", "-NoLogo", "-NoExit", "-Command", "Clear-Host; fastfetch")))
-                        Start-Sleep -Milliseconds 1800
-                        Save-MonitorScreenshot $outFile
                     }
                     "overview" {
                         if (Test-Path -LiteralPath $overviewSendExe) {
@@ -409,7 +424,7 @@ try {
                                 Start-Sleep -Milliseconds 350
                             }
                         } else {
-                            Write-Warning "workspace-overview send.exe not found at $overviewSendExe"
+                            Write-Warning "glazewm-workspace-overview-send.exe not found at $overviewSendExe"
                         }
                     }
                     "control-center" {
@@ -431,7 +446,7 @@ try {
                         $expHwndsBefore = [ShowcaseWin32]::SnapshotVisibleWindowsByPids($expPidsBefore)
 
                         Start-Process -FilePath "explorer.exe" -ArgumentList @($RepoRoot) | Out-Null
-                        Start-Sleep -Milliseconds 1600
+                        Start-Sleep -Milliseconds 2600
                         Save-MonitorScreenshot $outFile
 
                         $expPidsAfter = New-Object System.Collections.Generic.HashSet[uint32]
