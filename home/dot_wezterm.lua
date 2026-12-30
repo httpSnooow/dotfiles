@@ -3,18 +3,18 @@ local wezterm = require("wezterm")
 local act = wezterm.action
 -- local mux = wezterm.mux
 -- This will hold the configuration.
--- anterior: local config = wezterm.config_builder() (re-valida struct Rust a cada chave: +326ms no cold start)
+-- Plain table avoids config_builder() Rust struct re-validation overhead (~326ms on cold start)
 local config = {}
 -- local gpus = wezterm.gui.enumerate_gpus()
 -- config.webgpu_preferred_adapter = gpus[1]
 -- config.front_end = "WebGpu"
 
--- anterior: config.front_end = "WebGpu" (vazava ~220MB RAM e ~700 handles/janela via cli spawn no Windows + half-render no tile)
+-- OpenGL avoids WebGPU RAM/handle leaks and half-render tiling issues on Windows
 config.front_end = "OpenGL"
--- anterior: config.max_fps = 144 (picos de GPU em streaming de saída / TUIs)
+-- 60 FPS caps GPU spikes during high-throughput TUI output
 config.max_fps = 60
 config.default_cursor_style = "BlinkingBlock"
--- anterior: config.animation_fps = 60 (mantinha ~5% CPU em idle só fazendo fade do cursor)
+-- 1 FPS animation avoids ~5% idle CPU spent on cursor fade
 config.animation_fps = 1
 config.cursor_blink_rate = 500
 config.cursor_blink_ease_in = "Constant"
@@ -23,7 +23,6 @@ config.scrollback_lines = 8000
 config.warn_about_missing_glyphs = false
 config.term = "xterm-256color" -- Set the terminal type
 
--- anterior: config.font_dirs = { wezterm.home_dir .. "/.wezterm_fonts" }
 -- JetBrainsMono Nerd Font já está instalada em C:\Windows\Fonts (DirectWrite), evitando varrer 98 TTF (~235MB) no boot frio
 config.check_for_updates = false
 config.font = wezterm.font("JetBrainsMono Nerd Font")
@@ -41,12 +40,11 @@ config.cell_width = 1.0
 -- config.font = wezterm.font("M+ 1m")
 -- config.font = wezterm.font("Hack Regular")
 -- config.cell_width = 0.9
--- anterior: config.window_background_opacity = 0.75 + win32_system_backdrop = "Disable" (agora modo secundário via Meh+E)
 config.window_background_opacity = 0.62
 config.win32_system_backdrop = "Acrylic"
 -- Manter 1.0: valores < 1.0 escurecem o fundo das células enquanto os glifos Powerline (caps /) ficam em 100%, criando costura nas pills
 config.text_background_opacity = 1.0
--- anterior: config.prefer_egl = false (forçava WGL atio6axx.dll com ~475MB Priv e ~210MB VRAM em 1 painel)
+-- EGL avoids WGL driver memory/VRAM overhead on AMD/Windows
 config.prefer_egl = true
 -- config.font_size = 13.0
 config.font_size = 12.0
@@ -67,7 +65,6 @@ config.window_padding = {
 
 -- tabs (flat minimalista Rosé Pine quando 2+ abas abertas)
 config.hide_tab_bar_if_only_one_tab = true
--- anterior: config.use_fancy_tab_bar = true
 config.use_fancy_tab_bar = false
 config.tab_max_width = 28
 config.show_new_tab_button_in_tab_bar = false
@@ -152,7 +149,6 @@ end)
 -- background backdrop / post-it toggle (Ctrl+Shift+Alt+E / Meh+E):
 -- - temas glass/dark: vidro fosco Hyprland (Acrylic + 0.62 em base.background, text_bg 1.0) <-> transparente limpo (0.75 em base.background, sem Acrylic)
 -- - temas com fundo secundário (ex: Paper Minimal): base.background sólido (branco minimal) <-> terminal.background (amarelo Post-it)
--- anterior: transparente limpo (0.75, Disable) era o principal e Acrylic + 0.62 o secundário
 wezterm.on("toggle-colorscheme", function(window, _pane)
   local overrides = window:get_config_overrides() or {}
   if PALETTE_TERM_BG:lower() ~= PALETTE_BASE_BG:lower() then
@@ -809,7 +805,7 @@ config.window_decorations = "NONE"
 -- config.window_decorations = "INTEGRATED_BUTTONS | RESIZE"
 -- config.window_decorations = "NONE | RESIZE"
 -- config.window_decorations = "RESIZE"
--- anterior: config.default_prog = { "pwsh.exe", "-NoLogo" } (passava pelo shim do Scoop)
+-- Direct pwsh.exe path avoids Scoop shim overhead
 config.default_prog = { wezterm.home_dir .. "/scoop/apps/pwsh/current/pwsh.exe", "-NoLogo" }
 config.window_close_confirmation = "NeverPrompt"
 config.exit_behavior = "Close"
@@ -831,9 +827,7 @@ config.initial_cols = 80
 -- 	-- window:gui_window():set_position(0, 0)
 -- end)
 
--- Config anterior: sem handler "open-uri" nem "config.mouse_bindings" customizados
--- (usava o comportamento padrao do WezTerm para links).
--- Para voltar ao comportamento anterior, basta comentar o bloco abaixo.
+-- Custom open-uri handler: opens file:// links in a read-only nvim split
 
 -- Abre links file:// em um split lateral com Neovim read-only (-R) sem sair do chat
 wezterm.on("open-uri", function(window, pane, uri)

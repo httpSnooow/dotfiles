@@ -1,15 +1,6 @@
 # =============================================================================
 # Git Config — Rose Pine x Nebula + Delta (source: ~/.config/colors/palette.yaml)
 # =============================================================================
-#
-# === VERSAO ANTERIOR (descomente este bloco e comente o resto para voltar) ===
-# [user]
-# 	name = httpSnooow
-# 	email = seu@email.com
-#
-# [core]
-# 	excludesfile = ~/.gitignore_global
-# =============================================================================
 
 [user]
 	name = {{ get . "git_name" | default "httpSnooow" }}
@@ -21,7 +12,7 @@
 [core]
 	excludesfile = ~/.gitignore_global
 	editor = nvim
-	# anterior: pager = delta (passava pelo shim do Scoop: ~47ms vs ~26ms direto)
+	# Direct delta.exe path avoids Scoop shim overhead (~26ms vs ~47ms)
 	pager = {{ .chezmoi.homeDir }}/scoop/apps/delta/current/delta.exe
 	autocrlf = input
 	fsmonitor = true
