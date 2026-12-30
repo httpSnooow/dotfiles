@@ -42,10 +42,13 @@
 
   <rect x="1" y="1" width="858" height="268" rx="12" ry="12" fill="none" stroke="#907aa9" stroke-opacity="0.30" stroke-width="1"/>
 
-  <!-- macOS-style traffic lights -->
-  <circle cx="22" cy="19.5" r="5.5" fill="#ff5f56"/>
-  <circle cx="41" cy="19.5" r="5.5" fill="#ffbd2e"/>
-  <circle cx="60" cy="19.5" r="5.5" fill="#27c93f"/>
+  <!-- GlazeWM workspace indicator pills (authentic Windows 11 tiling bar) -->
+  <rect x="16" y="11" width="22" height="17" rx="5" fill="#d7827e" fill-opacity="0.22" stroke="#d7827e" stroke-opacity="0.65" stroke-width="1"/>
+  <text x="27" y="23" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#575279">1</text>
+  <rect x="44" y="11" width="22" height="17" rx="5" fill="#fffaf3" stroke="#907aa9" stroke-opacity="0.22" stroke-width="1"/>
+  <text x="55" y="23" text-anchor="middle" class="mono" font-size="10" fill="#797593">2</text>
+  <rect x="72" y="11" width="22" height="17" rx="5" fill="#fffaf3" stroke="#907aa9" stroke-opacity="0.22" stroke-width="1"/>
+  <text x="83" y="23" text-anchor="middle" class="mono" font-size="10" fill="#797593">3</text>
 
   <!-- Titlebar metadata -->
   <text x="430" y="23.5" text-anchor="middle" class="mono" font-size="11.5" fill="#6e6a86">~/dotfiles — wezterm</text>
@@ -65,9 +68,9 @@
 
   <!-- Left column: Identity -->
   <text x="30" y="142" class="mono" font-size="24" font-weight="700" letter-spacing="-0.4" fill="#575279">dotfiles</text>
-  <text x="30" y="166" class="mono" font-size="12.5" font-weight="600" fill="#795b9e">Windows 11 · Rosé Pine × Nebula</text>
-  <text x="30" y="193" class="mono" font-size="11.5" fill="#6e6a86">Keyboard-First · Chrome-Free · Minimal Glass</text>
-  <text x="30" y="212" class="mono" font-size="11.5" fill="#6e6a86">Single palette.yaml · One-command bootstrap</text>
+  <text x="30" y="166" class="mono" font-size="12.5" font-weight="600" fill="#795b9e">Windows 11 · Rosé Pine × Nebula · 9 Palettes</text>
+  <text x="30" y="193" class="mono" font-size="11.5" fill="#6e6a86">Keyboard-First · 16 Native GlazeWM Daemons</text>
+  <text x="30" y="212" class="mono" font-size="11.5" fill="#6e6a86">17 Dark/Light Modes · Out-of-Git Live Sync</text>
 
   <circle cx="35" cy="238" r="4.5" fill="#b4637a"/>
   <circle cx="52" cy="238" r="4.5" fill="#ea9d34"/>
@@ -92,5 +95,5 @@
   <text x="452" y="238" class="mono" font-size="12" font-weight="600" fill="#286983">restore</text>
   <rect x="530" y="222" width="268" height="23" rx="6" ry="6" fill="#fffaf3" stroke="#907aa9" stroke-opacity="0.32" stroke-width="1"/>
   <circle cx="544" cy="233.5" r="3.5" fill="#286983"/>
-  <text x="555" y="237.5" class="mono" font-size="11.5" font-weight="600" fill="#b4637a">chezmoi + Scoop · 35 packages</text>
+  <text x="555" y="237.5" class="mono" font-size="11.5" font-weight="600" fill="#b4637a">chezmoi + Scoop · 59 packages</text>
 </svg>

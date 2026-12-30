@@ -34,10 +34,13 @@
   </g>
   <rect x="40" y="36" width="1200" height="568" rx="18" ry="18" fill="none" stroke="#bea3c7" stroke-opacity="0.28" stroke-width="1.5"/>
 
-  <!-- Traffic lights -->
-  <circle cx="76" cy="63" r="8" fill="#ff5f56"/>
-  <circle cx="104" cy="63" r="8" fill="#ffbd2e"/>
-  <circle cx="132" cy="63" r="8" fill="#27c93f"/>
+  <!-- GlazeWM workspace indicator pills -->
+  <rect x="64" y="51" width="32" height="24" rx="7" fill="#bea3c7" fill-opacity="0.24" stroke="#bea3c7" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="80" y="68" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#f8f2f5">1</text>
+  <rect x="104" y="51" width="32" height="24" rx="7" fill="#1a1720" stroke="#bea3c7" stroke-opacity="0.22" stroke-width="1.2"/>
+  <text x="120" y="68" text-anchor="middle" class="mono" font-size="14" fill="#6e6a86">2</text>
+  <rect x="144" y="51" width="32" height="24" rx="7" fill="#1a1720" stroke="#bea3c7" stroke-opacity="0.22" stroke-width="1.2"/>
+  <text x="160" y="68" text-anchor="middle" class="mono" font-size="14" fill="#6e6a86">3</text>
   <text x="640" y="68" text-anchor="middle" class="mono" font-size="16" fill="#908caa">~/dotfiles — wezterm</text>
   <text x="1208" y="68" text-anchor="end" class="mono" font-size="14" fill="#6e6a86">rose-pine · nebula</text>
 

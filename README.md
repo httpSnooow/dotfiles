@@ -16,11 +16,65 @@ Minimal, keyboard-first **Windows 11** environment built around a single multi-p
 Every surface — tiling WM, unified daemon host, status bar, native `.msstyles` visual style, WinUI 3 / Windhawk, Lock Screen (`hyprlock`-style), Nilesoft Shell menus, terminal, shell, editors, browser, chat, media, and AI CLI — speaks the same visual language with zero chrome clutter.
 
 <p align="left">
+  <a href="https://github.com/httpSnooow/dotfiles/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/httpSnooow/dotfiles/ci.yml?branch=main&style=flat-square&label=CI&color=9ccfd8&labelColor=1a1720" alt="Dotfiles CI" />
+  </a>
+  <a href="https://github.com/httpSnooow/dotfiles/releases/latest">
+    <img src="https://img.shields.io/github/v/release/httpSnooow/dotfiles?style=flat-square&label=Release&color=bea3c7&labelColor=1a1720" alt="Latest Release" />
+  </a>
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-1a1720?style=flat-square&labelColor=31748f" alt="MIT License" />
+  </a>
   <img src="https://img.shields.io/badge/OS-Windows_11-1a1720?style=flat-square&logo=windows11&logoColor=0c0b0f&labelColor=9ccfd8" alt="Windows 11" />
   <img src="https://img.shields.io/badge/Managed_with-chezmoi-1a1720?style=flat-square&logo=git&logoColor=0c0b0f&labelColor=bea3c7" alt="chezmoi" />
-  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_YASB-1a1720?style=flat-square&labelColor=c4a7e7" alt="GlazeWM + YASB" />
-  <img src="https://img.shields.io/badge/Palette-Rose_Pine_Nebula-1a1720?style=flat-square&labelColor=f6c177" alt="Rosé Pine Nebula" />
+  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_16_Daemons-1a1720?style=flat-square&labelColor=c4a7e7" alt="GlazeWM + 16 Daemons" />
+  <img src="https://img.shields.io/badge/Palettes-9_Presets_%C3%97_17_Modes-1a1720?style=flat-square&labelColor=f6c177" alt="9 Palettes x 17 Modes" />
 </p>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     Showcase — Real Desktop Captures (Above the Fold)
+     Tip: drag & drop a 20s MP4 demo onto a GitHub Issue/PR and paste the
+     generated asset URL here to show live Alt+Shift+T & Alt+W motion.
+     ═══════════════════════════════════════════════════════════════════ -->
+<p align="center">
+  <a href="./assets/screenshots/tiling.webp"><img src="./assets/screenshots/tiling.webp" alt="GlazeWM tiling — btop, fastfetch and yazi with tacky-borders" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/switcher.webp"><img src="./assets/screenshots/switcher.webp" alt="Visual Palette Switcher modal (Alt+Shift+T) with Dark/Light and corner toggles" width="48.8%" /></a>
+</p>
+<p align="center">
+  <a href="./assets/screenshots/browser.webp"><img src="./assets/screenshots/browser.webp" alt="Zen Browser Nebula borderless offline startpage" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/light.webp"><img src="./assets/screenshots/light.webp" alt="Dynamic dawn Light variant (Ctrl+L — Rose Pine Dawn)" width="48.8%" /></a>
+</p>
+
+<details>
+<summary><strong>More Screenshots</strong> · Clean Desktop, Neovim over Frosted Acrylic &amp; WezTerm + Fastfetch</summary>
+<br />
+
+<p align="center">
+  <a href="./assets/screenshots/editor.webp"><img src="./assets/screenshots/editor.webp" alt="Neovim transparent over WezTerm frosted Acrylic" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/terminal.webp"><img src="./assets/screenshots/terminal.webp" alt="WezTerm frosted Acrylic with Starship and Fastfetch" width="48.8%" /></a>
+</p>
+<p align="center">
+  <a href="./assets/screenshots/desktop.webp"><img src="./assets/screenshots/desktop.webp" alt="Clean Windows 11 desktop with YASB Reborn status bar" width="72%" /></a>
+</p>
+
+</details>
+
+---
+
+## Native GlazeWM Suite
+
+Beyond declarative dotfiles, [`tools/glzr/`](./tools/glzr/) ships **16 native C#/C daemons &amp; modals** (hosted inside a single-CLR crash-recovering [`glazewm-daemon`](./tools/glzr/daemon/) with `<5ms` C IPC triggers, auto-compiled on `chezmoi apply`) that bring **Hyprland-class ergonomics** to Windows 11:
+
+| Module | Inspiration | What it does |
+| :--- | :--- | :--- |
+| **[`workspace-overview`](./tools/glzr/workspace-overview/)** | `hyprexpo` | Fullscreen `Alt+W` 5×2 workspace grid with live `PrintWindow` previews, drag-and-drop moves &amp; `Tab` fuzzy window jumper |
+| **[`palette-switcher`](./tools/glzr/palette-switcher/)** | `rofi` + `matugen` | `Alt+Shift+T` visual theme picker, `Ctrl+W` wallpaper picker, `Ctrl+G` OKLCH dynamic palette extraction, `Ctrl+L` Dawn Light &amp; `Ctrl+B` corners |
+| **[`window-animations`](./tools/glzr/window-animations/)** | Hyprland `slidefade` | Hardware-smooth move/swap &amp; workspace `slidefade` animations with 960px thumbnail cache and hot-reload |
+| **[`scratchpad`](./tools/glzr/scratchpad/)** | `special:` workspaces | Generic stash (`Alt+~`) plus on-demand named scratchpads (`special:term`, `special:pad`, `special:btop`) |
+| **[`osd`](./tools/glzr/osd/)** | `swayosd` + `hyprsunset` | Minimal HUD for volume, DDC/CI external monitor brightness, GPU Night Light (`4200K ↔ 6500K`), mic mute, DND &amp; binding mode |
+| **[`focus-trail`](./tools/glzr/focus-trail/) &amp; [`smart-focus`](./tools/glzr/smart-focus/)** | Hyprland focus UX | Animated focus indicator trail + multi-monitor aware directional focus (`Alt+HJKL`) |
+| **[`inactive-dim`](./tools/glzr/inactive-dim/) &amp; [`idle-daemon`](./tools/glzr/idle-daemon/)** | `dim_inactive` + `hypridle` | Context-aware window dimming (denylisting media/fullscreen) &amp; idle dimming with fullscreen/audio inhibit |
+| **[`control-center`](./tools/glzr/control-center/), [`flow`](./tools/glzr/flow/), [`power-menu`](./tools/glzr/power-menu/) &amp; [`wallpaper-transition`](./tools/glzr/wallpaper-transition/)** | `swaync` + `swww` + `wlogout` | Run-or-raise &amp; Deep Work Focus Mode (`Alt+Shift+X`), visual power menu (`Alt+X`), DirectComposition wallpaper transitions &amp; quick toggles |
 
 ---
 
@@ -35,28 +89,6 @@ Every surface — tiling WM, unified daemon host, status bar, native `.msstyles`
   <a href="./home/dot_glzr/glazewm/config.yaml.tmpl"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/wm-desktop-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/wm-desktop-light.svg" /><img src="./assets/layers/wm-desktop-dark.svg" alt="wm-desktop — GlazeWM, YASB, Flow Launcher, tacky-borders, mousemaster &amp; Windhawk" width="48.8%" /></picture></a>&nbsp;
   <a href="./home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/layers/browser-chat-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/layers/browser-chat-light.svg" /><img src="./assets/layers/browser-chat-dark.svg" alt="browser-chat — Zen Browser Nebula, Discord Vencord, mpv, Sioyek &amp; Git Delta" width="48.8%" /></picture></a>
 </p>
-
-<details>
-<summary><strong>Screenshots</strong> · live captures (Desktop, Tiling, Palette Switcher, Terminal, Neovim, Zen Nebula &amp; Dawn Light)</summary>
-<br />
-
-<p align="center">
-  <a href="./assets/screenshots/tiling.webp"><img src="./assets/screenshots/tiling.webp" alt="GlazeWM tiling — btop, fastfetch and yazi with tacky-borders" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/switcher.webp"><img src="./assets/screenshots/switcher.webp" alt="Visual Palette Switcher modal (Alt+Shift+T) with Dark/Light and corner toggles" width="48.8%" /></a>
-</p>
-<p align="center">
-  <a href="./assets/screenshots/browser.webp"><img src="./assets/screenshots/browser.webp" alt="Zen Browser Nebula borderless offline startpage" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/editor.webp"><img src="./assets/screenshots/editor.webp" alt="Neovim transparent over WezTerm frosted Acrylic" width="48.8%" /></a>
-</p>
-<p align="center">
-  <a href="./assets/screenshots/terminal.webp"><img src="./assets/screenshots/terminal.webp" alt="WezTerm frosted Acrylic with Starship and Fastfetch" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/light.webp"><img src="./assets/screenshots/light.webp" alt="Dynamic dawn Light variant (Ctrl+L — Rose Pine Dawn)" width="48.8%" /></a>
-</p>
-<p align="center">
-  <a href="./assets/screenshots/desktop.webp"><img src="./assets/screenshots/desktop.webp" alt="Clean Windows 11 desktop with YASB Reborn status bar" width="72%" /></a>
-</p>
-
-</details>
 
 ---
 
@@ -88,7 +120,8 @@ irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | i
 - [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): declarative dotfiles deployed into `$HOME`, modular hooks in [`.chezmoiscripts/`](./home/.chezmoiscripts/), shared IDE partials in [`.chezmoitemplates/`](./home/.chezmoitemplates/), and SHA-256 external archives in [`.chezmoiexternal.toml.tmpl`](./home/.chezmoiexternal.toml.tmpl)
 - [`tools/glzr/`](./tools/glzr/) — 16 native C#/C GlazeWM daemon & modal projects (`src/`, `tests/`, `build.ps1`), auto-compiled into `$HOME\.glzr\` on `chezmoi apply`
 - [`extras/`](./extras/) — configs deployed outside `$HOME` (Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, Espanso, mpv, Sioyek, yt-dlp, btop, Zen helper, agy-notify)
-- [`scripts/`](./scripts/) — palette &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), SVG/Fastfetch generators, showcase capture (`capture-showcase.ps1`), and 25 `pytest` + 16 C# verification suites (`just check`)
+- [`scripts/`](./scripts/) — palette &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), SVG/Fastfetch/social-preview generators, and showcase capture (`capture-showcase.ps1`)
+- [`tests/`](./tests/) — 25 `pytest` verification suites (complementing the 16 C# suites under `tools/glzr/*/tests/`, all wired into `just check` and GitHub Actions CI)
 
 **Daily `chezmoi` &amp; `just` workflow**
 
@@ -114,6 +147,26 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 ```
 
 </details>
+
+---
+
+## Customization and Cherry-Pick
+
+> [!NOTE]
+> **Heads-up before a full install:** this setup is strongly keyboard-first — **Kanata** remaps `Caps Lock` (tap `Esc`, hold global `HJKL` nav layer) and `Right Shift` (`Meh` layer for `mousemaster`), and **Windhawk** modifies Windows shell chrome (opt-in manual step). Preview any change first with `chezmoi diff` or cherry-pick individual modules below.
+
+**Adopt only what you want (cherry-pick)**
+
+- **WezTerm + Starship + PowerShell 7:** copy [`home/dot_wezterm.lua`](./home/dot_wezterm.lua), [`home/dot_config/starship.toml`](./home/dot_config/starship.toml) and [`home/readonly_Documents/PowerShell/`](./home/readonly_Documents/PowerShell/)
+- **Neovim (`lazy.nvim` + `init_vscode.lua`):** copy [`home/AppData/Local/nvim/`](./home/AppData/Local/nvim/)
+- **GlazeWM + YASB + 16 Native Daemons:** copy [`home/dot_glzr/`](./home/dot_glzr/), [`home/dot_config/yasb/`](./home/dot_config/yasb/) and build any tool under [`tools/glzr/`](./tools/glzr/) with its `build.ps1`
+- **Zen Browser Nebula:** copy [`home/dot_config/zen/`](./home/dot_config/zen/) and [`extras/zen/`](./extras/zen/)
+
+**Add your own color palette (3 steps)**
+
+1. Duplicate any YAML preset in [`home/dot_config/colors/palettes/`](./home/dot_config/colors/palettes/) (defining 6 `base` + 6 `accent` hex tokens).
+2. Test live out-of-git with `python scripts/sync_palette.py --set <your-preset> --apply-runtime` (or pick it in `Alt+Shift+T`).
+3. Verify parity across all ~50 targets with `just palette-check`.
 
 ---
 

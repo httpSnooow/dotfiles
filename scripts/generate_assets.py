@@ -64,7 +64,7 @@ LAYERS: list[dict] = [
         "lines": [
             "Keyboard-first tiling via GlazeWM (Alt+HJKL)",
             "with YASB, Flow Launcher, tacky-borders,",
-            "mousemaster, 44 Windhawk mods & PowerToys.",
+            "16 C#/C daemons, 53 Windhawk mods & PowerToys.",
         ],
         "pills": [
             ("GlazeWM", "rose"),
@@ -234,7 +234,6 @@ def _accent_for_pill(key: str, mode: str, t: dict[str, str], dawn: dict[str, str
 def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
     t = _theme_for(mode, nebula)
     dawn = nebula.get("dawn", DAWN)
-    chrome = nebula.get("chrome", pl.DEFAULT_CHROME)
     dots = (
         [
             nebula["accent"]["love"],
@@ -319,10 +318,13 @@ def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
         f'    <line x1="1" y1="38" x2="859" y2="38" stroke="{t["iris_border"]}" stroke-opacity="{t["divider_opacity"]}" stroke-width="1"/>\n'
         f'  </g>\n\n'
         f'  <rect x="1" y="1" width="858" height="268" rx="12" ry="12" fill="none" stroke="{t["iris_border"]}" stroke-opacity="{t["border_opacity"]}" stroke-width="1"/>\n\n'
-        f'  <!-- macOS-style traffic lights -->\n'
-        f'  <circle cx="22" cy="19.5" r="5.5" fill="{chrome["close"]}"/>\n'
-        f'  <circle cx="41" cy="19.5" r="5.5" fill="{chrome["minimize"]}"/>\n'
-        f'  <circle cx="60" cy="19.5" r="5.5" fill="{chrome["maximize"]}"/>\n\n'
+        f'  <!-- GlazeWM workspace indicator pills (authentic Windows 11 tiling bar) -->\n'
+        f'  <rect x="16" y="11" width="22" height="17" rx="5" fill="{t["rose"]}" fill-opacity="0.22" stroke="{t["rose"]}" stroke-opacity="0.65" stroke-width="1"/>\n'
+        f'  <text x="27" y="23" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="{t["text"]}">1</text>\n'
+        f'  <rect x="44" y="11" width="22" height="17" rx="5" fill="{t["surface_alt"]}" stroke="{t["iris_border"]}" stroke-opacity="0.22" stroke-width="1"/>\n'
+        f'  <text x="55" y="23" text-anchor="middle" class="mono" font-size="10" fill="{t["muted"]}">2</text>\n'
+        f'  <rect x="72" y="11" width="22" height="17" rx="5" fill="{t["surface_alt"]}" stroke="{t["iris_border"]}" stroke-opacity="0.22" stroke-width="1"/>\n'
+        f'  <text x="83" y="23" text-anchor="middle" class="mono" font-size="10" fill="{t["muted"]}">3</text>\n\n'
         f'  <!-- Titlebar metadata -->\n'
         f'  <text x="430" y="23.5" text-anchor="middle" class="mono" font-size="11.5" fill="{t["subtle"]}">~/dotfiles — wezterm</text>\n'
         f'  <text x="836" y="23.5" text-anchor="end" class="mono" font-size="10.5" fill="{t["muted"]}">{_esc(t["mode_label"])}</text>\n\n'
@@ -338,9 +340,9 @@ def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
         f'  <line x1="426" y1="118" x2="426" y2="246" stroke="{t["iris_border"]}" stroke-opacity="0.16" stroke-width="1"/>\n\n'
         f'  <!-- Left column: Identity -->\n'
         f'  <text x="30" y="142" class="mono" font-size="24" font-weight="700" letter-spacing="-0.4" fill="{t["text"]}">dotfiles</text>\n'
-        f'  <text x="30" y="166" class="mono" font-size="12.5" font-weight="600" fill="{subtitle_color}">Windows 11 · {_esc(palette_name)}</text>\n'
-        f'  <text x="30" y="193" class="mono" font-size="11.5" fill="{t["subtle"]}">Keyboard-First · Chrome-Free · Minimal Glass</text>\n'
-        f'  <text x="30" y="212" class="mono" font-size="11.5" fill="{t["subtle"]}">Single palette.yaml · One-command bootstrap</text>\n\n'
+        f'  <text x="30" y="166" class="mono" font-size="12.5" font-weight="600" fill="{subtitle_color}">Windows 11 · {_esc(palette_name)} · 9 Palettes</text>\n'
+        f'  <text x="30" y="193" class="mono" font-size="11.5" fill="{t["subtle"]}">Keyboard-First · 16 Native GlazeWM Daemons</text>\n'
+        f'  <text x="30" y="212" class="mono" font-size="11.5" fill="{t["subtle"]}">17 Dark/Light Modes · Out-of-Git Live Sync</text>\n\n'
         f'{dot_markup}\n\n'
         f'  <!-- Right column: Environment dossier -->\n'
         f'  <text x="452" y="138" class="mono" font-size="12" font-weight="600" fill="{t["key_color"]}">os</text>\n'
@@ -354,7 +356,7 @@ def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
         f'  <text x="452" y="238" class="mono" font-size="12" font-weight="600" fill="{t["key_color"]}">restore</text>\n'
         f'  <rect x="530" y="222" width="268" height="23" rx="6" ry="6" fill="{t["surface_alt"]}" stroke="{t["iris_border"]}" stroke-opacity="0.32" stroke-width="1"/>\n'
         f'  <circle cx="544" cy="233.5" r="3.5" fill="{t["status_dot"]}"/>\n'
-        f'  <text x="555" y="237.5" class="mono" font-size="11.5" font-weight="600" fill="{t["status_text"]}">chezmoi + Scoop · 35 packages</text>\n'
+        f'  <text x="555" y="237.5" class="mono" font-size="11.5" font-weight="600" fill="{t["status_text"]}">chezmoi + Scoop · 59 packages</text>\n'
         f'</svg>\n'
     )
 
@@ -485,7 +487,6 @@ def render_palette_card(mode: str, nebula: dict[str, dict[str, str]]) -> str:
 
 def render_social_preview(nebula: dict[str, dict[str, str]]) -> str:
     b, a = nebula["base"], nebula["accent"]
-    chrome = nebula.get("chrome", pl.DEFAULT_CHROME)
     palette_name, dark_label, _ = _palette_identity(nebula)
     accents = [a["love"], a["gold"], a["rose"], a["pine"], a["foam"], a["iris"]]
     swatches = "\n".join(
@@ -527,10 +528,13 @@ def render_social_preview(nebula: dict[str, dict[str, str]]) -> str:
         f'    <line x1="40" y1="90" x2="1240" y2="90" stroke="{a["rose"]}" stroke-opacity="0.16" stroke-width="1"/>\n'
         f'  </g>\n'
         f'  <rect x="40" y="36" width="1200" height="568" rx="18" ry="18" fill="none" stroke="{a["rose"]}" stroke-opacity="0.28" stroke-width="1.5"/>\n\n'
-        f'  <!-- Traffic lights -->\n'
-        f'  <circle cx="76" cy="63" r="8" fill="{chrome["close"]}"/>\n'
-        f'  <circle cx="104" cy="63" r="8" fill="{chrome["minimize"]}"/>\n'
-        f'  <circle cx="132" cy="63" r="8" fill="{chrome["maximize"]}"/>\n'
+        f'  <!-- GlazeWM workspace indicator pills -->\n'
+        f'  <rect x="64" y="51" width="32" height="24" rx="7" fill="{a["rose"]}" fill-opacity="0.24" stroke="{a["rose"]}" stroke-opacity="0.7" stroke-width="1.5"/>\n'
+        f'  <text x="80" y="68" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="{b["text"]}">1</text>\n'
+        f'  <rect x="104" y="51" width="32" height="24" rx="7" fill="{b["surface"]}" stroke="{a["rose"]}" stroke-opacity="0.22" stroke-width="1.2"/>\n'
+        f'  <text x="120" y="68" text-anchor="middle" class="mono" font-size="14" fill="{b["muted"]}">2</text>\n'
+        f'  <rect x="144" y="51" width="32" height="24" rx="7" fill="{b["surface"]}" stroke="{a["rose"]}" stroke-opacity="0.22" stroke-width="1.2"/>\n'
+        f'  <text x="160" y="68" text-anchor="middle" class="mono" font-size="14" fill="{b["muted"]}">3</text>\n'
         f'  <text x="640" y="68" text-anchor="middle" class="mono" font-size="16" fill="{b["subtle"]}">~/dotfiles — wezterm</text>\n'
         f'  <text x="1208" y="68" text-anchor="end" class="mono" font-size="14" fill="{b["muted"]}">{_esc(dark_label)}</text>\n\n'
         f'  <!-- Centerpiece -->\n'
@@ -586,8 +590,216 @@ def generate_all(repo_root: Path) -> list[Path]:
     return written
 
 
+def _load_pil_font(candidates: list[str], size: int):
+    from PIL import ImageFont
+
+    font_dirs = [
+        Path.home() / "AppData/Local/Microsoft/Windows/Fonts",
+        Path("C:/Windows/Fonts"),
+    ]
+    for name in candidates:
+        for directory in font_dirs:
+            candidate = directory / name
+            if candidate.is_file():
+                return ImageFont.truetype(str(candidate), size)
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
+    h = hex_color.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def _rounded_crop(img, size: tuple[int, int], radius: int):
+    from PIL import Image, ImageDraw, ImageOps
+
+    fitted = ImageOps.fit(img.convert("RGBA"), size, method=Image.Resampling.LANCZOS)
+    mask = Image.new("L", size, 0)
+    draw = ImageDraw.Draw(mask)
+    draw.rounded_rectangle((0, 0, size[0] - 1, size[1] - 1), radius=radius, fill=255)
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    out.paste(fitted, (0, 0), mask)
+    return out
+
+
+def generate_social_preview_png(
+    repo_root: Path, nebula: dict[str, dict[str, str]]
+) -> Path | None:
+    """Render a 1280x640 OpenGraph social preview PNG compositing real desktop screenshots."""
+    tiling_path = repo_root / "assets/screenshots/tiling.webp"
+    switcher_path = repo_root / "assets/screenshots/switcher.webp"
+    if not tiling_path.is_file():
+        return None
+
+    from PIL import Image, ImageDraw, ImageFilter
+
+    b, a = nebula["base"], nebula["accent"]
+    bg = _hex_to_rgb(b["background"])
+    surface = _hex_to_rgb(b["surface"])
+    text = _hex_to_rgb(b["text"])
+    subtle = _hex_to_rgb(b["subtle"])
+    muted = _hex_to_rgb(b["muted"])
+    rose = _hex_to_rgb(a["rose"])
+    iris = _hex_to_rgb(a["iris"])
+    foam = _hex_to_rgb(a["foam"])
+    gold = _hex_to_rgb(a["gold"])
+    pine = _hex_to_rgb(a["pine"])
+    love = _hex_to_rgb(a["love"])
+
+    w, h = 1280, 640
+    canvas = Image.new("RGBA", (w, h), (*bg, 255))
+
+    # Subtle ambient iris & foam glows
+    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    gdraw = ImageDraw.Draw(glow)
+    gdraw.ellipse((740, -140, 1420, 420), fill=(*iris, 42))
+    gdraw.ellipse((-120, 320, 520, 820), fill=(*foam, 30))
+    glow = glow.filter(ImageFilter.GaussianBlur(95))
+    canvas = Image.alpha_composite(canvas, glow)
+
+    draw = ImageDraw.Draw(canvas)
+
+    # Outer subtle frame
+    draw.rounded_rectangle(
+        (20, 20, w - 21, h - 21),
+        radius=20,
+        outline=(*rose, 65),
+        width=2,
+    )
+
+    mono_bold = [
+        "JetBrainsMonoNerdFont-Bold.ttf",
+        "JetBrainsMono-Bold.ttf",
+        "consolab.ttf",
+    ]
+    mono_med = [
+        "JetBrainsMonoNerdFont-Medium.ttf",
+        "JetBrainsMono-Medium.ttf",
+        "consola.ttf",
+    ]
+    sans_semi = ["Inter-SemiBold.ttf", "seguisb.ttf"]
+    sans_reg = ["Inter-Regular.ttf", "segoeui.ttf"]
+
+    f_eyebrow = _load_pil_font(mono_bold, 15)
+    f_title = _load_pil_font(mono_bold, 66)
+    f_repo = _load_pil_font(mono_med, 20)
+    f_feat = _load_pil_font(sans_semi, 19)
+    f_sub = _load_pil_font(sans_reg, 16)
+    f_cmd = _load_pil_font(mono_med, 16)
+
+    left_x = 58
+
+    # Eyebrow badge
+    pill_box = (left_x, 62, left_x + 290, 96)
+    draw.rounded_rectangle(pill_box, radius=10, fill=(*surface, 235), outline=(*foam, 95), width=1)
+    draw.ellipse((left_x + 14, 74, left_x + 24, 84), fill=(*foam, 255))
+    draw.text((left_x + 34, 69), "WINDOWS 11 · KEYBOARD-FIRST", font=f_eyebrow, fill=(*foam, 255))
+
+    # Title & repo handle
+    draw.text((left_x, 118), "dotfiles", font=f_title, fill=(*text, 255))
+    draw.text((left_x, 200), "httpSnooow/dotfiles", font=f_repo, fill=(*rose, 255))
+
+    # Divider
+    draw.line((left_x, 244, left_x + 455, 244), fill=(*rose, 55), width=1)
+
+    # 3 crisp feature pillars
+    features = [
+        (iris, "GlazeWM + YASB + 16 C#/C Daemons", "hyprexpo overview, animations, OSD & scratchpads"),
+        (gold, "9 Palettes × 17 Dark/Light Live", "out-of-git Alt+Shift+T sync across ~50 targets"),
+        (pine, "chezmoi + Scoop · Zero-UAC", "reproducible setup, CI-verified & 41 test suites"),
+    ]
+    fy = 268
+    for dot_col, head, sub in features:
+        draw.ellipse((left_x, fy + 7, left_x + 10, fy + 17), fill=(*dot_col, 255))
+        draw.text((left_x + 22, fy), head, font=f_feat, fill=(*text, 255))
+        draw.text((left_x + 22, fy + 26), sub, font=f_sub, fill=(*subtle, 255))
+        fy += 66
+
+    # Command pill
+    cmd_box = (left_x, 480, left_x + 448, 524)
+    draw.rounded_rectangle(cmd_box, radius=10, fill=(*surface, 245), outline=(*rose, 95), width=1)
+    draw.text((left_x + 18, 492), "λ", font=f_cmd, fill=(*iris, 255))
+    draw.text((left_x + 40, 492), "chezmoi init --apply httpSnooow/dotfiles", font=f_cmd, fill=(*text, 255))
+
+    # Accent palette swatches
+    swatches = [love, gold, rose, pine, foam, iris]
+    for i, col in enumerate(swatches):
+        sx = left_x + i * 52
+        draw.rounded_rectangle((sx, 552, sx + 40, 566), radius=5, fill=(*col, 255))
+    draw.text((left_x + 322, 550), "MIT · CI Passing", font=f_sub, fill=(*muted, 255))
+
+    # Right showcase: tiling.webp primary frame + switcher.webp inset
+    primary_size = (650, 406)
+    primary_pos = (576, 66)
+
+    # Drop shadow for primary screenshot
+    shadow1 = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    s1draw = ImageDraw.Draw(shadow1)
+    s1draw.rounded_rectangle(
+        (primary_pos[0] + 6, primary_pos[1] + 12, primary_pos[0] + primary_size[0] + 6, primary_pos[1] + primary_size[1] + 12),
+        radius=14,
+        fill=(0, 0, 0, 170),
+    )
+    shadow1 = shadow1.filter(ImageFilter.GaussianBlur(18))
+    canvas = Image.alpha_composite(canvas, shadow1)
+
+    with Image.open(tiling_path) as tiling_img:
+        primary_shot = _rounded_crop(tiling_img, primary_size, radius=14)
+    canvas.alpha_composite(primary_shot, primary_pos)
+
+    draw = ImageDraw.Draw(canvas)
+    draw.rounded_rectangle(
+        (primary_pos[0], primary_pos[1], primary_pos[0] + primary_size[0] - 1, primary_pos[1] + primary_size[1] - 1),
+        radius=14,
+        outline=(*rose, 145),
+        width=2,
+    )
+
+    if switcher_path.is_file():
+        inset_size = (390, 244)
+        inset_pos = (820, 342)
+        shadow2 = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        s2draw = ImageDraw.Draw(shadow2)
+        s2draw.rounded_rectangle(
+            (inset_pos[0] + 4, inset_pos[1] + 10, inset_pos[0] + inset_size[0] + 4, inset_pos[1] + inset_size[1] + 10),
+            radius=12,
+            fill=(0, 0, 0, 195),
+        )
+        shadow2 = shadow2.filter(ImageFilter.GaussianBlur(16))
+        canvas = Image.alpha_composite(canvas, shadow2)
+
+        with Image.open(switcher_path) as sw_img:
+            # Crop tightly to the centered Palette Switcher modal border
+            sw_w, sw_h = sw_img.size
+            crop_box = (int(sw_w * 0.247), int(sw_h * 0.278), int(sw_w * 0.753), int(sw_h * 0.768))
+            sw_cropped = sw_img.crop(crop_box)
+            inset_shot = _rounded_crop(sw_cropped, inset_size, radius=12)
+        canvas.alpha_composite(inset_shot, inset_pos)
+
+        draw = ImageDraw.Draw(canvas)
+        draw.rounded_rectangle(
+            (inset_pos[0], inset_pos[1], inset_pos[0] + inset_size[0] - 1, inset_pos[1] + inset_size[1] - 1),
+            radius=12,
+            outline=(*iris, 190),
+            width=2,
+        )
+
+    out_path = repo_root / ".github/assets/social-preview.png"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.convert("RGB").save(out_path, format="PNG", optimize=True)
+    return out_path
+
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent.parent
     paths = generate_all(root)
+    nebula = load_full_palette(root / "home/dot_config/colors/palette.yaml")
+    png_path = generate_social_preview_png(root, nebula)
+    if png_path is not None:
+        paths.append(png_path)
     for p in paths:
         print(p.relative_to(root).as_posix())
