@@ -1,0 +1,37 @@
+[project]
+name = "windows-dotfiles"
+version = "1.0.0"
+description = "Minimal, keyboard-first Windows 11 dotfiles managed with chezmoi and a single-source-of-truth color system"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "pillow>=10.0,<13.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<10.0",
+    "ruff>=0.8,<1.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["scripts"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+src = ["scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",  # long lines in test assertions / regexes / embedded scripts
+    "B007",  # loop control variable not used
+    "B023",  # function definition does not bind loop variable
+    "UP017", # datetime.timezone.utc compatibility
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/test_*.py" = ["B011", "F841"]
