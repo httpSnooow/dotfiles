@@ -3,6 +3,7 @@
 {{- $gitName := env "DOTFILES_GIT_NAME" | default "httpSnooow" -}}
 {{- $gitEmail := env "DOTFILES_GIT_EMAIL" | default "gededeus@gmail.com" -}}
 {{- $promptUser := env "DOTFILES_PROMPT_USER" | default "gui" -}}
+{{- $ageRecipient := env "DOTFILES_AGE_RECIPIENT" | default "" -}}
 # Configuração do chezmoi para Windows (gerada via .chezmoi.toml.tmpl)
 # Mais info: https://chezmoi.io/reference/configuration-file/
 
@@ -12,6 +13,14 @@
 
 [diff]
     pager = "delta"
+{{- if $ageRecipient }}
+
+encryption = "age"
+
+[age]
+    identity = {{ joinPath .chezmoi.homeDir ".config/sops/age/keys.txt" | quote }}
+    recipient = {{ $ageRecipient | quote }}
+{{- end }}
 
 [data]
     profile = {{ $profile | quote }}

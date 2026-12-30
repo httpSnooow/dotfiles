@@ -24,8 +24,10 @@
 #   osd:        {{ include "dot_glzr/osd/build.ps1" | sha256sum }}-{{ include "dot_glzr/osd/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/OsdTheme.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/AudioController.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/DndController.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/NightLightController.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/OsdOverlayForm.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/DdcBrightnessController.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/GlazeModeWatcher.cs" | sha256sum }}
 #   inactivedim: {{ include "dot_glzr/inactive-dim/build.ps1" | sha256sum }}-{{ include "dot_glzr/inactive-dim/src/InactiveDimModels.cs" | sha256sum }}-{{ include "dot_glzr/inactive-dim/src/WindowDimmer.cs" | sha256sum }}-{{ include "dot_glzr/inactive-dim/src/Program.cs" | sha256sum }}
 #   idledaemon:  {{ include "dot_glzr/idle-daemon/build.ps1" | sha256sum }}-{{ include "dot_glzr/idle-daemon/src/IdleModels.cs" | sha256sum }}-{{ include "dot_glzr/idle-daemon/src/IdleSystemBridge.cs" | sha256sum }}-{{ include "dot_glzr/idle-daemon/src/Program.cs" | sha256sum }}
-#   glazedaemon: {{ include "dot_glzr/daemon/build.ps1" | sha256sum }}-{{ include "dot_glzr/daemon/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/daemon/src/DaemonSupervisor.cs" | sha256sum }}
-#   glazeflow:  {{ include "dot_glzr/flow/build.ps1" | sha256sum }}-{{ include "dot_glzr/flow/src/FlowEngine.cs" | sha256sum }}-{{ include "dot_glzr/flow/src/Program.cs" | sha256sum }}
+#   glazedaemon: {{ include "dot_glzr/daemon/build.ps1" | sha256sum }}-{{ include "dot_glzr/daemon/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/daemon/src/DaemonSupervisor.cs" | sha256sum }}-{{ include "dot_glzr/daemon/src/watch.c" | sha256sum }}
+#   glazeflow:  {{ include "dot_glzr/flow/build.ps1" | sha256sum }}-{{ include "dot_glzr/flow/src/FlowEngine.cs" | sha256sum }}-{{ include "dot_glzr/flow/src/QuickCaptureForm.cs" | sha256sum }}-{{ include "dot_glzr/flow/src/Program.cs" | sha256sum }}
+#   controlcenter: {{ include "dot_glzr/control-center/build.ps1" | sha256sum }}-{{ include "dot_glzr/control-center/src/ControlCenterTheme.cs" | sha256sum }}-{{ include "dot_glzr/control-center/src/ControlCenterModel.cs" | sha256sum }}-{{ include "dot_glzr/control-center/src/SystemBridge.cs" | sha256sum }}-{{ include "dot_glzr/control-center/src/ControlCenterForm.cs" | sha256sum }}-{{ include "dot_glzr/control-center/src/Program.cs" | sha256sum }}
+#   wptransition:  {{ include "dot_glzr/wallpaper-transition/build.ps1" | sha256sum }}-{{ include "dot_glzr/wallpaper-transition/src/TransitionMath.cs" | sha256sum }}-{{ include "dot_glzr/wallpaper-transition/src/DCompTransitionStage.cs" | sha256sum }}-{{ include "dot_glzr/wallpaper-transition/src/Program.cs" | sha256sum }}
 #   zen:        {{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/Nebula/content/Better-pdf.css" | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/zen/apply-zen-spaces.py") | sha256sum }}
 #   copyq:      {{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}
 #   codex:      {{ include "dot_config/colors/palette.yaml" | sha256sum }}
@@ -81,8 +83,10 @@ $hashes = @{
     osd        = "{{ include "dot_glzr/osd/build.ps1" | sha256sum }}-{{ include "dot_glzr/osd/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/OsdTheme.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/AudioController.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/DndController.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/NightLightController.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/OsdOverlayForm.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/DdcBrightnessController.cs" | sha256sum }}-{{ include "dot_glzr/osd/src/GlazeModeWatcher.cs" | sha256sum }}"
     inactivedim = "{{ include "dot_glzr/inactive-dim/build.ps1" | sha256sum }}-{{ include "dot_glzr/inactive-dim/src/InactiveDimModels.cs" | sha256sum }}-{{ include "dot_glzr/inactive-dim/src/WindowDimmer.cs" | sha256sum }}-{{ include "dot_glzr/inactive-dim/src/Program.cs" | sha256sum }}"
     idledaemon  = "{{ include "dot_glzr/idle-daemon/build.ps1" | sha256sum }}-{{ include "dot_glzr/idle-daemon/src/IdleModels.cs" | sha256sum }}-{{ include "dot_glzr/idle-daemon/src/IdleSystemBridge.cs" | sha256sum }}-{{ include "dot_glzr/idle-daemon/src/Program.cs" | sha256sum }}"
-    glazedaemon = "{{ include "dot_glzr/daemon/build.ps1" | sha256sum }}-{{ include "dot_glzr/daemon/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/daemon/src/DaemonSupervisor.cs" | sha256sum }}"
-    glazeflow  = "{{ include "dot_glzr/flow/build.ps1" | sha256sum }}-{{ include "dot_glzr/flow/src/FlowEngine.cs" | sha256sum }}-{{ include "dot_glzr/flow/src/Program.cs" | sha256sum }}"
+    glazedaemon = "{{ include "dot_glzr/daemon/build.ps1" | sha256sum }}-{{ include "dot_glzr/daemon/src/Program.cs" | sha256sum }}-{{ include "dot_glzr/daemon/src/DaemonSupervisor.cs" | sha256sum }}-{{ include "dot_glzr/daemon/src/watch.c" | sha256sum }}"
+    glazeflow  = "{{ include "dot_glzr/flow/build.ps1" | sha256sum }}-{{ include "dot_glzr/flow/src/FlowEngine.cs" | sha256sum }}-{{ include "dot_glzr/flow/src/QuickCaptureForm.cs" | sha256sum }}-{{ include "dot_glzr/flow/src/Program.cs" | sha256sum }}"
+    controlcenter = "{{ include "dot_glzr/control-center/build.ps1" | sha256sum }}-{{ include "dot_glzr/control-center/src/ControlCenterTheme.cs" | sha256sum }}-{{ include "dot_glzr/control-center/src/ControlCenterModel.cs" | sha256sum }}-{{ include "dot_glzr/control-center/src/SystemBridge.cs" | sha256sum }}-{{ include "dot_glzr/control-center/src/ControlCenterForm.cs" | sha256sum }}-{{ include "dot_glzr/control-center/src/Program.cs" | sha256sum }}"
+    wptransition  = "{{ include "dot_glzr/wallpaper-transition/build.ps1" | sha256sum }}-{{ include "dot_glzr/wallpaper-transition/src/TransitionMath.cs" | sha256sum }}-{{ include "dot_glzr/wallpaper-transition/src/DCompTransitionStage.cs" | sha256sum }}-{{ include "dot_glzr/wallpaper-transition/src/Program.cs" | sha256sum }}"
     zen        = "{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/Nebula/content/Better-pdf.css" | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/zen/apply-zen-spaces.py") | sha256sum }}"
     copyq      = "{{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}"
     codex      = {{ include "dot_config/colors/palette.yaml" | sha256sum | quote }}
@@ -127,7 +131,9 @@ function Build-GlazeHelperViaScript {
         [Parameter(Mandatory = $true)][string]$DirName,
         [Parameter(Mandatory = $true)][string[]]$Outputs,
         [string]$DaemonProcessName = "",
-        [string]$DaemonArgs = ""
+        [string]$DaemonArgs = "",
+        [string[]]$ExtraStopProcessNames = @(),
+        [string]$LaunchExeName = ""
     )
     $helperDir = Join-Path $env:USERPROFILE ".glzr\$DirName"
     $buildScript = Join-Path $helperDir "build.ps1"
@@ -135,13 +141,32 @@ function Build-GlazeHelperViaScript {
     if (-not (Test-Path $buildScript)) { return }
     if (-not (Test-ComponentChanged $Key $outPaths)) { return }
 
+    $allStopNames = @()
+    if ($DaemonProcessName) { $allStopNames += $DaemonProcessName }
+    if ($ExtraStopProcessNames.Count -gt 0) { $allStopNames += $ExtraStopProcessNames }
+
     $wasRunning = $false
-    if ($DaemonProcessName) {
-        $wasRunning = $null -ne (Get-Process -Name $DaemonProcessName -ErrorAction SilentlyContinue)
+    foreach ($pname in $allStopNames) {
+        if (Get-Process -Name $pname -ErrorAction SilentlyContinue) {
+            $wasRunning = $true
+            break
+        }
     }
     try {
         if ($wasRunning) {
-            Stop-Process -Name $DaemonProcessName -Force -ErrorAction SilentlyContinue
+            # Graceful --stop first for unified daemon so StopEvent stops both daemon and watchdog cleanly
+            if ($DaemonProcessName -eq "glazewm-daemon" -and (Test-Path $outPaths[0])) {
+                try { & $outPaths[0] --stop 2>$null | Out-Null } catch {}
+                $deadline = [DateTime]::UtcNow.AddMilliseconds(2500)
+                while ([DateTime]::UtcNow -lt $deadline) {
+                    $still = @($allStopNames | ForEach-Object { Get-Process -Name $_ -ErrorAction SilentlyContinue })
+                    if ($still.Count -eq 0) { break }
+                    Start-Sleep -Milliseconds 100
+                }
+            }
+            foreach ($pname in $allStopNames) {
+                Stop-Process -Name $pname -Force -ErrorAction SilentlyContinue
+            }
             Start-Sleep -Milliseconds 200
         }
         $prev = $ErrorActionPreference
@@ -158,12 +183,25 @@ function Build-GlazeHelperViaScript {
             Write-Warning "$DirName build failed (exit $code): $(($output | Out-String).Trim())"
         }
     } finally {
-        $mainExe = $outPaths[0]
+        $mainExe = if ($LaunchExeName) { Join-Path $helperDir $LaunchExeName } else { $outPaths[0] }
         if ($wasRunning -and (Test-Path $mainExe)) {
-            if ($DaemonArgs) {
-                Start-Process $mainExe -ArgumentList $DaemonArgs
-            } else {
-                Start-Process $mainExe
+            $glazeRunning = $null -ne (Get-Process -Name "glazewm" -ErrorAction SilentlyContinue)
+            $glazeCmd = if ($glazeRunning) { Get-Command glazewm -ErrorAction SilentlyContinue } else { $null }
+            $launchedDetached = $false
+            if ($glazeCmd) {
+                try {
+                    $execTarget = $mainExe.Replace('\', '/')
+                    if ($DaemonArgs) { $execTarget = "$execTarget $DaemonArgs" }
+                    & $glazeCmd.Source command shell-exec $execTarget 2>$null | Out-Null
+                    if ($LASTEXITCODE -eq 0) { $launchedDetached = $true }
+                } catch {}
+            }
+            if (-not $launchedDetached) {
+                if ($DaemonArgs) {
+                    Start-Process $mainExe -ArgumentList $DaemonArgs
+                } else {
+                    Start-Process $mainExe
+                }
             }
         }
     }
@@ -311,10 +349,12 @@ if (Test-Path $csc) {
     Build-GlazeHelperViaScript -Key "inactivedim" -DirName "inactive-dim"     -Outputs @("glazewm-inactive-dim.exe") -DaemonProcessName "glazewm-inactive-dim"
     Build-GlazeHelperViaScript -Key "idledaemon"  -DirName "idle-daemon"      -Outputs @("glazewm-idle-daemon.exe")  -DaemonProcessName "glazewm-idle-daemon"
     $hashes["glazedaemon"] = "$($hashes['glazedaemon'])-$($hashes['focustrail'])-$($hashes['autotiling'])-$($hashes['smartfocus'])-$($hashes['scratchpad'])-$($hashes['winanim'])-$($hashes['osd'])-$($hashes['inactivedim'])-$($hashes['idledaemon'])-$($hashes['wsoverview'])"
-    Build-GlazeHelperViaScript -Key "glazedaemon" -DirName "daemon"           -Outputs @("glazewm-daemon.exe") -DaemonProcessName "glazewm-daemon"
+    Build-GlazeHelperViaScript -Key "glazedaemon" -DirName "daemon"           -Outputs @("glazewm-daemon.exe", "glazewm-daemon-watch.exe") -DaemonProcessName "glazewm-daemon" -ExtraStopProcessNames @("glazewm-daemon-watch") -LaunchExeName "glazewm-daemon-watch.exe"
     Build-GlazeHelperViaScript -Key "paletteswitcher" -DirName "palette-switcher" -Outputs @("glazewm-palette-switcher.exe")
     Build-GlazeHelperViaScript -Key "wsoverview"      -DirName "workspace-overview" -Outputs @("glazewm-workspace-overview.exe", "glazewm-workspace-overview-send.exe")
     Build-GlazeHelperViaScript -Key "glazeflow"       -DirName "flow"               -Outputs @("glazewm-flow.exe")
+    Build-GlazeHelperViaScript -Key "controlcenter"   -DirName "control-center"     -Outputs @("glazewm-control-center.exe")
+    Build-GlazeHelperViaScript -Key "wptransition"    -DirName "wallpaper-transition" -Outputs @("glazewm-wallpaper-transition.exe")
 }
 
 # 9. Zen Browser secondary profile mirror & external-link Space Routing sync

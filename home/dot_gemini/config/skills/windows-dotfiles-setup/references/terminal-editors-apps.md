@@ -51,8 +51,9 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 | **Sioyek** | `extras/sioyek/{prefs_user.config,keys_user.config}` | `~/scoop/persist/sioyek/` (`prefs_user.config` usa bloco `@palette:start/@palette:end`) |
 | **Atuin** | `home/dot_atuin/{config.toml,themes/palette-sync.toml}` | `~/.atuin/` (SQLite offline local, `Ctrl+R`, tema gerado por `sync_palette.py`, Scoop `main/atuin`) |
 | **mise** | `home/dot_config/mise/config.toml` | `~/.config/mise/config.toml` (lazy `hook-env` por projeto no `pwsh`, Scoop `main/mise`) |
-| **Modern CLIs / TUIs** | Scoop (`packages.json`) + `pwsh` aliases (`db`, `mdv`, `dft`) + Git alias `dft` | `hyperfine`, `yq`, `tealdeer` (`tldr`), `xh`, `dust`, `procs`, `sd`, `difftastic` (`difft`), `glow`, `just`, `lazysql` (todos registrados no Carapace) |
-| **Scoop Manifest** | `home/dot_config/scoop/packages.json` | Inventário de 51 pacotes Scoop (usado no `bootstrap.ps1`) |
+| **Modern CLIs / TUIs** | Scoop (`packages.json`) + `pwsh` aliases (`db`, `mdv`, `dft`, `rgi`, `fcd`, `gw`, `fgb`, `fgl`, `fgs`, `secret-*`, `dots-backup`, `dots-sync-tools`) + Git alias `dft` | `age`, `sops`, `restic`, `ast-grep`, `fx`, `gitleaks`, `jq`, `poppler`, `hyperfine`, `yq`, `tealdeer` (`tldr`), `xh`, `dust`, `procs`, `sd`, `difftastic` (`difft`), `glow`, `just`, `lazysql` (todos registrados no Carapace) |
+| **Scoop Manifest** | `home/dot_config/scoop/packages.json` | Inventário de 59 pacotes Scoop (usado no `bootstrap.ps1`) |
+| **Segredos, Backup & Sync** | `scripts/{secret_tools,backup_dots,multi_machine}.ps1` + `home/.chezmoi.toml.tmpl` | `age` (v1.4 PQ) + `sops` (`~/.config/sops/age/keys.txt`, ACL restrita, `SOPS_AGE_KEY_FILE` no `pwsh`, bloco opcional `[age]` no `chezmoi.toml.tmpl`), `restic` backup 3-2-1 cifrado (`dots-backup`, GFS `7d/4w/6m`, opt-in schedule) e `dots-sync-tools` opt-in para Atuin E2EE / Syncthing / Tailscale (0 MB RAM em idle) |
 
 ## 3. Editores & IDEs
 
@@ -70,6 +71,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 - **Estrutura chave:**
   - Plugins com lazy-loading (`1cce28b`).
   - `lua/palette.lua` — **gerado automaticamente** por `sync_palette.py` (nunca editar à mão).
+  - Plugins de produtividade integrados à paleta: `gitsigns.nvim` (`]h`/`[h`, `<leader>gs/gr/gS/gu/gp/gb/gB`, `ih`), `diffview.nvim` (`<leader>gd/gD/gh/gH`, `diff3_mixed`), `trouble.nvim` (`<leader>xx/xX/xs/xr/xq/xl`), `grapple.nvim` (`scope = "git_branch"`, `<leader>ha/hl/hn/hp`, `<leader>1..5` + badge `󰛢 N` na lualine) e `grug-far.nvim` (`<leader>sr/sw/sf`).
   - `lua/plugins/cursor.lua` — `smear-cursor.nvim` ajustado para WezTerm transparente 60Hz (`legacy_computing_symbols_support = true`, `stiffness = 0.8`, `trailing_stiffness = 0.4`, `damping = 0.85`, `anticipation = 0`, `distance_stop_animating = 0.4`, `gamma = 1`, `volume_reduction_exponent = 0.15`, `minimum_volume_factor = 0.85`), cores de `lua/palette.lua`.
   - `init_vscode.lua` — camada Neovim dentro do VS Code (`<leader> = Space`, `Ctrl+HJKL` splits, `<leader>ff/fg/fs/rn/ca/fm/b/tt`).
 - **Ignorados no chezmoi:** `Session.vim`, `spell/*.spl`, `assets/*.png`.
