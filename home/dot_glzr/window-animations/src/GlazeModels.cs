@@ -92,13 +92,20 @@ namespace GlazeWindowAnimations
         public string Id { get; private set; }
         public bool HasFocus { get; private set; }
         public IntRect Bounds { get; private set; }
+        public IntRect WorkingBounds { get; private set; }
         public List<WorkspaceNode> Workspaces { get; private set; }
 
         public MonitorNode(string id, bool hasFocus, IntRect bounds, List<WorkspaceNode> workspaces)
+            : this(id, hasFocus, bounds, bounds, workspaces)
+        {
+        }
+
+        public MonitorNode(string id, bool hasFocus, IntRect bounds, IntRect workingBounds, List<WorkspaceNode> workspaces)
         {
             Id = id ?? string.Empty;
             HasFocus = hasFocus;
             Bounds = bounds;
+            WorkingBounds = workingBounds.IsEmpty ? bounds : workingBounds;
             Workspaces = workspaces ?? new List<WorkspaceNode>();
         }
 
@@ -236,6 +243,18 @@ namespace GlazeWindowAnimations
                 GetInt(dict, "width"),
                 GetInt(dict, "height"));
 
+            IntRect workingBounds = bounds;
+            Dictionary<string, object> workDict = GetDict(dict, "workingRect");
+            if (workDict != null)
+            {
+                int wl = GetInt(workDict, "left");
+                int wt = GetInt(workDict, "top");
+                int wr = GetInt(workDict, "right");
+                int wb = GetInt(workDict, "bottom");
+                if (wr > wl && wb > wt)
+                    workingBounds = new IntRect(wl, wt, wr - wl, wb - wt);
+            }
+
             List<WorkspaceNode> workspaces = new List<WorkspaceNode>();
             IEnumerable children = GetArray(dict, "children");
             if (children != null)
@@ -254,7 +273,7 @@ namespace GlazeWindowAnimations
                 }
             }
 
-            return new MonitorNode(id, hasFocus, bounds, workspaces);
+            return new MonitorNode(id, hasFocus, bounds, workingBounds, workspaces);
         }
 
         private static WorkspaceNode ParseWorkspace(Dictionary<string, object> dict)

@@ -7,6 +7,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace GlazeWindowAnimations
@@ -15,20 +16,32 @@ namespace GlazeWindowAnimations
     {
         private const int IpcTimeoutMs = 1500;
         private const uint PM_REMOVE = 0x0001;
+        private const int MaxCachedWorkspaces = 4;
+
+        private sealed class CachedWorkspaceSnapshot
+        {
+            public string Signature;
+            public List<RenderedSpriteLayer> Layers;
+            public long TimestampTicks;
+        }
 
         private readonly AnimationConfig _config;
         private readonly GlazeIpcClient _ipc;
         private readonly WindowHider _hider;
         private readonly SpritePool _sprites;
+        private readonly DCompWorkspaceStage _wsStage;
         private readonly Action<string> _onLog;
 
         private EventAbortWatcher _abortWatcher;
         private readonly Dictionary<IntPtr, SpriteWindow> _activeSprites = new Dictionary<IntPtr, SpriteWindow>();
         private readonly Dictionary<IntPtr, ActiveWindowAnimation> _activeAnims = new Dictionary<IntPtr, ActiveWindowAnimation>();
         private readonly Queue<MoveDirection> _queuedRetargets = new Queue<MoveDirection>();
+        private readonly Dictionary<string, CachedWorkspaceSnapshot> _wsCache = new Dictionary<string, CachedWorkspaceSnapshot>(StringComparer.OrdinalIgnoreCase);
         private readonly System.Windows.Forms.Timer _idleTrimTimer;
 
         private bool _inLoop;
+        private bool _inWorkspaceLoop;
+        private int? _pendingWorkspaceTarget;
         private bool _abortRequested;
         private bool _disposed;
 
@@ -71,6 +84,7 @@ namespace GlazeWindowAnimations
             _hider = hider;
             _sprites = sprites;
             _onLog = onLog;
+            _wsStage = new DCompWorkspaceStage(onLog);
             _idleTrimTimer = new System.Windows.Forms.Timer();
             _idleTrimTimer.Interval = 4000;
             _idleTrimTimer.Tick += OnIdleTrimTick;
@@ -79,12 +93,13 @@ namespace GlazeWindowAnimations
         private void OnIdleTrimTick(object sender, EventArgs e)
         {
             _idleTrimTimer.Stop();
-            if (_disposed || _inLoop || _activeAnims.Count > 0 || _activeSprites.Count > 0)
+            if (_disposed || _inLoop || _inWorkspaceLoop || _activeAnims.Count > 0 || _activeSprites.Count > 0)
                 return;
 
             try
             {
                 _sprites.TrimIdleSurfaces();
+                _wsCache.Clear();
                 GC.Collect(2, GCCollectionMode.Optimized);
                 GC.WaitForPendingFinalizers();
                 using (Process proc = Process.GetCurrentProcess())
@@ -127,228 +142,335 @@ namespace GlazeWindowAnimations
             if (_disposed)
                 return;
 
-            string cmd = CliOptions.WorkspaceTargetToGlazeCommand(targetCode);
-            if (string.IsNullOrEmpty(cmd))
+            string initialCmd = CliOptions.WorkspaceTargetToGlazeCommand(targetCode);
+            if (string.IsNullOrEmpty(initialCmd))
                 return;
 
-            if (_inLoop || !_config.WorkspaceAnimEnabled)
+            if (!_config.WorkspaceAnimEnabled)
             {
-                _ipc.SendCommandSync(cmd, IpcTimeoutMs);
+                _ipc.SendCommandSync(initialCmd, IpcTimeoutMs);
+                return;
+            }
+
+            // If a workspace transition is already mid-flight, retarget continuously instead of dropping the animation.
+            if (_inWorkspaceLoop)
+            {
+                _pendingWorkspaceTarget = targetCode;
+                _abortRequested = true;
+                return;
+            }
+
+            if (_inLoop)
+            {
+                _ipc.SendCommandSync(initialCmd, IpcTimeoutMs);
+                return;
+            }
+
+            if (!_wsStage.EnsureInitialized())
+            {
+                _ipc.SendCommandSync(initialCmd, IpcTimeoutMs);
                 return;
             }
 
             _idleTrimTimer.Stop();
+            _inWorkspaceLoop = true;
+            _pendingWorkspaceTarget = null;
             _abortRequested = false;
 
-            GlazeTree preTree = _ipc.QueryMonitorsSync(IpcTimeoutMs);
-            MonitorNode preMon = preTree != null ? preTree.FindFocusedMonitor() : null;
-            WorkspaceNode fromWs = preMon != null ? preMon.FindDisplayedWorkspace() : null;
-            if (preMon == null || fromWs == null)
-            {
-                _ipc.SendCommandSync(cmd, IpcTimeoutMs);
-                return;
-            }
-
-            // If target is a direct workspace number on ANOTHER monitor, skip slide and switch immediately.
-            if (targetCode >= 1 && targetCode <= 9)
-            {
-                string targetStr = targetCode.ToString();
-                if (string.Equals(fromWs.Name, targetStr, StringComparison.OrdinalIgnoreCase))
-                    return;
-
-                for (int m = 0; m < preTree.Monitors.Count; m++)
-                {
-                    MonitorNode mon = preTree.Monitors[m];
-                    if (string.Equals(mon.Id, preMon.Id, StringComparison.Ordinal))
-                        continue;
-                    for (int w = 0; w < mon.Workspaces.Count; w++)
-                    {
-                        if (string.Equals(mon.Workspaces[w].Name, targetStr, StringComparison.OrdinalIgnoreCase))
-                        {
-                            _ipc.SendCommandSync(cmd, IpcTimeoutMs);
-                            return;
-                        }
-                    }
-                }
-            }
-
-            List<SpriteWindow> leavingSprites = new List<SpriteWindow>();
-            List<IntRect> leavingRects = new List<IntRect>();
-            List<SpriteWindow> enteringSprites = new List<SpriteWindow>();
-            List<IntRect> enteringRects = new List<IntRect>();
-            int radius = _config.RoundedCorners ? _config.CornerRadiusPx : 0;
+            int? nextTarget = targetCode;
+            bool stageActive = false;
+            float carryOffsetX = 0f;
+            float carryOpacity = 1f;
+            MonitorNode activeMon = null;
+            WorkspaceNode activeFromWs = null;
+            List<RenderedSpriteLayer> activeEnteringLayers = null;
+            bool lastEnterHasTranslucent = false;
 
             try
             {
-                // 0. Capture a lightweight real screenshot of the departing workspace for hyprexpo overview cache
-                CaptureWorkspaceThumbnailAsync(fromWs.Name, preMon.Bounds);
-
-                // 1. Capture visible windows on the departing workspace
-                List<CaptureTarget> leaveTargets = CollectWorkspaceCaptureTargets(fromWs);
-                if (leaveTargets.Count > 0)
+                while (nextTarget.HasValue && !_disposed)
                 {
-                    Dictionary<IntPtr, CapturedSpriteBitmap> leaveCap = ScreenCapture.CaptureWindows(leaveTargets);
-                    List<KeyValuePair<SpriteWindow, IntRect>> leaveBatch = new List<KeyValuePair<SpriteWindow, IntRect>>();
-                    HashSet<IntPtr> preFocused = CollectFocusedHandles(fromWs);
+                    int currentCode = nextTarget.Value;
+                    nextTarget = null;
+                    _abortRequested = false;
 
-                    foreach (KeyValuePair<IntPtr, CapturedSpriteBitmap> kv in leaveCap)
+                    string cmd = CliOptions.WorkspaceTargetToGlazeCommand(currentCode);
+                    if (string.IsNullOrEmpty(cmd))
+                        break;
+
+                    GlazeTree preTree = _ipc.QueryMonitorsSync(IpcTimeoutMs);
+                    MonitorNode preMon = preTree != null ? preTree.FindFocusedMonitor() : null;
+                    WorkspaceNode fromWs = preMon != null ? preMon.FindDisplayedWorkspace() : null;
+                    if (preMon == null || fromWs == null)
                     {
-                        SpriteWindow sp = _sprites.Acquire();
-                        if (sp == null)
+                        _ipc.SendCommandSync(cmd, IpcTimeoutMs);
+                        break;
+                    }
+
+                    // Direct switch to same workspace or another monitor -> no same-monitor slide.
+                    if (currentCode >= 1 && currentCode <= 9)
+                    {
+                        string targetStr = currentCode.ToString();
+                        if (string.Equals(fromWs.Name, targetStr, StringComparison.OrdinalIgnoreCase))
                         {
-                            kv.Value.Dispose();
+                            if (!stageActive)
+                                break;
                             continue;
                         }
-                        bool isFoc = preFocused.Contains(kv.Key);
-                        uint bStart = isFoc ? _config.ActiveBorderStartArgb : _config.InactiveBorderArgb;
-                        uint bEnd = isFoc ? _config.ActiveBorderEndArgb : _config.InactiveBorderArgb;
-                        sp.AttachBitmap(kv.Value, ResizeMode.Crop, radius, _config.BorderEnabled, _config.BorderWidthPx, bStart, bEnd);
-                        sp.PresentSurface(kv.Value.VisualRect);
-                        leavingSprites.Add(sp);
-                        leavingRects.Add(kv.Value.VisualRect);
-                        leaveBatch.Add(new KeyValuePair<SpriteWindow, IntRect>(sp, kv.Value.VisualRect));
-                    }
 
-                    _hider.BeginBatch();
-                    try
-                    {
-                        if (_config.HideTackyBorders)
+                        bool onOtherMonitor = false;
+                        for (int m = 0; m < preTree.Monitors.Count; m++)
                         {
-                            List<IntPtr> borderHwnds = WindowHider.FindVisibleTackyBorderHandles();
-                            for (int i = 0; i < borderHwnds.Count; i++)
-                                _hider.TryHide(borderHwnds[i]);
+                            MonitorNode mon = preTree.Monitors[m];
+                            if (string.Equals(mon.Id, preMon.Id, StringComparison.Ordinal))
+                                continue;
+                            for (int w = 0; w < mon.Workspaces.Count; w++)
+                            {
+                                if (string.Equals(mon.Workspaces[w].Name, targetStr, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    onOtherMonitor = true;
+                                    break;
+                                }
+                            }
+                            if (onOtherMonitor)
+                                break;
                         }
-                        if (leaveBatch.Count > 0)
-                            SpritePool.CommitBatch(leaveBatch, false);
+
+                        if (onOtherMonitor)
+                        {
+                            _ipc.SendCommandSync(cmd, IpcTimeoutMs);
+                            break;
+                        }
                     }
-                    finally
+
+                    List<RenderedSpriteLayer> leavingLayers = null;
+                    bool usedEmptyBackdrop = false;
+                    bool isRetarget = stageActive && activeMon != null && string.Equals(activeMon.Id, preMon.Id, StringComparison.Ordinal);
+
+                    if (isRetarget)
                     {
-                        _hider.EndBatch();
+                        // Continuous rapid retarget: promote the in-flight entering workspace directly to leaving
+                        // at its exact mid-flight offset & opacity without dropping the TOPMOST stage.
+                        _wsStage.PromoteEnteringToLeaving(carryOffsetX, Math.Max(0.35f, carryOpacity));
+                        leavingLayers = activeEnteringLayers;
+                        if (leavingLayers == null || leavingLayers.Count == 0)
+                        {
+                            int[] bgPx = ScreenCapture.CaptureScreenRectOpaque(_wsStage.Viewport);
+                            if (bgPx != null)
+                            {
+                                _wsStage.SetBackdropPixels(bgPx, _wsStage.Viewport.Width, _wsStage.Viewport.Height);
+                                usedEmptyBackdrop = true;
+                            }
+                        }
+                        _wsStage.Commit();
                     }
-                }
+                    else
+                    {
+                        // Fresh transition start: capture departing workspace cleanly BEFORE raising TOPMOST stage.
+                        List<CaptureTarget> leaveTargets = CollectWorkspaceCaptureTargets(fromWs);
+                        HashSet<IntPtr> preFocused = CollectFocusedHandles(fromWs);
+                        List<IntRect> preRects = CollectRects(leaveTargets);
+                        IntRect viewport = DCompWorkspaceStage.ComputeViewportBounds(preMon.Bounds, preMon.WorkingBounds, preRects);
 
-                // 2. Switch workspace via GlazeWM (DWM cloak/uncloak happens cleanly behind leaving sprites)
-                SetWatcherArmed(false);
-                if (!_ipc.SendCommandSync(cmd, IpcTimeoutMs))
-                    return;
+                        int[] emptyBgPx = null;
+                        if (leaveTargets.Count > 0)
+                        {
+                            leavingLayers = CaptureAndRenderWorkspaceLayers(leaveTargets, preFocused, false);
+                            SaveWorkspaceCache(fromWs.Name, leaveTargets, preFocused, leavingLayers);
+                        }
+                        else
+                        {
+                            // Departing an empty workspace: freeze wallpaper (~1.5ms BitBlt) before raising TOPMOST stage
+                            // so destination windows never flash on screen while uncloaking & capturing.
+                            emptyBgPx = ScreenCapture.CaptureScreenRectOpaque(viewport);
+                        }
 
-                GlazeTree postTree = _ipc.QueryMonitorsSync(IpcTimeoutMs);
-                MonitorNode postMon = postTree != null ? postTree.FindFocusedMonitor() : null;
-                WorkspaceNode toWs = postMon != null ? postMon.FindDisplayedWorkspace() : null;
-                if (postMon == null || toWs == null ||
-                    !string.Equals(postMon.Id, preMon.Id, StringComparison.Ordinal) ||
-                    string.Equals(toWs.Name, fromWs.Name, StringComparison.OrdinalIgnoreCase))
-                {
-                    return;
-                }
+                        if (!_wsStage.BeginViewport(viewport))
+                        {
+                            _ipc.SendCommandSync(cmd, IpcTimeoutMs);
+                            break;
+                        }
 
-                // 3. Capture newly revealed windows on destination workspace and hide real HWNDs
-                List<CaptureTarget> enterTargets = CollectWorkspaceCaptureTargets(toWs);
-                int slideDir = ComputeWorkspaceSlideDirection(fromWs.Name, toWs.Name, targetCode);
-                int slidePx = Math.Max(48, (int)Math.Round(postMon.Bounds.Width * _config.WorkspaceSlideFraction));
+                        if (leavingLayers != null && leavingLayers.Count > 0)
+                        {
+                            _wsStage.SetLeavingSprites(leavingLayers);
+                            _wsStage.UpdateAndCommit(0f, 1f, 0f, 0f);
+                        }
+                        else
+                        {
+                            if (emptyBgPx != null)
+                            {
+                                _wsStage.SetBackdropPixels(emptyBgPx, viewport.Width, viewport.Height);
+                                usedEmptyBackdrop = true;
+                            }
+                            _wsStage.SetLeavingSprites(null);
+                            _wsStage.UpdateAndCommit(0f, 1f, 0f, 0f);
+                        }
 
-                if (enterTargets.Count > 0)
-                {
-                    Dictionary<IntPtr, CapturedSpriteBitmap> enterCap = ScreenCapture.CaptureWindows(enterTargets);
+                        // Ensure DWM has processed the host window placement AND presented the frozen
+                        // TOPMOST leaving/backdrop frame BEFORE hiding real windows or switching workspaces!
+                        PumpMessages();
+                        _wsStage.WaitForCommitCompletion();
+                        if (_config.UseVsync)
+                        {
+                            try { DwmFlush(); } catch { }
+                        }
+
+                        stageActive = true;
+                        activeMon = preMon;
+                        activeFromWs = fromWs;
+
+                        // Hide tacky-borders UNCONDITIONALLY (even when leaving empty WS) + hide departing real windows
+                        // so translucent windows (e.g. WezTerm) never double-stack underneath the leaving stage.
+                        _hider.BeginBatch();
+                        try
+                        {
+                            HideVisibleTackyBorders();
+                            for (int i = 0; i < leaveTargets.Count; i++)
+                                _hider.TryHide(leaveTargets[i].Handle);
+                        }
+                        finally
+                        {
+                            _hider.EndBatch();
+                        }
+
+                        // Save overview thumbnail off the UI thread from already-captured layers (zero CopyFromScreen stall).
+                        SaveWorkspaceThumbnailFromLayersAsync(fromWs.Name, preMon.Bounds, leavingLayers);
+                    }
+
+                    // 2. Switch workspace via GlazeWM cleanly BEHIND the TOPMOST GPU stage (zero spoiler flash!).
+                    SetWatcherArmed(false);
+                    if (!_ipc.SendCommandSync(cmd, IpcTimeoutMs))
+                        break;
+
+                    // On rapid retarget, restore previously hidden windows AFTER GlazeWM has cloaked the intermediate
+                    // workspace so real windows never ghost behind the translucent promoted leaving layer.
+                    if (isRetarget)
+                        _hider.RestoreAll();
+
+                    GlazeTree postTree = _ipc.QueryMonitorsSync(IpcTimeoutMs);
+                    MonitorNode postMon = postTree != null ? postTree.FindFocusedMonitor() : null;
+                    WorkspaceNode toWs = postMon != null ? postMon.FindDisplayedWorkspace() : null;
+                    if (postMon == null || toWs == null ||
+                        !string.Equals(postMon.Id, preMon.Id, StringComparison.Ordinal) ||
+                        string.Equals(toWs.Name, fromWs.Name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        break;
+                    }
+
+                    // 3. Hydrate destination workspace (0ms on warm cache, else parallel PrintWindow behind TOPMOST stage).
+                    List<CaptureTarget> enterTargets = CollectWorkspaceCaptureTargets(toWs);
                     HashSet<IntPtr> postFocused = CollectFocusedHandles(toWs);
-                    List<KeyValuePair<SpriteWindow, IntRect>> enterInitBatch = new List<KeyValuePair<SpriteWindow, IntRect>>();
+                    List<RenderedSpriteLayer> enteringLayers = null;
+                    if (enterTargets.Count > 0)
+                    {
+                        enteringLayers = TryGetCachedWorkspaceLayers(toWs.Name, enterTargets, postFocused);
+                        if (enteringLayers == null)
+                        {
+                            enteringLayers = CaptureAndRenderWorkspaceLayers(enterTargets, postFocused, true);
+                            SaveWorkspaceCache(toWs.Name, enterTargets, postFocused, enteringLayers);
+                        }
+                    }
 
+                    // Expand viewport if destination workspace contains a fullscreen window covering the top bar.
+                    List<IntRect> enterRects = CollectRects(enterTargets);
+                    IntRect neededViewport = DCompWorkspaceStage.ComputeViewportBounds(postMon.Bounds, postMon.WorkingBounds, enterRects);
+                    if (neededViewport.Y < _wsStage.Viewport.Y)
+                    {
+                        _wsStage.BeginViewport(neededViewport);
+                    }
+
+                    // Atomic batch hide of all destination real windows + any newly created tacky-borders BEFORE Frame 0.
                     _hider.BeginBatch();
                     try
                     {
-                        foreach (KeyValuePair<IntPtr, CapturedSpriteBitmap> kv in enterCap)
-                        {
-                            if (!_hider.TryHide(kv.Key))
-                            {
-                                kv.Value.Dispose();
-                                continue;
-                            }
-                            SpriteWindow sp = _sprites.Acquire();
-                            if (sp == null)
-                            {
-                                _hider.Restore(kv.Key);
-                                kv.Value.Dispose();
-                                continue;
-                            }
-                            bool isFoc = postFocused.Contains(kv.Key);
-                            uint bStart = isFoc ? _config.ActiveBorderStartArgb : _config.InactiveBorderArgb;
-                            uint bEnd = isFoc ? _config.ActiveBorderEndArgb : _config.InactiveBorderArgb;
-                            sp.AttachBitmap(kv.Value, ResizeMode.Crop, radius, _config.BorderEnabled, _config.BorderWidthPx, bStart, bEnd);
-                            IntRect startRect = new IntRect(kv.Value.VisualRect.X + slideDir * slidePx, kv.Value.VisualRect.Y, kv.Value.VisualRect.Width, kv.Value.VisualRect.Height);
-                            sp.PresentSurface(startRect);
-                            if (_config.WorkspaceFade)
-                                sp.SetMasterAlpha(0);
-                            enteringSprites.Add(sp);
-                            enteringRects.Add(kv.Value.VisualRect);
-                            enterInitBatch.Add(new KeyValuePair<SpriteWindow, IntRect>(sp, startRect));
-                        }
-                        if (enterInitBatch.Count > 0)
-                            SpritePool.CommitBatch(enterInitBatch, false);
+                        HideVisibleTackyBorders();
+                        for (int i = 0; i < enterTargets.Count; i++)
+                            _hider.TryHide(enterTargets[i].Handle);
                     }
                     finally
                     {
                         _hider.EndBatch();
                     }
-                }
 
-                if (leavingSprites.Count == 0 && enteringSprites.Count == 0)
-                    return;
+                    // Clear temporary empty-workspace wallpaper cover now that real destination windows are hidden.
+                    if (usedEmptyBackdrop)
+                        _wsStage.ClearBackdrop();
 
-                // 4. VSync slidefade loop using the same Hyprland Cubic Bezier curve
-                _inLoop = true;
-                Stopwatch clock = Stopwatch.StartNew();
-                int durationMs = Math.Max(40, _config.WorkspaceAnimDurationMs);
-                int fallbackIntervalMs = Math.Max(4, (int)Math.Round(1000.0 / Math.Max(30, _config.FallbackFps)));
-                List<KeyValuePair<SpriteWindow, IntRect>> batch = new List<KeyValuePair<SpriteWindow, IntRect>>(leavingSprites.Count + enteringSprites.Count);
+                    bool hasLeaving = leavingLayers != null && leavingLayers.Count > 0;
+                    bool hasEntering = enteringLayers != null && enteringLayers.Count > 0;
+                    activeEnteringLayers = enteringLayers;
+                    lastEnterHasTranslucent = HasTranslucentLayer(enteringLayers);
 
-                while (!_abortRequested)
-                {
-                    WaitNextFrame(clock, _config.UseVsync, fallbackIntervalMs);
+                    if (!hasLeaving && !hasEntering)
+                        break;
+
+                    int slideDir = ComputeWorkspaceSlideDirection(fromWs.Name, toWs.Name, currentCode);
+                    int slidePx = Math.Max(48, (int)Math.Round(postMon.Bounds.Width * _config.WorkspaceSlideFraction));
+
+                    _wsStage.SetEnteringSprites(enteringLayers);
+
+                    // Frame 0: initial displaced state committed atomically (~0.06ms).
+                    float startLeaveOffset = isRetarget ? carryOffsetX : 0f;
+                    float startLeaveOpacity = isRetarget ? Math.Max(0.35f, carryOpacity) : 1f;
+                    float initEnterOffset = slideDir * slidePx;
+                    float initEnterOpacity = _config.WorkspaceFade ? 0f : 1f;
+                    _wsStage.UpdateAndCommit(startLeaveOffset, startLeaveOpacity, initEnterOffset, initEnterOpacity);
+
+                    carryOffsetX = initEnterOffset;
+                    carryOpacity = initEnterOpacity;
+                    activeFromWs = toWs;
+
+                    // 4. Locked VSync DirectComposition slidefade loop (~0.06ms CPU per frame!).
+                    Stopwatch clock = Stopwatch.StartNew();
+                    int durationMs = Math.Max(40, _config.WorkspaceAnimDurationMs);
+                    int fallbackIntervalMs = Math.Max(4, (int)Math.Round(1000.0 / Math.Max(30, _config.FallbackFps)));
+
+                    while (!_abortRequested)
+                    {
+                        WaitNextFrame(clock, _config.UseVsync, fallbackIntervalMs);
+                        PumpMessages();
+                        if (_abortRequested)
+                            break;
+
+                        double raw = Math.Min(1.0, clock.Elapsed.TotalMilliseconds / durationMs);
+                        WorkspaceFrameState fs = DCompWorkspaceStage.ComputeFrameState(
+                            raw,
+                            _config.WorkspaceBezierX1,
+                            _config.WorkspaceBezierY1,
+                            _config.WorkspaceBezierX2,
+                            _config.WorkspaceBezierY2,
+                            slideDir,
+                            slidePx,
+                            _config.WorkspaceFade);
+
+                        float curLeaveX = startLeaveOffset + fs.LeaveOffsetX;
+                        float curLeaveA = startLeaveOpacity * fs.LeaveOpacity;
+                        _wsStage.UpdateAndCommit(curLeaveX, curLeaveA, fs.EnterOffsetX, fs.EnterOpacity);
+
+                        carryOffsetX = fs.EnterOffsetX;
+                        carryOpacity = fs.EnterOpacity;
+
+                        if (raw >= 1.0)
+                            break;
+                    }
+
+                    // Check if another workspace key was pressed mid-flight.
                     PumpMessages();
-                    if (_abortRequested)
-                        break;
-
-                    double raw = Math.Min(1.0, (double)clock.ElapsedMilliseconds / durationMs);
-                    double eased = AnimationMath.EvaluateCubicBezier(_config.BezierX1, _config.BezierY1, _config.BezierX2, _config.BezierY2, raw);
-                    double fadeT = Math.Max(0.0, Math.Min(1.0, raw));
-                    byte leaveAlpha = _config.WorkspaceFade ? (byte)Math.Round(255.0 * (1.0 - fadeT)) : (byte)255;
-                    byte enterAlpha = _config.WorkspaceFade ? (byte)Math.Round(255.0 * fadeT) : (byte)255;
-
-                    int leaveDx = (int)Math.Round(-slideDir * slidePx * eased);
-                    int enterDx = (int)Math.Round(slideDir * slidePx * (1.0 - eased));
-
-                    batch.Clear();
-                    for (int i = 0; i < leavingSprites.Count; i++)
+                    if (_pendingWorkspaceTarget.HasValue)
                     {
-                        IntRect r = leavingRects[i];
-                        batch.Add(new KeyValuePair<SpriteWindow, IntRect>(leavingSprites[i], new IntRect(r.X + leaveDx, r.Y, r.Width, r.Height)));
-                        if (_config.WorkspaceFade)
-                            leavingSprites[i].SetMasterAlpha(leaveAlpha);
-                    }
-                    for (int i = 0; i < enteringSprites.Count; i++)
-                    {
-                        IntRect r = enteringRects[i];
-                        batch.Add(new KeyValuePair<SpriteWindow, IntRect>(enteringSprites[i], new IntRect(r.X + enterDx, r.Y, r.Width, r.Height)));
-                        if (_config.WorkspaceFade)
-                            enteringSprites[i].SetMasterAlpha(enterAlpha);
+                        nextTarget = _pendingWorkspaceTarget.Value;
+                        _pendingWorkspaceTarget = null;
+                        // Keep TOPMOST stage active and current hidden handles hidden until after next focus command.
+                        continue;
                     }
 
-                    SpritePool.CommitBatch(batch, false);
-                    if (raw >= 1.0)
-                        break;
-                }
-
-                // Final snap + clean handoff
-                if (!_abortRequested && enteringSprites.Count > 0)
-                {
-                    batch.Clear();
-                    for (int i = 0; i < enteringSprites.Count; i++)
+                    // Clean VSync-aligned handoff (zero translucent double-stack flash).
+                    if (!_abortRequested && hasEntering)
                     {
-                        batch.Add(new KeyValuePair<SpriteWindow, IntRect>(enteringSprites[i], enteringRects[i]));
-                        enteringSprites[i].SetMasterAlpha(255);
+                        _wsStage.UpdateAndCommit(-slideDir * slidePx, 0f, 0f, 1f);
+                        WaitNextFrame(clock, _config.UseVsync, fallbackIntervalMs);
                     }
-                    SpritePool.CommitBatch(batch, false);
-                    WaitNextFrame(clock, _config.UseVsync, fallbackIntervalMs);
                 }
             }
             catch (Exception ex)
@@ -357,34 +479,211 @@ namespace GlazeWindowAnimations
             }
             finally
             {
-                _inLoop = false;
+                _inWorkspaceLoop = false;
+                _pendingWorkspaceTarget = null;
+                _abortRequested = false;
                 SetWatcherArmed(false);
-                CleanupAllImmediate();
+
+                // Reveal real windows + tacky-borders first; for opaque destinations wait 1 VSync before hiding stage
+                // so DWM has composited the real windows underneath (zero flicker). For translucent destinations
+                // (e.g. WezTerm), hide stage immediately in the same frame so translucent layers never double-stack.
+                _hider.RestoreAll();
+                if (stageActive && !lastEnterHasTranslucent && _config.UseVsync)
+                {
+                    try { DwmFlush(); } catch { }
+                }
+                _wsStage.ClearAndHide();
+
+                _activeAnims.Clear();
+                _activeSprites.Clear();
+                _sprites.ReleaseAll();
+                if (!_disposed)
+                {
+                    _idleTrimTimer.Stop();
+                    _idleTrimTimer.Start();
+                }
             }
         }
 
-        private static void CaptureWorkspaceThumbnailAsync(string wsName, IntRect monBounds)
+        private void HideVisibleTackyBorders()
         {
-            if (string.IsNullOrWhiteSpace(wsName) || monBounds.Width < 100 || monBounds.Height < 100)
+            if (!_config.HideTackyBorders)
+                return;
+            List<IntPtr> borderHwnds = WindowHider.FindVisibleTackyBorderHandles();
+            for (int i = 0; i < borderHwnds.Count; i++)
+                _hider.TryHide(borderHwnds[i]);
+        }
+
+        private List<RenderedSpriteLayer> CaptureAndRenderWorkspaceLayers(
+            List<CaptureTarget> targets,
+            HashSet<IntPtr> focusedHandles,
+            bool forceDirectPrintWindow)
+        {
+            List<RenderedSpriteLayer> layers = new List<RenderedSpriteLayer>();
+            if (targets == null || targets.Count == 0)
+                return layers;
+
+            Dictionary<IntPtr, CapturedSpriteBitmap> captured = ScreenCapture.CaptureWindows(targets, forceDirectPrintWindow);
+            if (captured.Count == 0)
+                return layers;
+
+            int radius = _config.RoundedCorners ? _config.CornerRadiusPx : 0;
+            bool borderEnabled = _config.BorderEnabled && _config.BorderWidthPx > 0;
+            int borderWidth = _config.BorderWidthPx;
+
+            List<CaptureTarget> validTargets = new List<CaptureTarget>(captured.Count);
+            for (int i = 0; i < targets.Count; i++)
+            {
+                if (captured.ContainsKey(targets[i].Handle))
+                    validTargets.Add(targets[i]);
+            }
+
+            // Order non-focused first, focused last so focused window renders on top.
+            validTargets.Sort(delegate(CaptureTarget a, CaptureTarget b)
+            {
+                bool af = focusedHandles != null && focusedHandles.Contains(a.Handle);
+                bool bf = focusedHandles != null && focusedHandles.Contains(b.Handle);
+                if (af == bf) return 0;
+                return af ? 1 : -1;
+            });
+
+            RenderedSpriteLayer[] rendered = new RenderedSpriteLayer[validTargets.Count];
+            Action<int> renderOne = delegate(int idx)
+            {
+                CaptureTarget t = validTargets[idx];
+                CapturedSpriteBitmap bmp = captured[t.Handle];
+                int w = bmp.Width;
+                int h = bmp.Height;
+                int[] pixels = bmp.Pixels;
+                bool isFoc = focusedHandles != null && focusedHandles.Contains(t.Handle);
+
+                if (borderEnabled)
+                {
+                    uint bStart = isFoc ? _config.ActiveBorderStartArgb : _config.InactiveBorderArgb;
+                    uint bEnd = isFoc ? _config.ActiveBorderEndArgb : _config.InactiveBorderArgb;
+                    PixelSurfaceOps.DrawRoundedBorderStrided(pixels, w, h, w, radius, borderWidth, bStart, bEnd);
+                }
+
+                if (radius > 0)
+                {
+                    PixelSurfaceOps.ApplyRoundedCornerMaskStrided(pixels, w, h, w, radius);
+                }
+
+                rendered[idx] = new RenderedSpriteLayer(
+                    t.Handle,
+                    bmp.VisualRect,
+                    w,
+                    h,
+                    pixels,
+                    bmp.Opacity < 0.995,
+                    isFoc);
+            };
+
+            if (validTargets.Count == 1)
+                renderOne(0);
+            else
+                Parallel.For(0, validTargets.Count, renderOne);
+
+            for (int i = 0; i < rendered.Length; i++)
+            {
+                if (rendered[i] != null)
+                    layers.Add(rendered[i]);
+            }
+
+            return layers;
+        }
+
+        private static string BuildWorkspaceCacheSignature(List<CaptureTarget> targets, HashSet<IntPtr> focused)
+        {
+            if (targets == null || targets.Count == 0)
+                return string.Empty;
+            System.Text.StringBuilder sb = new System.Text.StringBuilder(targets.Count * 40);
+            for (int i = 0; i < targets.Count; i++)
+            {
+                CaptureTarget t = targets[i];
+                bool f = focused != null && focused.Contains(t.Handle);
+                sb.Append(t.Handle.ToInt64()).Append(':')
+                  .Append(t.VisualRect.X).Append(',').Append(t.VisualRect.Y).Append(',')
+                  .Append(t.VisualRect.Width).Append('x').Append(t.VisualRect.Height).Append(':')
+                  .Append(f ? '1' : '0').Append(';');
+            }
+            return sb.ToString();
+        }
+
+        private List<RenderedSpriteLayer> TryGetCachedWorkspaceLayers(string wsName, List<CaptureTarget> targets, HashSet<IntPtr> focused)
+        {
+            if (string.IsNullOrWhiteSpace(wsName))
+                return null;
+            CachedWorkspaceSnapshot snap;
+            if (!_wsCache.TryGetValue(wsName, out snap) || snap == null || snap.Layers == null)
+                return null;
+            string sig = BuildWorkspaceCacheSignature(targets, focused);
+            if (!string.Equals(snap.Signature, sig, StringComparison.Ordinal))
+                return null;
+            snap.TimestampTicks = Stopwatch.GetTimestamp();
+            return snap.Layers;
+        }
+
+        private void SaveWorkspaceCache(string wsName, List<CaptureTarget> targets, HashSet<IntPtr> focused, List<RenderedSpriteLayer> layers)
+        {
+            if (string.IsNullOrWhiteSpace(wsName) || layers == null || layers.Count == 0)
                 return;
 
-            Bitmap full = null;
-            try
+            string sig = BuildWorkspaceCacheSignature(targets, focused);
+            _wsCache[wsName] = new CachedWorkspaceSnapshot
             {
-                full = new Bitmap(monBounds.Width, monBounds.Height, PixelFormat.Format24bppRgb);
-                using (Graphics g = Graphics.FromImage(full))
+                Signature = sig,
+                Layers = layers,
+                TimestampTicks = Stopwatch.GetTimestamp()
+            };
+
+            if (_wsCache.Count > MaxCachedWorkspaces)
+            {
+                string oldestKey = null;
+                long oldestTicks = long.MaxValue;
+                foreach (KeyValuePair<string, CachedWorkspaceSnapshot> kv in _wsCache)
                 {
-                    g.CopyFromScreen(monBounds.X, monBounds.Y, 0, 0, new Size(monBounds.Width, monBounds.Height), CopyPixelOperation.SourceCopy);
+                    if (!string.Equals(kv.Key, wsName, StringComparison.OrdinalIgnoreCase) && kv.Value.TimestampTicks < oldestTicks)
+                    {
+                        oldestTicks = kv.Value.TimestampTicks;
+                        oldestKey = kv.Key;
+                    }
                 }
+                if (oldestKey != null)
+                    _wsCache.Remove(oldestKey);
             }
-            catch
+        }
+
+        private static List<IntRect> CollectRects(List<CaptureTarget> targets)
+        {
+            List<IntRect> rects = new List<IntRect>(targets != null ? targets.Count : 0);
+            if (targets != null)
             {
-                if (full != null) { try { full.Dispose(); } catch { } }
-                return;
+                for (int i = 0; i < targets.Count; i++)
+                    rects.Add(targets[i].VisualRect);
             }
+            return rects;
+        }
+
+        private static bool HasTranslucentLayer(List<RenderedSpriteLayer> layers)
+        {
+            if (layers == null)
+                return false;
+            for (int i = 0; i < layers.Count; i++)
+            {
+                if (layers[i] != null && layers[i].IsTranslucent)
+                    return true;
+            }
+            return false;
+        }
+
+        private static void SaveWorkspaceThumbnailFromLayersAsync(string wsName, IntRect monBounds, List<RenderedSpriteLayer> layers)
+        {
+            if (string.IsNullOrWhiteSpace(wsName) || monBounds.Width < 100 || monBounds.Height < 100 || layers == null || layers.Count == 0)
+                return;
 
             string safeName = wsName.Trim();
-            Bitmap captured = full;
+            List<RenderedSpriteLayer> snapshotLayers = new List<RenderedSpriteLayer>(layers);
             ThreadPool.QueueUserWorkItem(delegate
             {
                 try
@@ -395,13 +694,34 @@ namespace GlazeWindowAnimations
                         "ws-thumbs");
                     Directory.CreateDirectory(dir);
                     int tw = 480;
-                    int th = Math.Max(180, (int)Math.Round(tw * ((double)captured.Height / Math.Max(1, captured.Width))));
+                    int th = Math.Max(180, (int)Math.Round(tw * ((double)monBounds.Height / Math.Max(1, monBounds.Width))));
+                    double sx = (double)tw / monBounds.Width;
+                    double sy = (double)th / monBounds.Height;
+
                     using (Bitmap scaled = new Bitmap(tw, th, PixelFormat.Format24bppRgb))
                     {
                         using (Graphics sg = Graphics.FromImage(scaled))
                         {
+                            sg.Clear(Color.FromArgb(24, 24, 34));
                             sg.InterpolationMode = InterpolationMode.HighQualityBilinear;
-                            sg.DrawImage(captured, 0, 0, tw, th);
+                            for (int i = 0; i < snapshotLayers.Count; i++)
+                            {
+                                RenderedSpriteLayer layer = snapshotLayers[i];
+                                if (layer == null || layer.Pixels == null || layer.Width <= 0 || layer.Height <= 0)
+                                    continue;
+                                using (Bitmap winBmp = new Bitmap(layer.Width, layer.Height, PixelFormat.Format32bppPArgb))
+                                {
+                                    BitmapData bd = winBmp.LockBits(new Rectangle(0, 0, layer.Width, layer.Height), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb);
+                                    try { Marshal.Copy(layer.Pixels, 0, bd.Scan0, layer.Width * layer.Height); }
+                                    finally { winBmp.UnlockBits(bd); }
+
+                                    float dx = (float)((layer.VisualRect.X - monBounds.X) * sx);
+                                    float dy = (float)((layer.VisualRect.Y - monBounds.Y) * sy);
+                                    float dw = (float)(layer.VisualRect.Width * sx);
+                                    float dh = (float)(layer.VisualRect.Height * sy);
+                                    sg.DrawImage(winBmp, dx, dy, dw, dh);
+                                }
+                            }
                         }
                         string dst = Path.Combine(dir, "ws-" + safeName + ".jpg");
                         string tmp = dst + ".tmp";
@@ -412,10 +732,6 @@ namespace GlazeWindowAnimations
                 }
                 catch
                 {
-                }
-                finally
-                {
-                    try { captured.Dispose(); } catch { }
                 }
             });
         }
@@ -1017,6 +1333,8 @@ namespace GlazeWindowAnimations
             _idleTrimTimer.Dispose();
             SetWatcherArmed(false);
             CleanupAllImmediate();
+            _wsCache.Clear();
+            try { _wsStage.Dispose(); } catch { }
         }
     }
 }
