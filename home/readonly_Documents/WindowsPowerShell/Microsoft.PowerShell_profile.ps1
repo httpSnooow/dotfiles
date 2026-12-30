@@ -381,6 +381,20 @@ if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'd
                 [Microsoft.PowerShell.PSConsoleReadLine]::Insert($joined)
             }
         }
+
+        # Ctrl+Alt+D: fuzzy cd na subárvore atual (Alt+C é reservado pelo GlazeWM)
+        Set-PSReadLineKeyHandler -Chord 'Ctrl+Alt+d' -BriefDescription 'Fuzzy Directory Jump (fcd)' -ScriptBlock {
+            [Microsoft.PowerShell.PSConsoleReadLine]::RevertLine()
+            [Microsoft.PowerShell.PSConsoleReadLine]::Insert('fcd')
+            [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
+        }
+
+        # Ctrl+Alt+F: live interactive ripgrep (rgi)
+        Set-PSReadLineKeyHandler -Chord 'Ctrl+Alt+f' -BriefDescription 'Live Ripgrep Fuzzy Search (rgi)' -ScriptBlock {
+            [Microsoft.PowerShell.PSConsoleReadLine]::RevertLine()
+            [Microsoft.PowerShell.PSConsoleReadLine]::Insert('rgi')
+            [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
+        }
     }
 
     # Carapace — completion universal com custo mínimo no startup (1 registro único; gh/codex mantêm completers nativos)
@@ -428,8 +442,8 @@ if ($__isInteractiveTty -or ($null -eq $__isInteractiveTty -and $env:TERM -ne 'd
             }
         }
         $__carapaceBaseCmds = @(
-            '7z','atuin','bat','bun','cargo','chezmoi','code','curl','delta','difft','docker',
-            'dotnet','dust','eza','fd','ffmpeg','flutter','fzf','git','glazewm','glow','go',
+            '7z','ast-grep','atuin','bat','bun','cargo','chezmoi','code','curl','delta','difft','docker',
+            'dotnet','dust','eza','fd','ffmpeg','flutter','fx','fzf','git','gitleaks','glazewm','glow','go',
             'hyperfine','java','jq','just','kubectl','lazydocker','lazygit','lazysql','micro',
             'mise','mpv','node','npm','npx','nvim','pip','pnpm','procs','pytest','python','rg',
             'rustc','rustup','scoop','scp','sd','ssh','starship','tar','tldr','uv','wezterm',
@@ -755,3 +769,290 @@ function ff {
         }
     }
 }
+
+# Fuzzy directory jump na subárvore atual (fcd / Ctrl+Alt+D — Alt+C é reservado pelo GlazeWM)
+function fcd {
+    param([string]$Query = "")
+    $fzfBin = if ($script:__fzfExe) { $script:__fzfExe } else { "fzf" }
+    $ezaBin = if ($script:__ezaExe) { $script:__ezaExe } else { "eza" }
+    $previewCmd = "`"$ezaBin`" --icons --tree --level=2 --color=always --group-directories-first {}"
+    $fzfArgs = @(
+        "--prompt=dir > "
+        "--preview=$previewCmd"
+        "--preview-window=right:50%:border-left"
+        "--highlight-line"
+    )
+    if ($Query) { $fzfArgs += "--query=$Query" }
+    $selected = fd --type d --hidden --exclude .git --exclude node_modules --exclude AppData --exclude scoop --exclude .cache --exclude target | & $fzfBin @fzfArgs
+    if ($selected -and [System.IO.Directory]::Exists($selected)) {
+        Set-Location -LiteralPath $selected
+    }
+}
+
+# Live interactive ripgrep + bat preview abrindo exatamente na linha encontrada (rgi / Ctrl+Alt+F)
+function rgi {
+    param(
+        [string]$Query = "",
+        [switch]$Code
+    )
+    $fzfBin = if ($script:__fzfExe) { $script:__fzfExe } else { "fzf" }
+    $batBin = if ($script:__batExe) { $script:__batExe } else { "bat" }
+    $rgPrefix = "rg --column --line-number --no-heading --color=always --smart-case --glob !.git/* --glob !node_modules/* --glob !target/*"
+    $previewCmd = "`"$batBin`" --style=numbers --color=always --highlight-line {2} {1}"
+    $fzfArgs = @(
+        "--ansi"
+        "--disabled"
+        "--delimiter=:"
+        "--prompt=rg > "
+        "--query=$Query"
+        "--bind=start:reload:$rgPrefix {q} || rem"
+        "--bind=change:reload:$rgPrefix {q} || rem"
+        "--preview=$previewCmd"
+        "--preview-window=right:55%:border-left:+{2}/2"
+        "--highlight-line"
+    )
+    $selected = & $fzfBin @fzfArgs
+    if (-not $selected) { return }
+    # Formato rg: caminho:linha:coluna:texto (preserva drive Windows como C:\...)
+    if ($selected -match '^((?:[A-Za-z]:)?[^:]+):(\d+):(\d+):') {
+        $file = $Matches[1]
+        $line = $Matches[2]
+        if ($Code) {
+            code --goto "${file}:${line}"
+        } else {
+            $ed = if ($env:EDITOR) { $env:EDITOR } else { "nvim" }
+            & $ed "+$line" $file
+        }
+    }
+}
+
+# Git Worktree Manager fuzzy (gw): cria, alterna ou remove worktrees — ideal para agentes de IA em paralelo
+function script:__Open-WezTermTarget {
+    param(
+        [Parameter(Mandatory = $true)][string]$TargetPath,
+        [string]$Title = "",
+        [switch]$Dev,
+        [switch]$NewWindow
+    )
+    if (-not $Title) { $Title = [System.IO.Path]::GetFileName($TargetPath.TrimEnd('\', '/')) }
+    if ($NewWindow) {
+        $wtGui = [System.IO.Path]::Combine($env:LOCALAPPDATA, "Programs\WezTerm\wezterm-gui.exe")
+        if (-not [System.IO.File]::Exists($wtGui)) {
+            $wtGui = [System.IO.Path]::Combine($env:USERPROFILE, "scoop\apps\wezterm\current\wezterm-gui.exe")
+        }
+        if ([System.IO.File]::Exists($wtGui)) {
+            Start-Process -FilePath $wtGui -ArgumentList @("start", "--always-new-process", "--cwd", $TargetPath)
+            return $true
+        }
+    }
+    if ($Dev -and $env:WEZTERM_PANE) {
+        $wtCli = [System.IO.Path]::Combine($env:LOCALAPPDATA, "Programs\WezTerm\wezterm.exe")
+        if (-not [System.IO.File]::Exists($wtCli)) { $wtCli = "wezterm" }
+        try {
+            $paneId = (& $wtCli cli spawn --cwd $TargetPath 2>$null | Out-String).Trim()
+            if ($paneId -match '^\d+$') {
+                & $wtCli cli set-tab-title --pane-id $paneId $Title 2>$null | Out-Null
+                & $wtCli cli split-pane --pane-id $paneId --right --percent 35 --cwd $TargetPath 2>$null | Out-Null
+                return $true
+            }
+        } catch {}
+    }
+    return $false
+}
+
+function gw {
+    param(
+        [string]$Add = "",
+        [string]$Base = "",
+        [switch]$Remove,
+        [switch]$Force,
+        [switch]$Dev,
+        [switch]$NewWindow
+    )
+    $repoRoot = (& git rev-parse --show-toplevel 2>$null | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $repoRoot) {
+        Write-Warning "gw: execute dentro de um repositório Git."
+        return
+    }
+    $fzfBin = if ($script:__fzfExe) { $script:__fzfExe } else { "fzf" }
+
+    if ($Add) {
+        $commonGit = (& git rev-parse --git-common-dir 2>$null | Out-String).Trim()
+        $mainRoot = if ([System.IO.Path]::IsPathRooted($commonGit)) {
+            [System.IO.Path]::GetDirectoryName($commonGit.TrimEnd('\', '/'))
+        } else {
+            $repoRoot
+        }
+        $parentDir = [System.IO.Path]::GetDirectoryName($mainRoot)
+        $repoName  = [System.IO.Path]::GetFileName($mainRoot)
+        $safeBranch = ($Add -replace '[^A-Za-z0-9._-]+', '-').Trim('-')
+        $wtBase = [System.IO.Path]::Combine($parentDir, "${repoName}-worktrees")
+        $wtPath = [System.IO.Path]::Combine($wtBase, $safeBranch)
+        if (-not [System.IO.Directory]::Exists($wtBase)) {
+            [void][System.IO.Directory]::CreateDirectory($wtBase)
+        }
+        & git show-ref --verify --quiet "refs/heads/$Add" 2>$null
+        $branchExists = ($LASTEXITCODE -eq 0)
+        if ($branchExists) {
+            & git worktree add $wtPath $Add
+        } elseif ($Base) {
+            & git worktree add -b $Add $wtPath $Base
+        } else {
+            & git worktree add -b $Add $wtPath
+        }
+        if ($LASTEXITCODE -ne 0) { return }
+        if (-not (script:__Open-WezTermTarget -TargetPath $wtPath -Title "$repoName/$safeBranch" -Dev:$Dev -NewWindow:$NewWindow)) {
+            Set-Location -LiteralPath $wtPath
+        }
+        return
+    }
+
+    $raw = & git worktree list --porcelain 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $raw) { return }
+    $entries = New-Object 'System.Collections.Generic.List[object]'
+    $curPath = ""; $curBranch = "(detached)"
+    foreach ($ln in ($raw + @(""))) {
+        if ($ln -match '^worktree (.+)$') {
+            $curPath = $Matches[1].Trim()
+            $curBranch = "(detached)"
+        } elseif ($ln -match '^branch refs/heads/(.+)$') {
+            $curBranch = $Matches[1].Trim()
+        } elseif ($ln -eq "" -and $curPath) {
+            $entries.Add([PSCustomObject]@{ Path = $curPath; Branch = $curBranch; IsMain = ($entries.Count -eq 0) })
+            $curPath = ""
+        }
+    }
+
+    if ($Remove) {
+        $removable = @($entries | Where-Object { -not $_.IsMain })
+        if ($removable.Count -eq 0) {
+            Write-Host "gw: nenhuma worktree secundária para remover." -ForegroundColor Yellow
+            return
+        }
+        $lines = $removable | ForEach-Object { "$($_.Branch)`t$($_.Path)" }
+        $pick = $lines | & $fzfBin --delimiter="`t" --with-nth=1,2 --prompt="rm worktree > " --preview="git -C {2} status -sb && echo --- && git -C {2} log -n 6 --oneline --color=always" --preview-window="right:55%:border-left" --highlight-line
+        if (-not $pick) { return }
+        $targetPath = ($pick -split "`t", 2)[1]
+        if ($Force) {
+            & git worktree remove --force $targetPath
+        } else {
+            & git worktree remove $targetPath
+        }
+        if ($LASTEXITCODE -eq 0) { & git worktree prune }
+        return
+    }
+
+    $lines = $entries | ForEach-Object {
+        $tag = if ($_.IsMain) { "[main]" } else { "[wt]  " }
+        "$tag $($_.Branch)`t$($_.Path)"
+    }
+    $pick = $lines | & $fzfBin --delimiter="`t" --with-nth=1,2 --prompt="worktree > " --preview="git -C {2} status -sb && echo --- && git -C {2} log -n 8 --oneline --color=always" --preview-window="right:55%:border-left" --highlight-line
+    if (-not $pick) { return }
+    $parts = $pick -split "`t", 2
+    $targetPath = $parts[1]
+    $label = ($parts[0] -replace '^\[[^\]]+\]\s*', '').Trim()
+    if (-not (script:__Open-WezTermTarget -TargetPath $targetPath -Title $label -Dev:$Dev -NewWindow:$NewWindow)) {
+        Set-Location -LiteralPath $targetPath
+    }
+}
+
+# fzf-git helpers: branches (fgb), commits com delta (fgl) e stashes (fgs)
+function fgb {
+    $fzfBin = if ($script:__fzfExe) { $script:__fzfExe } else { "fzf" }
+    $branches = & git branch --all --sort=-committerdate --format="%(refname:short)" 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $branches) { return }
+    $pick = $branches | & $fzfBin --prompt="branch > " --preview="git log --oneline --graph --decorate --color=always -n 20 {}" --preview-window="right:60%:border-left" --highlight-line
+    if (-not $pick) { return }
+    $clean = $pick.Trim() -replace '^origin/', ''
+    & git switch $clean
+}
+
+function fgl {
+    $fzfBin = if ($script:__fzfExe) { $script:__fzfExe } else { "fzf" }
+    $deltaExe = "$env:USERPROFILE\scoop\apps\delta\current\delta.exe"
+    $deltaPart = if ([System.IO.File]::Exists($deltaExe)) { "| `"$deltaExe`" --paging=never" } else { "" }
+    $pick = & git log --oneline --decorate --color=always -n 300 2>$null | & $fzfBin --ansi --no-sort --prompt="commit > " --preview="git show --color=always {1} $deltaPart" --preview-window="right:62%:border-left" --highlight-line
+    if (-not $pick) { return }
+    $hash = ($pick -split '\s+', 2)[0]
+    if ($hash) {
+        Set-Clipboard -Value $hash
+        Write-Host "Copiado commit $hash" -ForegroundColor Cyan
+        return $hash
+    }
+}
+
+function fgs {
+    param(
+        [switch]$Apply,
+        [switch]$Pop,
+        [switch]$Drop
+    )
+    $fzfBin = if ($script:__fzfExe) { $script:__fzfExe } else { "fzf" }
+    $deltaExe = "$env:USERPROFILE\scoop\apps\delta\current\delta.exe"
+    $deltaPart = if ([System.IO.File]::Exists($deltaExe)) { "| `"$deltaExe`" --paging=never" } else { "" }
+    $stashes = & git stash list 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $stashes) {
+        Write-Host "fgs: nenhum stash neste repositório." -ForegroundColor Yellow
+        return
+    }
+    $pick = $stashes | & $fzfBin --delimiter=":" --prompt="stash > " --preview="git stash show -p --color=always {1} $deltaPart" --preview-window="right:62%:border-left" --highlight-line
+    if (-not $pick) { return }
+    $ref = ($pick -split ':', 2)[0]
+    if ($Pop)       { & git stash pop $ref }
+    elseif ($Apply) { & git stash apply $ref }
+    elseif ($Drop)  { & git stash drop $ref }
+    else            { Write-Output $ref }
+}
+
+function caffeine {
+    & python "$env:USERPROFILE\.config\yasb\status_badges.py" --toggle-caffeine @args
+}
+
+function circadian {
+    & pwsh -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.local\share\chezmoi\scripts\circadian_theme.ps1" @args
+}
+
+function scene {
+    param([string]$Name = "")
+    $flowExe = "$env:USERPROFILE\.glzr\flow\glazewm-flow.exe"
+    $scenesPath = "$env:USERPROFILE\.glzr\flow\scenes.json"
+    if (-not $Name -and [System.IO.File]::Exists($scenesPath)) {
+        $fzfBin = if ($script:__fzfExe) { $script:__fzfExe } else { "fzf" }
+        $raw = Get-Content -LiteralPath $scenesPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $items = foreach ($p in $raw.PSObject.Properties) { "$($p.Name)`t$($p.Value.description)" }
+        $pick = $items | & $fzfBin --delimiter="`t" --prompt="scene > " --highlight-line
+        if (-not $pick) { return }
+        $Name = ($pick -split "`t", 2)[0].Trim()
+    }
+    if ($Name -and [System.IO.File]::Exists($flowExe)) {
+        & $flowExe scene $Name
+    }
+}
+
+function pomo {
+    param([string]$Action = "25")
+    $flowExe = "$env:USERPROFILE\.glzr\flow\glazewm-flow.exe"
+    if ($Action -eq "status") {
+        & python "$env:USERPROFILE\.config\yasb\status_badges.py" --status-json
+        return
+    }
+    if ([System.IO.File]::Exists($flowExe)) {
+        & $flowExe pomo $Action
+        if ($Action -in @("stop", "off", "clear")) {
+            Write-Host "Pomodoro encerrado." -ForegroundColor Yellow
+        } else {
+            Write-Host "Pomodoro iniciado: ${Action}m (visível na YASB)." -ForegroundColor Cyan
+        }
+    }
+}
+
+# Etapa 8 — Segredos (age + sops), Backup 3-2-1 (restic) e Multi-Máquina opt-in (0 MB RAM em idle)
+if (-not $env:SOPS_AGE_KEY_FILE) {
+    $env:SOPS_AGE_KEY_FILE = "$env:USERPROFILE\.config\sops\age\keys.txt"
+}
+function secret-init   { & pwsh -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.local\share\chezmoi\scripts\secret_tools.ps1" -Action Init @args }
+function secret-status { & pwsh -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.local\share\chezmoi\scripts\secret_tools.ps1" -Action Status @args }
+function secret-edit   { param([Parameter(Mandatory)][string]$File) & pwsh -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.local\share\chezmoi\scripts\secret_tools.ps1" -Action Edit -File $File }
+function secret-run    { param([Parameter(Mandatory)][string]$File, [Parameter(ValueFromRemainingArguments)][string[]]$Cmd) & pwsh -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.local\share\chezmoi\scripts\secret_tools.ps1" -Action Run -File $File -CommandArgs $Cmd }
+function dots-backup   { & pwsh -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.local\share\chezmoi\scripts\backup_dots.ps1" @args }
+function dots-sync-tools { & pwsh -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.local\share\chezmoi\scripts\multi_machine.ps1" @args }
