@@ -107,3 +107,55 @@ def test_yasb_media_positioned_left_after_workspaces():
 
     media_menu_match = re.search(r"      media_menu:\n((?:        .+\n)+)", cfg)
     assert media_menu_match and 'alignment: "left"' in media_menu_match.group(1)
+
+
+def test_yasb_app_icons_thumbnail_and_status_badges(tmp_path):
+    import importlib.util
+
+    cfg = CONFIG_PATH.read_text(encoding="utf-8")
+    css = STYLES_PATH.read_text(encoding="utf-8")
+
+    assert "enabled_populated: false" in cfg
+    assert "enabled_active: false" in cfg
+    assert "show_thumbnail: true" in cfg
+    assert '- "status_badges"' in cfg
+    assert 'type: "yasb.custom.CustomWidget"' in cfg
+    assert ".status-badges-widget" in css
+
+    badges_py = YASB_DIR / "status_badges.py"
+    assert badges_py.is_file()
+    spec = importlib.util.spec_from_file_location("yasb_status_badges", badges_py)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(mod)
+
+    # Empty state -> empty output (YASB hide_empty hides pill completely)
+    assert mod.format_badges(mod.collect_state(tmp_path)) == ""
+
+    # Toggle caffeine ON -> CAFF pill appears; toggle OFF -> disappears
+    assert mod.toggle_caffeine(tmp_path) is True
+    assert "CAFF" in mod.format_badges(mod.collect_state(tmp_path))
+    assert mod.toggle_caffeine(tmp_path) is False
+    assert mod.format_badges(mod.collect_state(tmp_path)) == ""
+
+    # Deep Work + Pomodoro countdown + Night Light active -> all rendered
+    import datetime as dt
+    now = dt.datetime(2026, 12, 30, 15, 0, 0, tzinfo=dt.timezone.utc)
+    end_future = (now + dt.timedelta(minutes=24)).isoformat()
+    (tmp_path / ".glzr" / "flow").mkdir(parents=True)
+    (tmp_path / ".glzr" / "flow" / "deep-work-state.json").write_text(
+        json.dumps({"Active": True, "PomodoroEndUtc": end_future}), encoding="utf-8"
+    )
+    (tmp_path / ".config" / "colors").mkdir(parents=True)
+    (tmp_path / ".config" / "colors" / "nightlight.local.json").write_text('{"enabled": true, "kelvin": 4200}', encoding="utf-8")
+    rendered = mod.format_badges(mod.collect_state(tmp_path, now_utc=now))
+    assert "FOCUS 24m" in rendered and "4200K" in rendered
+
+    # Standalone Pomodoro completed -> DONE badge
+    end_past = (now - dt.timedelta(minutes=1)).isoformat()
+    (tmp_path / ".glzr" / "flow" / "pomodoro-state.json").write_text(
+        json.dumps({"Active": True, "EndUtc": end_past, "Notified": True}), encoding="utf-8"
+    )
+    done_txt = mod.format_badges(mod.collect_state(tmp_path, now_utc=now))
+    assert "DONE" in done_txt
+

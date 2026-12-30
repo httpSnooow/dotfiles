@@ -16,7 +16,9 @@ bars:
       position: "top"
       align: "center"
     animation:
-      enabled: false
+      enabled: true
+      type: "fade"
+      duration: 150
     blur_effect:
       enabled: false
       dark_mode: true
@@ -39,6 +41,7 @@ bars:
         - "glazewm_workspaces"
         - "glazewm_tiling_direction"
         - "glazewm_binding_mode"
+        - "status_badges"
         - "media"
         - "cava"
       center:
@@ -89,6 +92,22 @@ widgets:
         on_middle: "do_nothing"
         on_right: "do_nothing"
 
+  status_badges:
+    type: "yasb.custom.CustomWidget"
+    options:
+      label: "{data}"
+      label_alt: "{data}"
+      class_name: "status-badges-widget"
+      exec_options:
+        run_cmd: "python %USERPROFILE%/.config/yasb/status_badges.py"
+        run_interval: 3000
+        return_format: "string"
+        hide_empty: true
+      callbacks:
+        on_left: "exec python %USERPROFILE%/.config/yasb/status_badges.py --toggle-caffeine"
+        on_middle: "exec %USERPROFILE%/.glzr/flow/glazewm-flow.exe pomo stop"
+        on_right: "exec %USERPROFILE%/.glzr/flow/glazewm-flow.exe deep-work"
+
   media:
     type: "yasb.media.MediaWidget"
     options:
@@ -96,7 +115,8 @@ widgets:
       label_alt: "\udb80\udf87 {title}"
       hide_empty: true
       controls_hide: true
-      show_thumbnail: false
+      show_thumbnail: true
+      thumbnail_edge_fade: true
       max_field_size:
         label: 36
         label_alt: 46
@@ -295,6 +315,7 @@ widgets:
         direction: "down"
       callbacks:
         on_left: "toggle_label"
+        on_middle: "exec %USERPROFILE%/.glzr/control-center/glazewm-control-center.exe"
         on_right: "toggle_calendar"
 
   memory:

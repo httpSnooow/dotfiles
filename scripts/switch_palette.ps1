@@ -19,6 +19,7 @@ param(
     [switch]$SkipWindhawkTheme,
     [switch]$NoAutoApproveWindhawkPrompts,
     [switch]$UseBaseVisualStyle,
+    [switch]$NoTransition,
     [switch]$DryRun
 )
 
@@ -291,6 +292,18 @@ try {
     # Skip live desktop process reloads when running in an isolated -HomeDir sandbox
     $isSandbox = [bool]$HomeDir
 
+    # Step 4b: Start DirectComposition screen-fade overlay (swww-style smooth crossfade masking theme reloads)
+    $transitionExe = Join-Path $effectiveHome ".glzr\wallpaper-transition\glazewm-wallpaper-transition.exe"
+    $transitionStarted = $false
+    if (-not $DryRun -and -not $isSandbox -and -not $NoTransition -and (Test-Path -LiteralPath $transitionExe)) {
+        try {
+            Start-Process -FilePath $transitionExe -ArgumentList @("--mode", "screen-fade", "--duration", "260", "--hold-timeout", "2400") -WindowStyle Hidden
+            $transitionStarted = $true
+            Start-Sleep -Milliseconds 120
+        } catch {
+        }
+    }
+
     # Step 5: tacky-borders IPC reload
     $tbExe = Join-Path $effectiveHome ".glzr\tacky-borders\tacky-borders.exe"
     if ($DryRun) {
@@ -537,9 +550,22 @@ try {
         }
     }
 
+    if ($transitionStarted -and (Test-Path -LiteralPath $transitionExe)) {
+        try {
+            Start-Process -FilePath $transitionExe -ArgumentList @("--signal-reveal") -WindowStyle Hidden
+        } catch {
+        }
+    }
+
     Write-Output "OK: switched palette to $presetStem"
     exit 0
 } finally {
+    if ($transitionStarted -and $transitionExe -and (Test-Path -LiteralPath $transitionExe)) {
+        try {
+            Start-Process -FilePath $transitionExe -ArgumentList @("--signal-reveal") -WindowStyle Hidden
+        } catch {
+        }
+    }
     if ($hasLock) {
         try { $mutex.ReleaseMutex() } catch {}
     }

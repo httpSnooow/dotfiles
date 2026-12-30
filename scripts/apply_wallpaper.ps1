@@ -15,6 +15,7 @@ param(
     [string]$LocalWallpapersPath = "",
     [string]$WallpaperEngineExe = "",
     [switch]$SkipLockScreen,
+    [switch]$NoTransition,
     [switch]$DryRun
 )
 
@@ -153,6 +154,27 @@ if ($parentDir -and -not (Test-Path -LiteralPath $parentDir)) {
 $jsonOut = if ($overrides.Count -eq 0) { "{}" } else { ($overrides | ConvertTo-Json -Depth 5) }
 Set-Content -LiteralPath $LocalWallpapersPath -Value $jsonOut -Encoding UTF8
 
+function Invoke-WallpaperTransition([string]$oldPath, [string]$newPath) {
+    if ($NoTransition -or $DryRun -or [bool]$HomeDir) { return }
+    if (-not $newPath -or -not (Test-Path -LiteralPath $newPath)) { return }
+    $trExe = Join-Path $effectiveHome ".glzr\wallpaper-transition\glazewm-wallpaper-transition.exe"
+    if (-not (Test-Path -LiteralPath $trExe)) { return }
+    try {
+        $trArgs = @("--mode", "grow", "--origin", "top-right", "--duration", "320", "--new", $newPath)
+        if ($oldPath -and (Test-Path -LiteralPath $oldPath)) {
+            $trArgs += @("--old", $oldPath)
+        }
+        Start-Process -FilePath $trExe -ArgumentList $trArgs -WindowStyle Hidden
+    } catch {
+    }
+}
+
+$prevStaticWallpaper = ""
+try {
+    $prevStaticWallpaper = [string](Get-ItemProperty -Path "HKCU:\Control Panel\Desktop" -Name "WallPaper" -ErrorAction SilentlyContinue).WallPaper
+} catch {
+}
+
 # 2. Apply via Wallpaper Engine + static desktop wallpaper
 $weExe = Find-WallpaperEngineExe $WallpaperEngineExe
 if ($Reset) {
@@ -174,6 +196,7 @@ if ($Reset) {
             $wt = Get-Content -LiteralPath $wtCfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
             $staticWp = [Environment]::ExpandEnvironmentVariables([string]$wt.wallpaper_static)
             if ($staticWp -and (Test-Path -LiteralPath $staticWp)) {
+                Invoke-WallpaperTransition $prevStaticWallpaper $staticWp
                 Set-StaticDesktopWallpaper $staticWp
             }
         } catch {
@@ -184,6 +207,7 @@ if ($Reset) {
         Start-Process -FilePath $weExe -ArgumentList @("-control", "openWallpaper", "-file", $File) -WindowStyle Hidden
     }
     try {
+        Invoke-WallpaperTransition $prevStaticWallpaper $File
         Set-StaticDesktopWallpaper $File
     } catch {
     }

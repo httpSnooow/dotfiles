@@ -1,6 +1,9 @@
-;; Configuração do Kanata
+;; Configuração do Kanata (v1.12+, compatível com ABNT2 00010416 e US-Intl via unicode)
 ;; Caps Lock (tap < 200ms)             -> Esc
 ;; Caps Lock (hold >= 200ms)           -> Layer Nav (HJKL setas globais, U/O Home/End, I/P PgDn/PgUp, Bspc palavra, D Del, Tab CapsLock)
+;; Caps Lock + Space (hold)            -> Layer Numpad sob a mão direita (UIO=789, JKL=456, M,.=123, N=0, H=., P=+, ;=-, Y=*)
+;; Tab (tap < 200ms / hold)            -> Tab / Layer Sym layout-independente (HJKL;=-(){}, YUIOP=_[]=,+, NM,.=`~|\, Q..G=^&*<>!@#$%)
+;; Left Shift (tap / hold)             -> One-Shot Shift (800ms) / Shift normal
 ;; Shift direito                       -> Layer Meh (mousemaster F13-F18 + WezTerm RCtrl + LAlt + LShift)
 ;; Atalho de emergência para fechar o Kanata: LCtrl + Espaço + Esc
 
@@ -8,51 +11,109 @@
   ;; Mantém desativado para o Kanata interceptar APENAS as teclas declaradas em defsrc
   ;; e não conflitar com hooks globais do GlazeWM / PowerToys / Flow Launcher / Espanso
   process-unmapped-keys no
-  ;; Reabilitado: como RShift e Caps agora usam layer-while-held (sem manter LAlt segurado),
-  ;; o bug de bitmask 0b10000 do mousemaster v96 não mata mais LAlt pelas costas do Kanata,
-  ;; e o Kanata volta a auto-corrigir keystates caso o foco mude para janelas elevadas.
+  ;; Reabilitado: layers dedicadas nunca mantêm LAlt segurado, evitando o bug 0b10000 do
+  ;; mousemaster v96 e mantendo os keystates sincronizados ao alternar para janelas elevadas.
   windows-sync-keystates yes
 )
 
 (defsrc
-  caps rsft tab bspc
-  d e f g h i j k l m o p s u v spc ;
+  tab  caps lsft rsft bspc spc
+  q    w    e    r    t    y    u    i    o    p
+  a    s    d    f    g    h    j    k    l    ;
+  v    n    m    ,    .
 )
 
 (defalias
-  ;; (tap-hold <tap-timeout-ms> <hold-timeout-ms> <tap-action> <hold-action>)
-  ;; Toque rápido = Esc; segurar = Navigation Layer (Caps Lock real em Caps+Tab)
+  ;; Caps Lock: toque rápido = Esc; segurar = Navigation Layer (Caps real em Caps+Tab, Numpad em Caps+Space)
   esc_nav  (tap-hold 0 200 esc (layer-while-held nav))
 
-  ;; Layer dedicada para Meh: segurar RShift não injeta nenhum modificador no Windows,
-  ;; eliminando (1) o bug 0b10000 do mousemaster v96 que injetava -LAlt a cada 1s e
-  ;; (2) entradas acidentais em Alt Menu Mode (SC_KEYMENU) em janelas sem barra de título.
+  ;; Tab: toque = Tab normal (preserva Alt+Tab / Ctrl+Tab / autocomplete); segurar com outra tecla = Symbol Layer
+  tab_sym  (tap-hold-release 200 200 tab (layer-while-held sym))
+
+  ;; Left Shift: toque solitário = One-Shot Shift (próxima letra maiúscula); segurar = Shift normal
+  oss_lsft (tap-hold-release 0 180 (one-shot-press 800 lsft) lsft)
+
+  ;; Layer Numpad (ativada segurando Caps + Space)
+  num_lyr  (layer-while-held num)
+
+  ;; Layer dedicada para Meh (RShift): sem manter LAlt segurado no Windows
   meh      (layer-while-held meh)
 
-  ;; Chords atômicos para o WezTerm (pressiona e solta em ~1ms com LCtrl envolvendo LAlt,
-  ;; nunca dispara "Stuck key detected: leftalt" no mousemaster nem menu modal do Windows).
+  ;; Chords atômicos para o WezTerm (~1ms)
   meh_e    (macro C-A-S-e)
   meh_h    (macro C-A-S-h)
   meh_v    (macro C-A-S-v)
+
+  ;; Símbolos layout-independentes via KEYEVENTF_UNICODE (funcionam igual em ABNT2 e US-Intl, sem dead keys)
+  u_dash   (unicode "-")
+  u_under  (unicode "_")
+  u_lpar   (unicode "(")
+  u_rpar   (unicode ")")
+  u_lbrc   (unicode "{")
+  u_rbrc   (unicode "}")
+  u_lbrk   (unicode "[")
+  u_rbrk   (unicode "]")
+  u_eq     (unicode "=")
+  u_plus   (unicode "+")
+  u_grv    (unicode "`")
+  u_tilde  (unicode "~")
+  u_pipe   (unicode "|")
+  u_bslh   (unicode \)
+  u_excl   (unicode "!")
+  u_at     (unicode "@")
+  u_hash   (unicode "#")
+  u_dlr    (unicode "$")
+  u_pct    (unicode "%")
+  u_caret  (unicode "^")
+  u_amp    (unicode "&")
+  u_star   (unicode "*")
+  u_lt     (unicode "<")
+  u_gt     (unicode ">")
+  u_dot    (unicode ".")
 )
 
 (deflayer base
-  @esc_nav @meh _ _
-  _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+  @tab_sym @esc_nav @oss_lsft @meh _ _
+  _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _
 )
 
-;; Mapeamento da layer Nav (segurar Caps Lock):
+;; Layer Nav (segurar Caps Lock):
 ;;   h / j / k / l : setas ← ↓ ↑ → em qualquer app
 ;;   u / o         : Home / End
 ;;   i / p         : PageDown / PageUp
 ;;   bspc / d      : Ctrl+Backspace (apagar palavra) / Delete
 ;;   tab           : Caps Lock real (toggle maiúsculas)
+;;   spc           : segura para ativar Layer Numpad sob a mão direita
 (deflayer nav
-  _ _ caps C-bspc
-  del _ _ _ left pgdn down up rght _ end pgup _ home _ _ _
+  caps _    _    _    C-bspc @num_lyr
+  _    _    _    _    _    _    home pgdn end  pgup
+  _    _    del  _    _    left down up   rght _
+  _    _    _    _    _
 )
 
-;; Mapeamento da layer Meh (segurar RShift):
+;; Layer Sym (segurar Tab — layout-independente em ABNT2 e US-Intl):
+;;   Mão direita (código): h=-  j=(  k=)  l={  ;=}  |  y=_  u=[  i=]  o==  p=+  |  n=`  m=~  ,=|  .=\
+;;   Mão esquerda:         q=^  w=&  e=*  r=<  t=>  |  a=!  s=@  d=#  f=$  g=%
+(deflayer sym
+  _    _    _    _    _    _
+  @u_caret @u_amp  @u_star @u_lt   @u_gt   @u_under @u_lbrk @u_rbrk @u_eq   @u_plus
+  @u_excl  @u_at   @u_hash @u_dlr  @u_pct  @u_dash  @u_lpar @u_rpar @u_lbrc @u_rbrc
+  _    @u_grv   @u_tilde @u_pipe @u_bslh
+)
+
+;; Layer Numpad (segurar Caps + Space):
+;;   u i o : 7 8 9   |   j k l : 4 5 6   |   m , . : 1 2 3   |   n : 0
+;;   h : .           |   p : +           |   ; : -           |   y : *
+(deflayer num
+  _    _    _    _    bspc _
+  _    _    _    _    _    @u_star 7    8    9    @u_plus
+  _    _    _    _    _    @u_dot  4    5    6    @u_dash
+  _    0    1    2    3
+)
+
+;; Layer Meh (segurar RShift):
 ;;   f   : f13 (mousemaster Hint Grid)
 ;;   spc : f14 (mousemaster UI Hints)
 ;;   m   : f15 (mousemaster Normal Mode)
@@ -61,6 +122,8 @@
 ;;   ;   : f18 (mousemaster Position History)
 ;;   e/h/v : WezTerm (toggle-colorscheme / split right / split down)
 (deflayer meh
-  _ _ _ _
-  _ @meh_e f13 f16 @meh_h _ _ _ _ f15 _ _ f17 _ @meh_v f14 f18
+  _    _    _    _    _    f14
+  _    _    @meh_e _  _    _    _    _    _    _
+  _    f17  _    f13  f16  @meh_h _  _    _    f18
+  @meh_v _  f15  _    _
 )

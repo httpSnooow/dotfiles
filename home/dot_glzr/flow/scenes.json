@@ -1,0 +1,31 @@
+{
+  "dev": {
+    "description": "Terminal WS1 + IDE WS2 + Browser WS3",
+    "focusWorkspace": "1",
+    "enableDeepWork": false,
+    "slots": [
+      { "target": "term", "workspace": "1", "spawnIfMissing": true },
+      { "target": "code", "workspace": "2", "spawnIfMissing": true },
+      { "target": "zen",  "workspace": "3", "spawnIfMissing": false }
+    ]
+  },
+  "review": {
+    "description": "Browser PRs WS1 + Terminal gh-dash/lazygit WS2",
+    "focusWorkspace": "1",
+    "enableDeepWork": false,
+    "slots": [
+      { "target": "zen",  "workspace": "1", "spawnIfMissing": true },
+      { "target": "term", "workspace": "2", "spawnIfMissing": true }
+    ]
+  },
+  "study": {
+    "description": "Deep Work ON + Browser/PDF WS1 + Terminal WS2",
+    "focusWorkspace": "1",
+    "enableDeepWork": true,
+    "slots": [
+      { "target": "zen",    "workspace": "1", "spawnIfMissing": true },
+      { "target": "sioyek", "workspace": "9", "spawnIfMissing": false },
+      { "target": "term",   "workspace": "2", "spawnIfMissing": false }
+    ]
+  }
+}

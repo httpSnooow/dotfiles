@@ -42,6 +42,8 @@ def _humanize_glaze_cmd(cmd: str) -> str:
         return "Open palette switcher (theme picker + Ctrl+B square/rounded borders)"
     if "glazewm-workspace-overview-send.exe" in c or "glazewm-workspace-overview.exe" in c:
         return "Open Workspace Overview (fullscreen hyprexpo 5x2 grid + Tab fuzzy window jumper)"
+    if "glazewm-control-center.exe" in c:
+        return "Open Flow Control Center (Bento toggles, Volume/DDC-CI/Night Light sliders & Now Playing)"
     if "glazewm-flow.exe" in c:
         parts = c.split()
         if "focus-or-spawn" in parts:
@@ -50,6 +52,10 @@ def _humanize_glaze_cmd(cmd: str) -> str:
             return f"Run-or-Raise {app} (focus, cycle or launch)"
         if "deep-work" in parts:
             return "Toggle Deep Work Focus Mode (DND + stash chat/distractions)"
+        if "capture" in parts:
+            return "Quick Capture modal (append timestamped note + context to scratchpad.md)"
+        if "scene" in parts:
+            return "Launch declarative GlazeWM project scene"
         return "GlazeWM Flow action"
     if "glazewm-scratchpad-send.exe" in c or "glazewm-scratchpad.exe" in c:
         action = c.split()[-1].lower()
@@ -215,6 +221,11 @@ def parse_sioyek(path: Path) -> list[dict[str, str]]:
 CURATED_ENTRIES: list[dict[str, str]] = [
     {"keys": "Alt + N", "title": "Alt + N  —  Open Notification Center drawer (YASB swaync)", "sub": "[YASB] Grouped notifications, dismiss, clear & DND", "source": "YASB"},
     {"keys": "Alt + Shift + N", "title": "Alt + Shift + N  —  Toggle Do Not Disturb (Focus Assist + OSD)", "sub": "[OSD] Instant Focus Assist PriorityOnly toggle", "source": "OSD"},
+    {"keys": "Alt + Shift + I", "title": "Alt + Shift + I  —  Toggle Caffeine (inhibit idle-daemon screen dim)", "sub": "[YASB / Idle] Shows CAFF badge on YASB bar while active (or `caffeine` in pwsh)", "source": "YASB"},
+    {"keys": "Alt + Shift + G", "title": "Alt + Shift + G  —  Quick Capture modal -> ~/Documents/scratchpad.md", "sub": "[GlazeFlow] Append timestamp + active window context + note (Enter save, Esc cancel)", "source": "GlazeWM"},
+    {"keys": "scene [dev|review|study]", "title": "scene [dev|review|study]  —  Declarative GlazeWM Project Scene launcher", "sub": "[PowerShell / GlazeFlow] Position terminal, IDE, browser & Deep Work in one command", "source": "PowerShell"},
+    {"keys": "pomo [25|50|stop|status]", "title": "pomo [25|50|stop|status]  —  Pomodoro focus timer in YASB status bar", "sub": "[PowerShell / YASB] Auto-started with Deep Work (Alt+Shift+X); middle-click YASB pill stops", "source": "PowerShell"},
+    {"keys": "circadian [-Install|-Uninstall|-Status]", "title": "circadian [-Install|-Uninstall|-Status]  —  Optional circadian Dark/Light & Night Light scheduler", "sub": "[PowerShell] Opt-in ScheduledTask switching Dark/Light & Night Light by time window", "source": "PowerShell"},
     {"keys": "Ctrl + Alt + M", "title": "Ctrl + Alt + M  —  Toggle Microphone Mute (OSD + YASB)", "sub": "[OSD] Core Audio capture mute toggle", "source": "OSD"},
     {"keys": "Ctrl + Alt + N", "title": "Ctrl + Alt + N  —  Toggle Night Light / hyprsunset (4200K <-> 6500K)", "sub": "[OSD] Hardware GPU gamma temperature toggle", "source": "OSD"},
     {"keys": "Ctrl + Alt + F9 / F10", "title": "Ctrl + Alt + F9 / F10  —  Night Light warmer / cooler (-300K / +300K)", "sub": "[OSD] Fine-tune screen color temperature (2700K..6500K)", "source": "OSD"},
@@ -239,6 +250,10 @@ CURATED_ENTRIES: list[dict[str, str]] = [
     {"keys": "Ctrl + Shift + S", "title": "Ctrl + Shift + S  —  Project Sessionizer (named tab in project)", "sub": "[WezTerm] Fuzzy zoxide project picker", "source": "WezTerm"},
     {"keys": "Ctrl + Shift + Alt + S", "title": "Ctrl + Shift + Alt + S  —  Project Sessionizer dev layout (2 panes 65/35)", "sub": "[WezTerm] Named tab + side pane in project", "source": "WezTerm"},
     {"keys": "Ctrl + R", "title": "Ctrl + R  —  Atuin offline shell history (filter by dir/session/exit code)", "sub": "[PowerShell] Enter run, Tab edit, Ctrl+R cycles filters", "source": "PowerShell"},
+    {"keys": "Ctrl + Alt + D / fcd", "title": "Ctrl + Alt + D / fcd  —  Fuzzy directory jump (fd + fzf + eza preview)", "sub": "[PowerShell] Jump into subdirectories under current tree (Alt+C reserved by GlazeWM)", "source": "PowerShell"},
+    {"keys": "Ctrl + Alt + F / rgi", "title": "Ctrl + Alt + F / rgi  —  Live ripgrep fuzzy search + bat preview", "sub": "[PowerShell] Opens exact matched line in Neovim (or -Code for VS Code)", "source": "PowerShell"},
+    {"keys": "gw [-Add|-Remove|-Dev]", "title": "gw [-Add|-Remove|-Dev]  —  Fuzzy Git Worktree Manager", "sub": "[PowerShell] Create, switch or prune parallel worktrees (great for AI agents)", "source": "PowerShell"},
+    {"keys": "fgb / fgl / fgs", "title": "fgb / fgl / fgs  —  fzf-git branches, commits (Delta) & stashes", "sub": "[PowerShell] Switch branch, browse commits & copy hash, or apply/pop stashes", "source": "PowerShell"},
     {"keys": "p / pdev / pn", "title": "p / pdev / pn  —  Project sessionizer (cd / tab+split / new window)", "sub": "[PowerShell] fzf over zoxide with eza preview", "source": "PowerShell"},
     {"keys": "Ctrl + Alt + H / J / K / L", "title": "Ctrl + Alt + H / J / K / L  —  Focus pane Left / Down / Up / Right", "sub": "[WezTerm] Pane navigation with focus trail", "source": "WezTerm"},
     {"keys": "Ctrl + Shift + U / I / O / P", "title": "Ctrl + Shift + U / I / O / P  —  Resize pane Left / Down / Up / Right", "sub": "[WezTerm] Adjust pane size", "source": "WezTerm"},

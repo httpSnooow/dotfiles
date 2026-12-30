@@ -30,8 +30,8 @@ def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam(palette, all
     assert "type: Glow" in tb_text
     assert "opacity: 0.45" in tb_text
 
-    # Overlays & launchers ignored (zebar removed; glazewm-daemon & glazewm-osd covered)
-    for ignored in ('"glazewm-daemon"', '"glazewm-focus-trail"', '"glazewm-osd"', '"glazewm-power-menu"', '"yasb"', '"Flow.Launcher"', '"copyq"', '"AutoHideMouseCursor"', '"mousemaster"'):
+    # Overlays & launchers ignored (zebar removed; glazewm-daemon, watchdog & glazewm-osd covered)
+    for ignored in ('"glazewm-daemon"', '"glazewm-daemon-watch"', '"glazewm-focus-trail"', '"glazewm-osd"', '"glazewm-power-menu"', '"yasb"', '"Flow.Launcher"', '"copyq"', '"AutoHideMouseCursor"', '"mousemaster"'):
         assert ignored in tb_text, f"tacky-borders missing ignore rule for {ignored}"
     assert 'name: "zebar"' not in tb_text, "stale zebar rule should be removed from tacky-borders"
 
@@ -50,10 +50,12 @@ def test_glazewm_hyprland_parity_config():
     assert "mousemaster.exe" in glaze_text
     assert 'window_process: {equals: "mousemaster"}' in glaze_text
 
-    # Unified daemon host + ultra-fast C triggers wired on directional & scratchpad bindings
+    # Unified daemon host + pure-C watchdog + ultra-fast C triggers wired on directional & scratchpad bindings
+    assert "glazewm-daemon-watch.exe" in glaze_text
     assert "glazewm-daemon.exe" in glaze_text
     assert "glazewm-daemon.exe --stop" in glaze_text
     assert 'window_process: {equals: "glazewm-daemon"}' in glaze_text
+    assert 'window_process: {equals: "glazewm-daemon-watch"}' in glaze_text
     assert "glazewm-smart-focus-send.exe left" in glaze_text
     assert "glazewm-smart-focus-send.exe right" in glaze_text
     assert "glazewm-smart-focus-send.exe up" in glaze_text
@@ -85,10 +87,12 @@ def test_glazewm_hyprland_parity_config():
     assert "glazewm-flow.exe focus-or-spawn code" in glaze_text
     assert "glazewm-flow.exe focus-or-spawn discord" in glaze_text
     assert "glazewm-flow.exe deep-work" in glaze_text
+    assert "glazewm-flow.exe capture" in glaze_text
     assert 'bindings: ["alt+shift+z"]' in glaze_text
     assert 'bindings: ["alt+shift+c"]' in glaze_text
     assert 'bindings: ["alt+shift+m"]' in glaze_text
     assert 'bindings: ["alt+shift+x"]' in glaze_text
+    assert 'bindings: ["alt+shift+g"]' in glaze_text
     assert 'commands: ["move --workspace 2"]' in glaze_text
     assert 'window_process: {equals: "Code"}' in glaze_text
     assert 'commands: ["move --workspace 7"]' in glaze_text
@@ -217,6 +221,7 @@ def test_unified_daemon_sources_tracked_without_runtime_artifacts():
         "build.ps1",
         "src/Program.cs",
         "src/DaemonSupervisor.cs",
+        "src/watch.c",
         "tests/RunTests.cs",
     ):
         assert (dm_root / rel).is_file(), f"Missing tracked daemon file: {rel}"
@@ -285,7 +290,7 @@ def test_flow_helper_sources_tracked_and_csharp_tests_pass(tmp_path):
     import subprocess
 
     flow_root = REPO_ROOT / "home" / "dot_glzr" / "flow"
-    for rel in ("build.ps1", "src/FlowEngine.cs", "src/Program.cs", "tests/RunTests.cs"):
+    for rel in ("build.ps1", "scenes.json", "src/FlowEngine.cs", "src/QuickCaptureForm.cs", "src/Program.cs", "tests/RunTests.cs"):
         assert (flow_root / rel).is_file(), f"Missing tracked flow helper file: {rel}"
 
     for pattern in ("*.exe", "*.pdb", "*.log", "deep-work-state.json"):
@@ -335,14 +340,149 @@ def test_espanso_and_kanata_nav_layer_configured():
     assert '"espansod"' in tb_text
     assert '"glazewm-flow"' in tb_text
 
-    kanata_text = (REPO_ROOT / "home" / "AppData" / "Roaming" / "kanata" / "kanata.kbd").read_text(encoding="utf-8")
+    kanata_path = REPO_ROOT / "home" / "AppData" / "Roaming" / "kanata" / "kanata.kbd"
+    kanata_text = kanata_path.read_text(encoding="utf-8")
     assert "process-unmapped-keys no" in kanata_text
     assert "windows-sync-keystates yes" in kanata_text
     assert "(layer-while-held nav)" in kanata_text
     assert "(layer-while-held meh)" in kanata_text
-    assert "(deflayer nav" in kanata_text
-    for token in ("left", "down", "up", "rght", "home", "end", "pgdn", "pgup", "C-bspc", "caps"):
+    assert "(layer-while-held sym)" in kanata_text
+    assert "(layer-while-held num)" in kanata_text
+    assert "(one-shot-press 800 lsft)" in kanata_text
+    for layer in ("(deflayer nav", "(deflayer sym", "(deflayer num", "(deflayer meh"):
+        assert layer in kanata_text, f"Missing Kanata layer: {layer}"
+    for token in ("left", "down", "up", "rght", "home", "end", "pgdn", "pgup", "C-bspc", "caps", "(unicode"):
         assert token in kanata_text
+
+    # Validate syntax with the real Kanata TTY parser when installed
+    import os
+    import subprocess
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    if local_app:
+        matches = list(pathlib.Path(local_app).glob("Microsoft/WinGet/Packages/*kanata*/kanata_windows_tty_winIOv2_x64.exe"))
+        if matches:
+            chk = subprocess.run([str(matches[0]), "--check", "--cfg", str(kanata_path)], capture_output=True, text=True, check=False)
+            assert chk.returncode == 0, f"Kanata --check failed:\n{chk.stdout}\n{chk.stderr}"
+
+
+def test_control_center_sources_wiring_and_csharp_tests(tmp_path):
+    import subprocess
+
+    cc_root = REPO_ROOT / "home" / "dot_glzr" / "control-center"
+    for rel in (
+        "build.ps1",
+        "src/ControlCenterTheme.cs",
+        "src/ControlCenterModel.cs",
+        "src/SystemBridge.cs",
+        "src/ControlCenterForm.cs",
+        "src/Program.cs",
+        "tests/RunTests.cs",
+    ):
+        assert (cc_root / rel).is_file(), f"Missing tracked control-center file: {rel}"
+
+    for pattern in ("*.exe", "*.pdb", "*.log"):
+        for bad in cc_root.rglob(pattern):
+            raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
+
+    glaze_cfg = (REPO_ROOT / "home" / "dot_glzr" / "glazewm" / "config.yaml.tmpl").read_text(encoding="utf-8")
+    assert "glazewm-control-center.exe" in glaze_cfg
+    assert 'bindings: ["alt+shift+o"]' in glaze_cfg
+    assert '{equals: "glazewm-control-center"}' in glaze_cfg
+
+    tb_cfg = (REPO_ROOT / "home" / "dot_config" / "tacky-borders" / "config.yaml").read_text(encoding="utf-8")
+    assert '"glazewm-control-center"' in tb_cfg
+
+    yasb_cfg = (REPO_ROOT / "home" / "dot_config" / "yasb" / "config.yaml").read_text(encoding="utf-8")
+    assert "glazewm-control-center.exe" in yasb_cfg
+
+    hook = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
+    assert "controlcenter" in hook and "dot_glzr/control-center/src/ControlCenterForm.cs" in hook
+
+    csc = pathlib.Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
+    if csc.is_file():
+        out_exe = tmp_path / "cc_tests.exe"
+        comp = subprocess.run(
+            [
+                str(csc),
+                "/nologo",
+                "/target:exe",
+                f"/out:{out_exe}",
+                "/r:System.dll",
+                "/r:System.Core.dll",
+                "/r:System.Drawing.dll",
+                "/r:System.Management.dll",
+                "/r:System.Runtime.dll",
+                "/r:System.Windows.Forms.dll",
+                "/r:System.Web.Extensions.dll",
+                r"/r:C:\Windows\System32\WinMetadata\Windows.Foundation.winmd",
+                r"/r:C:\Windows\System32\WinMetadata\Windows.Media.winmd",
+                r"/r:C:\Windows\System32\WinMetadata\Windows.Storage.winmd",
+                str(cc_root / "src" / "ControlCenterTheme.cs"),
+                str(cc_root / "src" / "ControlCenterModel.cs"),
+                str(cc_root / "src" / "SystemBridge.cs"),
+                str(cc_root / "tests" / "RunTests.cs"),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert comp.returncode == 0, f"GlazeControlCenter C# test compile failed:\n{comp.stdout}\n{comp.stderr}"
+        run = subprocess.run([str(out_exe)], capture_output=True, text=True, check=False)
+        assert run.returncode == 0, f"GlazeControlCenter C# tests failed:\n{run.stdout}\n{run.stderr}"
+
+
+def test_wallpaper_transition_sources_wiring_and_csharp_tests(tmp_path):
+    import subprocess
+
+    wt_root = REPO_ROOT / "home" / "dot_glzr" / "wallpaper-transition"
+    for rel in (
+        "build.ps1",
+        "src/TransitionMath.cs",
+        "src/DCompTransitionStage.cs",
+        "src/Program.cs",
+        "tests/RunTests.cs",
+    ):
+        assert (wt_root / rel).is_file(), f"Missing tracked wallpaper-transition file: {rel}"
+
+    for pattern in ("*.exe", "*.pdb", "*.log"):
+        for bad in wt_root.rglob(pattern):
+            raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
+
+    apply_wp = (REPO_ROOT / "scripts" / "apply_wallpaper.ps1").read_text(encoding="utf-8")
+    assert "glazewm-wallpaper-transition.exe" in apply_wp
+    assert "[switch]$NoTransition" in apply_wp
+
+    sw_pal = (REPO_ROOT / "scripts" / "switch_palette.ps1").read_text(encoding="utf-8")
+    assert "glazewm-wallpaper-transition.exe" in sw_pal
+    assert "--signal-reveal" in sw_pal
+
+    hook = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
+    assert "wptransition" in hook and "dot_glzr/wallpaper-transition/src/DCompTransitionStage.cs" in hook
+
+    csc = pathlib.Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
+    if csc.is_file():
+        out_exe = tmp_path / "wt_tests.exe"
+        comp = subprocess.run(
+            [
+                str(csc),
+                "/nologo",
+                "/target:exe",
+                f"/out:{out_exe}",
+                "/r:System.dll",
+                "/r:System.Core.dll",
+                "/r:System.Drawing.dll",
+                "/r:System.Windows.Forms.dll",
+                str(wt_root / "src" / "TransitionMath.cs"),
+                str(wt_root / "tests" / "RunTests.cs"),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert comp.returncode == 0, f"GlazeWallpaperTransition C# test compile failed:\n{comp.stdout}\n{comp.stderr}"
+        run = subprocess.run([str(out_exe)], capture_output=True, text=True, check=False)
+        assert run.returncode == 0, f"GlazeWallpaperTransition C# tests failed:\n{run.stdout}\n{run.stderr}"
+
 
 
 
