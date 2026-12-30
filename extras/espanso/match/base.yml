@@ -37,15 +37,15 @@ matches:
         params:
           format: "%d/%m/%Y"
 
-  # --- Identity & Links ---
+  # --- Identity & Links (override in untracked match/personal.yml) ---
   - trigger: ":email"
-    replace: "gededeus@gmail.com"
+    replace: "you@example.com"
 
   - trigger: ":gh"
-    replace: "https://github.com/httpSnooow"
+    replace: "https://github.com/your-username"
 
   - trigger: ":li"
-    replace: "https://linkedin.com/in/gedo"
+    replace: "https://linkedin.com/in/your-handle"
 
   # --- Symbols & Typography ---
   - trigger: ":->"
@@ -83,18 +83,18 @@ matches:
     replace: "```\n$|$\n```"
 
   - trigger: ":todo"
-    replace: "// TODO(gui): "
+    replace: "// TODO: "
 
   - trigger: ":fixme"
-    replace: "// FIXME(gui): "
+    replace: "// FIXME: "
 
   - trigger: ":pr"
     replace: |
-      ## Resumo
+      ## Summary
       $|$
 
-      ## Mudanças
+      ## Changes
       - 
 
-      ## Validação
-      - [ ] Testes executados
+      ## Verification
+      - [ ] Tests executed

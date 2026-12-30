@@ -67,11 +67,14 @@ return {
     table.insert(header_val, "")
     table.insert(header_hl, {})
 
+    local prompt_user = vim.env.DOTFILES_PROMPT_USER or vim.env.USERNAME or "user"
+    local prompt_host = vim.env.DOTFILES_GITHUB_USER or vim.fn.hostname()
+
     local prompt_line_1, prompt_hl_1 = build_segmented_line({
       { "AlphaPromptBracket", "┌[" },
-      { "AlphaPromptUser",    "gui" },
+      { "AlphaPromptUser",    prompt_user },
       { "AlphaPromptAt",      "@" },
-      { "AlphaPromptHost",    "httpSnooow" },
+      { "AlphaPromptHost",    prompt_host },
       { "AlphaPromptBracket", "]" },
     })
     table.insert(header_val, prompt_line_1)

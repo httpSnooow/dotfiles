@@ -1,11 +1,48 @@
-{{- /* Chezmoi init configuration template — portable across personal & work machines */ -}}
-{{- $profile := env "DOTFILES_PROFILE" | default "personal" -}}
-{{- $gitName := env "DOTFILES_GIT_NAME" | default "httpSnooow" -}}
-{{- $gitEmail := env "DOTFILES_GIT_EMAIL" | default "gededeus@gmail.com" -}}
-{{- $promptUser := env "DOTFILES_PROMPT_USER" | default "gui" -}}
+{{- /* Chezmoi init configuration template — portable across personal, work & forked machines */ -}}
+{{- $interactive := stdinIsATTY -}}
+{{- $profile := env "DOTFILES_PROFILE" -}}
+{{- if not $profile -}}
+{{-   if $interactive -}}
+{{-     $profile = promptStringOnce . "profile" "Machine profile (personal/work)" "personal" -}}
+{{-   else -}}
+{{-     $profile = "personal" -}}
+{{-   end -}}
+{{- end -}}
+{{- $gitName := env "DOTFILES_GIT_NAME" -}}
+{{- if not $gitName -}}
+{{-   if $interactive -}}
+{{-     $gitName = promptStringOnce . "git_name" "Git user.name" .chezmoi.username -}}
+{{-   else -}}
+{{-     $gitName = "Your Name" -}}
+{{-   end -}}
+{{- end -}}
+{{- $gitEmail := env "DOTFILES_GIT_EMAIL" -}}
+{{- if not $gitEmail -}}
+{{-   if $interactive -}}
+{{-     $gitEmail = promptStringOnce . "git_email" "Git user.email" "" -}}
+{{-   else -}}
+{{-     $gitEmail = "you@example.com" -}}
+{{-   end -}}
+{{- end -}}
+{{- $promptUser := env "DOTFILES_PROMPT_USER" -}}
+{{- if not $promptUser -}}
+{{-   if $interactive -}}
+{{-     $promptUser = promptStringOnce . "prompt_user" "Short shell prompt username" .chezmoi.username -}}
+{{-   else -}}
+{{-     $promptUser = .chezmoi.username -}}
+{{-   end -}}
+{{- end -}}
+{{- $githubUser := env "DOTFILES_GITHUB_USER" -}}
+{{- if not $githubUser -}}
+{{-   if $interactive -}}
+{{-     $githubUser = promptStringOnce . "github_user" "GitHub username (optional)" .chezmoi.hostname -}}
+{{-   else -}}
+{{-     $githubUser = .chezmoi.hostname -}}
+{{-   end -}}
+{{- end -}}
 {{- $ageRecipient := env "DOTFILES_AGE_RECIPIENT" | default "" -}}
-# Configuração do chezmoi para Windows (gerada via .chezmoi.toml.tmpl)
-# Mais info: https://chezmoi.io/reference/configuration-file/
+# Chezmoi configuration for Windows 11 (generated via .chezmoi.toml.tmpl)
+# Reference: https://chezmoi.io/reference/configuration-file/
 
 [git]
     autoCommit = false
@@ -27,3 +64,4 @@ encryption = "age"
     git_name = {{ $gitName | quote }}
     git_email = {{ $gitEmail | quote }}
     prompt_user = {{ $promptUser | quote }}
+    github_user = {{ $githubUser | quote }}

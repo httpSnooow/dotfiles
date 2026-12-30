@@ -39,14 +39,14 @@
     "command": "node %USERPROFILE%\\.gemini\\antigravity-cli\\title.mjs"
   },
   "trustedWorkspaces": [
-    "{{ .chezmoi.homeDir | replace `/` `\\` }}",
+    "{{ .chezmoi.homeDir | replace `/` `\\` }}"{{- if eq (get . "github_user" | default "") "httpSnooow" }},
     "{{ .chezmoi.homeDir | replace `/` `\\` }}\\downloads\\redes",
     "{{ .chezmoi.homeDir | replace `/` `\\` }}\\desktop\\CostDeSoft",
     "{{ .chezmoi.homeDir | replace `/` `\\` }}\\desktop\\PIASI 2026_2 - 2027_1",
     "{{ .chezmoi.homeDir | replace `/` `\\` }}\\Desktop\\shortcuts",
     "{{ .chezmoi.homeDir | replace `/` `\\` }}\\desktop\\httpSnooow",
     "{{ .chezmoi.homeDir | replace `/` `\\` }}\\Desktop\\portfolio",
-    "{{ .chezmoi.homeDir | replace `/` `\\` }}\\Desktop\\vpe"
+    "{{ .chezmoi.homeDir | replace `/` `\\` }}\\Desktop\\vpe"{{- end }}
   ],
   "useTerminalCursor": true
 }

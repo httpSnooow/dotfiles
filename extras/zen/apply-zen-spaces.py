@@ -24,12 +24,22 @@ from typing import Any
 
 MOZLZ4_MAGIC = b"mozLz40\0"
 
-DEFAULT_PROFILE = (
-    pathlib.Path(os.environ.get("APPDATA", pathlib.Path.home() / "AppData" / "Roaming"))
-    / "zen"
-    / "Profiles"
-    / "6lejpm5c.Default (release)"
-)
+def _discover_default_profile() -> pathlib.Path:
+    profiles_root = (
+        pathlib.Path(os.environ.get("APPDATA", pathlib.Path.home() / "AppData" / "Roaming"))
+        / "zen"
+        / "Profiles"
+    )
+    if profiles_root.is_dir():
+        candidates = sorted(
+            p for p in profiles_root.iterdir() if p.is_dir() and ".Default" in p.name
+        )
+        if candidates:
+            return candidates[0]
+    return profiles_root / "6lejpm5c.Default (release)"
+
+
+DEFAULT_PROFILE = _discover_default_profile()
 
 SMOKED_THEME: dict[str, Any] = {
     "type": "gradient",
@@ -76,9 +86,11 @@ DEFAULT_EXTERNAL_ROUTE = "most-recent-space"
 
 # Native Zen URL bar search shortcuts (loaded as UserSearchEngine via search.json.mozlz4)
 # Triggered directly in Ctrl+T / floating URL bar: e.g. "yt lofi", "tw gaules", "gh nestjs", "lc two sum"
+_GITHUB_USER = os.environ.get("DOTFILES_GITHUB_USER", "httpSnooow")
+
 CUSTOM_SEARCH_ENGINES: list[tuple[str, str, str]] = [
     ("gh", "GitHub", "https://github.com/search?q={searchTerms}"),
-    ("ghs", "My GitHub Repos", "https://github.com/httpSnooow?tab=repositories&q={searchTerms}"),
+    ("ghs", "My GitHub Repos", f"https://github.com/{_GITHUB_USER}?tab=repositories&q={{searchTerms}}"),
     ("ghr", "GitHub Repo", "https://github.com/{searchTerms}"),
     ("lc", "LeetCode", "https://leetcode.com/problemset/?search={searchTerms}"),
     ("cf", "Codeforces", "https://codeforces.com/problemset?tags={searchTerms}"),

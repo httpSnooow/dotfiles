@@ -1,0 +1,12 @@
+# Machine-local Espanso identity snippets (copy to ~/scoop/persist/espanso/.espanso/match/personal.yml)
+# Kept outside Git so personal emails/links are never committed to forks.
+
+matches:
+  - trigger: ":myemail"
+    replace: "you@example.com"
+
+  - trigger: ":mygh"
+    replace: "https://github.com/your-username"
+
+  - trigger: ":myli"
+    replace: "https://linkedin.com/in/your-handle"

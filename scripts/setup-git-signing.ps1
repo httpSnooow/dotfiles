@@ -11,12 +11,22 @@
     4. Exibe a chave pública e o comando `gh` para cadastrá-la como Signing Key no GitHub.
 #>
 param(
-    [string]$Email = "gededeus@gmail.com",
+    [string]$Email = "",
     [string]$KeyPath = (Join-Path $env:USERPROFILE ".ssh\id_ed25519"),
     [switch]$ForceConfig
 )
 
 $ErrorActionPreference = "Stop"
+
+if ([string]::IsNullOrWhiteSpace($Email)) {
+    $gitCmd = Get-Command git -ErrorAction SilentlyContinue
+    if ($gitCmd) {
+        $Email = (& $gitCmd.Source config --global user.email 2>$null | Out-String).Trim()
+    }
+}
+if ([string]::IsNullOrWhiteSpace($Email)) {
+    throw "No email provided and 'git config --global user.email' is empty. Pass -Email <you@example.com>."
+}
 
 $sshDir = Split-Path -Parent $KeyPath
 if (-not (Test-Path -LiteralPath $sshDir)) {
