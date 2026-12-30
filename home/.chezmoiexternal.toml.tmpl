@@ -1,0 +1,17 @@
+# External binary assets fetched declaratively by chezmoi (keeps Git working tree lean).
+# Published via GitHub Release: https://github.com/httpSnooow/dotfiles/releases/tag/assets-v1
+# Verify integrity via SHA-256; refresh cached archives every 30 days.
+
+["Pictures/wallpapers"]
+    type = "archive"
+    url = "https://github.com/httpSnooow/dotfiles/releases/download/assets-v1/wallpapers-v1.zip"
+    exact = true
+    refreshPeriod = "720h"
+    checksum.sha256 = "8fcc58dd184c3c39343fe55c4aedf1f9a9d3ee75718ba5a67781ca56197a16c9"
+
+[".local/share/chezmoi-assets/AYU"]
+    type = "archive"
+    url = "https://github.com/httpSnooow/dotfiles/releases/download/assets-v1/ayu-msstyles-v1.zip"
+    exact = true
+    refreshPeriod = "720h"
+    checksum.sha256 = "9cf61a233f89ee648f1cfff386abab681b58b698fda24dd0d7de1eafc8193b30"

@@ -19,8 +19,19 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 WIN_THEMES = REPO_ROOT / "extras" / "windows-themes"
 PALETTES_DIR = REPO_ROOT / "home" / "dot_config" / "colors" / "palettes"
-AYU_DARK = WIN_THEMES / "AYU" / "AYU - Dark (Night) NA.msstyles"
-AYU_LIGHT = WIN_THEMES / "AYU" / "AYU - Light NA.msstyles"
+def _resolve_ayu_asset(filename: str) -> Path:
+    for cand in (
+        WIN_THEMES / "AYU" / filename,
+        Path.home() / ".local" / "share" / "chezmoi-assets" / "AYU" / filename,
+        Path(os.path.expandvars(r"%SystemRoot%\Resources\Themes\AYU")) / filename,
+    ):
+        if cand.is_file():
+            return cand
+    return WIN_THEMES / "AYU" / filename
+
+
+AYU_DARK = _resolve_ayu_asset("AYU - Dark (Night) NA.msstyles")
+AYU_LIGHT = _resolve_ayu_asset("AYU - Light NA.msstyles")
 
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
@@ -56,6 +67,13 @@ def _png_bytes(pixels: list[tuple[int, int, int, int]]) -> bytes:
     return buf.getvalue()
 
 
+_REQUIRES_AYU = pytest.mark.skipif(
+    not (AYU_DARK.is_file() and AYU_LIGHT.is_file()),
+    reason="External AYU .msstyles not fetched locally (managed via home/.chezmoiexternal.toml.tmpl)",
+)
+
+
+@_REQUIRES_AYU
 def test_variant_normal_parses_100_percent_and_recolors_dark_and_light():
     assert mr.RECOLOR_ALGORITHM_VERSION == 1
 
@@ -164,6 +182,7 @@ def test_recolor_png_preserves_alpha_and_skips_unchanged():
     assert m_px[2][:3] != (0xF2, 0x97, 0x18)
 
 
+@_REQUIRES_AYU
 def test_build_msstyles_end_to_end_dark_and_light_and_cache_hit(tmp_path):
     cache_dir = tmp_path / "cache"
     p_ef = pl.load_palette(PALETTES_DIR / "everforest-dark.yaml")
@@ -234,6 +253,7 @@ def test_prune_cache_preserves_shellstyle_and_survives_permission_error(tmp_path
     assert shell_dll.exists()
 
 
+@_REQUIRES_AYU
 def test_build_msstyles_cleans_up_tmp_on_validation_error(tmp_path, monkeypatch):
     p_ef = pl.load_palette(PALETTES_DIR / "everforest-dark.yaml")
     out_file = tmp_path / "broken.msstyles"
@@ -255,6 +275,7 @@ def test_build_msstyles_cleans_up_tmp_on_validation_error(tmp_path, monkeypatch)
     assert not list(tmp_path.glob("*.tmp"))
 
 
+@_REQUIRES_AYU
 def test_cli_builds_from_config_json(tmp_path):
     p_ef = pl.load_palette(PALETTES_DIR / "everforest-dark.yaml")
     out_path = tmp_path / "cli_cache" / "everforest-dark-deadbeef.msstyles"
@@ -309,7 +330,8 @@ def test_windows_theme_json_uses_programdata_not_localappdata_and_copyfile_for_a
         assert re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", rec["slug"])
         assert re.match(r"^[a-z0-9-]+-[0-9a-f]{8}$", rec["cache_key"])
         assert rec["cache_key"].startswith(f"{rec['slug']}-")
-        assert (REPO_ROOT / rec["base_repo_rel"]).is_file()
+        assert rec["base_repo_rel"] in pt._KNOWN_EXTERNAL_SHA256
+        assert (REPO_ROOT / "home" / ".chezmoiexternal.toml.tmpl").is_file()
         assert rec["output_path"] == rf"%ProgramData%\chezmoi-theme-sync\msstyles\{rec['cache_key']}.msstyles"
         assert "%LOCALAPPDATA%" not in rec["output_path"].upper()
         assert "%USERPROFILE%" not in rec["output_path"].upper()

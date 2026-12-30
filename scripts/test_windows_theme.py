@@ -101,19 +101,30 @@ def _parse_rgb_space(val: str) -> tuple[int, int, int]:
 
 
 def test_versioned_buttonless_visual_styles_and_rollback_exist():
-    required = [
-        WIN_THEMES / "AYU" / "AYU - Dark (Night) NA.msstyles",
-        WIN_THEMES / "AYU" / "AYU - Light NA.msstyles",
-        WIN_THEMES / "AYU" / "Icons" / "AYU - Dark.ico",
-        WIN_THEMES / "AYU" / "Icons" / "AYU - Light.ico",
+    # .theme descriptors remain tracked in git; binary AYU .msstyles/icons live in GitHub Release assets-v1
+    for theme_file in (
         WIN_THEMES / "AYU - Dark (Night) NA.theme",
         WIN_THEMES / "AYU - Light NA.theme",
-        # Rollback assets preserved
-        WIN_THEMES / "AYU" / "AYU - Dark (Night) mac-gray NA.msstyles",
-        WIN_THEMES / "AYU" / "AYU - Dark (Night) mac NA.msstyles",
-    ]
-    for path in required:
-        assert path.is_file() and path.stat().st_size > 0, f"Missing or empty asset: {path}"
+    ):
+        assert theme_file.is_file() and theme_file.stat().st_size > 0, f"Missing theme file: {theme_file}"
+
+    ext_toml = (REPO_ROOT / "home" / ".chezmoiexternal.toml.tmpl").read_text(encoding="utf-8")
+    assert '[".local/share/chezmoi-assets/AYU"]' in ext_toml
+    assert "ayu-msstyles-v1.zip" in ext_toml
+    assert "checksum.sha256" in ext_toml
+
+    local_ayu = Path.home() / ".local" / "share" / "chezmoi-assets" / "AYU"
+    if local_ayu.is_dir():
+        for rel in (
+            "AYU - Dark (Night) NA.msstyles",
+            "AYU - Light NA.msstyles",
+            "Icons/AYU - Dark.ico",
+            "Icons/AYU - Light.ico",
+            "AYU - Dark (Night) mac-gray NA.msstyles",
+            "AYU - Dark (Night) mac NA.msstyles",
+        ):
+            p = local_ayu / rel
+            assert p.is_file() and p.stat().st_size > 0, f"Missing local AYU asset: {p}"
 
 
 def test_render_windows_theme_json_dark_preset_byte_orders_and_schema():
@@ -502,11 +513,11 @@ def test_apply_windows_theme_dry_run_dark_and_light(tmp_path):
         cfg_file = tmp_path / f"{preset_name}.json"
         theme_file = tmp_path / f"{preset_name}.theme"
         data = json.loads(pt.render_windows_theme_json("", p))
-        # Point msstyles_active at the repo-versioned AYU file so dry-run stays hermetic
+        # Point msstyles_active at a synthetic local file so dry-run stays 100% hermetic
         # on clean CI runners without C:\Windows\Resources\Themes\AYU or ProgramData ACLs.
-        repo_msstyles = WIN_THEMES / "AYU" / Path(data["msstyles_active"]).name
-        assert repo_msstyles.is_file(), f"Missing repo visual style: {repo_msstyles}"
-        data["msstyles_active"] = str(repo_msstyles)
+        stub_msstyles = tmp_path / Path(data["msstyles_active"]).name
+        stub_msstyles.write_bytes(b"stub-msstyles")
+        data["msstyles_active"] = str(stub_msstyles)
         cfg_file.write_text(json.dumps(data), encoding="utf-8")
         theme_file.write_text(pt.render_windows_custom_theme("", p), encoding="utf-8")
 
