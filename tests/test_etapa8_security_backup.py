@@ -18,8 +18,7 @@ def test_etapa8_tools_tracked_across_manifests_and_doctor():
     assert by_name.get("restic") == "main"
 
     bs = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
-    for name in ('Name = "age"', 'Name = "sops"', 'Name = "restic"'):
-        assert name in bs
+    assert "home\\dot_config\\scoop\\packages.json" in bs
 
     doc = (REPO_ROOT / "scripts" / "dots-doctor.ps1").read_text(encoding="utf-8")
     for tool in ('"age"', '"sops"', '"restic"'):

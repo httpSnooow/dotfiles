@@ -4,8 +4,8 @@ set windows-shell := ["pwsh", "-NoLogo", "-NoProfile", "-Command"]
 default:
     @just --list
 
-# Run full local verification suite (palette parity, Python tests, C# tests, templates, secrets)
-check: palette-check test test-cs templates secrets
+# Run full local verification suite (palette parity, Python tests, C# tests, templates, E2E apply, secrets)
+check: palette-check test test-cs templates e2e secrets
 
 # Verify palette single-source-of-truth parity without modifying files
 palette-check:
@@ -30,6 +30,10 @@ lint-ps:
 # Verify all chezmoi templates parse and render without errors
 templates:
     python scripts/verify_templates.py
+
+# Verify E2E chezmoi apply (fork & opt-in modes) and bootstrap.ps1 -DryRun
+e2e:
+    python scripts/verify_e2e_apply.py
 
 # Scan repository for accidental secrets with gitleaks
 secrets:

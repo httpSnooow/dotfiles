@@ -4,8 +4,10 @@
     Modular bootstrap script to provision a clean Windows 11 machine with httpSnooow/dotfiles.
 
 .DESCRIPTION
-    Installs Scoop, buckets, CLI/desktop packages, applies dotfiles via chezmoi,
-    syncs external app configs, and installs editor extensions in user-space.
+    Installs Scoop, initializes the chezmoi dotfiles repository, installs declarative Scoop
+    (home/dot_config/scoop/packages.json) and WinGet (home/dot_config/packages/winget.json)
+    packages, delegates all dotfile/extras/daemon/theme deployment to `chezmoi apply`,
+    installs external standalone tools, and installs editor extensions in user-space.
     Supports modular flags (-DryRun, -SkipPackages, -SkipExtras, -SkipExtensions,
     -RunAdminSetup, -RepoUrl) for forks and selective adoption.
 
@@ -43,7 +45,7 @@ function Write-Header  {
 }
 
 # ---------------------------------------------------------------------------
-# 0. Check privileges (user-space default; elevation only for Admin phase)
+# 0. Privilege check & helpers (user-space default; elevation only for Admin phase)
 # ---------------------------------------------------------------------------
 function Test-IsAdmin {
     return ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
@@ -61,16 +63,27 @@ function Warn-IfElevated {
     }
 }
 
+function Get-RepoRoot {
+    $chezmoiSrc = Join-Path $env:USERPROFILE ".local\share\chezmoi"
+    if (Test-Path (Join-Path $chezmoiSrc "home\dot_config\scoop\packages.json")) {
+        return $chezmoiSrc
+    }
+    if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot "home\dot_config\scoop\packages.json"))) {
+        return $PSScriptRoot
+    }
+    return $chezmoiSrc
+}
+
 function Invoke-AdminPhase {
     if (-not $RunAdminSetup) { return }
     Write-Step "Privileged phase (Windhawk ACL + Phase 3 Nilesoft/LockScreen)..."
-    $chezmoiSrc = Join-Path $env:USERPROFILE ".local\share\chezmoi"
+    $repoRoot = Get-RepoRoot
     $scriptsToRun = @(
-        (Join-Path $chezmoiSrc "extras\windhawk\setup-windhawk-ctl-acl.ps1"),
-        (Join-Path $chezmoiSrc "extras\windows-themes\setup-phase3-admin.ps1")
+        (Join-Path $repoRoot "extras\windhawk\setup-windhawk-ctl-acl.ps1"),
+        (Join-Path $repoRoot "extras\windows-themes\setup-phase3-admin.ps1")
     ) | Where-Object { Test-Path $_ }
     if ($scriptsToRun.Count -eq 0) {
-        Write-Warn "No privileged setup scripts found in $chezmoiSrc."
+        Write-Warn "No privileged setup scripts found in $repoRoot."
         return
     }
     $cmd = ($scriptsToRun | ForEach-Object { "& `"$_`"" }) -join "; "
@@ -83,7 +96,7 @@ function Invoke-AdminPhase {
 }
 
 # ---------------------------------------------------------------------------
-# 1. Install Scoop
+# 1. Install Scoop & minimal bootstrap prerequisites (git + chezmoi)
 # ---------------------------------------------------------------------------
 function Install-Scoop {
     Write-Step "Checking Scoop..."
@@ -100,20 +113,60 @@ function Install-Scoop {
         Write-Err "Failed to install Scoop: $_"
         exit 1
     }
-    # Reload PATH
     $env:PATH = [System.Environment]::GetEnvironmentVariable("PATH", "Machine") + ";" +
                 [System.Environment]::GetEnvironmentVariable("PATH", "User")
 }
 
+function Install-BootstrapPrereqs {
+    Write-Step "Checking minimal bootstrap prerequisites (git, chezmoi)..."
+    foreach ($tool in @("git", "chezmoi")) {
+        if (Get-Command $tool -ErrorAction SilentlyContinue) {
+            Write-Warn "$tool is already available"
+            continue
+        }
+        scoop install "main/$tool" 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Success "Installed $tool via Scoop"
+        } else {
+            Write-Err "Failed to install $tool via Scoop"
+            exit 1
+        }
+    }
+}
+
 # ---------------------------------------------------------------------------
-# 2. Add required Scoop buckets
+# 2. Initialize/update dotfiles source repo (SSOT for manifests & hooks)
+# ---------------------------------------------------------------------------
+function Initialize-DotfilesRepo {
+    Write-Step "Preparing dotfiles repository ($RepoUrl)..."
+    if (-not (Get-Command chezmoi -ErrorAction SilentlyContinue)) {
+        Write-Err "chezmoi not found in PATH. Check Scoop installation."
+        exit 1
+    }
+
+    $chezmoiSrc = Join-Path $env:USERPROFILE ".local\share\chezmoi"
+    if (Test-Path (Join-Path $chezmoiSrc ".git")) {
+        Write-Warn "chezmoi repository already present at $chezmoiSrc"
+    } else {
+        Write-Host "  Cloning $RepoUrl via chezmoi init..." -ForegroundColor DarkGray
+        chezmoi init $RepoUrl
+        if ($LASTEXITCODE -ne 0) {
+            Write-Err "chezmoi init exited with code $LASTEXITCODE"
+            exit 1
+        }
+        Write-Success "Initialized chezmoi repository"
+    }
+}
+
+# ---------------------------------------------------------------------------
+# 3. Install declarative Scoop & WinGet manifests (single source of truth)
 # ---------------------------------------------------------------------------
 function Add-ScoopBuckets {
     Write-Step "Configuring Scoop buckets..."
     $buckets = @("extras", "nerd-fonts", "versions")
+    $existingBuckets = (scoop bucket list 2>$null | Out-String)
     foreach ($bucket in $buckets) {
-        $installed = scoop bucket list 2>$null | Where-Object { $_ -match "^$bucket\s" }
-        if ($installed) {
+        if ($existingBuckets -match "(?m)^$bucket\s") {
             Write-Warn "Bucket '$bucket' already added"
         } else {
             scoop bucket add $bucket 2>$null
@@ -122,99 +175,27 @@ function Add-ScoopBuckets {
     }
 }
 
-# ---------------------------------------------------------------------------
-# 3. Install apps via Scoop
-# ---------------------------------------------------------------------------
-function Install-Apps {
-    Write-Step "Installing applications..."
-
-    # Locate packages.json (in the chezmoi repo it lives at home\dot_config\scoop\packages.json)
-    $packagesFile = @(
-        (Join-Path $PSScriptRoot "home\dot_config\scoop\packages.json"),
-        (Join-Path $PSScriptRoot "dot_config\scoop\packages.json"),
-        (Join-Path $PSScriptRoot ".config\scoop\packages.json"),
-        (Join-Path $env:USERPROFILE ".config\scoop\packages.json")
-    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if ($packagesFile) {
-        $packages = Get-Content $packagesFile | ConvertFrom-Json
-        $apps = $packages.apps
-        Write-Host "  Using $($apps.Count) packages from packages.json" -ForegroundColor DarkGray
-    } else {
-        Write-Warn "packages.json not found. Using built-in default list."
-        $apps = @(
-            @{ Source = "main";       Name = "7zip"                  },
-            @{ Source = "main";       Name = "ast-grep"              },
-            @{ Source = "main";       Name = "atuin"                 },
-            @{ Source = "main";       Name = "bat"                   },
-            @{ Source = "main";       Name = "btop"                  },
-            @{ Source = "main";       Name = "chezmoi"               },
-            @{ Source = "main";       Name = "delta"                 },
-            @{ Source = "main";       Name = "difftastic"            },
-            @{ Source = "main";       Name = "dust"                  },
-            @{ Source = "main";       Name = "espanso"               },
-            @{ Source = "main";       Name = "eza"                   },
-            @{ Source = "main";       Name = "fd"                    },
-            @{ Source = "main";       Name = "fx"                    },
-            @{ Source = "main";       Name = "gh"                    },
-            @{ Source = "main";       Name = "git"                   },
-            @{ Source = "main";       Name = "gitleaks"              },
-            @{ Source = "main";       Name = "glow"                  },
-            @{ Source = "main";       Name = "hyperfine"             },
-            @{ Source = "main";       Name = "jq"                    },
-            @{ Source = "main";       Name = "just"                  },
-            @{ Source = "main";       Name = "lazydocker"            },
-            @{ Source = "main";       Name = "micro"                 },
-            @{ Source = "main";       Name = "mingw"                 },
-            @{ Source = "main";       Name = "mise"                  },
-            @{ Source = "main";       Name = "neovim"                },
-            @{ Source = "main";       Name = "poppler"               },
-            @{ Source = "main";       Name = "procs"                 },
-            @{ Source = "main";       Name = "pwsh"                  },
-            @{ Source = "main";       Name = "restic"                },
-            @{ Source = "main";       Name = "sd"                    },
-            @{ Source = "main";       Name = "sops"                  },
-            @{ Source = "main";       Name = "starship"              },
-            @{ Source = "main";       Name = "tealdeer"              },
-            @{ Source = "main";       Name = "fastfetch"             },
-            @{ Source = "main";       Name = "fzf"                   },
-            @{ Source = "main";       Name = "ripgrep"               },
-            @{ Source = "main";       Name = "uv"                    },
-            @{ Source = "main";       Name = "vencord-installer-cli" },
-            @{ Source = "main";       Name = "xh"                    },
-            @{ Source = "main";       Name = "yazi"                  },
-            @{ Source = "main";       Name = "yq"                    },
-            @{ Source = "main";       Name = "yt-dlp"                },
-            @{ Source = "main";       Name = "zoxide"                },
-            @{ Source = "extras";     Name = "age"                   },
-            @{ Source = "extras";     Name = "wezterm"               },
-            @{ Source = "extras";     Name = "carapace-bin"          },
-            @{ Source = "extras";     Name = "everything"            },
-            @{ Source = "extras";     Name = "flow-launcher"         },
-            @{ Source = "extras";     Name = "copyq"                 },
-            @{ Source = "extras";     Name = "flameshot"             },
-            @{ Source = "extras";     Name = "mpv"                   },
-            @{ Source = "extras";     Name = "sioyek"                },
-            @{ Source = "extras";     Name = "quicklook"             },
-            @{ Source = "extras";     Name = "glazewm"               },
-            @{ Source = "extras";     Name = "lazygit"               },
-            @{ Source = "extras";     Name = "lazysql"               },
-            @{ Source = "extras";     Name = "powertoys"             },
-            @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF"      },
-            @{ Source = "nerd-fonts"; Name = "JetBrainsMono-NF-Mono" }
-        )
+function Install-ScoopManifest {
+    Write-Step "Installing Scoop packages from home/dot_config/scoop/packages.json..."
+    $repoRoot = Get-RepoRoot
+    $packagesFile = Join-Path $repoRoot "home\dot_config\scoop\packages.json"
+    if (-not (Test-Path $packagesFile)) {
+        Write-Err "Scoop manifest not found at $packagesFile"
+        return
     }
 
+    $apps = (Get-Content -Raw -Encoding UTF8 $packagesFile | ConvertFrom-Json).apps
+    Write-Host "  Manifest declares $($apps.Count) packages" -ForegroundColor DarkGray
+
+    $installedRaw = (scoop list 2>$null | Out-String)
     $installed = 0; $skipped = 0; $failed = 0
     foreach ($app in $apps) {
-        $name = $app.Name
-        # Check whether already installed
-        $alreadyInstalled = scoop list 2>$null | Where-Object { $_ -match "^\s*$name\s" }
-        if ($alreadyInstalled) {
-            Write-Warn "Already installed: $name"
+        $name = [string]$app.Name
+        if ($installedRaw -match "(?m)^\s*$([regex]::Escape($name))\s") {
             $skipped++
             continue
         }
-        Write-Host "  Installing $name..." -ForegroundColor DarkGray
+        Write-Host "  Installing $($app.Source)/$name..." -ForegroundColor DarkGray
         scoop install "$($app.Source)/$name" 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) {
             Write-Success "Installed $name"
@@ -224,43 +205,51 @@ function Install-Apps {
             $failed++
         }
     }
-    Write-Host ""
-    Write-Host "  Apps: $installed installed | $skipped skipped | $failed failed" -ForegroundColor DarkGray
+    Write-Host "  Scoop summary: $installed installed | $skipped already present | $failed failed" -ForegroundColor DarkGray
 }
 
-# ---------------------------------------------------------------------------
-# 4. Apply dotfiles with chezmoi
-# ---------------------------------------------------------------------------
-function Apply-Dotfiles {
-    Write-Step "Applying dotfiles with chezmoi..."
-    $repo = $RepoUrl
-
-    if (-not (Get-Command chezmoi -ErrorAction SilentlyContinue)) {
-        Write-Err "chezmoi not found in PATH. Check Scoop installation."
+function Install-WingetManifest {
+    Write-Step "Installing WinGet packages from home/dot_config/packages/winget.json..."
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        Write-Warn "winget not found — skipping declarative WinGet packages."
         return
     }
 
-    $chezmoiSrc = "$env:USERPROFILE\.local\share\chezmoi"
-    if (Test-Path $chezmoiSrc) {
-        Write-Warn "chezmoi already initialized. Running 'chezmoi update'..."
-        chezmoi update -v
-    } else {
-        Write-Host "  Cloning and applying $repo..." -ForegroundColor DarkGray
-        chezmoi init --apply $repo
+    $repoRoot = Get-RepoRoot
+    $wingetFile = Join-Path $repoRoot "home\dot_config\packages\winget.json"
+    if (-not (Test-Path $wingetFile)) {
+        Write-Warn "WinGet manifest not found at $wingetFile"
+        return
     }
 
-    if ($LASTEXITCODE -eq 0) {
-        Write-Success "Dotfiles applied successfully"
-    } else {
-        Write-Err "chezmoi exited with code $LASTEXITCODE"
+    $wgJson = Get-Content -Raw -Encoding UTF8 $wingetFile | ConvertFrom-Json
+    $wingetChecks = @{
+        "AmN.yasb"         = { Test-Path "C:\Program Files\YASB\yasb.exe" }
+        "karlstav.cava"    = { [bool](Get-Command cava -ErrorAction SilentlyContinue) }
+        "jtroo.kanata_gui" = { Test-Path (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\kanata_windows_gui_winIOv2_x64.exe") }
+    }
+
+    foreach ($src in $wgJson.Sources) {
+        foreach ($pkg in $src.Packages) {
+            $wgId = [string]$pkg.PackageIdentifier
+            if (-not $wgId) { continue }
+            $isPresent = if ($wingetChecks.ContainsKey($wgId)) { & $wingetChecks[$wgId] } else { $false }
+            if ($isPresent) {
+                Write-Warn "Already installed: $wgId"
+                continue
+            }
+            winget install --id $wgId --exact --accept-package-agreements --accept-source-agreements 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                Write-Success "Installed $wgId via winget"
+            } else {
+                Write-Warn "Failed to install $wgId — run manually: winget install --id $wgId"
+            }
+        }
     }
 }
 
-# ---------------------------------------------------------------------------
-# 5. Install PowerShell modules (PSFzf — PS 5.1 and PS 7 / pwsh)
-# ---------------------------------------------------------------------------
 function Install-PowerShellModules {
-    Write-Step "Installing PowerShell modules (PS 5.1 + pwsh)..."
+    Write-Step "Installing PowerShell modules (PSFzf — PS 5.1 + pwsh)..."
 
     $ps5ModDir = Join-Path $env:USERPROFILE "Documents\WindowsPowerShell\Modules\PSFzf"
     $ps7ModDir = Join-Path $env:USERPROFILE "Documents\PowerShell\Modules\PSFzf"
@@ -294,98 +283,46 @@ function Install-PowerShellModules {
 }
 
 # ---------------------------------------------------------------------------
-# 6. Restore configs outside chezmoi's automatic $HOME scope
+# 4. Apply dotfiles & delegate all extras/daemons/OS themes to chezmoi hooks
 # ---------------------------------------------------------------------------
-function Restore-ExtraConfigs {
-    Write-Step "Restoring extra configs (Windows Terminal, PowerToys, bat, btop, Discord, Zen, YASB, daemons)..."
-    $chezmoiSrc = Join-Path $env:USERPROFILE ".local\share\chezmoi"
-    $extrasRoot = Join-Path $chezmoiSrc "extras"
-
-    # Windows Terminal
-    $wtSrc = Join-Path $extrasRoot "windows-terminal\settings.json"
-    $wtDir = Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal*\LocalState" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ((Test-Path $wtSrc) -and $wtDir) {
-        Copy-Item $wtSrc (Join-Path $wtDir.FullName "settings.json") -Force
-        Write-Success "Restored Windows Terminal settings.json"
-    } else {
-        Write-Warn "Windows Terminal not found — restore extras/windows-terminal/settings.json manually if needed."
+function Apply-Dotfiles {
+    Write-Step "Applying dotfiles, extras/, C#/C GlazeWM daemons & OS themes via chezmoi..."
+    if (-not (Get-Command chezmoi -ErrorAction SilentlyContinue)) {
+        Write-Err "chezmoi not found in PATH."
+        return
     }
 
-    # PowerToys (general + PowerToys Run)
-    $ptSrc = Join-Path $extrasRoot "powertoys"
-    $ptDst = Join-Path $env:LOCALAPPDATA "Microsoft\PowerToys"
-    if (Test-Path $ptSrc) {
-        New-Item -ItemType Directory -Force $ptDst | Out-Null
-        Get-ChildItem $ptSrc -Exclude "README.md", "CmdPal" | Copy-Item -Destination $ptDst -Recurse -Force
-        Write-Success "Restored PowerToys settings to $ptDst"
-    }
-
-    # PowerToys Command Palette (CmdPal — MSIX package)
-    $cmdPalSrc = Join-Path $extrasRoot "powertoys\CmdPal\settings.json"
-    $cmdPalDir = Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.CommandPalette*\LocalState" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ((Test-Path $cmdPalSrc) -and $cmdPalDir) {
-        Copy-Item $cmdPalSrc (Join-Path $cmdPalDir.FullName "settings.json") -Force
-        Write-Success "Restored PowerToys Command Palette settings.json"
-    }
-
-    # Flow Launcher — theme + settings + plugins
-    $flSrc = Join-Path $extrasRoot "flow-launcher"
-    $flDst = Join-Path $env:USERPROFILE "scoop\persist\flow-launcher\UserData"
-    if (Test-Path $flSrc) {
-        New-Item -ItemType Directory -Force $flDst | Out-Null
-        Get-ChildItem $flSrc -Exclude "README.md", "install-plugins.py", "Plugins" | Copy-Item -Destination $flDst -Recurse -Force
-        $flPluginSrc = Join-Path $flSrc "Plugins\KeybindCheatsheet"
-        if (Test-Path $flPluginSrc) {
-            $flPluginDst = Join-Path $flDst "Plugins\KeybindCheatsheet"
-            New-Item -ItemType Directory -Force $flPluginDst | Out-Null
-            Copy-Item (Join-Path $flPluginSrc "*") -Destination $flPluginDst -Recurse -Force
+    # Package installation was already handled (or explicitly skipped) in step 3
+    $prevSkipPkgs = $env:DOTFILES_SKIP_PACKAGES
+    $env:DOTFILES_SKIP_PACKAGES = "1"
+    try {
+        chezmoi apply -v
+        if ($LASTEXITCODE -eq 0) {
+            Write-Success "Dotfiles, extras/, GlazeWM daemons & themes applied via chezmoi hooks"
+        } else {
+            Write-Err "chezmoi apply exited with code $LASTEXITCODE"
         }
-        $flPluginInstaller = Join-Path $flSrc "install-plugins.py"
-        if ((Test-Path $flPluginInstaller) -and (Get-Command python -ErrorAction SilentlyContinue)) {
-            python $flPluginInstaller 2>&1 | Out-Null
-        }
-        Write-Success "Restored Flow Launcher theme, settings, and plugins to $flDst"
+    } finally {
+        $env:DOTFILES_SKIP_PACKAGES = $prevSkipPkgs
+    }
+}
+
+# ---------------------------------------------------------------------------
+# 5. Bootstrap-only external tools & plugins (not managed by chezmoi hooks)
+# ---------------------------------------------------------------------------
+function Install-ExternalTools {
+    Write-Step "Installing standalone tools & app plugins (tacky-borders, mousemaster, Vencord, Yazi, TUIs, agy)..."
+    $repoRoot = Get-RepoRoot
+    $extrasRoot = Join-Path $repoRoot "extras"
+
+    # Flow Launcher marketplace plugins (theme/settings/KeybindCheatsheet deployed by 10_deploy-extras)
+    $flPluginInstaller = Join-Path $extrasRoot "flow-launcher\install-plugins.py"
+    if ((Test-Path $flPluginInstaller) -and (Get-Command python -ErrorAction SilentlyContinue)) {
+        python $flPluginInstaller 2>&1 | Out-Null
+        Write-Success "Installed Flow Launcher marketplace plugins"
     }
 
-    # mpv — borderless Hyprland-style player (portable_config)
-    $mpvSrc = Join-Path $extrasRoot "mpv"
-    $mpvDst = Join-Path $env:USERPROFILE "scoop\persist\mpv\portable_config"
-    if (Test-Path $mpvSrc) {
-        New-Item -ItemType Directory -Force $mpvDst | Out-Null
-        Copy-Item (Join-Path $mpvSrc "*") -Destination $mpvDst -Recurse -Force
-        Write-Success "Restored borderless mpv config to $mpvDst"
-    }
-
-    # yt-dlp — Node.js runtime + metadata
-    $ytdlpSrc = Join-Path $extrasRoot "yt-dlp\yt-dlp.conf"
-    $ytdlpDst = Join-Path $env:USERPROFILE "scoop\persist\yt-dlp\yt-dlp.conf"
-    if (Test-Path $ytdlpSrc) {
-        New-Item -ItemType Directory -Force (Split-Path $ytdlpDst -Parent) | Out-Null
-        Copy-Item $ytdlpSrc $ytdlpDst -Force
-        Write-Success "Restored yt-dlp.conf to $ytdlpDst"
-    }
-
-    # Sioyek — zathura-like PDF reader with synced palette
-    $sioyekSrc = Join-Path $extrasRoot "sioyek"
-    $sioyekDst = Join-Path $env:USERPROFILE "scoop\persist\sioyek"
-    if (Test-Path $sioyekSrc) {
-        New-Item -ItemType Directory -Force $sioyekDst | Out-Null
-        Copy-Item (Join-Path $sioyekSrc "*") -Destination $sioyekDst -Recurse -Force
-        Write-Success "Restored Sioyek prefs/keys to $sioyekDst"
-    }
-
-    # Espanso — global text expansion (config + matches in Scoop persist\.espanso)
-    $espansoSrc = Join-Path $extrasRoot "espanso"
-    $espansoDst = Join-Path $env:USERPROFILE "scoop\persist\espanso\.espanso"
-    if ((Test-Path $espansoSrc) -and (Test-Path (Join-Path $env:USERPROFILE "scoop\apps\espanso\current"))) {
-        New-Item -ItemType Directory -Force (Join-Path $espansoDst "config") | Out-Null
-        New-Item -ItemType Directory -Force (Join-Path $espansoDst "match") | Out-Null
-        Copy-Item (Join-Path $espansoSrc "config\default.yml") (Join-Path $espansoDst "config\default.yml") -Force
-        Copy-Item (Join-Path $espansoSrc "match\base.yml") (Join-Path $espansoDst "match\base.yml") -Force
-        Write-Success "Restored Espanso config/matches to $espansoDst"
-    }
-
-    # Yazi plugins (package.toml) & tealdeer cache
+    # Yazi plugins (package.toml) & tealdeer offline cache
     if ((Get-Command ya -ErrorAction SilentlyContinue) -and (Test-Path "$env:APPDATA\yazi\config\package.toml")) {
         ya pkg install 2>&1 | Out-Null
         Write-Success "Installed Yazi plugins via ya pkg install"
@@ -395,46 +332,10 @@ function Restore-ExtraConfigs {
         Write-Success "Updated offline tealdeer (tldr) cache"
     }
 
-    # WinGet declarative packages (home/dot_config/packages/winget.json) — YASB Reborn, Cava, Kanata GUI
-    $wingetManifest = @(
-        (Join-Path $chezmoiSrc "home\dot_config\packages\winget.json"),
-        (Join-Path $PSScriptRoot "home\dot_config\packages\winget.json"),
-        (Join-Path $env:USERPROFILE ".config\packages\winget.json")
-    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
-
-    $wingetIds = @()
-    if ($wingetManifest) {
-        try {
-            $wgJson = Get-Content -Raw -Encoding UTF8 $wingetManifest | ConvertFrom-Json
-            foreach ($src in $wgJson.Sources) {
-                foreach ($pkg in $src.Packages) {
-                    if ($pkg.PackageIdentifier) { $wingetIds += [string]$pkg.PackageIdentifier }
-                }
-            }
-        } catch {
-            Write-Warn "Failed to parse winget.json — using built-in defaults."
-        }
-    }
-    if ($wingetIds.Count -eq 0) {
-        $wingetIds = @("AmN.yasb", "karlstav.cava", "jtroo.kanata_gui")
-    }
-
-    if (Get-Command winget -ErrorAction SilentlyContinue) {
-        $wingetChecks = @{
-            "AmN.yasb"         = { Test-Path "C:\Program Files\YASB\yasb.exe" }
-            "karlstav.cava"    = { [bool](Get-Command cava -ErrorAction SilentlyContinue) }
-            "jtroo.kanata_gui" = { Test-Path (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\kanata_windows_gui_winIOv2_x64.exe") }
-        }
-        foreach ($wgId in $wingetIds) {
-            $isPresent = if ($wingetChecks.ContainsKey($wgId)) { & $wingetChecks[$wgId] } else { $false }
-            if ($isPresent) { continue }
-            winget install --id $wgId --exact --accept-package-agreements --accept-source-agreements 2>&1 | Out-Null
-            if ($LASTEXITCODE -eq 0) {
-                Write-Success "Installed $wgId via winget"
-            } else {
-                Write-Warn "Failed to install $wgId — run manually: winget install --id $wgId"
-            }
-        }
+    # Ensure BAT_CONFIG_DIR is persisted for user sessions (cache built by 10_deploy-extras)
+    $batCfgDir = Join-Path $env:USERPROFILE ".config\bat"
+    if (Test-Path $batCfgDir) {
+        [Environment]::SetEnvironmentVariable("BAT_CONFIG_DIR", $batCfgDir, "User")
     }
 
     # tacky-borders — gradient window borders (autostart via GlazeWM)
@@ -471,31 +372,33 @@ function Restore-ExtraConfigs {
         }
     }
 
-    # bat — BAT_CONFIG_DIR + build Rose-Pine-Nebula theme cache
-    $batCfgDir = Join-Path $env:USERPROFILE ".config\bat"
-    if (Test-Path $batCfgDir) {
-        [Environment]::SetEnvironmentVariable("BAT_CONFIG_DIR", $batCfgDir, "User")
-        $env:BAT_CONFIG_DIR = $batCfgDir
-        if (Get-Command bat -ErrorAction SilentlyContinue) {
-            bat cache --build 2>&1 | Out-Null
-            Write-Success "Built bat theme cache (BAT_CONFIG_DIR=$batCfgDir)"
+    # Mousemaster — global cursor/hint navigation via Meh (autostart via GlazeWM)
+    $mmDir = Join-Path $env:USERPROFILE ".local\bin\mousemaster"
+    $mmExe = Join-Path $mmDir "mousemaster.exe"
+    if (-not (Test-Path $mmExe)) {
+        try {
+            New-Item -ItemType Directory -Force -Path $mmDir | Out-Null
+            Invoke-WebRequest -Uri "https://github.com/petoncle/mousemaster/releases/latest/download/mousemaster.exe" -OutFile $mmExe
+            Write-Success "Downloaded mousemaster to $mmExe (autostart via GlazeWM)"
+        } catch {
+            Write-Warn "Failed to download mousemaster.exe — download manually from https://github.com/petoncle/mousemaster/releases/latest"
         }
     }
 
-    # btop — config + synced theme (Scoop, WinGet package dir, and WinGet\Links)
-    $btopSrc = Join-Path $extrasRoot "btop"
-    $btopDsts = @(
-        (Join-Path $env:USERPROFILE "scoop\apps\btop\current"),
-        (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\*btop*\btop4win" -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName),
-        $(if (Test-Path "$env:LOCALAPPDATA\Microsoft\WinGet\Links\btop.exe") { "$env:LOCALAPPDATA\Microsoft\WinGet\Links" })
-    ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
-    if ((Test-Path $btopSrc) -and $btopDsts.Count -gt 0) {
-        foreach ($btopDst in $btopDsts) {
-            Copy-Item (Join-Path $btopSrc "btop.conf") (Join-Path $btopDst "btop.conf") -Force
-            New-Item -ItemType Directory -Force (Join-Path $btopDst "themes") | Out-Null
-            Copy-Item (Join-Path $btopSrc "themes\*") (Join-Path $btopDst "themes\") -Force
-            Write-Success "Restored btop config and theme to $btopDst"
-        }
+    # Kanata GUI shortcut — Caps Lock tap-hold (Esc/Nav) and RShift -> Meh
+    $kanataExe = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\kanata_windows_gui_winIOv2_x64.exe"
+    $kanataCfg = Join-Path $env:APPDATA "kanata\kanata.kbd"
+    if ((Test-Path $kanataExe) -and (Test-Path $kanataCfg)) {
+        $programsDir = [Environment]::GetFolderPath("Programs")
+        $wsh = New-Object -ComObject WScript.Shell
+        $kanataLnk = Join-Path $programsDir "Kanata.lnk"
+        $sc = $wsh.CreateShortcut($kanataLnk)
+        $sc.TargetPath       = $kanataExe
+        $sc.Arguments        = "--cfg `"$kanataCfg`""
+        $sc.WorkingDirectory = Split-Path $kanataCfg -Parent
+        $sc.Description      = "Kanata (Caps Lock = Esc/Caps, RShift = Meh)"
+        $sc.Save()
+        Write-Success "Configured Kanata shortcut in Start Menu/Flow Launcher (autostart via GlazeWM)"
     }
 
     # Discord (Vencord) — inject mod and sync theme + 7 plugins (preserving user preferences)
@@ -567,85 +470,10 @@ function Restore-ExtraConfigs {
         agy mcp add context7 https://mcp.context7.com/mcp 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) { Write-Success "Configured Context7 MCP in agy" }
     }
-
-    # Kanata GUI shortcut (installed via winget.json above) — Caps Lock tap-hold (Esc/Nav) and RShift -> Meh
-    $kanataExe = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\kanata_windows_gui_winIOv2_x64.exe"
-    $kanataCfg = Join-Path $env:APPDATA "kanata\kanata.kbd"
-    if ((Test-Path $kanataExe) -and (Test-Path $kanataCfg)) {
-        $programsDir = [Environment]::GetFolderPath("Programs")
-        $wsh = New-Object -ComObject WScript.Shell
-        $kanataLnk = Join-Path $programsDir "Kanata.lnk"
-        $sc = $wsh.CreateShortcut($kanataLnk)
-        $sc.TargetPath       = $kanataExe
-        $sc.Arguments        = "--cfg `"$kanataCfg`""
-        $sc.WorkingDirectory = Split-Path $kanataCfg -Parent
-        $sc.Description      = "Kanata (Caps Lock = Esc/Caps, RShift = Meh)"
-        $sc.Save()
-        Write-Success "Configured Kanata shortcut in Start Menu/Flow Launcher (autostart via GlazeWM)"
-    }
-
-    # Mousemaster — global cursor/hint navigation (warpd / wl-kbptr / Vimium) via Meh (autostart via GlazeWM)
-    $mmDir = Join-Path $env:USERPROFILE ".local\bin\mousemaster"
-    $mmExe = Join-Path $mmDir "mousemaster.exe"
-    if (-not (Test-Path $mmExe)) {
-        try {
-            New-Item -ItemType Directory -Force -Path $mmDir | Out-Null
-            Invoke-WebRequest -Uri "https://github.com/petoncle/mousemaster/releases/latest/download/mousemaster.exe" -OutFile $mmExe
-            Write-Success "Downloaded mousemaster to $mmExe (autostart via GlazeWM)"
-        } catch {
-            Write-Warn "Failed to download mousemaster.exe — download manually from https://github.com/petoncle/mousemaster/releases/latest"
-        }
-    }
-
-    # Bibata-Modern-Ice — Hyprland-style default cursor (downloads, registers schemes, and applies)
-    $bibataScript = Join-Path $extrasRoot "windows-themes\apply-bibata-cursor.ps1"
-    if (Test-Path $bibataScript) {
-        try {
-            & $bibataScript
-            Write-Success "Installed and applied Bibata-Modern-Ice cursor"
-        } catch {
-            Write-Warn "Failed to install Bibata-Modern-Ice cursor — run manually: & '$bibataScript'"
-        }
-    }
-
-    # Wallpaper Engine — sync theme profiles pointing to ~/Pictures/wallpapers/
-    $weSyncScript = Join-Path $extrasRoot "wallpaper-engine\sync-profiles.ps1"
-    if (Test-Path $weSyncScript) {
-        try {
-            & $weSyncScript
-            Write-Success "Synced Wallpaper Engine profiles (~/Pictures/wallpapers/)"
-        } catch {
-            Write-Warn "Failed to sync Wallpaper Engine profiles — run manually: & '$weSyncScript'"
-        }
-    }
-
-    # Zen Browser — deploy portable profile template from extras/zen/profile/ to every *.Default* profile
-    $zenProfilesRoot = Join-Path $env:APPDATA "zen\Profiles"
-    $zenTemplateDir  = Join-Path $extrasRoot "zen\profile"
-    if ((Test-Path $zenProfilesRoot) -and (Test-Path $zenTemplateDir)) {
-        $homeForward = ($env:USERPROFILE -replace '\\', '/')
-        $userJsTmpl = Join-Path $zenTemplateDir "user.js.tmpl"
-        $renderedUserJs = if (Test-Path $userJsTmpl) {
-            (Get-Content -Raw -Encoding UTF8 $userJsTmpl).Replace("{{ .chezmoi.homeDir }}", $homeForward)
-        } else { $null }
-        $zenProfiles = Get-ChildItem -Directory $zenProfilesRoot | Where-Object { $_.Name -like "*.Default*" }
-        foreach ($prof in $zenProfiles) {
-            foreach ($item in @("chrome", "zen-themes.json", "containers.json", "customKeys.json")) {
-                $srcItem = Join-Path $zenTemplateDir $item
-                if (Test-Path $srcItem) {
-                    Copy-Item $srcItem -Destination $prof.FullName -Recurse -Force
-                }
-            }
-            if ($null -ne $renderedUserJs) {
-                [System.IO.File]::WriteAllText((Join-Path $prof.FullName "user.js"), $renderedUserJs, [System.Text.UTF8Encoding]::new($false))
-            }
-            Write-Success "Synced Zen Browser theme/mods to profile '$($prof.Name)'"
-        }
-    }
 }
 
 # ---------------------------------------------------------------------------
-# 6b. Merge default theme + plugins into Vencord settings.json (idempotent)
+# 5b. Merge default theme + plugins into Vencord settings.json (idempotent)
 # ---------------------------------------------------------------------------
 function Sync-VencordSettings {
     $vcSettingsDir  = Join-Path $env:APPDATA "Vencord\settings"
@@ -654,35 +482,25 @@ function Sync-VencordSettings {
 
     if (Test-Path $vcSettingsPath) {
         try {
-            $cfg = Get-Content $vcSettingsPath -Raw | ConvertFrom-Json
+            $cfg = Get-Content $vcSettingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
         } catch {
-            Write-Warn "Invalid Vencord settings.json — keeping original file."
-            return
+            Write-Warn "Existing Vencord settings.json is invalid JSON — recreating."
+            $cfg = [PSCustomObject]@{}
         }
     } else {
-        $cfg = [PSCustomObject]@{
-            autoUpdate             = $true
-            autoUpdateNotification = $true
-            useQuickCss            = $true
-            themeLinks             = @()
-            enabledThemes          = @()
-            frameless              = $false
-            transparent            = $false
-            plugins                = [PSCustomObject]@{}
-        }
+        $cfg = [PSCustomObject]@{}
     }
 
-    # Ensure base properties (PS 5.1 compatible)
-    if (-not $cfg.PSObject.Properties["enabledThemes"]) {
-        $cfg | Add-Member -NotePropertyName "enabledThemes" -NotePropertyValue @()
+    $themes = @()
+    if ($cfg.PSObject.Properties["enabledThemes"] -and $null -ne $cfg.enabledThemes) {
+        $themes = @($cfg.enabledThemes)
     }
-    $themes = @($cfg.enabledThemes)
     if ($themes -notcontains "rose-pine-nebula.theme.css") {
         $themes += "rose-pine-nebula.theme.css"
     }
-    $cfg.enabledThemes = $themes
-    $cfg | Add-Member -NotePropertyName "transparent" -NotePropertyValue $false -Force
-    $cfg | Add-Member -NotePropertyName "frameless"   -NotePropertyValue $false -Force
+    $cfg | Add-Member -NotePropertyName "enabledThemes" -NotePropertyValue $themes -Force
+    $cfg | Add-Member -NotePropertyName "transparent"   -NotePropertyValue $false  -Force
+    $cfg | Add-Member -NotePropertyName "frameless"     -NotePropertyValue $false  -Force
 
     if (-not $cfg.PSObject.Properties["plugins"] -or $null -eq $cfg.plugins) {
         $cfg | Add-Member -NotePropertyName "plugins" -NotePropertyValue ([PSCustomObject]@{}) -Force
@@ -717,13 +535,13 @@ function Sync-VencordSettings {
 }
 
 # ---------------------------------------------------------------------------
-# 7. Install VS Code and Antigravity IDE extensions
+# 6. Install VS Code and Antigravity IDE extensions
 # ---------------------------------------------------------------------------
 function Install-Extensions {
     Write-Step "Installing editor extensions..."
-
-    $extensionsFile = Join-Path $env:USERPROFILE ".local\share\chezmoi\home\AppData\Roaming\Code\User\extensions.json"
-    $agyExtFile     = Join-Path $env:USERPROFILE ".local\share\chezmoi\home\AppData\Roaming\Antigravity IDE\User\extensions.json"
+    $repoRoot = Get-RepoRoot
+    $extensionsFile = Join-Path $repoRoot "home\AppData\Roaming\Code\User\extensions.json"
+    $agyExtFile     = Join-Path $repoRoot "home\AppData\Roaming\Antigravity IDE\User\extensions.json"
 
     foreach ($pair in @(
         @{ Editor = "code";            File = $extensionsFile; Name = "VSCode" },
@@ -754,7 +572,7 @@ function Install-Extensions {
 }
 
 # ---------------------------------------------------------------------------
-# 8. Final checklist — optional manual actions
+# 7. Final checklist — optional manual actions
 # ---------------------------------------------------------------------------
 function Show-ManualChecklist {
     Write-Host ""
@@ -789,8 +607,8 @@ function Show-ManualChecklist {
     Write-Host "      VencordInstallerCli -install -branch stable" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] Zen Browser — Nebula + Mods + Vimium:" -ForegroundColor White
-    Write-Host "      CSS (chrome/), mods (zen-themes), containers, customKeys, and user.js have been synced." -ForegroundColor DarkGray
-    Write-Host "      If you install Zen after this script, re-run bootstrap or 'chezmoi apply' after creating a profile." -ForegroundColor DarkGray
+    Write-Host "      CSS (chrome/), mods (zen-themes), containers, customKeys, and user.js are synced by chezmoi hooks." -ForegroundColor DarkGray
+    Write-Host "      If you install Zen after this script, re-run 'chezmoi apply' after creating a profile." -ForegroundColor DarkGray
     Write-Host "      For the Vimium theme: Ctrl+Shift+A -> Vimium -> Preferences -> Restore from backup -> ~/.config/zen/vimium-options.json" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "  [ ] Antigravity CLI — if installed after bootstrap:" -ForegroundColor White
@@ -822,9 +640,9 @@ Warn-IfElevated
 if ($DryRun) {
     Write-Step "Dry-run plan (no changes will be made):"
     Write-Host "  RepoUrl        : $RepoUrl" -ForegroundColor DarkGray
-    Write-Host "  Packages       : $(if ($SkipPackages) { 'SKIPPED (-SkipPackages)' } else { 'Install Scoop + buckets + packages.json' })" -ForegroundColor DarkGray
-    Write-Host "  Dotfiles       : chezmoi init/update --apply" -ForegroundColor DarkGray
-    Write-Host "  Extras         : $(if ($SkipExtras) { 'SKIPPED (-SkipExtras)' } else { 'WinGet, standalone tools, Windhawk/Theme/Zen/Vencord sync' })" -ForegroundColor DarkGray
+    Write-Host "  Packages       : $(if ($SkipPackages) { 'SKIPPED (-SkipPackages)' } else { 'Install Scoop + chezmoi + packages.json + winget.json + PSFzf' })" -ForegroundColor DarkGray
+    Write-Host "  Dotfiles       : chezmoi init + chezmoi apply (deploys home/, extras/, 15 C#/C daemons & OS themes)" -ForegroundColor DarkGray
+    Write-Host "  External Tools : $(if ($SkipExtras) { 'SKIPPED (-SkipExtras)' } else { 'tacky-borders, AutoHideMouseCursor, mousemaster, Flow/Yazi/agy plugins, Vencord, TUIs' })" -ForegroundColor DarkGray
     Write-Host "  Extensions     : $(if ($SkipExtensions) { 'SKIPPED (-SkipExtensions)' } else { 'VS Code & Antigravity IDE extensions' })" -ForegroundColor DarkGray
     Write-Host "  Admin ACLs     : $(if ($RunAdminSetup) { 'ENABLED (-RunAdminSetup)' } else { 'OPT-IN (pass -RunAdminSetup)' })" -ForegroundColor DarkGray
     Write-Host ""
@@ -834,12 +652,17 @@ if ($DryRun) {
 
 if (-not $SkipPackages) {
     Install-Scoop
+    Install-BootstrapPrereqs
+}
+Initialize-DotfilesRepo
+if (-not $SkipPackages) {
     Add-ScoopBuckets
-    Install-Apps
+    Install-ScoopManifest
+    Install-WingetManifest
+    Install-PowerShellModules
 }
 Apply-Dotfiles
-if (-not $SkipPackages) { Install-PowerShellModules }
-if (-not $SkipExtras) { Restore-ExtraConfigs }
+if (-not $SkipExtras) { Install-ExternalTools }
 if (-not $SkipExtensions) { Install-Extensions }
 Invoke-AdminPhase
 Show-ManualChecklist

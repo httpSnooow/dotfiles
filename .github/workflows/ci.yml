@@ -60,6 +60,9 @@ jobs:
       - name: Verify chezmoi templates & rendered PowerShell syntax
         run: python scripts/verify_templates.py
 
+      - name: Verify E2E chezmoi apply (fork & opt-in modes) and bootstrap -DryRun
+        run: python scripts/verify_e2e_apply.py
+
       - name: Run all C# daemon/helper unit test suites
         run: python scripts/run_csharp_tests.py
 

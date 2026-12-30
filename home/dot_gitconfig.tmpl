@@ -1,3 +1,10 @@
+{{- $scoopDelta := joinPath .chezmoi.homeDir "scoop/apps/delta/current/delta.exe" -}}
+{{- $deltaBin := "" -}}
+{{- if stat $scoopDelta -}}
+{{-   $deltaBin = $scoopDelta -}}
+{{- else if lookPath "delta" -}}
+{{-   $deltaBin = (lookPath "delta") | replace "\\" "/" -}}
+{{- end -}}
 # =============================================================================
 # Git Config — Rose Pine x Nebula + Delta (source: ~/.config/colors/palette.yaml)
 # =============================================================================
@@ -12,8 +19,10 @@
 [core]
 	excludesfile = ~/.gitignore_global
 	editor = nvim
-	# Direct delta.exe path avoids Scoop shim overhead (~26ms vs ~47ms)
-	pager = {{ .chezmoi.homeDir }}/scoop/apps/delta/current/delta.exe
+{{- if $deltaBin }}
+	# Direct delta.exe path avoids Scoop shim overhead (~26ms vs ~47ms) with PATH fallback
+	pager = {{ $deltaBin }}
+{{- end }}
 	autocrlf = input
 	fsmonitor = true
 	untrackedCache = true
@@ -21,9 +30,11 @@
 
 [feature]
 	manyFiles = true
+{{- if $deltaBin }}
 
 [interactive]
-	diffFilter = {{ .chezmoi.homeDir }}/scoop/apps/delta/current/delta.exe --color-only
+	diffFilter = {{ $deltaBin }} --color-only
+{{- end }}
 
 [delta]
 	navigate = true

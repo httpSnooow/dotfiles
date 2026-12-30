@@ -16,10 +16,11 @@ dotfiles/
 │   ├── dot_glzr/                 # Runtime WM configs only (GlazeWM config.yaml.tmpl + daemon JSON configs)
 │   └── AppData/                  # Windows AppData configs (Neovim, IDEs, Kanata, Vencord, Yazi, ...)
 ├── tools/
-│   └── glzr/                     # 16 native C#/C GlazeWM daemon & modal projects (src/, tests/, build.ps1)
+│   ├── copyq/                    # Native Win32 CopyQ geometry & DWM rounded-corner helper (`copyq-geom.c`)
+│   └── glzr/                     # 15 native C#/C GlazeWM daemon & modal projects (src/, tests/, build.ps1)
 ├── extras/                       # Configs deployed outside $HOME (Zen profile template, Flow Launcher, PowerToys, Windhawk, Themes, ...)
-├── scripts/                      # Palette/corner sync engines (palette_targets/ package), PowerShell linter, doctor & sync wrapper
-├── tests/                        # 26 pytest verification suites (configured in pyproject.toml)
+├── scripts/                      # Palette/corner sync engines (palette_targets/ package), PowerShell linter, E2E verifier, doctor & sync wrapper
+├── tests/                        # 27 pytest verification suites (configured in pyproject.toml)
 ├── assets/                       # Auto-generated dark/light SVGs + WebP showcase screenshots
 ├── .github/                      # SHA-pinned Windows CI, Dependabot (actions + pip), YAML Issue Forms, PR template & social preview
 ├── SECURITY.md                   # Vulnerability disclosure policy & security design principles
@@ -34,7 +35,7 @@ dotfiles/
 
 1. **Clean Separation of Config vs. Code**
    - `home/` (the `.chezmoiroot`) contains only declarative dotfiles and runtime configs — never compilable C#/C sources or unit tests.
-   - All 16 native GlazeWM helpers live in `tools/glzr/<project>/` and compile into `$HOME\.glzr\<project>\*.exe` automatically on `chezmoi apply` via `home/.chezmoiscripts/run_onchange_after_20_build-glzr.ps1.tmpl` (using dynamic Go template `glob` hashing so new `.cs`/`.c` files are tracked automatically).
+   - All 15 native GlazeWM helpers live in `tools/glzr/<project>/` (and the CopyQ Win32 helper in `tools/copyq/copyq-geom.c`), compiling into `$HOME\.glzr\<project>\*.exe` automatically on `chezmoi apply` via `home/.chezmoiscripts/run_onchange_after_20_build-glzr.ps1.tmpl` (using dynamic Go template `glob` hashing so new `.cs`/`.c` files are tracked automatically).
 
 2. **Single-Source-of-Truth Palette + Out-of-Git Runtime Overlays**
    - `home/dot_config/colors/palette.yaml` and `home/dot_config/colors/palettes/*.yaml` define all 9 presets (plus dynamic `dawn` Light synthesis and OKLCH wallpaper extraction).
@@ -52,9 +53,10 @@ dotfiles/
 5. **Verification Pipeline**
    - Run `just check` / `just lint` / `just lint-ps` locally (or via least-privilege, SHA-pinned GitHub Actions on `windows-latest`):
      1. `gitleaks` secret scan (also enforced on every commit via `.githooks/pre-commit`)
-     2. `PSScriptAnalyzer` (`scripts/lint_powershell.ps1` + `.PSScriptAnalyzerSettings.psd1`)
+     2. `PSScriptAnalyzer` (`scripts/lint_powershell.ps1` + `.PSScriptAnalyzerSettings.psd1`, including `tools/glzr/*/build.ps1` and rendered `.chezmoiscripts/*.ps1.tmpl`)
      3. `ruff check scripts/ tests/`
      4. `python scripts/sync_palette.py --check`
      5. `python scripts/verify_templates.py` (renders every `.tmpl` + `.chezmoiignore` and parses rendered PowerShell hooks via AST)
-     6. `python scripts/run_csharp_tests.py` (compiles and executes all 16 C# unit test suites)
-     7. `pytest -q` (26 Python verification suites)
+     6. `python scripts/verify_e2e_apply.py` (executes `bootstrap.ps1 -DryRun` and full `chezmoi init --apply` in isolated fork & opt-in sandboxes)
+     7. `python scripts/run_csharp_tests.py` (compiles and executes all 15 C# unit test suites)
+     8. `pytest -q` (27 Python verification suites)

@@ -196,7 +196,7 @@ def test_palette_switcher_and_native_helpers_wired_to_local_state():
     for helper_rel in (
         "tools/glzr/power-menu/src/PowerMenuForm.cs",
         "tools/glzr/palette-switcher/src/SwitcherForm.cs",
-        "home/dot_config/copyq/copyq-geom.c",
+        "tools/copyq/copyq-geom.c",
     ):
         src = (REPO_ROOT / helper_rel).read_text(encoding="utf-8")
         assert "corners.local.json" in src, f"{helper_rel} missing corners.local.json corner preference hook"

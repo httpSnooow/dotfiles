@@ -7,7 +7,7 @@ description: >-
   adds anything related to: chezmoi, dotfiles, color palettes/themes
   (palette.yaml, Gruvbox Dark, Coastal Meadow, Rosé Pine Nebula, sync_palette.py),
   GlazeWM, GlazeWM daemons (focus-trail, auto-tiling, smart-focus, scratchpad,
-  window-animations, power-menu, wezterm-launcher), YASB, tacky-borders, WezTerm,
+  window-animations, power-menu), YASB, tacky-borders, WezTerm,
   PowerShell, Starship, Fastfetch, btop, bat, yazi, lazygit, lazydocker, gh-dash,
   posting, Flow Launcher, Kanata, Meh, mousemaster, AutoHideMouseCursor, CopyQ,
   Flameshot, QuickLook, Windhawk, PowerToys, Windows Terminal, Windows Themes or
@@ -22,14 +22,14 @@ Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário.
 
 ## 1. Estrutura do Repositório
 
-- **Repo raiz (Git):** `C:\Users\forro\.local\share\chezmoi`
-- **Chezmoi source root (`.chezmoiroot` → `home/`):** `C:\Users\forro\.local\share\chezmoi\home` (`chezmoi source-path`)
+- **Repo raiz (Git):** `$HOME\.local\share\chezmoi`
+- **Chezmoi source root (`.chezmoiroot` → `home/`):** `$HOME\.local\share\chezmoi\home` (`chezmoi source-path`)
 - **Layout:**
-  - `home/` — arquivos gerenciados diretamente no `$HOME` (`C:\Users\forro`), hooks modulares em `home/.chezmoiscripts/` (`05_install-packages`, `10_deploy-extras`, `20_build-glzr`, `30_sync-os-themes`, `zz98_apply-palette`, `zz99_apply-corners`), templates compartilhados em `home/.chezmoitemplates/` (`ide-shared-settings.json.tmpl` + 6 módulos `powershell/*.ps1`), `.chezmoiignore` condicional para forks (`include_personal_ai_rules`) e assets binários declarativos em `home/.chezmoiexternal.toml.tmpl` (GitHub Release `assets-v1`)
-  - `tools/glzr/` — 16 projetos nativos C#/C do GlazeWM (`src/`, `tests/`, `build.ps1`), compilados para `$HOME\.glzr\` via `20_build-glzr.ps1.tmpl` (com `glob` dinâmico em `src/*`)
+  - `home/` — arquivos gerenciados diretamente no `$HOME`, hooks modulares em `home/.chezmoiscripts/` (`05_install-packages`, `10_deploy-extras`, `20_build-glzr`, `30_sync-os-themes`, `zz98_apply-palette`, `zz99_apply-corners`), templates compartilhados em `home/.chezmoitemplates/` (`ide-shared-settings.json.tmpl` + 6 módulos `powershell/*.ps1`), `.chezmoiignore` condicional para forks (`include_personal_ai_rules` cobrindo `.gemini/config/**` e `.github/copilot/**`) e assets binários declarativos em `home/.chezmoiexternal.toml.tmpl` (GitHub Release `assets-v1`)
+  - `tools/` — 15 projetos nativos C#/C do GlazeWM em `tools/glzr/` (`src/`, `tests/`, `build.ps1`), compilados para `$HOME\.glzr\` via `20_build-glzr.ps1.tmpl` (com `glob` dinâmico em `src/*`), além de `tools/copyq/copyq-geom.c`
   - `extras/` — configs que moram fora de `$HOME` (perfil portável `extras/zen/profile/`, Scoop persist, WinGet, LocalAppData, ProgramData, Registry)
-  - `scripts/` — motor de paletas (`sync_palette.py`, pacote `palette_targets/{core,spec_apps,apps,windows_os}.py`, `palette_specs.json`, `palette_lib.py`, `palette_specgen.py`), verificadores (`verify_templates.py`, `lint_powershell.ps1`, `run_csharp_tests.py`) e geradores de assets/social-preview
-  - `tests/` — suíte `pytest` (26 arquivos `test_*.py` + `conftest.py`)
+  - `scripts/` — motor de paletas (`sync_palette.py`, pacote `palette_targets/{core,spec_apps,apps,windows_os}.py`, `palette_specs.json`, `palette_lib.py`, `palette_specgen.py`), verificadores (`verify_templates.py`, `verify_e2e_apply.py`, `lint_powershell.ps1`, `run_csharp_tests.py`) e geradores de assets/social-preview
+  - `tests/` — suíte `pytest` (27 arquivos `test_*.py` + `conftest.py`)
   - `bootstrap.ps1` — provisionamento modular em user-space (`-DryRun`, `-SkipPackages`, `-SkipExtras`, `-SkipExtensions`, `-RunAdminSetup`, `-RepoUrl`)
   - `justfile` + `pyproject.toml` + `.PSScriptAnalyzerSettings.psd1` + `docs/architecture.md` + `SECURITY.md` + `CODE_OF_CONDUCT.md` + `CONTRIBUTING.md` + `CHANGELOG.md` + `LICENSE` (MIT)
   - `README.md` — inventário público, keybindings e instruções de restore manual
@@ -57,7 +57,7 @@ Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário.
 | **Paletas (SSOT)** | `home/dot_config/colors/palette.yaml` + `palettes/` + `scripts/{sync_palette.py,switch_palette.ps1}` | `~/.config/colors/` (+ untracked `wallpapers.local.json`) + ~50 targets + 13 SVGs | `Alt+Shift+T` / `switch_palette.ps1` / `sync_palette.py` → `chezmoi apply` | [palettes.md](./references/palettes.md) |
 | **Bordas (Square ↔ Rounded)** | `scripts/sync_corners.py` + `home/run_after_99_apply-corners.ps1.tmpl` | Untracked `~/.config/colors/corners.local.json` + runtime overlay (`$HOME`, Scoop, `%LOCALAPPDATA%\chezmoi-theme-sync\windhawk-theme.runtime.json`) | Modal `Alt+Shift+T` (pill clicável / `Ctrl+B` → zero dirt no `git status` + hot-reload 2 fases) | [wm-and-input.md](./references/wm-and-input.md) |
 | **GlazeWM** | `home/dot_glzr/glazewm/config.yaml.tmpl` | `~/.glzr/glazewm/config.yaml` | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
-| **16 Daemons/Helpers GlazeWM** | `tools/glzr/*` (`src/`, `tests/`, `build.ps1`) + configs runtime em `home/dot_glzr/*` | `~/.glzr/<daemon>/*.exe` | `chezmoi` + `20_build-glzr.ps1.tmpl` (`csc.exe` / C) | [wm-and-input.md](./references/wm-and-input.md) |
+| **15 Daemons/Helpers GlazeWM** | `tools/glzr/*` (`src/`, `tests/`, `build.ps1`) + configs runtime em `home/dot_glzr/*` | `~/.glzr/<daemon>/*.exe` | `chezmoi` + `20_build-glzr.ps1.tmpl` (`csc.exe` / C) | [wm-and-input.md](./references/wm-and-input.md) |
 | **YASB Reborn** | `home/dot_config/yasb/{config.yaml,styles.css}` | `~/.config/yasb/` (exe: `C:\Program Files\YASB\yasb.exe`) | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
 | **tacky-borders** | `home/dot_config/tacky-borders/config.yaml` | `~/.config/tacky-borders/` (exe: `~/.glzr/tacky-borders/`) | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
 | **Kanata** | `home/AppData/Roaming/kanata/kanata.kbd` | `%APPDATA%\kanata\kanata.kbd` (WinGet `kanata_windows_gui_winIOv2_x64.exe`) | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
@@ -85,16 +85,16 @@ Leia apenas a referência relevante para a tarefa atual:
 
 ## 5. Comandos de Validação Padrão
 
-Execute a partir de `C:\Users\forro\.local\share\chezmoi`:
+Execute a partir de `$HOME\.local\share\chezmoi`:
 
 ```powershell
-# Pipeline completo de validação (paletas, 25 pytest, 16 C#, templates, gitleaks)
+# Pipeline completo de validação (paletas, 27 pytest, 15 C#, templates, E2E apply, gitleaks)
 just check
 
 # Validar sincronia de paletas sem escrever
 python scripts/sync_palette.py --check
 
-# Rodar suíte de testes Python (25 arquivos em tests/) e C# (16 suítes)
+# Rodar suíte de testes Python (27 arquivos em tests/) e C# (15 suítes)
 pytest -q
 python scripts/run_csharp_tests.py
 
@@ -104,7 +104,7 @@ dots-apply    # ou: scripts/dotfiles-sync.ps1 -Action Apply (-VerboseApply / -Fo
 dots-doctor   # ou: scripts/dots-doctor.ps1 (-Deep / -Json) — 9 módulos daemon, LIFO, ACLs, RAM, SSH signing
 
 # Status Git do repositório de dotfiles
-git -C C:\Users\forro\.local\share\chezmoi status
+git -C "$HOME\.local\share\chezmoi" status
 ```
 
 ## 6. Auto-Manutenção desta Skill

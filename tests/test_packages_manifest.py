@@ -89,9 +89,16 @@ def test_chezmoiignore_excludes_personal_ai_rules_for_forks_only():
         return res.stdout
 
     assert ".gemini/config/rules/**" not in render({"github_user": "httpSnooow"})
+    assert ".github/copilot/**" not in render({"github_user": "httpSnooow"})
     assert ".gemini/config/rules/**" in render({"github_user": "fork-user"})
+    assert ".github/copilot/**" in render({"github_user": "fork-user"})
     assert ".gemini/config/rules/**" not in render({"github_user": "fork-user", "include_personal_ai_rules": True})
+    assert ".github/copilot/**" not in render({"github_user": "fork-user", "include_personal_ai_rules": True})
     assert ".gemini/config/rules/**" in render({"github_user": "httpSnooow", "include_personal_ai_rules": False})
+    assert ".github/copilot/**" in render({"github_user": "httpSnooow", "include_personal_ai_rules": False})
+    assert not (REPO_ROOT / "home" / "dot_claude" / "settings.json").exists(), (
+        "Ignored machine-local .claude/settings.json should not be tracked under home/"
+    )
 
 
 def test_ci_hardening_and_community_health_files():
@@ -103,6 +110,8 @@ def test_ci_hardening_and_community_health_files():
     ci = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "permissions:\n  contents: read" in ci
     assert "scripts/lint_powershell.ps1" in ci
+    assert "scripts/verify_e2e_apply.py" in ci
+    assert (REPO_ROOT / "scripts" / "verify_e2e_apply.py").is_file()
     # Every `uses:` action must be pinned to a full 40-char commit SHA
     uses_refs = re.findall(r"uses:\s*([^\s#]+)", ci)
     assert uses_refs

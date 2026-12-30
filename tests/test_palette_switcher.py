@@ -598,7 +598,7 @@ def test_tracked_wallpapers_manifest_and_sync_profiles(tmp_path):
     assert "wallpaper-engine\\sync-profiles.ps1" in hook_text
 
     bs_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
-    assert "wallpaper-engine\\sync-profiles.ps1" in bs_text
+    assert "chezmoi apply" in bs_text
 
     # Anti-hang & anti-crash-popup regression guards
     sync_ps1_text = sync_ps1.read_text(encoding="utf-8")

@@ -27,8 +27,7 @@ Tema nativo do Windows 11 alinhado ao padrão **Hyprland / Linux ricing** e sinc
 - `apply-inter-font.ps1` — baixa e instala **Inter v4.1** (7 faces estáticas TTF) em `%LOCALAPPDATA%\Microsoft\Windows\Fonts` sem UAC (legível por WinUI/AppContainer).
 - `apply-lockscreen-theme.ps1` — sincroniza wallpaper da Lock Screen via `C:\ProgramData\chezmoi-theme-sync\lockscreen\` + `PersonalizationCSP` (zero-UAC após setup one-time) e opcionalmente `lock-screen-clock-styler` quando executado como Admin.
 - `setup-phase3-admin.ps1` — setup one-time como Administrador que instala **Nilesoft Shell** (concede ACL zero-UAC em `theme.nss`), provisiona a pasta/ACL da Lock Screen e ajusta `lock-screen-clock-styler` preservando a blindagem `LockApp.exe`.
-- `AYU/` — visual styles buttonless (`AYU - Dark (Night) NA.msstyles`, `AYU - Light NA.msstyles`), variantes de rollback (`mac-gray NA`, `mac NA`), `shellstyle.dll`, ícones Dark/Light e wallpaper.
-- `cursors/windows-11-concept-light/` — pacote legado mantido como fallback offline.
+- `AYU/` (externalizado em `home/.chezmoiexternal.toml.tmpl` via Release `assets-v1`) — visual styles buttonless (`AYU - Dark (Night) NA.msstyles`, `AYU - Light NA.msstyles`), variantes de rollback (`mac-gray NA`, `mac NA`), `shellstyle.dll` e ícones Dark/Light.
 
 ## Aplicar manualmente ou alternar tamanho do cursor (sem Administrador)
 

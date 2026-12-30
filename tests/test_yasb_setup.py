@@ -39,6 +39,7 @@ def test_yasb_replaces_zebar_across_glazewm_tacky_scoop_and_bootstrap():
 
     bs = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
     assert "AmN.yasb" in bs
+    assert "winget.json" in bs
     assert "apply-syszebar-preset.ps1" not in bs
     assert 'Name = "zebar"' not in bs
 

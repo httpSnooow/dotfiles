@@ -15,7 +15,23 @@ if (-not $scoopRoot) {
 $copyq = Join-Path $scoopRoot 'apps\copyq\current\copyq.exe'
 $theme = Join-Path $PSScriptRoot 'rose-pine-nebula.ini'
 $stylesheet = Join-Path $PSScriptRoot 'nebula-items.css'
-$helperSource = Join-Path $PSScriptRoot 'copyq-geom.c'
+$chezmoiWorkingTree = Join-Path $env:USERPROFILE '.local\share\chezmoi'
+$chezmoiCmd = Get-Command chezmoi -ErrorAction SilentlyContinue
+if ($chezmoiCmd) {
+    try {
+        $srcPath = (& $chezmoiCmd.Source source-path 2>$null | Select-Object -First 1)
+        if ($srcPath -and (Test-Path -LiteralPath $srcPath)) {
+            $parentTree = Split-Path -Parent $srcPath
+            if ($parentTree -and (Test-Path -LiteralPath (Join-Path $parentTree 'tools\copyq\copyq-geom.c'))) {
+                $chezmoiWorkingTree = $parentTree
+            }
+        }
+    } catch {}
+}
+$helperSource = @(
+    (Join-Path $chezmoiWorkingTree 'tools\copyq\copyq-geom.c'),
+    (Join-Path $PSScriptRoot 'copyq-geom.c')
+) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 if (-not (Test-Path -LiteralPath $copyq -PathType Leaf)) {
     throw 'CopyQ nao encontrado. Instale com scoop install extras/copyq.'
 }
@@ -25,21 +41,18 @@ if (-not (Test-Path -LiteralPath $theme -PathType Leaf)) {
 if (-not (Test-Path -LiteralPath $stylesheet -PathType Leaf)) {
     throw 'Arquivo nebula-items.css nao encontrado ao lado de apply.ps1.'
 }
-if (-not (Test-Path -LiteralPath $helperSource -PathType Leaf)) {
-    throw 'Arquivo copyq-geom.c nao encontrado ao lado de apply.ps1.'
-}
 
 # Build ultra-fast (<5ms) native Win32 helper for cursor-monitor centering + DWM rounded corners.
 $helperDir = Join-Path $env:LOCALAPPDATA 'copyq-nebula'
 [void] [IO.Directory]::CreateDirectory($helperDir)
 $helperExe = Join-Path $helperDir 'copyq-geom.exe'
 $needsBuild = -not (Test-Path -LiteralPath $helperExe -PathType Leaf)
-if (-not $needsBuild) {
+if (-not $needsBuild -and $helperSource) {
     $needsBuild = (Get-Item -LiteralPath $helperSource).LastWriteTimeUtc -gt (Get-Item -LiteralPath $helperExe).LastWriteTimeUtc
 }
 if ($needsBuild) {
     $gcc = Get-Command gcc -ErrorAction SilentlyContinue
-    if ($gcc) {
+    if ($gcc -and $helperSource) {
         & $gcc.Source -O2 -s -mwindows $helperSource -o $helperExe -luser32 -lkernel32 -ldwmapi -lws2_32
         if ($LASTEXITCODE -ne 0) {
             throw "Falha ao compilar copyq-geom.c com gcc (codigo $LASTEXITCODE)."

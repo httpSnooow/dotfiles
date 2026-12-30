@@ -9,7 +9,7 @@ useDefault = true
 description = "Benign cache hashes, RFC 6455 local WebSocket handshake key, and documentation examples"
 paths = [
   '''^extras/windows-themes/windows-theme\.json$''',
-  '''^home/dot_config/copyq/copyq-geom\.c$''',
+  '''^tools/copyq/copyq-geom\.c$''',
   '''^home/dot_gemini/config/rules/seguranca\.md$''',
   '''^home/dot_gemini/config/rules/contratos-e-api-design\.md$''',
 ]

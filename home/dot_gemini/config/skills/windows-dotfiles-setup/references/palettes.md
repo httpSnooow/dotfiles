@@ -49,7 +49,7 @@ Todas as cores do setup são geradas e sincronizadas a partir de uma única font
 
 ## 3. Comandos do CLI (`scripts/sync_palette.py`)
 
-Rodar sempre a partir de `C:\Users\forro\.local\share\chezmoi`:
+Rodar sempre a partir de `$HOME\.local\share\chezmoi`:
 
 ```powershell
 python scripts/sync_palette.py --list-presets           # lista presets (* = ativo)

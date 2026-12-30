@@ -27,7 +27,7 @@ Every surface — tiling WM, unified daemon host, status bar, native `.msstyles`
   </a>
   <img src="https://img.shields.io/badge/OS-Windows_11-1a1720?style=flat-square&logo=windows11&logoColor=0c0b0f&labelColor=9ccfd8" alt="Windows 11" />
   <img src="https://img.shields.io/badge/Managed_with-chezmoi-1a1720?style=flat-square&logo=git&logoColor=0c0b0f&labelColor=bea3c7" alt="chezmoi" />
-  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_16_Daemons-1a1720?style=flat-square&labelColor=c4a7e7" alt="GlazeWM + 16 Daemons" />
+  <img src="https://img.shields.io/badge/WM-GlazeWM_%2B_15_Daemons-1a1720?style=flat-square&labelColor=c4a7e7" alt="GlazeWM + 15 Daemons" />
   <img src="https://img.shields.io/badge/Palettes-9_Presets_%C3%97_17_Modes-1a1720?style=flat-square&labelColor=f6c177" alt="9 Palettes x 17 Modes" />
 </p>
 
@@ -75,7 +75,7 @@ Every surface — tiling WM, unified daemon host, status bar, native `.msstyles`
 
 ## Native GlazeWM Suite
 
-Beyond declarative dotfiles, [`tools/glzr/`](./tools/glzr/) ships **16 native C#/C daemons &amp; modals** (hosted inside a single-CLR crash-recovering [`glazewm-daemon`](./tools/glzr/daemon/) with `<5ms` C IPC triggers, auto-compiled on `chezmoi apply`) that bring **Hyprland-class ergonomics** to Windows 11:
+Beyond declarative dotfiles, [`tools/glzr/`](./tools/glzr/) ships **15 native C#/C daemons &amp; modals** (hosted inside a single-CLR crash-recovering [`glazewm-daemon`](./tools/glzr/daemon/) with `<5ms` C IPC triggers, auto-compiled on `chezmoi apply`) that bring **Hyprland-class ergonomics** to Windows 11:
 
 | Module | Inspiration | What it does |
 | :--- | :--- | :--- |
@@ -144,15 +144,15 @@ irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | i
 **Repository layout** *(see [`docs/architecture.md`](./docs/architecture.md))*
 
 - [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): declarative dotfiles deployed into `$HOME`, modular hooks in [`.chezmoiscripts/`](./home/.chezmoiscripts/), shared IDE &amp; PowerShell partials in [`.chezmoitemplates/`](./home/.chezmoitemplates/), and SHA-256 external archives in [`.chezmoiexternal.toml.tmpl`](./home/.chezmoiexternal.toml.tmpl)
-- [`tools/glzr/`](./tools/glzr/) — 16 native C#/C GlazeWM daemon & modal projects (`src/`, `tests/`, `build.ps1`), auto-compiled into `$HOME\.glzr\` on `chezmoi apply`
+- [`tools/`](./tools/) — 15 native C#/C GlazeWM daemon & modal projects under [`tools/glzr/`](./tools/glzr/) (`src/`, `tests/`, `build.ps1`, auto-compiled into `$HOME\.glzr\` on `chezmoi apply`) plus [`tools/copyq/copyq-geom.c`](./tools/copyq/copyq-geom.c)
 - [`extras/`](./extras/) — configs deployed outside `$HOME` (portable Zen Browser profile template, Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, Espanso, mpv, Sioyek, yt-dlp, btop, agy-notify)
-- [`scripts/`](./scripts/) — modular palette (`palette_targets/`) &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), PowerShell linter (`lint_powershell.ps1`), SVG/Fastfetch/social-preview generators, and showcase capture (`capture-showcase.ps1`)
-- [`tests/`](./tests/) — 26 `pytest` verification suites (complementing the 16 C# suites under `tools/glzr/*/tests/`, all wired into `just check` and SHA-pinned GitHub Actions CI)
+- [`scripts/`](./scripts/) — modular palette (`palette_targets/`) &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), PowerShell linter (`lint_powershell.ps1`), E2E `chezmoi apply` verifier (`verify_e2e_apply.py`), SVG/Fastfetch/social-preview generators, and showcase capture (`capture-showcase.ps1`)
+- [`tests/`](./tests/) — 27 `pytest` verification suites (complementing the 15 C# suites under `tools/glzr/*/tests/`, all wired into `just check` and SHA-pinned GitHub Actions CI)
 
 **Daily `chezmoi` &amp; `just` workflow**
 
 ```powershell
-just check                                  # full verification (palette parity, 26 pytest, 16 C# suites, templates, gitleaks)
+just check                                  # full verification (palette parity, 27 pytest, 15 C# suites, templates, E2E apply, gitleaks)
 just lint                                   # Python lint (ruff)
 just lint-ps                                # PowerShell lint (PSScriptAnalyzer)
 dots-status                                 # safe 3-way status (filters local palette/corner overlays)
@@ -187,7 +187,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 
 - **WezTerm + Starship + PowerShell 7:** copy [`home/dot_wezterm.lua`](./home/dot_wezterm.lua), [`home/dot_config/starship.toml`](./home/dot_config/starship.toml) and [`home/readonly_Documents/PowerShell/`](./home/readonly_Documents/PowerShell/)
 - **Neovim (`lazy.nvim` + `init_vscode.lua`):** copy [`home/AppData/Local/nvim/`](./home/AppData/Local/nvim/)
-- **GlazeWM + YASB + 16 Native Daemons:** copy [`home/dot_glzr/`](./home/dot_glzr/), [`home/dot_config/yasb/`](./home/dot_config/yasb/) and build any tool under [`tools/glzr/`](./tools/glzr/) with its `build.ps1`
+- **GlazeWM + YASB + 15 Native Daemons:** copy [`home/dot_glzr/`](./home/dot_glzr/), [`home/dot_config/yasb/`](./home/dot_config/yasb/) and build any tool under [`tools/glzr/`](./tools/glzr/) with its `build.ps1`
 - **Zen Browser Nebula:** copy [`home/dot_config/zen/`](./home/dot_config/zen/) and [`extras/zen/`](./extras/zen/)
 
 **Add your own color palette (3 steps)**
@@ -216,13 +216,13 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **WM Helpers** | Unified `glazewm-daemon` + Modals | [`tools/glzr/`](./tools/glzr/) *(sources &amp; tests)* + [`home/dot_glzr/`](./home/dot_glzr/) *(runtime configs)* — single-CLR [`daemon`](./tools/glzr/daemon/) host with crash-recovery supervisor &amp; idle memory trimmer hosting 9 continuous modules: `focus-trail`, `auto-tiling`, `smart-focus`, `scratchpad` (generic + named `special:term`/`pad`/`btop`), `window-animations` (move/swap + workspace `slidefade` + `960px` thumbnail cache, hot-reload), `osd` (volume, DDC/CI brightness, Night Light `hyprsunset`, mic mute, DND, CapsLock &amp; binding-mode HUD), `inactive-dim` (smart `dim_inactive` with media/terminal/fullscreen denylist), `idle-daemon` (`hypridle` dim-only with fullscreen/audio inhibit) &amp; `workspace-overview` (`Alt+W` fullscreen `hyprexpo` 5×2 grid + `PrintWindow` live previews + drag-and-drop + `Tab` subsequence fuzzy window jumper) + `<5ms` C triggers + `power-menu` (`Alt+X`) + `palette-switcher` (`Alt+Shift+T` + `Ctrl+W` Wallpaper Picker) *(auto-compiled on `chezmoi apply`)* |
 | **WM Borders** | tacky-borders | [`home/dot_config/tacky-borders/config.yaml`](./home/dot_config/tacky-borders/config.yaml) *(2px active gradient/mono border + live Rounded ↔ Square switch)* |
 | **Navigation &amp; Text** | Kanata + mousemaster + Espanso + AutoHideMouseCursor | [`home/AppData/Roaming/kanata/kanata.kbd`](./home/AppData/Roaming/kanata/kanata.kbd) (`Caps` tap → `Esc`, hold → global `Nav` layer `HJKL`/`U/O`/`I/P`/`Tab`=`Caps`; dedicated `RShift` `meh` layer → `F13–F18` &amp; atomic chords), [`home/dot_config/mousemaster/mousemaster.properties`](./home/dot_config/mousemaster/mousemaster.properties) (Hint Grid, UI Hints, Normal Mode, Bisection Grid) &amp; [`extras/espanso/`](./extras/espanso/) (global text expansion `:date`, `:email`, `:pr`, `:->`, `Ctrl+Alt+Space`) |
-| **Clipboard &amp; Capture** | CopyQ + Flameshot + QuickLook | [`home/dot_config/copyq/`](./home/dot_config/copyq/) (`rose-pine-nebula.ini`, `nebula-items.css`, `copyq-geom.c`, `apply.ps1`), [`home/AppData/Roaming/flameshot/flameshot.ini.tmpl`](./home/AppData/Roaming/flameshot/flameshot.ini.tmpl), `QuickLook` |
+| **Clipboard &amp; Capture** | CopyQ + Flameshot + QuickLook | [`home/dot_config/copyq/`](./home/dot_config/copyq/) (`rose-pine-nebula.ini`, `nebula-items.css`, `apply.ps1`) + [`tools/copyq/copyq-geom.c`](./tools/copyq/copyq-geom.c), [`home/AppData/Roaming/flameshot/flameshot.ini.tmpl`](./home/AppData/Roaming/flameshot/flameshot.ini.tmpl), `QuickLook` |
 | **Media &amp; Docs** | mpv + yt-dlp + Sioyek | [`extras/mpv/`](./extras/mpv/) (borderless Vim-bound player), [`extras/yt-dlp/yt-dlp.conf`](./extras/yt-dlp/yt-dlp.conf), [`extras/sioyek/`](./extras/sioyek/) (Zathura-like PDF reader) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **Browser** | Zen Browser | [`extras/zen/profile/`](./extras/zen/profile/) (portable profile template synced to every `*.Default*` profile: `userChrome.css`, `userContent.css`, `rose-pine-nebula.css`, `rose-pine-devtools.css`, `rose-pine-web.css`, **Nebula** 15 CSS modules, 2 active Zen Mods, `containers.json`, `customKeys.json`, Betterfox `user.js.tmpl`), [`home/dot_config/zen/`](./home/dot_config/zen/) (`vimium-options.json`, offline `startpage/index.html`), [`extras/zen/apply-zen-spaces.py`](./extras/zen/apply-zen-spaces.py) |
 | **Editors** | VS Code / Antigravity IDE / Cursor | `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/` (`settings.json.tmpl`, `keybindings.json`, `extensions.json`) + [`home/dot_config/vscode/`](./home/dot_config/vscode/) (`custom.css` + Neovide-style `smear-cursor.js`) |
 | **Editors** | Neovim | [`home/AppData/Local/nvim/`](./home/AppData/Local/nvim/) (lazy-loaded plugins, generated `palette.lua`, themed lualine &amp; Alpha dashboard, `init_vscode.lua`) |
 | **Chat** | Discord (Vencord) | [`home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css`](./home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css) + idempotent settings sync via `bootstrap.ps1` |
-| **AI &amp; CLI** | Antigravity / Codex / Claude / Copilot | `home/dot_gemini/` (rules, skills, hooks, `settings.json.tmpl`), [`extras/agy-plugins/agy-notify/`](./extras/agy-plugins/agy-notify/) (Windows toast on `Stop`), `home/dot_agy-powerline/`, [`home/dot_codex/`](./home/dot_codex/) (`statusline` + synced `palette-sync.tmTheme`), `home/dot_claude/settings.json`, `home/dot_github/copilot/` |
+| **AI &amp; CLI** | Antigravity / Codex / Copilot | `home/dot_gemini/` (opt-in personal rules/skills, hooks, `settings.json.tmpl`), [`extras/agy-plugins/agy-notify/`](./extras/agy-plugins/agy-notify/) (Windows toast on `Stop`), `home/dot_agy-powerline/`, [`home/dot_codex/`](./home/dot_codex/) (`statusline` + synced `palette-sync.tmTheme`), `home/dot_github/copilot/` *(opt-in for forks via `include_personal_ai_rules`)* |
 | **Git &amp; SSH** | Git, GitHub CLI &amp; SSH | [`home/dot_gitconfig.tmpl`](./home/dot_gitconfig.tmpl) (direct `delta.exe`, `difft` alias, `histogram`, `zdiff3`, `rerere`, `fsmonitor`, `~/.gitconfig.local` SSH signing via `scripts/setup-git-signing.ps1`), `home/dot_gitignore_global`, `home/private_dot_ssh/config`, `home/.chezmoi.toml.tmpl`, `home/AppData/Roaming/GitHub CLI/config.yml` |
 | **Launcher** | Flow Launcher | [`extras/flow-launcher/`](./extras/flow-launcher/) (`Rose Pine Nebula.xaml`, `Alt+Space`, `Ctrl+J`/`Ctrl+K`, `Everything` engine, `DialogJump` `Ctrl+Alt+G`, `audio` &amp; `:` emoji plugins, `WezTerm + Yazi` explorer option, custom `KeybindCheatsheet` `kb` plugin) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **System** | PowerToys | [`extras/powertoys/`](./extras/powertoys/) (`settings.json`, `CmdPal`, `ColorPicker`, `TextExtractor`, `Keyboard Manager`, `FancyZones`) *(synced by `chezmoi` & `bootstrap.ps1`)* |

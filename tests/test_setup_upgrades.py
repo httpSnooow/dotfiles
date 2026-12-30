@@ -137,17 +137,19 @@ def test_bootstrap_reproducibility_and_cursor_parity():
     bs_path = REPO_ROOT / "bootstrap.ps1"
     bs_text = bs_path.read_text(encoding="utf-8")
 
-    # Fallback Scoop list pruned of legacy packages and synced with uv / lazygit / lazydocker / flow-launcher
-    for removed in ('Name = "whkd"', 'Name = "komorebi"', 'Name = "zebar"', "YASB_WEATHER_API_KEY"):
-        assert removed not in bs_text, f"Stale legacy reference still in bootstrap.ps1: {removed}"
+    # Bootstrap reads declarative manifests directly (no hardcoded duplicate package arrays)
+    for removed in ('Name = "whkd"', 'Name = "komorebi"', 'Name = "zebar"', "YASB_WEATHER_API_KEY", "Using built-in default list"):
+        assert removed not in bs_text, f"Stale legacy or duplicated reference in bootstrap.ps1: {removed}"
 
     for required in (
         "function Sync-VencordSettings",
+        "home\\dot_config\\scoop\\packages.json",
+        "home\\dot_config\\packages\\winget.json",
+        "chezmoi apply",
         "rose-pine-nebula.theme.css",
         "ShikiCodeblocks",
         "dlvhdr/gh-dash",
         "uv tool install posting",
-        'Name = "uv"',
         "AmN.yasb",
         "tacky-borders",
         "AutoHideMouseCursor",
@@ -242,10 +244,10 @@ def test_bibata_modern_ice_cursor_automation():
     for cur_file in ("Pointer.cur", "Work.ani", "Busy.ani", "Link.cur", "Text.cur", "Pin.cur", "Person.cur"):
         assert f"{expected_cursor}-Regular-Windows\\{cur_file}" in theme_text
 
-    # Verify bootstrap.ps1 and chezmoi onchange hook both wire Windows theme & Bibata cursor scripts
+    # Verify chezmoi onchange hook wires Windows theme & Bibata cursor scripts and bootstrap delegates via chezmoi apply
     bs_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
     sync_text = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_30_sync-os-themes.ps1.tmpl").read_text(encoding="utf-8")
-    assert "windows-themes\\apply-bibata-cursor.ps1" in bs_text
+    assert "chezmoi apply" in bs_text
     assert 'extras/windows-themes/apply-bibata-cursor.ps1' in sync_text
     assert "windows-themes\\apply-windows-theme.ps1" in sync_text
 

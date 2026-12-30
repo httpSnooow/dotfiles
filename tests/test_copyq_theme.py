@@ -95,7 +95,8 @@ def test_copyq_apply_script_parses_and_sets_ergonomic_defaults():
 
     # Hotkey command must use compiled native helper, never cold PowerShell + Add-Type per press
     assert "WindowsPowerShell" not in raw, "Alt+Shift+V must not spawn powershell.exe on every press"
-    assert (COPYQ_DIR / "copyq-geom.c").is_file()
+    assert (REPO_ROOT / "tools" / "copyq" / "copyq-geom.c").is_file()
+    assert not list(COPYQ_DIR.rglob("*.c")), "Compilable C sources must live under tools/, not home/"
     assert not list(COPYQ_DIR.rglob("*.exe")), "Compiled binaries must not be stored inside chezmoi source"
 
     if not shutil.which("pwsh"):
@@ -129,7 +130,7 @@ def test_copyq_ecosystem_integration():
     assert by_name.get("copyq") == "extras"
 
     bs = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
-    assert 'Name = "copyq"' in bs
+    assert "packages.json" in bs
 
     tmpl = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_10_deploy-extras.ps1.tmpl").read_text(encoding="utf-8")
     assert 'dot_config/copyq/rose-pine-nebula.ini' in tmpl
@@ -137,7 +138,8 @@ def test_copyq_ecosystem_integration():
 
 
 def test_copyq_geom_reads_border_color_dynamically_from_runtime_ini(tmp_path: pathlib.Path):
-    c_src = (COPYQ_DIR / "copyq-geom.c").read_text(encoding="utf-8")
+    copyq_c = REPO_ROOT / "tools" / "copyq" / "copyq-geom.c"
+    c_src = copyq_c.read_text(encoding="utf-8")
     assert "resolve_border_color" in c_src
     assert r"\\.config\\copyq\\rose-pine-nebula.ini" in c_src
     assert "num_sel_fg=#" in c_src
@@ -155,7 +157,7 @@ def test_copyq_geom_reads_border_color_dynamically_from_runtime_ini(tmp_path: pa
     if gcc:
         out_exe = tmp_path / "copyq-geom-test.exe"
         res = subprocess.run(
-            [gcc, "-O2", "-mwindows", str(COPYQ_DIR / "copyq-geom.c"), "-o", str(out_exe),
+            [gcc, "-O2", "-mwindows", str(copyq_c), "-o", str(out_exe),
              "-luser32", "-lkernel32", "-ldwmapi", "-lws2_32"],
             capture_output=True,
             text=True,

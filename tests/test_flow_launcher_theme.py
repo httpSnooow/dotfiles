@@ -127,10 +127,17 @@ def test_flow_launcher_ecosystem_integration():
     pt = json.loads((REPO_ROOT / "extras" / "powertoys" / "settings.json").read_text(encoding="utf-8"))
     assert pt["enabled"]["PowerToys Run"] is False
 
-    # .chezmoiroot isolates extras/flow-launcher outside $HOME and bootstrap.ps1 deploys it
+    # .chezmoiroot isolates extras/flow-launcher outside $HOME; chezmoi hook deploys UserData and bootstrap installs plugins
     assert (REPO_ROOT / ".chezmoiroot").read_text(encoding="utf-8").strip() == "home"
 
+    pkgs = json.loads((REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))
+    by_name = {app["Name"]: app["Source"] for app in pkgs["apps"]}
+    assert by_name.get("flow-launcher") == "extras"
+    assert by_name.get("everything") == "extras"
+
+    hook = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_10_deploy-extras.ps1.tmpl").read_text(encoding="utf-8")
+    assert "flow-launcher\\UserData" in hook
+
     bs = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
-    assert 'Name = "flow-launcher"' in bs
-    assert 'Name = "everything"' in bs
-    assert "flow-launcher\\UserData" in bs
+    assert "flow-launcher\\install-plugins.py" in bs
+    assert "chezmoi apply" in bs

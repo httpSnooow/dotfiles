@@ -1,6 +1,6 @@
 # Dotfiles Repository (`chezmoi`)
 
-This repository manages a reproducible, keyboard-first **Windows 11** environment using **chezmoi** (`.chezmoiroot` → `home/`), **Scoop**, **WinGet**, a single-source-of-truth color/corner engine (`scripts/sync_palette.py`), and 16 native C#/C GlazeWM helpers under `tools/glzr/`.
+This repository manages a reproducible, keyboard-first **Windows 11** environment using **chezmoi** (`.chezmoiroot` → `home/`), **Scoop**, **WinGet**, a single-source-of-truth color/corner engine (`scripts/sync_palette.py`), and 15 native C#/C GlazeWM helpers under `tools/glzr/` (plus `tools/copyq/copyq-geom.c`).
 
 ## Architecture & Context
 
@@ -23,7 +23,7 @@ This repository manages a reproducible, keyboard-first **Windows 11** environmen
 4. **Palettes (`palette.yaml` & `scripts/palette_targets/`):** If adding/removing color literals in a file listed in `scripts/palette_specs.json`, run `python scripts/sync_palette.py --respec <rel_path>`.
 5. **Verification before finishing:**
    ```powershell
-   just check       # palette parity + 26 pytest suites (tests/) + 16 C# suites + templates + gitleaks
+   just check       # palette parity + 27 pytest suites (tests/) + 15 C# suites + templates + E2E apply + gitleaks
    just lint        # ruff check scripts/ tests/
    just lint-ps     # PSScriptAnalyzer across PowerShell scripts & templates
    dots-status      # safe 3-way chezmoi status

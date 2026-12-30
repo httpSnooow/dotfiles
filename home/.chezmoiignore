@@ -35,4 +35,5 @@ AppData/Local/nvim/assets/*.png
 .gemini/config/rules/**
 .gemini/config/skills/**
 .gemini/config/global_workflows/**
+.github/copilot/**
 {{- end }}

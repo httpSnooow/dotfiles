@@ -47,7 +47,7 @@
 {{- if $aiRulesEnv -}}
 {{-   $includeAiRules = eq (lower $aiRulesEnv) "true" -}}
 {{- else if $interactive -}}
-{{-   $includeAiRules = promptBoolOnce . "include_personal_ai_rules" "Include personal Portuguese AI agent rules & skills (.gemini/config)" $defaultAiRules -}}
+{{-   $includeAiRules = promptBoolOnce . "include_personal_ai_rules" "Include personal Portuguese AI agent rules & skills (.gemini/config, .github/copilot)" $defaultAiRules -}}
 {{- end -}}
 {{- $autoSyncPkgsEnv := env "DOTFILES_AUTO_SYNC_PACKAGES" -}}
 {{- $autoSyncPkgs := false -}}

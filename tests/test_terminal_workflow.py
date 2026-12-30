@@ -498,12 +498,15 @@ end
     assert proc.returncode == 0, f"WezTerm micro Ctrl+Shift Lua test failed:\n{proc.stderr}\n{proc.stdout}"
 
 
-def test_bootstrap_fallback_and_readme_include_micro():
-    pkg_count = len(json.loads((REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))["apps"])
+def test_bootstrap_manifest_and_readme_include_micro():
+    pkg_data = json.loads((REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))
+    by_name = {app["Name"]: app["Source"] for app in pkg_data["apps"]}
+    pkg_count = len(pkg_data["apps"])
     bootstrap_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
     readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
 
-    assert 'Name = "micro"' in bootstrap_text
+    assert by_name.get("micro") == "main"
+    assert "home\\dot_config\\scoop\\packages.json" in bootstrap_text
     assert f"all {pkg_count} CLI/desktop packages" in readme_text
     assert f"({pkg_count} packages)" in readme_text
 
@@ -536,8 +539,7 @@ def test_block_a_scoop_packages_and_configs():
     assert by_name.get("mise") == "main"
 
     bootstrap_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
-    for pkg in ("atuin", "carapace-bin", "mise"):
-        assert f'Name = "{pkg}"' in bootstrap_text
+    assert "home\\dot_config\\scoop\\packages.json" in bootstrap_text
 
     atuin_cfg = tomllib.loads((REPO_ROOT / "home" / "dot_atuin" / "config.toml").read_text(encoding="utf-8"))
     assert atuin_cfg["auto_sync"] is False
@@ -705,9 +707,9 @@ def test_block_c_yazi_plugins_and_modern_cli_toolchain():
         "lazysql": "extras",
     }
     bootstrap_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
+    assert "home\\dot_config\\scoop\\packages.json" in bootstrap_text
     for name, source in expected_pkgs.items():
         assert by_name.get(name) == source, f"Missing {source}/{name} in packages.json"
-        assert f'Name = "{name}"' in bootstrap_text, f"Missing {name} in bootstrap.ps1"
 
     yazi_dir = REPO_ROOT / "home" / "AppData" / "Roaming" / "yazi" / "config"
     pkg_toml = tomllib.loads((yazi_dir / "package.toml").read_text(encoding="utf-8"))
