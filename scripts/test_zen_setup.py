@@ -69,7 +69,7 @@ def test_zen_chrome_traffic_lights_right_and_ctrl_p_urlbar(palette):
         "--rpn-font-mono:",
         '"JetBrainsMono NF"',
         "#browser:has(#urlbar[open]) .browserStack",
-        "filter: brightness(0.68) blur(4px)",
+        "filter: brightness(0.72)",
         ".zen-glance-background",
         '.browserSidebarContainer.deck-selected[zen-split="true"]',
         "#zen-media-controls-toolbar",

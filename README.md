@@ -83,23 +83,23 @@ Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
 irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | iex
 ```
 
-**Repository layout**
+**Repository layout** *(see [`docs/architecture.md`](./docs/architecture.md))*
 
-- [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): every file deployed into `$HOME` + `run_onchange_after` build/sync hook
+- [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): declarative dotfiles deployed into `$HOME`, modular hooks in [`.chezmoiscripts/`](./home/.chezmoiscripts/), shared IDE partials in [`.chezmoitemplates/`](./home/.chezmoitemplates/), and SHA-256 external archives in [`.chezmoiexternal.toml.tmpl`](./home/.chezmoiexternal.toml.tmpl)
+- [`tools/glzr/`](./tools/glzr/) — 16 native C#/C GlazeWM daemon & modal projects (`src/`, `tests/`, `build.ps1`), auto-compiled into `$HOME\.glzr\` on `chezmoi apply`
 - [`extras/`](./extras/) — configs deployed outside `$HOME` (Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, Espanso, mpv, Sioyek, yt-dlp, btop, Zen helper, agy-notify)
-- [`scripts/`](./scripts/) — palette &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), SVG/Fastfetch generators, showcase capture (`capture-showcase.ps1`), and 25 `pytest` verification suites
+- [`scripts/`](./scripts/) — palette &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), SVG/Fastfetch generators, showcase capture (`capture-showcase.ps1`), and 25 `pytest` + 16 C# verification suites (`just check`)
 
-**Daily `chezmoi` workflow**
+**Daily `chezmoi` &amp; `just` workflow**
 
 ```powershell
+just check                                  # full verification (palette parity, 25 pytest, 16 C# suites, templates, gitleaks)
 dots-status                                 # safe 3-way status (filters local palette/corner overlays)
 dots-apply                                  # safe apply to $HOME (rebuilds changed helpers & re-applies overlays)
 dots-doctor                                 # live runtime healthcheck (9 daemon modules, LIFO order, ACLs, RAM, SSH signing)
 chezmoi edit ~/.wezterm.lua                 # edit a managed file
 chezmoi diff                                # preview pending changes
-git -C (chezmoi source-path) add -A         # stage changes in source repo
-git -C (chezmoi source-path) commit -m "chore: update config"
-git -C (chezmoi source-path) push           # sync changes back to GitHub
+git -C (chezmoi source-path) status -sb     # check source repo git status
 ```
 
 <details>
@@ -132,7 +132,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **CLI &amp; TUIs** | bat / Yazi / btop / lazygit / lazydocker / lazysql / gh-dash / posting / micro / Modern Rust CLIs | `home/dot_config/bat/`, `home/AppData/Roaming/yazi/config/` (`keymap.toml`, `package.toml`: `smart-enter`, `git`, `full-border`, `jump-to-char`), [`extras/btop/`](./extras/btop/), `home/AppData/Local/lazygit/config.yml`, `home/AppData/Roaming/lazydocker/config.yml`, `home/dot_config/gh-dash/config.yml`, `home/dot_config/posting/config.yaml` + `home/dot_local/share/posting/themes/`, `home/dot_config/micro/` (Post-it scratchpad via `pad`), plus `hyperfine`, `yq`, `tealdeer` (`tldr`), `xh`, `dust`, `procs`, `sd`, `difftastic` (`dft`), `glow` (`mdv`), `just` &amp; `lazysql` (`db`) |
 | **Fetch** | Fastfetch | [`home/dot_config/fastfetch/`](./home/dot_config/fastfetch/) (`config.jsonc` + pixel-art `ghost.png` &amp; half-block fallback) |
 | **WM &amp; Bar** | GlazeWM + YASB Reborn + Cava | [`home/dot_glzr/glazewm/config.yaml.tmpl`](./home/dot_glzr/glazewm/config.yaml.tmpl) + [`home/dot_config/yasb/`](./home/dot_config/yasb/) (`config.yaml` &amp; `styles.css` + palette-synced `CavaWidget` audio visualizer, `hide_empty: true`) + [`home/dot_config/cava/config`](./home/dot_config/cava/config) |
-| **WM Helpers** | Unified `glazewm-daemon` + Modals | [`home/dot_glzr/`](./home/dot_glzr/) — single-CLR [`daemon`](./home/dot_glzr/daemon/) host with crash-recovery supervisor &amp; idle memory trimmer hosting 9 continuous modules: `focus-trail`, `auto-tiling`, `smart-focus`, `scratchpad` (generic + named `special:term`/`pad`/`btop`), `window-animations` (move/swap + workspace `slidefade` + `960px` thumbnail cache, hot-reload), `osd` (volume, DDC/CI brightness, Night Light `hyprsunset`, mic mute, DND, CapsLock &amp; binding-mode HUD), `inactive-dim` (smart `dim_inactive` with media/terminal/fullscreen denylist), `idle-daemon` (`hypridle` dim-only with fullscreen/audio inhibit) &amp; `workspace-overview` (`Alt+W` fullscreen `hyprexpo` 5×2 grid + `PrintWindow` live previews + drag-and-drop + `Tab` subsequence fuzzy window jumper) + `<5ms` C triggers + `power-menu` (`Alt+X`) + `palette-switcher` (`Alt+Shift+T` + `Ctrl+W` Wallpaper Picker) *(auto-compiled on `chezmoi apply`)* |
+| **WM Helpers** | Unified `glazewm-daemon` + Modals | [`tools/glzr/`](./tools/glzr/) *(sources &amp; tests)* + [`home/dot_glzr/`](./home/dot_glzr/) *(runtime configs)* — single-CLR [`daemon`](./tools/glzr/daemon/) host with crash-recovery supervisor &amp; idle memory trimmer hosting 9 continuous modules: `focus-trail`, `auto-tiling`, `smart-focus`, `scratchpad` (generic + named `special:term`/`pad`/`btop`), `window-animations` (move/swap + workspace `slidefade` + `960px` thumbnail cache, hot-reload), `osd` (volume, DDC/CI brightness, Night Light `hyprsunset`, mic mute, DND, CapsLock &amp; binding-mode HUD), `inactive-dim` (smart `dim_inactive` with media/terminal/fullscreen denylist), `idle-daemon` (`hypridle` dim-only with fullscreen/audio inhibit) &amp; `workspace-overview` (`Alt+W` fullscreen `hyprexpo` 5×2 grid + `PrintWindow` live previews + drag-and-drop + `Tab` subsequence fuzzy window jumper) + `<5ms` C triggers + `power-menu` (`Alt+X`) + `palette-switcher` (`Alt+Shift+T` + `Ctrl+W` Wallpaper Picker) *(auto-compiled on `chezmoi apply`)* |
 | **WM Borders** | tacky-borders | [`home/dot_config/tacky-borders/config.yaml`](./home/dot_config/tacky-borders/config.yaml) *(2px active gradient/mono border + live Rounded ↔ Square switch)* |
 | **Navigation &amp; Text** | Kanata + mousemaster + Espanso + AutoHideMouseCursor | [`home/AppData/Roaming/kanata/kanata.kbd`](./home/AppData/Roaming/kanata/kanata.kbd) (`Caps` tap → `Esc`, hold → global `Nav` layer `HJKL`/`U/O`/`I/P`/`Tab`=`Caps`; dedicated `RShift` `meh` layer → `F13–F18` &amp; atomic chords), [`home/dot_config/mousemaster/mousemaster.properties`](./home/dot_config/mousemaster/mousemaster.properties) (Hint Grid, UI Hints, Normal Mode, Bisection Grid) &amp; [`extras/espanso/`](./extras/espanso/) (global text expansion `:date`, `:email`, `:pr`, `:->`, `Ctrl+Alt+Space`) |
 | **Clipboard &amp; Capture** | CopyQ + Flameshot + QuickLook | [`home/dot_config/copyq/`](./home/dot_config/copyq/) (`rose-pine-nebula.ini`, `nebula-items.css`, `copyq-geom.c`, `apply.ps1`), [`home/AppData/Roaming/flameshot/flameshot.ini.tmpl`](./home/AppData/Roaming/flameshot/flameshot.ini.tmpl), `QuickLook` |
