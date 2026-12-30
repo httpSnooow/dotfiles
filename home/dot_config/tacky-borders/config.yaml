@@ -54,7 +54,7 @@ global:
         blur: 4.0
         spread: 0.0
         opacity: 0.0
-    # anterior: enabled: True (Glow contínuo contribuiu para ~1120s de CPU em 3 dias)
+    # Disabled: continuous Glow consumed excessive background CPU
     enabled: False
 
 window_rules:

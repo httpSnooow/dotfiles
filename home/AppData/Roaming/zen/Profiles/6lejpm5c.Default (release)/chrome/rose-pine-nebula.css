@@ -89,7 +89,7 @@
 
 #navigator-toolbox .zen-toolbar-background {
   background: rgba(12, 11, 15, 0.80) !important;
-  /* anterior: backdrop-filter: blur(36px) saturate(140%) !important; */
+  /* Avoid heavy backdrop-filter blur on toolbar for lower GPU usage */
   backdrop-filter: blur(16px) saturate(120%) !important;
   border-radius: calc(13px * var(--rpn-radius-scale, 1)) !important;
   box-shadow:
@@ -391,7 +391,7 @@
 #browser:has(#urlbar[open]) .browserStack {
   scale: 1 !important;
   opacity: 1 !important;
-  /* anterior: filter: brightness(0.68) blur(4px) !important; (blur full-viewport pesado em GPU 512MB) */
+  /* Lightweight dim instead of full-viewport blur */
   filter: brightness(0.72) !important;
 }
 

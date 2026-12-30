@@ -6,8 +6,9 @@ __pycache__/
 dist/
 build/
 
-# Local agent / tool state
+# Local agent / tool state & session planning docs
 .superpowers/
+docs/superpowers/
 
 # Logs, backups, temp files
 *.log

@@ -16,7 +16,6 @@ require("autocmds")
 
 utils.color_overrides.setup_colorscheme_overrides()
 
--- anterior: vim.cmd.colorscheme("custom")
 if not pcall(vim.cmd.colorscheme, "rose-pine") then
   vim.cmd.colorscheme("rose-pine-nebula")
 end
