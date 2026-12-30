@@ -50,7 +50,7 @@ def test_wezterm_config_syntax_and_nebula_frosted_upgrades():
     wt_path = REPO_ROOT / "home" / "dot_wezterm.lua"
     text = wt_path.read_text(encoding="utf-8")
 
-    assert "config.animation_fps = 60" in text
+    assert "config.animation_fps = 1" in text
     assert "config.use_fancy_tab_bar = false" in text
     assert 'wezterm.on("format-tab-title"' in text
     assert 'config.win32_system_backdrop = "Acrylic"' in text

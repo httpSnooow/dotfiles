@@ -25,18 +25,20 @@ Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário.
 - **Repo raiz (Git):** `C:\Users\forro\.local\share\chezmoi`
 - **Chezmoi source root (`.chezmoiroot` → `home/`):** `C:\Users\forro\.local\share\chezmoi\home` (`chezmoi source-path`)
 - **Layout:**
-  - `home/` — arquivos gerenciados diretamente no `$HOME` (`C:\Users\forro`) + hook [run_onchange_after_sync-extra-themes.ps1.tmpl](file:///C:/Users/forro/.local/share/chezmoi/home/run_onchange_after_sync-extra-themes.ps1.tmpl)
+  - `home/` — arquivos gerenciados diretamente no `$HOME` (`C:\Users\forro`), hooks modulares em `home/.chezmoiscripts/` (`10_deploy-extras`, `20_build-glzr`, `30_sync-os-themes`, `zz98_apply-palette`, `zz99_apply-corners`), template compartilhado de IDEs em `home/.chezmoitemplates/ide-shared-settings.json.tmpl` e assets binários declarativos em `home/.chezmoiexternal.toml.tmpl` (GitHub Release `assets-v1`)
+  - `tools/glzr/` — 16 projetos nativos C#/C do GlazeWM (`src/`, `tests/`, `build.ps1`), compilados para `$HOME\.glzr\` via `20_build-glzr.ps1.tmpl` (com `glob` dinâmico em `src/*`)
   - `extras/` — configs que moram fora de `$HOME` (Scoop persist, WinGet, LocalAppData, ProgramData, Registry)
-  - `scripts/` — motor de paletas (`sync_palette.py`, `palette_targets.py`, `palette_specs.json`, `palette_lib.py`, `palette_specgen.py`), geradores de assets (`generate_assets.py`, `generate_fastfetch_ghost.py`) e suíte `pytest` (`test_*.py`)
-  - `bootstrap.ps1` — provisionamento completo em máquina limpa (Scoop, winget, utilitários standalone, daemons, Vencord merge)
+  - `scripts/` — motor de paletas (`sync_palette.py`, `palette_targets.py`, `palette_specs.json`, `palette_lib.py`, `palette_specgen.py`), verificadores (`verify_templates.py`, `run_csharp_tests.py`), geradores de assets e suíte `pytest` (25 arquivos `test_*.py`)
+  - `bootstrap.ps1` — provisionamento em user-space (+ `-RunAdminSetup` opcional para ACLs)
+  - `justfile` + `pyproject.toml` + `docs/architecture.md` + `LICENSE` (MIT)
   - `README.md` — inventário público, keybindings e instruções de restore manual
 
 ## 2. Invariantes Críticos (Regras de Ouro)
 
-1. **Nunca edite apenas o arquivo deployado em `$HOME` ou `scoop\persist`.** Sempre edite a fonte em `C:\Users\forro\.local\share\chezmoi\home\` (ou `extras/`) e aplique via `chezmoi apply -v` (exceto quando o usuário pedir explicitamente um teste rápido temporário).
-2. **Hook `run_onchange_after_sync-extra-themes.ps1.tmpl` usa hashes SHA-256 explícitos.**
+1. **Nunca edite apenas o arquivo deployado em `$HOME` ou `scoop\persist`.** Sempre edite a fonte em `home/`, `tools/glzr/` ou `extras/` e aplique via `dots-apply` / `chezmoi apply -v` (exceto quando o usuário pedir explicitamente um teste rápido temporário).
+2. **Hooks modulares em `home/.chezmoiscripts/` usam hashes SHA-256 explícitos:**
    - Estado salvo em `%LOCALAPPDATA%\chezmoi-theme-sync\state.json`.
-   - Ao adicionar um novo arquivo em `extras/` ou novo `.cs`/`.c` em um daemon de `home/dot_glzr/`, **registre o `include ... | sha256sum`** no cabeçalho e no hashtable `$hashes` do script, senão o `chezmoi apply` não detectará a mudança.
+   - Em `20_build-glzr.ps1.tmpl`, arquivos novos em `tools/glzr/<proj>/src/*` são detectados automaticamente via `glob`; para novos arquivos em `extras/`, registre o hash em `10_deploy-extras.ps1.tmpl` ou `30_sync-os-themes.ps1.tmpl`.
 3. **Arquivos em `home/.chezmoiignore` são intencionalmente ignorados no apply:**
    - `AppData/Roaming/{Code,Antigravity IDE}/User/extensions.json`
    - `.claude/settings.json`, `.config/scoop/config.json`, `AppData/Roaming/Vencord/settings/settings.json`
@@ -54,7 +56,7 @@ Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário.
 | **Paletas (SSOT)** | `home/dot_config/colors/palette.yaml` + `palettes/` + `scripts/{sync_palette.py,switch_palette.ps1}` | `~/.config/colors/` (+ untracked `wallpapers.local.json`) + ~50 targets + 13 SVGs | `Alt+Shift+T` / `switch_palette.ps1` / `sync_palette.py` → `chezmoi apply` | [palettes.md](./references/palettes.md) |
 | **Bordas (Square ↔ Rounded)** | `scripts/sync_corners.py` + `home/run_after_99_apply-corners.ps1.tmpl` | Untracked `~/.config/colors/corners.local.json` + runtime overlay (`$HOME`, Scoop, `%LOCALAPPDATA%\chezmoi-theme-sync\windhawk-theme.runtime.json`) | Modal `Alt+Shift+T` (pill clicável / `Ctrl+B` → zero dirt no `git status` + hot-reload 2 fases) | [wm-and-input.md](./references/wm-and-input.md) |
 | **GlazeWM** | `home/dot_glzr/glazewm/config.yaml.tmpl` | `~/.glzr/glazewm/config.yaml` | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
-| **11 Daemons/Helpers GlazeWM** | `home/dot_glzr/{daemon,focus-trail,auto-tiling,smart-focus,scratchpad,window-animations,osd,inactive-dim,idle-daemon,workspace-overview,power-menu,palette-switcher}/` | `~/.glzr/<daemon>/*.exe` | `chezmoi` + `run_onchange` (`csc.exe` / C) | [wm-and-input.md](./references/wm-and-input.md) |
+| **16 Daemons/Helpers GlazeWM** | `tools/glzr/*` (`src/`, `tests/`, `build.ps1`) + configs runtime em `home/dot_glzr/*` | `~/.glzr/<daemon>/*.exe` | `chezmoi` + `20_build-glzr.ps1.tmpl` (`csc.exe` / C) | [wm-and-input.md](./references/wm-and-input.md) |
 | **YASB Reborn** | `home/dot_config/yasb/{config.yaml,styles.css}` | `~/.config/yasb/` (exe: `C:\Program Files\YASB\yasb.exe`) | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
 | **tacky-borders** | `home/dot_config/tacky-borders/config.yaml` | `~/.config/tacky-borders/` (exe: `~/.glzr/tacky-borders/`) | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
 | **Kanata** | `home/AppData/Roaming/kanata/kanata.kbd` | `%APPDATA%\kanata\kanata.kbd` (WinGet `kanata_windows_gui_winIOv2_x64.exe`) | `chezmoi` | [wm-and-input.md](./references/wm-and-input.md) |
@@ -67,7 +69,7 @@ Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário.
 | **WezTerm & WT** | `home/dot_wezterm.lua` · `extras/windows-terminal/settings.json` | `~/.wezterm.lua` · MSIX `Microsoft.WindowsTerminal*` | `chezmoi` / `run_onchange` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
 | **PowerShell 5.1 / 7** | `home/readonly_Documents/{PowerShell,WindowsPowerShell}/` | `~/Documents/{PowerShell,WindowsPowerShell}/` | `chezmoi` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
 | **CLI & TUIs** | `home/dot_config/{starship.toml,bat,fastfetch,gh-dash,posting}`, `AppData/{Local/lazygit,Roaming/{yazi,lazydocker}}`, `extras/{btop,mpv,yt-dlp,sioyek}` | `$HOME`, Scoop persist, WinGet (`btop` multi-path) | `chezmoi` / `run_onchange` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
-| **VS Code / Agy IDE / Cursor** | `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/` + `home/dot_config/vscode/` | `%APPDATA%\{Code,Antigravity IDE,Cursor}\User\` + `~/.config/vscode/` | `chezmoi` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
+| **VS Code / Agy IDE / Cursor** | `home/.chezmoitemplates/ide-shared-settings.json.tmpl` + `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/` + `home/dot_config/vscode/` | `%APPDATA%\{Code,Antigravity IDE,Cursor}\User\` + `~/.config/vscode/` | `chezmoi` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
 | **Neovim** | `home/AppData/Local/nvim/` (incl. `init_vscode.lua`, gerado `lua/palette.lua`) | `%LOCALAPPDATA%\nvim\` | `chezmoi` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
 | **AI CLIs (Agy/Codex/Claude)** | `home/dot_gemini/`, `home/dot_agy-powerline/`, `extras/agy-plugins/`, `home/dot_codex/`, `home/dot_claude/` | `~/.gemini/`, `~/.agy-powerline/`, `~/.codex/` (`config.toml` patched by hook) | `chezmoi` + `run_onchange` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
 | **Zen Browser** | `home/AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/` + `home/dot_config/zen/` + `extras/zen/` | `%APPDATA%\zen\Profiles\*` (espelhado para outros `*.Default*`) | `chezmoi` + `run_onchange` | [terminal-editors-apps.md](./references/terminal-editors-apps.md) |
@@ -85,11 +87,15 @@ Leia apenas a referência relevante para a tarefa atual:
 Execute a partir de `C:\Users\forro\.local\share\chezmoi`:
 
 ```powershell
+# Pipeline completo de validação (paletas, 25 pytest, 16 C#, templates, gitleaks)
+just check
+
 # Validar sincronia de paletas sem escrever
 python scripts/sync_palette.py --check
 
-# Rodar suíte de testes do setup (24 arquivos test_*.py)
+# Rodar suíte de testes Python (25 arquivos test_*.py) e C# (16 suítes)
 pytest scripts/
+python scripts/run_csharp_tests.py
 
 # Conferir status real (filtrando paleta/cantos locais), aplicar e diagnosticar runtime vivo
 dots-status   # ou: scripts/dotfiles-sync.ps1 -Action Status

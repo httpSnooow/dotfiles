@@ -2,7 +2,6 @@ general:
   # Commands to run when the WM has started (e.g. to run a script or launch
   # another application).
   startup_commands:
-    # anterior: - "shell-exec zebar" (~824 MB WS em 14 processos WebView2 -> migrado para YASB ~110 MB em 1 processo)
     - "shell-exec C:/Program Files/YASB/yasb.exe"
     # Unified C# daemon host supervised by pure-C watchdog (~1.5 MB, 0% idle CPU) hosting 9 continuous modules
     - "shell-exec {{ .chezmoi.homeDir }}/.glzr/daemon/glazewm-daemon-watch.exe"
@@ -18,7 +17,6 @@ general:
     - "shell-exec --hide-window {{ .chezmoi.homeDir }}/.local/bin/mousemaster/mousemaster.exe -Xmx32m --configuration-file={{ .chezmoi.homeDir }}/.config/mousemaster/mousemaster.properties --pause-on-error=false"
     - "shell-exec {{ .chezmoi.homeDir }}/AppData/Local/Microsoft/WinGet/Links/kanata_windows_gui_winIOv2_x64.exe --cfg {{ .chezmoi.homeDir }}/AppData/Roaming/kanata/kanata.kbd"
   shutdown_commands:
-    # anterior: - "shell-exec --hide-window taskkill /IM zebar.exe /F"
     - "shell-exec --hide-window taskkill /IM yasb.exe /F"
     - "shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/daemon/glazewm-daemon.exe --stop"
     - "shell-exec --hide-window taskkill /IM tacky-borders.exe /F"
