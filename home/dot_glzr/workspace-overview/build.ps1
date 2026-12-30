@@ -40,4 +40,16 @@ if ($Test) {
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     Write-Output "Built: $OutExe"
+
+    $SendSrc = Join-Path $SrcDir "send.c"
+    if (Test-Path $SendSrc) {
+        $GccCmd = Get-Command gcc -ErrorAction SilentlyContinue
+        if (-not $GccCmd) {
+            throw "gcc.exe not found in PATH to build glazewm-workspace-overview-send.exe"
+        }
+        $SendExe = Join-Path $Root "glazewm-workspace-overview-send.exe"
+        & $GccCmd.Source -O2 -s -mwindows -municode $SendSrc -o $SendExe -luser32 -lkernel32
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        Write-Output "Built: $SendExe"
+    }
 }

@@ -693,16 +693,17 @@ namespace GlazeWindowAnimations
                         "chezmoi-theme-sync",
                         "ws-thumbs");
                     Directory.CreateDirectory(dir);
-                    int tw = 480;
-                    int th = Math.Max(180, (int)Math.Round(tw * ((double)monBounds.Height / Math.Max(1, monBounds.Width))));
+                    int tw = 960;
+                    int th = Math.Max(300, (int)Math.Round(tw * ((double)monBounds.Height / Math.Max(1, monBounds.Width))));
                     double sx = (double)tw / monBounds.Width;
                     double sy = (double)th / monBounds.Height;
+                    Color thumbBg = ResolveOverviewThumbBackground();
 
                     using (Bitmap scaled = new Bitmap(tw, th, PixelFormat.Format24bppRgb))
                     {
                         using (Graphics sg = Graphics.FromImage(scaled))
                         {
-                            sg.Clear(Color.FromArgb(24, 24, 34));
+                            sg.Clear(thumbBg);
                             sg.InterpolationMode = InterpolationMode.HighQualityBilinear;
                             for (int i = 0; i < snapshotLayers.Count; i++)
                             {
@@ -724,8 +725,25 @@ namespace GlazeWindowAnimations
                             }
                         }
                         string dst = Path.Combine(dir, "ws-" + safeName + ".jpg");
-                        string tmp = dst + ".tmp";
-                        scaled.Save(tmp, ImageFormat.Jpeg);
+                        string tmp = dst + "." + Guid.NewGuid().ToString("N").Substring(0, 6) + ".tmp";
+                        ImageCodecInfo jpegCodec = null;
+                        ImageCodecInfo[] encoders = ImageCodecInfo.GetImageEncoders();
+                        for (int ci = 0; ci < encoders.Length; ci++)
+                        {
+                            if (encoders[ci].FormatID == ImageFormat.Jpeg.Guid) { jpegCodec = encoders[ci]; break; }
+                        }
+                        if (jpegCodec != null)
+                        {
+                            using (EncoderParameters ep = new EncoderParameters(1))
+                            {
+                                ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 88L);
+                                scaled.Save(tmp, jpegCodec, ep);
+                            }
+                        }
+                        else
+                        {
+                            scaled.Save(tmp, ImageFormat.Jpeg);
+                        }
                         if (File.Exists(dst)) File.Delete(dst);
                         File.Move(tmp, dst);
                     }
@@ -734,6 +752,31 @@ namespace GlazeWindowAnimations
                 {
                 }
             });
+        }
+
+        private static Color ResolveOverviewThumbBackground()
+        {
+            try
+            {
+                string themePath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    ".glzr", "workspace-overview", "theme.json");
+                if (File.Exists(themePath))
+                {
+                    string txt = File.ReadAllText(themePath);
+                    int idx = txt.IndexOf("\"base\"", StringComparison.OrdinalIgnoreCase);
+                    if (idx >= 0)
+                    {
+                        int hash = txt.IndexOf('#', idx);
+                        if (hash >= 0 && hash + 7 <= txt.Length)
+                            return ColorTranslator.FromHtml(txt.Substring(hash, 7));
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return Color.FromArgb(24, 24, 34);
         }
 
         private List<CaptureTarget> CollectWorkspaceCaptureTargets(WorkspaceNode ws)

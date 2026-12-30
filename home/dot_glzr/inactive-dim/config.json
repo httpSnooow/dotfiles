@@ -21,6 +21,8 @@
     "glazewm-osd",
     "glazewm-power-menu",
     "glazewm-palette-switcher",
+    "glazewm-workspace-overview",
+    "glazewm-workspace-overview-send",
     "glazewm-window-animations",
     "glazewm-focus-trail",
     "glazewm-inactive-dim"

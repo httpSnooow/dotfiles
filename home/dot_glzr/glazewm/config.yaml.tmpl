@@ -4,7 +4,7 @@ general:
   startup_commands:
     # anterior: - "shell-exec zebar" (~824 MB WS em 14 processos WebView2 -> migrado para YASB ~110 MB em 1 processo)
     - "shell-exec C:/Program Files/YASB/yasb.exe"
-    # Unified C# daemon host (single CLR hosting focus-trail, auto-tiling, smart-focus, scratchpad, window-animations, osd, inactive-dim & idle-daemon)
+    # Unified C# daemon host (single CLR hosting focus-trail, auto-tiling, smart-focus, scratchpad, window-animations, osd, inactive-dim, idle-daemon & workspace-overview)
     - "shell-exec {{ .chezmoi.homeDir }}/.glzr/daemon/glazewm-daemon.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/.glzr/tacky-borders/tacky-borders.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flameshot/current/bin/flameshot.exe"
@@ -164,6 +164,7 @@ window_rules:
       - window_process: {equals: "glazewm-inactive-dim"}
       - window_process: {equals: "glazewm-idle-daemon"}
       - window_process: {equals: "glazewm-workspace-overview"}
+      - window_process: {equals: "glazewm-workspace-overview-send"}
       - window_process: {equals: "glazewm-power-menu"}
       - window_process: {equals: "glazewm-palette-switcher"}
       - window_process: {equals: "tacky-borders"}
@@ -250,7 +251,7 @@ keybindings:
     bindings: ["alt+x"]
   - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/palette-switcher/glazewm-palette-switcher.exe"]
     bindings: ["alt+shift+t"]
-  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/workspace-overview/glazewm-workspace-overview.exe"]
+  - commands: ["shell-exec --hide-window {{ .chezmoi.homeDir }}/.glzr/workspace-overview/glazewm-workspace-overview-send.exe toggle"]
     bindings: ["alt+w"]
   - commands: ["wm-toggle-pause"]
     bindings: ["alt+shift+p"]

@@ -22,6 +22,15 @@ namespace GlazeWorkspaceOverview
         public Color Iris { get; set; }
         public bool IsSolid { get; set; }
 
+        public bool IsLight
+        {
+            get
+            {
+                double lum = (0.2126 * Base.R + 0.7152 * Base.G + 0.0722 * Base.B) / 255.0;
+                return lum > 0.55;
+            }
+        }
+
         public static OverviewTheme Default()
         {
             return new OverviewTheme
@@ -101,6 +110,23 @@ namespace GlazeWorkspaceOverview
             {
                 return false;
             }
+        }
+
+        public static Color Blend(Color a, Color b, float t)
+        {
+            if (t <= 0f) return a;
+            if (t >= 1f) return b;
+            int r = (int)Math.Round(a.R + (b.R - a.R) * t);
+            int g = (int)Math.Round(a.G + (b.G - a.G) * t);
+            int bl = (int)Math.Round(a.B + (b.B - a.B) * t);
+            return Color.FromArgb(255, ClampByte(r), ClampByte(g), ClampByte(bl));
+        }
+
+        private static int ClampByte(int v)
+        {
+            if (v < 0) return 0;
+            if (v > 255) return 255;
+            return v;
         }
 
         private static Color GetColor(Dictionary<string, object> map, string key, Color fallback)
