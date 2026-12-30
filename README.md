@@ -41,19 +41,19 @@ Every surface — tiling WM, unified daemon host, status bar, native `.msstyles`
 <br />
 
 <p align="center">
-  <a href="./assets/screenshots/tiling.png"><img src="./assets/screenshots/tiling.png" alt="GlazeWM tiling — btop, fastfetch and yazi with tacky-borders" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/switcher.png"><img src="./assets/screenshots/switcher.png" alt="Visual Palette Switcher modal (Alt+Shift+T) with Dark/Light and corner toggles" width="48.8%" /></a>
+  <a href="./assets/screenshots/tiling.webp"><img src="./assets/screenshots/tiling.webp" alt="GlazeWM tiling — btop, fastfetch and yazi with tacky-borders" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/switcher.webp"><img src="./assets/screenshots/switcher.webp" alt="Visual Palette Switcher modal (Alt+Shift+T) with Dark/Light and corner toggles" width="48.8%" /></a>
 </p>
 <p align="center">
-  <a href="./assets/screenshots/browser.png"><img src="./assets/screenshots/browser.png" alt="Zen Browser Nebula borderless offline startpage" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/editor.png"><img src="./assets/screenshots/editor.png" alt="Neovim transparent over WezTerm frosted Acrylic" width="48.8%" /></a>
+  <a href="./assets/screenshots/browser.webp"><img src="./assets/screenshots/browser.webp" alt="Zen Browser Nebula borderless offline startpage" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/editor.webp"><img src="./assets/screenshots/editor.webp" alt="Neovim transparent over WezTerm frosted Acrylic" width="48.8%" /></a>
 </p>
 <p align="center">
-  <a href="./assets/screenshots/terminal.png"><img src="./assets/screenshots/terminal.png" alt="WezTerm frosted Acrylic with Starship and Fastfetch" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/light.png"><img src="./assets/screenshots/light.png" alt="Dynamic dawn Light variant (Ctrl+L — Rose Pine Dawn)" width="48.8%" /></a>
+  <a href="./assets/screenshots/terminal.webp"><img src="./assets/screenshots/terminal.webp" alt="WezTerm frosted Acrylic with Starship and Fastfetch" width="48.8%" /></a>&nbsp;
+  <a href="./assets/screenshots/light.webp"><img src="./assets/screenshots/light.webp" alt="Dynamic dawn Light variant (Ctrl+L — Rose Pine Dawn)" width="48.8%" /></a>
 </p>
 <p align="center">
-  <a href="./assets/screenshots/desktop.png"><img src="./assets/screenshots/desktop.png" alt="Clean Windows 11 desktop with YASB Reborn status bar" width="72%" /></a>
+  <a href="./assets/screenshots/desktop.webp"><img src="./assets/screenshots/desktop.webp" alt="Clean Windows 11 desktop with YASB Reborn status bar" width="72%" /></a>
 </p>
 
 </details>
@@ -87,7 +87,7 @@ irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | i
 
 - [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): every file deployed into `$HOME` + `run_onchange_after` build/sync hook
 - [`extras/`](./extras/) — configs deployed outside `$HOME` (Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, Espanso, mpv, Sioyek, yt-dlp, btop, Zen helper, agy-notify)
-- [`scripts/`](./scripts/) — palette &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), SVG/Fastfetch generators, showcase capture (`capture-showcase.ps1`), and 24 `pytest` verification suites
+- [`scripts/`](./scripts/) — palette &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), SVG/Fastfetch generators, showcase capture (`capture-showcase.ps1`), and 25 `pytest` verification suites
 
 **Daily `chezmoi` workflow**
 
