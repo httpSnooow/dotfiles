@@ -1,5 +1,6 @@
 param(
-    [switch]$Test
+    [switch]$Test,
+    [string]$OutDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -45,7 +46,9 @@ if ($Test) {
     if ($SrcFiles.Count -eq 0) {
         throw "No source files found in src\"
     }
-    $OutExe = Join-Path $Root "glazewm-scratchpad.exe"
+    $TargetDir = if ($OutDir) { $OutDir } else { Join-Path $env:USERPROFILE ".glzr\scratchpad" }
+    if (-not (Test-Path $TargetDir)) { New-Item -ItemType Directory -Force $TargetDir | Out-Null }
+    $OutExe = Join-Path $TargetDir "glazewm-scratchpad.exe"
     $ArgsList = @("/nologo", "/target:winexe", "/optimize+", "/out:$OutExe") + $Refs + $SrcFiles
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) {
@@ -59,7 +62,7 @@ if ($Test) {
         if (-not $GccCmd) {
             throw "gcc.exe not found in PATH to build glazewm-scratchpad-send.exe"
         }
-        $SendExe = Join-Path $Root "glazewm-scratchpad-send.exe"
+        $SendExe = Join-Path $TargetDir "glazewm-scratchpad-send.exe"
         & $GccCmd.Source -O2 -s -mwindows -municode $SendSrc -o $SendExe -luser32 -lkernel32
         if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE

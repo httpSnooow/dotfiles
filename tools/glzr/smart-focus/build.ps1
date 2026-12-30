@@ -46,7 +46,9 @@ if ($Test) {
     if ($SrcFiles.Count -eq 0) {
         throw "No source files found in src\"
     }
-    $OutExe = Join-Path $Root "glazewm-smart-focus.exe"
+    $TargetDir = if ($OutDir) { $OutDir } else { Join-Path $env:USERPROFILE ".glzr\smart-focus" }
+    if (-not (Test-Path $TargetDir)) { New-Item -ItemType Directory -Force $TargetDir | Out-Null }
+    $OutExe = Join-Path $TargetDir "glazewm-smart-focus.exe"
     $ArgsList = @("/nologo", "/target:winexe", "/optimize+", "/out:$OutExe") + $Refs + $SrcFiles
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) {
@@ -56,7 +58,7 @@ if ($Test) {
 
     $SendSrc = Join-Path $SrcDir "send.c"
     if (Test-Path $SendSrc) {
-        $SendExe = Join-Path $Root "glazewm-smart-focus-send.exe"
+        $SendExe = Join-Path $TargetDir "glazewm-smart-focus-send.exe"
         $GccCmd = Get-Command gcc -ErrorAction SilentlyContinue
         $ClCmd = Get-Command cl -ErrorAction SilentlyContinue
 

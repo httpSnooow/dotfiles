@@ -1,6 +1,7 @@
 param(
     [switch]$Test,
-    [string]$OutPath = ""
+    [string]$OutPath = "",
+    [string]$OutDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -64,7 +65,9 @@ if ($Test) {
         throw "No C# source files found."
     }
 
-    $OutExe = if ($OutPath) { $OutPath } else { Join-Path $Root "glazewm-daemon.exe" }
+    $TargetDir = if ($OutDir) { $OutDir } else { Join-Path $env:USERPROFILE ".glzr\daemon" }
+    if (-not (Test-Path $TargetDir)) { New-Item -ItemType Directory -Force $TargetDir | Out-Null }
+    $OutExe = if ($OutPath) { $OutPath } else { Join-Path $TargetDir "glazewm-daemon.exe" }
     $ArgsList = @("/nologo", "/target:winexe", "/optimize+", "/main:GlazeDaemon.Program", "/out:$OutExe") + $Refs + $SrcFiles.ToArray()
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -76,7 +79,7 @@ if ($Test) {
         if (-not $GccCmd) {
             throw "gcc.exe not found in PATH to build glazewm-daemon-watch.exe"
         }
-        $WatchExe = Join-Path $Root "glazewm-daemon-watch.exe"
+        $WatchExe = Join-Path $TargetDir "glazewm-daemon-watch.exe"
         & $GccCmd.Source -O2 -s -mwindows -municode $WatchSrc -o $WatchExe -luser32 -lkernel32
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         Write-Output "Built: $WatchExe"

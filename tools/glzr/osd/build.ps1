@@ -1,5 +1,6 @@
 param(
-    [switch]$Test
+    [switch]$Test,
+    [string]$OutDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -39,7 +40,9 @@ if ($Test) {
     if ($SrcFiles.Count -eq 0) {
         throw "No source files found in src\"
     }
-    $OutExe = Join-Path $Root "glazewm-osd.exe"
+    $TargetDir = if ($OutDir) { $OutDir } else { Join-Path $env:USERPROFILE ".glzr\osd" }
+    if (-not (Test-Path $TargetDir)) { New-Item -ItemType Directory -Force $TargetDir | Out-Null }
+    $OutExe = Join-Path $TargetDir "glazewm-osd.exe"
     $ArgsList = @("/nologo", "/target:winexe", "/optimize+", "/out:$OutExe") + $Refs + $SrcFiles
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

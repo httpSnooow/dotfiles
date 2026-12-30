@@ -1,5 +1,6 @@
 param(
-    [switch]$Test
+    [switch]$Test,
+    [string]$OutDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -10,26 +11,16 @@ if (-not (Test-Path $Csc)) {
     throw "csc.exe not found at $Csc"
 }
 
-$WpfDir = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF"
 $Refs = @(
     "/r:System.dll",
     "/r:System.Core.dll",
     "/r:System.Drawing.dll",
-    "/r:System.Windows.Forms.dll",
-    "/r:System.Web.Extensions.dll",
-    "/r:$WpfDir\WindowsBase.dll",
-    "/r:$WpfDir\UIAutomationClient.dll",
-    "/r:$WpfDir\UIAutomationTypes.dll"
+    "/r:System.Windows.Forms.dll"
 )
 
 if ($Test) {
     $SrcDir = Join-Path $Root "src"
-    $LogicFiles = @()
-    if (Test-Path $SrcDir) {
-        $LogicFiles = Get-ChildItem -Path $SrcDir -Filter "*.cs" |
-            Where-Object { $_.Name -ne "Program.cs" -and $_.Name -ne "OverlayWindow.cs" } |
-            ForEach-Object { $_.FullName }
-    }
+    $LogicFiles = @(Join-Path $SrcDir "TransitionMath.cs")
     $TestFile = Join-Path $Root "tests\RunTests.cs"
     $TestExe = Join-Path $Root "tests\RunTests.exe"
 
@@ -42,11 +33,11 @@ if ($Test) {
     & $TestExe
     exit $LASTEXITCODE
 } else {
-    $SrcFiles = Get-ChildItem -Path (Join-Path $Root "src") -Filter "*.cs" | ForEach-Object { $_.FullName }
-    if ($SrcFiles.Count -eq 0) {
-        throw "No source files found in src\"
-    }
-    $OutExe = Join-Path $Root "glazewm-focus-trail.exe"
+    $SrcDir = Join-Path $Root "src"
+    $SrcFiles = Get-ChildItem -Path $SrcDir -Filter "*.cs" | ForEach-Object { $_.FullName }
+    $TargetDir = if ($OutDir) { $OutDir } else { Join-Path $env:USERPROFILE ".glzr\wallpaper-transition" }
+    if (-not (Test-Path $TargetDir)) { New-Item -ItemType Directory -Force $TargetDir | Out-Null }
+    $OutExe = Join-Path $TargetDir "glazewm-wallpaper-transition.exe"
     $ArgsList = @("/nologo", "/target:winexe", "/optimize+", "/out:$OutExe") + $Refs + $SrcFiles
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) {

@@ -122,7 +122,7 @@ def test_glazewm_hyprland_parity_config():
 
 
 def test_scratchpad_plugin_sources_tracked_without_runtime_artifacts():
-    sp_root = REPO_ROOT / "home" / "dot_glzr" / "scratchpad"
+    sp_root = REPO_ROOT / "tools" / "glzr" / "scratchpad"
     for rel in (
         "build.ps1",
         "src/Program.cs",
@@ -143,7 +143,7 @@ def test_scratchpad_plugin_sources_tracked_without_runtime_artifacts():
 
 
 def test_power_menu_plugin_sources_tracked_without_runtime_artifacts():
-    pm_root = REPO_ROOT / "home" / "dot_glzr" / "power-menu"
+    pm_root = REPO_ROOT / "tools" / "glzr" / "power-menu"
     for rel in (
         "build.ps1",
         "src/Program.cs",
@@ -160,7 +160,7 @@ def test_power_menu_plugin_sources_tracked_without_runtime_artifacts():
 
 
 def test_smart_focus_plugin_sources_tracked_without_runtime_artifacts():
-    sf_root = REPO_ROOT / "home" / "dot_glzr" / "smart-focus"
+    sf_root = REPO_ROOT / "tools" / "glzr" / "smart-focus"
     for rel in (
         "build.ps1",
         "src/Program.cs",
@@ -178,10 +178,10 @@ def test_smart_focus_plugin_sources_tracked_without_runtime_artifacts():
 
 
 def test_window_animations_plugin_sources_tracked_without_runtime_artifacts():
-    wa_root = REPO_ROOT / "home" / "dot_glzr" / "window-animations"
+    wa_root = REPO_ROOT / "tools" / "glzr" / "window-animations"
+    assert (REPO_ROOT / "home" / "dot_glzr" / "window-animations" / "config.json").is_file()
     for rel in (
         "build.ps1",
-        "config.json",
         "src/Program.cs",
         "src/AnimationEngine.cs",
         "src/send.c",
@@ -195,7 +195,7 @@ def test_window_animations_plugin_sources_tracked_without_runtime_artifacts():
 
 
 def test_palette_switcher_plugin_sources_tracked_without_runtime_artifacts():
-    ps_root = REPO_ROOT / "home" / "dot_glzr" / "palette-switcher"
+    ps_root = REPO_ROOT / "tools" / "glzr" / "palette-switcher"
     for rel in (
         "build.ps1",
         "src/Program.cs",
@@ -214,7 +214,7 @@ def test_palette_switcher_plugin_sources_tracked_without_runtime_artifacts():
 
 
 def test_unified_daemon_sources_tracked_without_runtime_artifacts():
-    dm_root = REPO_ROOT / "home" / "dot_glzr" / "daemon"
+    dm_root = REPO_ROOT / "tools" / "glzr" / "daemon"
     for rel in (
         "build.ps1",
         "src/Program.cs",
@@ -230,10 +230,10 @@ def test_unified_daemon_sources_tracked_without_runtime_artifacts():
 
 
 def test_inactive_dim_plugin_sources_tracked_without_runtime_artifacts():
-    id_root = REPO_ROOT / "home" / "dot_glzr" / "inactive-dim"
+    id_root = REPO_ROOT / "tools" / "glzr" / "inactive-dim"
+    assert (REPO_ROOT / "home" / "dot_glzr" / "inactive-dim" / "config.json").is_file()
     for rel in (
         "build.ps1",
-        "config.json",
         "src/InactiveDimModels.cs",
         "src/WindowDimmer.cs",
         "src/Program.cs",
@@ -247,10 +247,10 @@ def test_inactive_dim_plugin_sources_tracked_without_runtime_artifacts():
 
 
 def test_idle_daemon_plugin_sources_tracked_without_runtime_artifacts():
-    idle_root = REPO_ROOT / "home" / "dot_glzr" / "idle-daemon"
+    idle_root = REPO_ROOT / "tools" / "glzr" / "idle-daemon"
+    assert (REPO_ROOT / "home" / "dot_glzr" / "idle-daemon" / "config.json").is_file()
     for rel in (
         "build.ps1",
-        "config.json",
         "src/IdleModels.cs",
         "src/IdleSystemBridge.cs",
         "src/Program.cs",
@@ -264,10 +264,10 @@ def test_idle_daemon_plugin_sources_tracked_without_runtime_artifacts():
 
 
 def test_workspace_overview_plugin_sources_tracked_without_runtime_artifacts():
-    ov_root = REPO_ROOT / "home" / "dot_glzr" / "workspace-overview"
+    ov_root = REPO_ROOT / "tools" / "glzr" / "workspace-overview"
+    assert (REPO_ROOT / "home" / "dot_glzr" / "workspace-overview" / "theme.json").is_file()
     for rel in (
         "build.ps1",
-        "theme.json",
         "src/OverviewTheme.cs",
         "src/OverviewModels.cs",
         "src/OverviewCapture.cs",
@@ -287,8 +287,9 @@ def test_workspace_overview_plugin_sources_tracked_without_runtime_artifacts():
 def test_flow_helper_sources_tracked_and_csharp_tests_pass(tmp_path):
     import subprocess
 
-    flow_root = REPO_ROOT / "home" / "dot_glzr" / "flow"
-    for rel in ("build.ps1", "scenes.json", "src/FlowEngine.cs", "src/QuickCaptureForm.cs", "src/Program.cs", "tests/RunTests.cs"):
+    flow_root = REPO_ROOT / "tools" / "glzr" / "flow"
+    assert (REPO_ROOT / "home" / "dot_glzr" / "flow" / "scenes.json").is_file()
+    for rel in ("build.ps1", "src/FlowEngine.cs", "src/QuickCaptureForm.cs", "src/Program.cs", "tests/RunTests.cs"):
         assert (flow_root / rel).is_file(), f"Missing tracked flow helper file: {rel}"
 
     for pattern in ("*.exe", "*.pdb", "*.log", "deep-work-state.json"):
@@ -366,7 +367,7 @@ def test_espanso_and_kanata_nav_layer_configured():
 def test_control_center_sources_wiring_and_csharp_tests(tmp_path):
     import subprocess
 
-    cc_root = REPO_ROOT / "home" / "dot_glzr" / "control-center"
+    cc_root = REPO_ROOT / "tools" / "glzr" / "control-center"
     for rel in (
         "build.ps1",
         "src/ControlCenterTheme.cs",
@@ -394,7 +395,7 @@ def test_control_center_sources_wiring_and_csharp_tests(tmp_path):
     assert "glazewm-control-center.exe" in yasb_cfg
 
     hook = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
-    assert "controlcenter" in hook and "dot_glzr/control-center/src/ControlCenterForm.cs" in hook
+    assert "controlcenter" in hook and "tools/glzr/control-center/src/ControlCenterForm.cs" in hook
 
     csc = pathlib.Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
     if csc.is_file():
@@ -432,7 +433,7 @@ def test_control_center_sources_wiring_and_csharp_tests(tmp_path):
 def test_wallpaper_transition_sources_wiring_and_csharp_tests(tmp_path):
     import subprocess
 
-    wt_root = REPO_ROOT / "home" / "dot_glzr" / "wallpaper-transition"
+    wt_root = REPO_ROOT / "tools" / "glzr" / "wallpaper-transition"
     for rel in (
         "build.ps1",
         "src/TransitionMath.cs",
@@ -455,7 +456,7 @@ def test_wallpaper_transition_sources_wiring_and_csharp_tests(tmp_path):
     assert "--signal-reveal" in sw_pal
 
     hook = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
-    assert "wptransition" in hook and "dot_glzr/wallpaper-transition/src/DCompTransitionStage.cs" in hook
+    assert "wptransition" in hook and "tools/glzr/wallpaper-transition/src/DCompTransitionStage.cs" in hook
 
     csc = pathlib.Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
     if csc.is_file():

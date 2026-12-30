@@ -190,13 +190,13 @@ def test_palette_switcher_and_native_helpers_wired_to_local_state():
     assert 'bindings: ["alt+ctrl+t"]' not in glaze
     assert "glazewm-palette-switcher.exe" in glaze
 
-    switcher = (REPO_ROOT / "home/dot_glzr/palette-switcher/src/SwitcherForm.cs").read_text(encoding="utf-8")
+    switcher = (REPO_ROOT / "tools/glzr/palette-switcher/src/SwitcherForm.cs").read_text(encoding="utf-8")
     for marker in ("sync_corners.py", "ToggleCornersAsync", "_cornerToggleRect", "Keys.B"):
         assert marker in switcher, f"SwitcherForm.cs missing corner toggle wiring: {marker}"
 
     for helper_rel in (
-        "home/dot_glzr/power-menu/src/PowerMenuForm.cs",
-        "home/dot_glzr/palette-switcher/src/SwitcherForm.cs",
+        "tools/glzr/power-menu/src/PowerMenuForm.cs",
+        "tools/glzr/palette-switcher/src/SwitcherForm.cs",
         "home/dot_config/copyq/copyq-geom.c",
     ):
         src = (REPO_ROOT / helper_rel).read_text(encoding="utf-8")
