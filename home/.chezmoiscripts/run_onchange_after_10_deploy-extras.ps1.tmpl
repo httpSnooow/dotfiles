@@ -1,0 +1,376 @@
+#Requires -Version 5.1
+# Chezmoi modular lifecycle hook (10/30): deploys extras/ app configs, rebuilds bat cache,
+# mirrors Zen Browser profiles, syncs CopyQ, Codex chrome, Wallpaper Engine & Flameshot portable.
+
+$ErrorActionPreference = "Stop"
+
+$repoRoot = {{ .chezmoi.workingTree | quote }}
+$homeSrcRoot = {{ .chezmoi.sourceDir | quote }}
+$extrasRoot = Join-Path $repoRoot "extras"
+$stateDir = Join-Path $env:LOCALAPPDATA "chezmoi-theme-sync"
+$stateFile = Join-Path $stateDir "state.json"
+
+$state = @{}
+if (Test-Path $stateFile) {
+    try {
+        $loaded = Get-Content $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($loaded) {
+            foreach ($prop in $loaded.PSObject.Properties) {
+                $state[$prop.Name] = [string]$prop.Value
+            }
+        }
+    } catch {
+        $state = @{}
+    }
+}
+
+$hashes = @{
+    wt         = {{ include (joinPath .chezmoi.workingTree "extras/windows-terminal/settings.json") | sha256sum | quote }}
+    flow       = "{{ include (joinPath .chezmoi.workingTree "extras/flow-launcher/Themes/Rose Pine Nebula.xaml") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/flow-launcher/Settings/Settings.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/flow-launcher/Plugins/KeybindCheatsheet/main.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/flow-launcher/Plugins/KeybindCheatsheet/plugin.json") | sha256sum }}"
+    btop       = "{{ include (joinPath .chezmoi.workingTree "extras/btop/themes/rose-pine-nebula.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/btop/btop.conf") | sha256sum }}"
+    cmdpal     = {{ include (joinPath .chezmoi.workingTree "extras/powertoys/CmdPal/settings.json") | sha256sum | quote }}
+    powertoys  = "{{ include (joinPath .chezmoi.workingTree "extras/powertoys/settings.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/powertoys/ColorPicker/settings.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/powertoys/TextExtractor/settings.json") | sha256sum }}"
+    mpv        = "{{ include (joinPath .chezmoi.workingTree "extras/mpv/mpv.conf") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/mpv/input.conf") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/mpv/script-opts/osc.conf") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/mpv/script-opts/console.conf") | sha256sum }}"
+    ytdlp      = {{ include (joinPath .chezmoi.workingTree "extras/yt-dlp/yt-dlp.conf") | sha256sum | quote }}
+    sioyek     = "{{ include (joinPath .chezmoi.workingTree "extras/sioyek/prefs_user.config") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/sioyek/keys_user.config") | sha256sum }}"
+    espanso    = "{{ include (joinPath .chezmoi.workingTree "extras/espanso/config/default.yml") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/espanso/match/base.yml") | sha256sum }}"
+    bat        = {{ include "dot_config/bat/themes/Rose-Pine-Nebula.tmTheme" | sha256sum | quote }}
+    zen        = "{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/user.js.tmpl" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userChrome.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-nebula.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/userContent.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-devtools.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/rose-pine-web.css" | sha256sum }}-{{ include "AppData/Roaming/zen/Profiles/6lejpm5c.Default (release)/chrome/Nebula/content/Better-pdf.css" | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/zen/apply-zen-spaces.py") | sha256sum }}"
+    copyq      = "{{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include "dot_config/copyq/copyq-geom.c" | sha256sum }}"
+    codex      = {{ include "dot_config/colors/palette.yaml" | sha256sum | quote }}
+    wallpapers = "{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}"
+    flameshot  = {{ include "AppData/Roaming/flameshot/flameshot.ini.tmpl" | sha256sum | quote }}
+}
+
+function Test-ComponentChanged([string]$key, [string[]]$mustExistPaths = @()) {
+    foreach ($p in $mustExistPaths) {
+        if ($p -and -not (Test-Path $p)) { return $true }
+    }
+    return ($state[$key] -ne $hashes[$key])
+}
+
+function Invoke-NativeCommand {
+    param(
+        [Parameter(Mandatory = $true)][string]$Exe,
+        [Parameter(Mandatory = $true)][string[]]$Arguments
+    )
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $output = & $Exe @Arguments 2>&1
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+    return @{
+        ExitCode = $code
+        Output   = ($output | Out-String).Trim()
+    }
+}
+
+# 1. Windows Terminal
+if (Test-ComponentChanged "wt") {
+    $wtSrc = Join-Path $extrasRoot "windows-terminal\settings.json"
+    $wtDir = Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal*\LocalState" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ((Test-Path $wtSrc) -and $wtDir) {
+        Copy-Item $wtSrc (Join-Path $wtDir.FullName "settings.json") -Force
+        $state["wt"] = $hashes["wt"]
+    }
+}
+
+# 2. Flow Launcher Theme, Settings & Custom Plugins
+if (Test-ComponentChanged "flow") {
+    $flSrc = Join-Path $extrasRoot "flow-launcher"
+    $flDstRoot = Join-Path $env:USERPROFILE "scoop\persist\flow-launcher\UserData"
+    if ((Test-Path $flSrc) -and (Test-Path $flDstRoot)) {
+        $flThemesDir = Join-Path $flDstRoot "Themes"
+        New-Item -ItemType Directory -Force $flThemesDir | Out-Null
+        Copy-Item (Join-Path $flSrc "Themes\Rose Pine Nebula.xaml") (Join-Path $flThemesDir "Rose Pine Nebula.xaml") -Force
+        $flSettingsDst = Join-Path $flDstRoot "Settings"
+        New-Item -ItemType Directory -Force $flSettingsDst | Out-Null
+        $flSettingsDstFile = Join-Path $flSettingsDst "Settings.json"
+        Copy-Item (Join-Path $flSrc "Settings\Settings.json") $flSettingsDstFile -Force
+        try {
+            $pyCmd = Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($pyCmd -and $pyCmd.Source -and (Test-Path $flSettingsDstFile)) {
+                $flJson = Get-Content $flSettingsDstFile -Raw -Encoding UTF8 | ConvertFrom-Json
+                if ($flJson.PluginSettings -and [string]::IsNullOrWhiteSpace($flJson.PluginSettings.PythonExecutablePath)) {
+                    $flJson.PluginSettings.PythonExecutablePath = $pyCmd.Source
+                    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+                    [System.IO.File]::WriteAllText($flSettingsDstFile, ($flJson | ConvertTo-Json -Depth 12), $utf8NoBom)
+                }
+            }
+        } catch {
+            Write-Warning "Flow Launcher PythonExecutablePath resolution skipped: $($_.Exception.Message)"
+        }
+        $flPluginSrc = Join-Path $flSrc "Plugins\KeybindCheatsheet"
+        if (Test-Path $flPluginSrc) {
+            $flPluginDst = Join-Path $flDstRoot "Plugins\KeybindCheatsheet"
+            New-Item -ItemType Directory -Force $flPluginDst | Out-Null
+            Copy-Item (Join-Path $flPluginSrc "*") -Destination $flPluginDst -Recurse -Force
+        }
+        $state["flow"] = $hashes["flow"]
+    }
+}
+
+# 3. btop Theme & Config (Scoop, WinGet package dir, and WinGet\Links symlink dir)
+$btopSrc = Join-Path $extrasRoot "btop"
+$btopDsts = @(
+    (Join-Path $env:USERPROFILE "scoop\apps\btop\current"),
+    (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\*btop*\btop4win" -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName),
+    $(if (Test-Path "$env:LOCALAPPDATA\Microsoft\WinGet\Links\btop.exe") { "$env:LOCALAPPDATA\Microsoft\WinGet\Links" })
+) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
+$btopMustExist = @($btopDsts | ForEach-Object { Join-Path $_ "themes\rose-pine-nebula.theme" })
+if ((Test-Path $btopSrc) -and $btopDsts.Count -gt 0 -and (Test-ComponentChanged "btop" $btopMustExist)) {
+    foreach ($btopDst in $btopDsts) {
+        Copy-Item (Join-Path $btopSrc "btop.conf") (Join-Path $btopDst "btop.conf") -Force
+        New-Item -ItemType Directory -Force (Join-Path $btopDst "themes") | Out-Null
+        Copy-Item (Join-Path $btopSrc "themes\*") (Join-Path $btopDst "themes\") -Force
+    }
+    $state["btop"] = $hashes["btop"]
+}
+
+# 4. PowerToys Command Palette (MSIX)
+if (Test-ComponentChanged "cmdpal") {
+    $cmdPalSrc = Join-Path $extrasRoot "powertoys\CmdPal\settings.json"
+    $cmdPalDir = Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.CommandPalette*\LocalState" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ((Test-Path $cmdPalSrc) -and $cmdPalDir) {
+        Copy-Item $cmdPalSrc (Join-Path $cmdPalDir.FullName "settings.json") -Force
+        $state["cmdpal"] = $hashes["cmdpal"]
+    }
+}
+
+# 5. bat theme cache
+if (Test-ComponentChanged "bat") {
+    $batCfgDir = Join-Path $env:USERPROFILE ".config\bat"
+    $batCmd = Get-Command bat -ErrorAction SilentlyContinue
+    if ((Test-Path $batCfgDir) -and $batCmd) {
+        $env:BAT_CONFIG_DIR = $batCfgDir
+        $res = Invoke-NativeCommand -Exe $batCmd.Source -Arguments @("cache", "--build")
+        if ($res.ExitCode -eq 0) {
+            $state["bat"] = $hashes["bat"]
+        } else {
+            Write-Warning "bat cache --build failed (exit $($res.ExitCode)): $($res.Output)"
+        }
+    }
+}
+
+# 6. Zen Browser secondary profile mirror & external-link Space Routing sync
+$zenProfilesRoot = Join-Path $env:APPDATA "zen\Profiles"
+$zenDefaultSrc = Join-Path $zenProfilesRoot "6lejpm5c.Default (release)"
+$zenMustExist = @(if (Test-Path $zenDefaultSrc) { Join-Path $zenDefaultSrc "zen-space-routing.jsonlz4" })
+if (Test-ComponentChanged "zen" $zenMustExist) {
+    if ((Test-Path $zenProfilesRoot) -and (Test-Path $zenDefaultSrc)) {
+        $otherProfiles = Get-ChildItem -Directory $zenProfilesRoot | Where-Object { $_.Name -ne "6lejpm5c.Default (release)" -and $_.Name -like "*.Default*" }
+        foreach ($prof in $otherProfiles) {
+            foreach ($item in @("chrome", "user.js")) {
+                $srcItem = Join-Path $zenDefaultSrc $item
+                if (Test-Path $srcItem) {
+                    Copy-Item $srcItem -Destination $prof.FullName -Recurse -Force
+                }
+            }
+        }
+        $zenRoutingScript = Join-Path $extrasRoot "zen\apply-zen-spaces.py"
+        $pyCmd = Get-Command python -ErrorAction SilentlyContinue
+        $routingOk = $true
+        if ((Test-Path $zenRoutingScript) -and $pyCmd) {
+            $allZenProfiles = @($zenDefaultSrc) + @($otherProfiles | ForEach-Object { $_.FullName })
+            foreach ($profPath in $allZenProfiles) {
+                $res = Invoke-NativeCommand -Exe $pyCmd.Source -Arguments @($zenRoutingScript, "--routing-only", "--profile", $profPath)
+                if ($res.ExitCode -ne 0) {
+                    Write-Warning "Zen Space Routing sync failed for $profPath (exit $($res.ExitCode)): $($res.Output)"
+                    $routingOk = $false
+                }
+            }
+        }
+        if ($routingOk) {
+            $state["zen"] = $hashes["zen"]
+        }
+    }
+}
+
+# 7. CopyQ Theme
+if (Test-ComponentChanged "copyq") {
+    $copyqScript = Join-Path $env:USERPROFILE ".config\copyq\apply.ps1"
+    $scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $env:USERPROFILE "scoop" }
+    $copyqExe = Join-Path $scoopRoot "apps\copyq\current\copyq.exe"
+    if ((Test-Path $copyqScript) -and (Test-Path $copyqExe)) {
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+        if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            Write-Warning 'CopyQ theme sync skipped (elevated session). Run & "$HOME\.config\copyq\apply.ps1" in a normal PowerShell.'
+        } else {
+            try {
+                & $copyqScript
+                $state["copyq"] = $hashes["copyq"]
+            } catch {
+                Write-Warning "CopyQ theme apply failed: $($_.Exception.Message)"
+            }
+        }
+    }
+}
+
+# 8. PowerToys (ColorPicker + TextExtractor)
+if (Test-ComponentChanged "powertoys") {
+    $ptSrc = Join-Path $extrasRoot "powertoys"
+    $ptDst = Join-Path $env:LOCALAPPDATA "Microsoft\PowerToys"
+    if ((Test-Path $ptSrc) -and (Test-Path $ptDst)) {
+        Copy-Item (Join-Path $ptSrc "settings.json") (Join-Path $ptDst "settings.json") -Force
+        foreach ($sub in @("ColorPicker", "TextExtractor")) {
+            $subSrc = Join-Path $ptSrc "$sub\settings.json"
+            if (Test-Path $subSrc) {
+                $subDstDir = Join-Path $ptDst $sub
+                New-Item -ItemType Directory -Force $subDstDir | Out-Null
+                Copy-Item $subSrc (Join-Path $subDstDir "settings.json") -Force
+            }
+        }
+        $state["powertoys"] = $hashes["powertoys"]
+    }
+}
+
+# 9. mpv portable_config (palette synced)
+if (Test-ComponentChanged "mpv") {
+    $mpvSrc = Join-Path $extrasRoot "mpv"
+    $mpvDst = Join-Path $env:USERPROFILE "scoop\persist\mpv\portable_config"
+    if ((Test-Path $mpvSrc) -and (Test-Path (Split-Path $mpvDst -Parent))) {
+        New-Item -ItemType Directory -Force $mpvDst | Out-Null
+        Copy-Item (Join-Path $mpvSrc "*") -Destination $mpvDst -Recurse -Force
+        $state["mpv"] = $hashes["mpv"]
+    }
+}
+
+# 10. yt-dlp.conf
+if (Test-ComponentChanged "ytdlp") {
+    $ytSrc = Join-Path $extrasRoot "yt-dlp\yt-dlp.conf"
+    $ytDst = Join-Path $env:USERPROFILE "scoop\persist\yt-dlp\yt-dlp.conf"
+    if ((Test-Path $ytSrc) -and (Test-Path (Split-Path $ytDst -Parent))) {
+        Copy-Item $ytSrc $ytDst -Force
+        $state["ytdlp"] = $hashes["ytdlp"]
+    }
+}
+
+# 11. Sioyek prefs & keys (palette synced)
+if (Test-ComponentChanged "sioyek") {
+    $sioyekSrc = Join-Path $extrasRoot "sioyek"
+    $sioyekDst = Join-Path $env:USERPROFILE "scoop\persist\sioyek"
+    if ((Test-Path $sioyekSrc) -and (Test-Path $sioyekDst)) {
+        Copy-Item (Join-Path $sioyekSrc "*") -Destination $sioyekDst -Recurse -Force
+        $state["sioyek"] = $hashes["sioyek"]
+    }
+}
+
+# 12. Codex Desktop chrome theme sync (~/.codex/config.toml is machine-local)
+if (Test-ComponentChanged "codex") {
+    $codexCfg = Join-Path $env:USERPROFILE ".codex\config.toml"
+    $paletteYaml = Join-Path $env:USERPROFILE ".config\colors\palette.yaml"
+    if (-not (Test-Path $paletteYaml)) {
+        $paletteYaml = Join-Path $homeSrcRoot "dot_config\colors\palette.yaml"
+    }
+    if ((Test-Path $codexCfg) -and (Test-Path $paletteYaml)) {
+        $pal = @{}
+        $sec = ""
+        $tok = ""
+        foreach ($line in Get-Content -LiteralPath $paletteYaml -Encoding UTF8) {
+            if ($line -match '^([a-z_]+):\s*$') {
+                $sec = $Matches[1]
+                $tok = ""
+            } elseif ($line -match '^\s{2}([a-z_]+):\s*$') {
+                $tok = $Matches[1]
+            } elseif ($sec -and $tok -and $line -match '^\s{4,}hex:\s*"(#[0-9a-fA-F]{6})"') {
+                $pal["$sec.$tok"] = $Matches[1].ToLowerInvariant()
+            }
+        }
+        $chromeMap = @{
+            accent  = $pal["accent.rose"]
+            ink     = $pal["base.text"]
+            surface = $pal["base.background"]
+        }
+        $semMap = @{
+            diffAdded   = $pal["accent.pine"]
+            diffRemoved = $pal["accent.love"]
+            skill       = $pal["accent.iris"]
+        }
+        if ($chromeMap.accent -and $chromeMap.ink -and $chromeMap.surface -and $semMap.diffAdded -and $semMap.diffRemoved -and $semMap.skill) {
+            $rawCodex = [System.IO.File]::ReadAllText($codexCfg, [System.Text.Encoding]::UTF8)
+            $eol = if ($rawCodex.Contains("`r`n")) { "`r`n" } else { "`n" }
+            $lines = $rawCodex.Replace("`r`n", "`n").Split("`n")
+            $curSection = ""
+            $changed = $false
+            for ($i = 0; $i -lt $lines.Length; $i++) {
+                $l = $lines[$i]
+                if ($l -match '^\s*\[([^\]]+)\]\s*$') {
+                    $curSection = $Matches[1].Trim()
+                    continue
+                }
+                if ($curSection -eq "desktop.appearanceDarkChromeTheme" -and $l -match '^(\s*)(accent|ink|surface)(\s*=\s*)"#[0-9a-fA-F]{6}"(.*)$') {
+                    $newLine = "$($Matches[1])$($Matches[2])$($Matches[3])`"$($chromeMap[$Matches[2]])`"$($Matches[4])"
+                    if ($newLine -ne $l) { $lines[$i] = $newLine; $changed = $true }
+                } elseif ($curSection -eq "desktop.appearanceDarkChromeTheme.semanticColors" -and $l -match '^(\s*)(diffAdded|diffRemoved|skill)(\s*=\s*)"#[0-9a-fA-F]{6}"(.*)$') {
+                    $newLine = "$($Matches[1])$($Matches[2])$($Matches[3])`"$($semMap[$Matches[2]])`"$($Matches[4])"
+                    if ($newLine -ne $l) { $lines[$i] = $newLine; $changed = $true }
+                }
+            }
+            if ($changed) {
+                $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+                [System.IO.File]::WriteAllText($codexCfg, ($lines -join $eol), $utf8NoBom)
+            }
+            $state["codex"] = $hashes["codex"]
+        }
+    }
+}
+
+# 13. Wallpaper Engine profiles sync (links all managed presets to ~/Pictures/wallpapers/)
+if (Test-ComponentChanged "wallpapers") {
+    $weSyncScript = Join-Path $extrasRoot "wallpaper-engine\sync-profiles.ps1"
+    if (Test-Path $weSyncScript) {
+        try {
+            & $weSyncScript
+            if ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE) {
+                $state["wallpapers"] = $hashes["wallpapers"]
+            } else {
+                Write-Warning "Wallpaper Engine profile sync exited with code $LASTEXITCODE; will retry on next apply."
+            }
+        } catch {
+            Write-Warning "Wallpaper Engine profile sync failed: $($_.Exception.Message)"
+        }
+    }
+}
+
+# 14. Flameshot Scoop portable-mode sync
+$scoopRootFs = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $env:USERPROFILE "scoop" }
+$fsPortableIni = Join-Path $scoopRootFs "apps\flameshot\current\bin\flameshot.ini"
+$fsAppDataIni = Join-Path $env:APPDATA "flameshot\flameshot.ini"
+$fsExe = Join-Path $scoopRootFs "apps\flameshot\current\bin\flameshot.exe"
+$fsNeedsSync = (Test-Path -LiteralPath $fsAppDataIni) -and (Test-Path -LiteralPath (Split-Path $fsPortableIni -Parent)) -and (
+    (Test-ComponentChanged "flameshot" @($fsPortableIni)) -or
+    (-not (Test-Path -LiteralPath $fsPortableIni)) -or
+    ((Get-Item -LiteralPath $fsPortableIni).Length -eq 0)
+)
+if ($fsNeedsSync) {
+    $fsWasRunning = $null -ne (Get-Process -Name "flameshot" -ErrorAction SilentlyContinue)
+    if ($fsWasRunning) {
+        Stop-Process -Name "flameshot" -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 250
+    }
+    Copy-Item -LiteralPath $fsAppDataIni -Destination $fsPortableIni -Force
+    if ($fsWasRunning -and (Test-Path -LiteralPath $fsExe)) {
+        Start-Process -FilePath $fsExe
+    }
+    $state["flameshot"] = $hashes["flameshot"]
+}
+
+# 15. Espanso global text-expander config & matches (Scoop portable persist\.espanso)
+$espansoSrc = Join-Path $extrasRoot "espanso"
+$espansoDst = Join-Path $scoopRootFs "persist\espanso\.espanso"
+$espansoCfgDst = Join-Path $espansoDst "config\default.yml"
+$espansoMatchDst = Join-Path $espansoDst "match\base.yml"
+if ((Test-Path -LiteralPath $espansoSrc) -and (Test-Path -LiteralPath (Join-Path $scoopRootFs "apps\espanso\current")) -and (Test-ComponentChanged "espanso" @($espansoCfgDst, $espansoMatchDst))) {
+    New-Item -ItemType Directory -Force (Join-Path $espansoDst "config") | Out-Null
+    New-Item -ItemType Directory -Force (Join-Path $espansoDst "match") | Out-Null
+    Copy-Item -LiteralPath (Join-Path $espansoSrc "config\default.yml") -Destination $espansoCfgDst -Force
+    Copy-Item -LiteralPath (Join-Path $espansoSrc "match\base.yml") -Destination $espansoMatchDst -Force
+    $state["espanso"] = $hashes["espanso"]
+}
+
+New-Item -ItemType Directory -Force $stateDir | Out-Null
+$state | ConvertTo-Json -Depth 4 | Set-Content -Path $stateFile -Encoding UTF8

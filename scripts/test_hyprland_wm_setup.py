@@ -394,8 +394,8 @@ def test_control_center_sources_wiring_and_csharp_tests(tmp_path):
     yasb_cfg = (REPO_ROOT / "home" / "dot_config" / "yasb" / "config.yaml").read_text(encoding="utf-8")
     assert "glazewm-control-center.exe" in yasb_cfg
 
-    hook = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
-    assert "controlcenter" in hook and "tools/glzr/control-center/src/ControlCenterForm.cs" in hook
+    hook = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_20_build-glzr.ps1.tmpl").read_text(encoding="utf-8")
+    assert '"controlcenter"' in hook and '"control-center"' in hook
 
     csc = pathlib.Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
     if csc.is_file():
@@ -455,8 +455,8 @@ def test_wallpaper_transition_sources_wiring_and_csharp_tests(tmp_path):
     assert "glazewm-wallpaper-transition.exe" in sw_pal
     assert "--signal-reveal" in sw_pal
 
-    hook = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
-    assert "wptransition" in hook and "tools/glzr/wallpaper-transition/src/DCompTransitionStage.cs" in hook
+    hook = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_20_build-glzr.ps1.tmpl").read_text(encoding="utf-8")
+    assert '"wptransition"' in hook and '"wallpaper-transition"' in hook
 
     csc = pathlib.Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
     if csc.is_file():

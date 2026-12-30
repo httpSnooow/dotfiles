@@ -131,7 +131,7 @@ def test_copyq_ecosystem_integration():
     bs = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")
     assert 'Name = "copyq"' in bs
 
-    tmpl = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
+    tmpl = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_10_deploy-extras.ps1.tmpl").read_text(encoding="utf-8")
     assert 'dot_config/copyq/rose-pine-nebula.ini' in tmpl
     assert 'Test-ComponentChanged "copyq"' in tmpl
 

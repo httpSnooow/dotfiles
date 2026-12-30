@@ -672,36 +672,38 @@ import subprocess  # noqa: E402
 
 
 def test_extra_themes_script_parses():
-    tmpl = REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl"
-    assert tmpl.is_file()
+    scripts_dir = REPO_ROOT / "home" / ".chezmoiscripts"
+    hooks = sorted(scripts_dir.glob("run_onchange_after_*.ps1.tmpl"))
+    assert len(hooks) >= 3
     if not _shutil.which("chezmoi") or not _shutil.which("pwsh"):
         pytest.skip("chezmoi or pwsh not available")
-    proc = subprocess.run(
-        ["chezmoi", "execute-template", "--source", str(REPO_ROOT), "--file", str(tmpl)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
-    assert proc.returncode == 0, f"chezmoi execute-template failed: {proc.stderr}"
-    rendered = proc.stdout
-    assert "sha256sum" not in rendered
-    assert "ConvertTo-Json" in rendered
     ps_cmd = (
         "$errs = $null; "
         "$raw = [Console]::In.ReadToEnd(); "
         "[void][System.Management.Automation.Language.Parser]::ParseInput($raw, [ref]$null, [ref]$errs); "
         "if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }"
     )
-    ps = subprocess.run(
-        ["pwsh", "-NoProfile", "-Command", ps_cmd],
-        input=rendered,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
-    assert ps.returncode == 0, f"PowerShell AST error in rendered script: {ps.stderr}"
+    for tmpl in hooks:
+        proc = subprocess.run(
+            ["chezmoi", "execute-template", "--source", str(REPO_ROOT), "--working-tree", str(REPO_ROOT), "--file", str(tmpl)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        assert proc.returncode == 0, f"chezmoi execute-template failed for {tmpl.name}: {proc.stderr}"
+        rendered = proc.stdout
+        assert "sha256sum" not in rendered
+        assert "ConvertTo-Json" in rendered
+        ps = subprocess.run(
+            ["pwsh", "-NoProfile", "-Command", ps_cmd],
+            input=rendered,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        assert ps.returncode == 0, f"PowerShell AST error in rendered {tmpl.name}: {ps.stderr}"
 
 
 # --- Task 12: e2e drift gate, theme swap & toggle ----------------------------
@@ -907,20 +909,21 @@ def test_respec_supports_root_and_virtual_targets_and_rejects_unknown(tmp_path, 
 
 
 def test_extra_themes_script_safe_native_commands_and_focus_trail_restart():
-    tmpl = REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl"
-    raw = tmpl.read_text(encoding="utf-8")
-    # Must not blindly pipe native commands with 2>&1 | Out-Null under $ErrorActionPreference = "Stop"
-    assert "2>&1 | Out-Null" not in raw
-    # Must guard focus-trail restart with try/finally so a failed compile never leaves it dead
-    ft_section = raw[raw.index("# 8. C# Helper: glazewm-focus-trail.exe") : raw.index("# 9. Zen Browser")]
-    assert "try {" in ft_section and "finally {" in ft_section
-    assert "Start-Process $ftOut" in ft_section[ft_section.index("finally {") :]
-    # Must warn on failed native commands instead of silent swallow
-    assert "Write-Warning" in raw
+    scripts_dir = REPO_ROOT / "home" / ".chezmoiscripts"
+    extras_raw = (scripts_dir / "run_onchange_after_10_deploy-extras.ps1.tmpl").read_text(encoding="utf-8")
+    glzr_raw = (scripts_dir / "run_onchange_after_20_build-glzr.ps1.tmpl").read_text(encoding="utf-8")
+    os_raw = (scripts_dir / "run_onchange_after_30_sync-os-themes.ps1.tmpl").read_text(encoding="utf-8")
+    for name, raw in (("10_deploy-extras", extras_raw), ("20_build-glzr", glzr_raw), ("30_sync-os-themes", os_raw)):
+        assert "2>&1 | Out-Null" not in raw, f"Unsafe native pipe in {name}"
+        assert "Write-Warning" in raw, f"Missing Write-Warning in {name}"
+    # Build-GlazeHelperViaScript guards daemon restart with try/finally so a failed compile never leaves focus-trail dead
+    assert "try {" in glzr_raw and "finally {" in glzr_raw
+    assert 'Build-GlazeHelperViaScript -Key "focustrail"' in glzr_raw
+    assert "Start-Process $mainExe" in glzr_raw[glzr_raw.index("finally {") :]
     # Must deploy btop config/themes to WinGet\Links when btop.exe is symlinked there
-    assert r"Microsoft\WinGet\Links\btop.exe" in raw
+    assert r"Microsoft\WinGet\Links\btop.exe" in extras_raw
     # Must sync Codex Desktop chrome theme in ~/.codex/config.toml from palette.yaml
-    assert "desktop.appearanceDarkChromeTheme" in raw
+    assert "desktop.appearanceDarkChromeTheme" in extras_raw
 
 
 def test_window_animations_and_agy_powerline_custom_theme(tmp_path):

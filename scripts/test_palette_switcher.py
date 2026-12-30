@@ -471,17 +471,9 @@ def test_palette_switcher_wired_in_wm_borders_chezmoi_and_cheatsheet():
     tb_text = (REPO_ROOT / "home" / "dot_config" / "tacky-borders" / "config.yaml").read_text(encoding="utf-8")
     assert 'name: "glazewm-palette-switcher"' in tb_text
 
-    hook_text = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
-    for rel in (
-        "tools/glzr/palette-switcher/build.ps1",
-        "tools/glzr/palette-switcher/src/Program.cs",
-        "tools/glzr/palette-switcher/src/PalettePreset.cs",
-        "tools/glzr/palette-switcher/src/WallpaperPreviewResolver.cs",
-        "tools/glzr/palette-switcher/src/SwitcherModel.cs",
-        "tools/glzr/palette-switcher/src/BorderPreviewClient.cs",
-        "tools/glzr/palette-switcher/src/SwitcherForm.cs",
-    ):
-        assert hook_text.count(rel) >= 2, f"Expected hash in header and $hashes for {rel}"
+    hook_text = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_20_build-glzr.ps1.tmpl").read_text(encoding="utf-8")
+    assert '"paletteswitcher"' in hook_text and '"palette-switcher"' in hook_text
+    assert 'glob (joinPath $.chezmoi.workingTree "tools/glzr" $dir "src/*")' in hook_text
     assert 'Build-GlazeHelperViaScript -Key "paletteswitcher"' in hook_text
 
     kb_text = (REPO_ROOT / "extras" / "flow-launcher" / "Plugins" / "KeybindCheatsheet" / "main.py").read_text(encoding="utf-8")
@@ -588,13 +580,13 @@ def test_tracked_wallpapers_manifest_and_sync_profiles(tmp_path):
     assert "already up to date" in r2.stdout.lower()
 
     # Hook and bootstrap wiring
-    hook_text = (REPO_ROOT / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl").read_text(encoding="utf-8")
+    hook_text = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_10_deploy-extras.ps1.tmpl").read_text(encoding="utf-8")
     for rel in (
         "extras/wallpaper-engine/profiles.json",
         "extras/wallpaper-engine/sync_profiles.py",
         "extras/wallpaper-engine/sync-profiles.ps1",
     ):
-        assert hook_text.count(rel) >= 2, f"Expected hash in header and $hashes for {rel}"
+        assert rel in hook_text, f"Expected hash in $hashes for {rel}"
     assert "wallpaper-engine\\sync-profiles.ps1" in hook_text
 
     bs_text = (REPO_ROOT / "bootstrap.ps1").read_text(encoding="utf-8")

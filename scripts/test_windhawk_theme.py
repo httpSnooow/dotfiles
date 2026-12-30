@@ -463,7 +463,7 @@ try {
 
 
 SWITCH_SCRIPT = REPO / "scripts" / "switch_palette.ps1"
-HOOK_TMPL = REPO / "home" / "run_onchange_after_sync-extra-themes.ps1.tmpl"
+HOOK_TMPL = REPO / "home" / ".chezmoiscripts" / "run_onchange_after_30_sync-os-themes.ps1.tmpl"
 
 
 def test_switch_palette_dry_run_includes_and_skips_windhawk_theme():
