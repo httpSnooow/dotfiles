@@ -1,0 +1,51 @@
+name: Bug Report
+description: Report a bug in a dotfile, palette sync target, bootstrap script, or native GlazeWM helper.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! For general setup questions, please use [GitHub Discussions](https://github.com/httpSnooow/dotfiles/discussions).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - GlazeWM / Native Daemons (tools/glzr)
+        - Palette / Corner Sync Engine
+        - Bootstrap / chezmoi Hooks
+        - Windows Themes / Windhawk / Nilesoft
+        - Terminal / Shell / Neovim / Editors
+        - Zen Browser / Vencord / Other App
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Run `...`
+        2. Press `...`
+        3. Observe `...`
+    validations:
+      required: true
+  - type: input
+    id: windows_version
+    attributes:
+      label: Windows 11 Build & PowerShell Version
+      placeholder: "e.g. Windows 11 25H2 (26200), pwsh 7.7.1"
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `dots-doctor -Json` or `just check` (if applicable)
+      render: json

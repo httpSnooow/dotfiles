@@ -18,10 +18,13 @@ dotfiles/
 ├── tools/
 │   └── glzr/                     # 16 native C#/C GlazeWM daemon & modal projects (src/, tests/, build.ps1)
 ├── extras/                       # Configs deployed outside $HOME (Scoop persist, MSIX, ProgramData, Registry)
-├── scripts/                      # Palette/corner sync engines, msstyles recolorer, doctor, sync wrapper & 25 pytest suites
+├── scripts/                      # Palette/corner sync engines, msstyles recolorer, doctor & sync wrapper
+├── tests/                        # 25 pytest verification suites (configured in pyproject.toml)
 ├── assets/                       # Auto-generated dark/light SVGs + WebP showcase screenshots
-├── .github/workflows/ci.yml      # Windows CI: gitleaks, ruff, palette parity, template check, 16 C# suites, pytest
-├── bootstrap.ps1                 # User-space clean-machine bootstrap (+ opt-in -RunAdminSetup for ACLs)
+├── .github/                      # Windows CI, Dependabot, YAML Issue Forms, PR template & social preview
+├── CONTRIBUTING.md               # Contribution & new palette guide
+├── CHANGELOG.md                  # Release history (Keep a Changelog)
+├── bootstrap.ps1                 # Modular user-space bootstrap (-DryRun, -SkipPackages, -RunAdminSetup)
 └── justfile                      # Task runner (`just check`, `just test`, `just test-cs`, `just apply`, `just doctor`)
 ```
 
@@ -47,7 +50,7 @@ dotfiles/
 5. **Verification Pipeline**
    - Run `just check` locally (or via GitHub Actions on `windows-latest`):
      1. `gitleaks` secret scan (also enforced on every commit via `.githooks/pre-commit`)
-     2. `ruff check scripts/`
+     2. `ruff check scripts/ tests/`
      3. `python scripts/sync_palette.py --check`
      4. `python scripts/verify_templates.py` (renders every `.tmpl` and parses rendered PowerShell hooks via AST)
      5. `python scripts/run_csharp_tests.py` (compiles and executes all 16 C# unit test suites)

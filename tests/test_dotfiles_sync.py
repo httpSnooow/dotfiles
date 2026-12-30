@@ -11,7 +11,7 @@ import sys
 
 import pytest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
 import palette_runtime as pr  # noqa: E402
 import palette_targets as pt  # noqa: E402
 import sync_corners as sc  # noqa: E402
@@ -213,7 +213,7 @@ def test_block_d_ssh_config_git_signing_and_chezmoi_template():
     assert chez_tmpl.is_file()
     if shutil.which("chezmoi"):
         proc = subprocess.run(
-            ["chezmoi", "execute-template"],
+            ["chezmoi", "execute-template", "--init"],
             input=chez_tmpl.read_text(encoding="utf-8"),
             capture_output=True,
             text=True,

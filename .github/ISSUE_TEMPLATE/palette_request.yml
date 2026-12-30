@@ -1,0 +1,38 @@
+name: Palette Request
+description: Propose a new color palette preset for palette.yaml (6 base + 6 accent tokens).
+title: "[Palette]: "
+labels: ["enhancement", "palette"]
+body:
+  - type: input
+    id: palette_name
+    attributes:
+      label: Palette Name
+      placeholder: "e.g. Dracula, Solarized Dark, One Dark"
+    validations:
+      required: true
+  - type: input
+    id: reference_url
+    attributes:
+      label: Upstream Reference URL
+      placeholder: "https://..."
+  - type: textarea
+    id: tokens
+    attributes:
+      label: Proposed 12 Hex Tokens (optional)
+      description: 6 base tokens (`background`, `surface`, `overlay`, `muted`, `subtle`, `text`) and 6 accent tokens (`love`, `gold`, `rose`, `pine`, `foam`, `iris`).
+      render: yaml
+      placeholder: |
+        base:
+          background: "#..."
+          surface: "#..."
+          overlay: "#..."
+          muted: "#..."
+          subtle: "#..."
+          text: "#..."
+        accent:
+          love: "#..."
+          gold: "#..."
+          rose: "#..."
+          pine: "#..."
+          foam: "#..."
+          iris: "#..."

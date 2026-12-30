@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
 import palette_lib as pl  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent

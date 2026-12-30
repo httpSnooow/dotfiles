@@ -28,9 +28,10 @@ Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário.
   - `home/` — arquivos gerenciados diretamente no `$HOME` (`C:\Users\forro`), hooks modulares em `home/.chezmoiscripts/` (`10_deploy-extras`, `20_build-glzr`, `30_sync-os-themes`, `zz98_apply-palette`, `zz99_apply-corners`), template compartilhado de IDEs em `home/.chezmoitemplates/ide-shared-settings.json.tmpl` e assets binários declarativos em `home/.chezmoiexternal.toml.tmpl` (GitHub Release `assets-v1`)
   - `tools/glzr/` — 16 projetos nativos C#/C do GlazeWM (`src/`, `tests/`, `build.ps1`), compilados para `$HOME\.glzr\` via `20_build-glzr.ps1.tmpl` (com `glob` dinâmico em `src/*`)
   - `extras/` — configs que moram fora de `$HOME` (Scoop persist, WinGet, LocalAppData, ProgramData, Registry)
-  - `scripts/` — motor de paletas (`sync_palette.py`, `palette_targets.py`, `palette_specs.json`, `palette_lib.py`, `palette_specgen.py`), verificadores (`verify_templates.py`, `run_csharp_tests.py`), geradores de assets e suíte `pytest` (25 arquivos `test_*.py`)
-  - `bootstrap.ps1` — provisionamento em user-space (+ `-RunAdminSetup` opcional para ACLs)
-  - `justfile` + `pyproject.toml` + `docs/architecture.md` + `LICENSE` (MIT)
+  - `scripts/` — motor de paletas (`sync_palette.py`, `palette_targets.py`, `palette_specs.json`, `palette_lib.py`, `palette_specgen.py`), verificadores (`verify_templates.py`, `run_csharp_tests.py`) e geradores de assets/social-preview
+  - `tests/` — suíte `pytest` (25 arquivos `test_*.py` + `conftest.py`)
+  - `bootstrap.ps1` — provisionamento modular em user-space (`-DryRun`, `-SkipPackages`, `-SkipExtras`, `-SkipExtensions`, `-RunAdminSetup`, `-RepoUrl`)
+  - `justfile` + `pyproject.toml` + `docs/architecture.md` + `CONTRIBUTING.md` + `CHANGELOG.md` + `LICENSE` (MIT)
   - `README.md` — inventário público, keybindings e instruções de restore manual
 
 ## 2. Invariantes Críticos (Regras de Ouro)
@@ -93,8 +94,8 @@ just check
 # Validar sincronia de paletas sem escrever
 python scripts/sync_palette.py --check
 
-# Rodar suíte de testes Python (25 arquivos test_*.py) e C# (16 suítes)
-pytest scripts/
+# Rodar suíte de testes Python (25 arquivos em tests/) e C# (16 suítes)
+pytest -q
 python scripts/run_csharp_tests.py
 
 # Conferir status real (filtrando paleta/cantos locais), aplicar e diagnosticar runtime vivo

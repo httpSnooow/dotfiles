@@ -23,13 +23,13 @@ dev = [
 py-modules = []
 
 [tool.pytest.ini_options]
-testpaths = ["scripts"]
+testpaths = ["tests"]
 addopts = "-ra"
 
 [tool.ruff]
 target-version = "py312"
 line-length = 120
-src = ["scripts"]
+src = ["scripts", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
@@ -42,4 +42,4 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"scripts/test_*.py" = ["B011", "E402", "F841"]
+"tests/test_*.py" = ["B011", "E402", "F841"]

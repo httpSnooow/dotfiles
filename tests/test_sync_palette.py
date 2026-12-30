@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
 import palette_lib as pl  # noqa: E402
 import palette_targets as pt  # noqa: E402
 import sync_palette as sp  # noqa: E402

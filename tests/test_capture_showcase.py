@@ -34,8 +34,32 @@ def test_capture_showcase_dry_run_and_autostage_plan():
     out = res.stdout
     assert "DRY-RUN AUTOSTAGE:" in out
     assert "DRY-RUN CLEANUP:" in out
-    for shot in ("desktop", "terminal", "tiling", "browser", "editor", "switcher", "light"):
+    for shot in (
+        "desktop",
+        "terminal",
+        "tiling",
+        "browser",
+        "editor",
+        "switcher",
+        "light",
+        "overview",
+        "control-center",
+        "explorer",
+    ):
         assert f"DRY-RUN CAPTURE: {shot} ->" in out
+
+    res_core = subprocess.run(
+        [
+            PWSH, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(SCRIPT),
+            "-Shot", "core", "-AutoStage", "-RefreshAssets", "-DryRun",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res_core.returncode == 0, res_core.stderr + res_core.stdout
+    assert "DRY-RUN REFRESH-ASSETS: python scripts/generate_assets.py" in res_core.stdout
+    assert "DRY-RUN CAPTURE: overview ->" not in res_core.stdout
 
     res_paper = subprocess.run(
         [

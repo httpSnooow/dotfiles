@@ -12,7 +12,7 @@ import sys
 import pytest
 from PIL import Image
 
-SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent
+SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent.parent / "scripts"
 REPO_ROOT = SCRIPTS_DIR.parent
 sys.path.insert(0, str(SCRIPTS_DIR))
 

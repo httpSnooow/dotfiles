@@ -44,8 +44,8 @@ def test_neovim_dashboard_lua_syntax_and_palette(allowed_hexes):
         if "colors/rose-pine-nebula.lua" not in rel:
             assert not re.findall(r"#[0-9a-fA-F]{6}", head), f"Literal hex still present in {rel}"
 
-    # Identity & keyboard shortcuts preserved
-    for marker in ("httpSnooow", "rose-pine · nebula", ":Yazi<CR>", ":Telescope zoxide list<CR>", ":Telescope find_files<CR>", ":Telescope live_grep<CR>", ":Telescope oldfiles<CR>"):
+    # Identity & keyboard shortcuts preserved (portable via DOTFILES_PROMPT_USER / DOTFILES_GITHUB_USER)
+    for marker in ("DOTFILES_PROMPT_USER", "DOTFILES_GITHUB_USER", "rose-pine · nebula", ":Yazi<CR>", ":Telescope zoxide list<CR>", ":Telescope find_files<CR>", ":Telescope live_grep<CR>", ":Telescope oldfiles<CR>"):
         assert marker in alpha_text, f"Missing marker in alpha.lua: {marker}"
 
     # Compile-check both Lua files via Neovim headless

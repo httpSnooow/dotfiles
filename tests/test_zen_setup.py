@@ -8,7 +8,7 @@ import pathlib
 import re
 import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
 import generate_assets as ga  # noqa: E402
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent

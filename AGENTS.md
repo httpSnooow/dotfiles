@@ -20,7 +20,7 @@ This repository manages a reproducible, keyboard-first **Windows 11** environmen
 4. **Palettes (`palette.yaml`):** If adding/removing color literals in a file listed in `scripts/palette_specs.json`, run `python scripts/sync_palette.py --respec <rel_path>`.
 5. **Verification before finishing:**
    ```powershell
-   just check       # palette parity + 25 pytest suites + 16 C# suites + templates + gitleaks
-   just lint        # ruff check scripts/
+   just check       # palette parity + 25 pytest suites (tests/) + 16 C# suites + templates + gitleaks
+   just lint        # ruff check scripts/ tests/
    dots-status      # safe 3-way chezmoi status
    ```

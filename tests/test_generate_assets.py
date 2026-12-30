@@ -94,9 +94,17 @@ class TestGenerateAssets(unittest.TestCase):
         svg = ga.render_social_preview(nebula)
         root = ET.fromstring(svg)
         self.assertEqual((root.attrib["width"], root.attrib["height"]), ("1280", "640"))
-        self.assertIn(nebula["chrome"]["close"], svg)
+        self.assertIn("GlazeWM workspace indicator pills", svg)
         for hex_val in nebula["accent"].values():
             self.assertIn(hex_val, svg)
+
+    def test_social_preview_png_dimensions(self):
+        png_path = REPO_ROOT / ".github/assets/social-preview.png"
+        self.assertTrue(png_path.is_file(), "Missing .github/assets/social-preview.png")
+        from PIL import Image
+
+        with Image.open(png_path) as img:
+            self.assertEqual(img.size, (1280, 640))
 
     def test_palette_identity_recognizes_all_presets(self):
         expected = {
