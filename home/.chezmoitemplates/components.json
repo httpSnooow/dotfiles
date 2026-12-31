@@ -1,0 +1,285 @@
+{
+  "presets": {
+    "terminal": [
+      "git",
+      "powershell",
+      "wezterm",
+      "starship",
+      "cli"
+    ],
+    "desktop": [
+      "git",
+      "powershell",
+      "wezterm",
+      "starship",
+      "cli",
+      "glazewm",
+      "desktop-tools"
+    ]
+  },
+  "components": {
+    "core": {
+      "description": "Bootstrap tools and package manifests included with every selection.",
+      "requires": [],
+      "scoop": [
+        "7zip",
+        "git",
+        "chezmoi"
+      ],
+      "winget": [],
+      "targets": [
+        ".config/scoop",
+        ".config/packages"
+      ]
+    },
+    "git": {
+      "description": "Git identity, ignore rules, diff tools and GitHub workflows.",
+      "requires": [],
+      "scoop": [
+        "delta",
+        "difftastic",
+        "gh",
+        "lazygit"
+      ],
+      "winget": [],
+      "targets": [
+        ".gitconfig",
+        ".gitignore_global",
+        "AppData/Local/lazygit",
+        "AppData/Roaming/GitHub CLI",
+        ".config/gh-dash"
+      ]
+    },
+    "powershell": {
+      "description": "Windows PowerShell and PowerShell 7 profiles, history and completions.",
+      "requires": [
+        "cli"
+      ],
+      "scoop": [
+        "pwsh",
+        "atuin",
+        "mise",
+        "fzf",
+        "zoxide",
+        "carapace-bin"
+      ],
+      "winget": [],
+      "targets": [
+        "Documents/PowerShell",
+        "Documents/WindowsPowerShell",
+        ".atuin",
+        ".config/mise"
+      ]
+    },
+    "wezterm": {
+      "description": "WezTerm, JetBrains Mono Nerd Fonts and Windows Terminal settings.",
+      "requires": [
+        "powershell",
+        "cli"
+      ],
+      "scoop": [
+        "wezterm",
+        "JetBrainsMono-NF",
+        "JetBrainsMono-NF-Mono"
+      ],
+      "winget": [],
+      "targets": [
+        ".wezterm.lua"
+      ]
+    },
+    "starship": {
+      "description": "Starship prompt configuration for the PowerShell profiles.",
+      "requires": [
+        "powershell",
+        "cli"
+      ],
+      "scoop": [
+        "starship"
+      ],
+      "winget": [],
+      "targets": [
+        ".config/starship.toml"
+      ]
+    },
+    "cli": {
+      "description": "File management, search, system information, containers and API clients.",
+      "requires": [],
+      "scoop": [
+        "ast-grep",
+        "bat",
+        "btop",
+        "dust",
+        "eza",
+        "fd",
+        "fx",
+        "glow",
+        "hyperfine",
+        "jq",
+        "just",
+        "lazydocker",
+        "micro",
+        "mingw",
+        "procs",
+        "sd",
+        "tealdeer",
+        "fastfetch",
+        "ripgrep",
+        "uv",
+        "xh",
+        "yazi",
+        "yq",
+        "lazysql"
+      ],
+      "winget": [],
+      "targets": [
+        ".config/bat",
+        ".config/eza",
+        ".config/fastfetch",
+        ".config/micro",
+        ".config/posting",
+        ".local/share/posting",
+        ".docker",
+        "AppData/Roaming/lazydocker",
+        "AppData/Roaming/yazi"
+      ]
+    },
+    "neovim": {
+      "description": "Neovim configuration and plugin settings.",
+      "requires": [
+        "cli"
+      ],
+      "scoop": [
+        "neovim"
+      ],
+      "winget": [],
+      "targets": [
+        "AppData/Local/nvim"
+      ]
+    },
+    "editors": {
+      "description": "VS Code, Antigravity IDE and Cursor user settings and custom styles.",
+      "requires": [],
+      "scoop": [],
+      "winget": [],
+      "targets": [
+        "AppData/Roaming/Code",
+        "AppData/Roaming/Antigravity IDE",
+        "AppData/Roaming/Cursor",
+        ".config/vscode"
+      ]
+    },
+    "glazewm": {
+      "description": "GlazeWM, YASB, keyboard remapping, window borders and desktop helpers.",
+      "requires": [
+        "desktop-tools",
+        "cli",
+        "wezterm",
+        "powershell"
+      ],
+      "scoop": [
+        "glazewm"
+      ],
+      "winget": [
+        "AmN.yasb",
+        "karlstav.cava",
+        "jtroo.kanata_gui"
+      ],
+      "targets": [
+        ".glzr",
+        ".config/cava",
+        ".config/yasb",
+        ".config/mousemaster",
+        ".config/tacky-borders",
+        "AppData/Roaming/kanata",
+        ".local/bin/mousemaster/mousemaster.exe"
+      ]
+    },
+    "desktop-tools": {
+      "description": "Launchers, Command Palette, clipboard, screenshots, previews and text expansion.",
+      "requires": [],
+      "scoop": [
+        "espanso",
+        "everything",
+        "flow-launcher",
+        "copyq",
+        "flameshot",
+        "quicklook",
+        "powertoys"
+      ],
+      "winget": [],
+      "targets": [
+        ".config/copyq",
+        "AppData/Roaming/flameshot"
+      ]
+    },
+    "themes": {
+      "description": "Color palettes, wallpapers and Windows theme integration.",
+      "requires": [],
+      "scoop": [],
+      "winget": [],
+      "targets": [
+        ".config/colors",
+        "Pictures/wallpapers",
+        ".local/share/chezmoi-assets/AYU"
+      ]
+    },
+    "zen": {
+      "description": "Zen Browser start page, keyboard navigation and profile customization.",
+      "requires": [],
+      "scoop": [],
+      "winget": [],
+      "targets": [
+        ".config/zen"
+      ]
+    },
+    "media": {
+      "description": "Video playback, downloads and document reading.",
+      "requires": [],
+      "scoop": [
+        "poppler",
+        "yt-dlp",
+        "mpv",
+        "sioyek"
+      ],
+      "winget": [],
+      "targets": []
+    },
+    "ai": {
+      "description": "Codex, Antigravity CLI, Gemini and GitHub Copilot settings.",
+      "requires": [],
+      "scoop": [],
+      "winget": [],
+      "targets": [
+        ".agy-powerline",
+        ".codex",
+        ".gemini",
+        ".github/copilot"
+      ]
+    },
+    "discord": {
+      "description": "Discord customization with Vencord for personal machines.",
+      "requires": [],
+      "scoop": [
+        "vencord-installer-cli"
+      ],
+      "winget": [],
+      "targets": [
+        "AppData/Roaming/Vencord"
+      ]
+    },
+    "security": {
+      "description": "SSH configuration, encrypted secrets, backups and secret scanning.",
+      "requires": [],
+      "scoop": [
+        "gitleaks",
+        "restic",
+        "sops",
+        "age"
+      ],
+      "winget": [],
+      "targets": [
+        ".ssh"
+      ]
+    }
+  }
+}

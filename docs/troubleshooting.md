@@ -132,9 +132,11 @@ $env:DOTFILES_PROFILE = "personal"
 .\bootstrap.ps1 -LockedPackages
 ```
 
+For a partial installation, add the same component list to both bootstrap commands. For example, use `-Components 'terminal,neovim'` with `-LockedPackages`. See the [selection guide](./fork-and-customize.md) before switching.
+
 ### Verify or repair an initialized checkout
 
-From `$HOME\.local\share\chezmoi`, select the saved profile. The check requires Scoop and WinGet. For installation, also enable the `main`, `extras`, `nerd-fonts` and `versions` Scoop buckets. Bootstrap configures them automatically.
+From `$HOME\.local\share\chezmoi`, select the saved profile. The standalone restore reads the saved selection in the default initialized checkout. For a custom checkout, pass `-Components 'terminal,neovim'` or your chosen IDs to both audit and installation. Without an initialized checkout the default is `full`. WinGet checks run when the selection includes WinGet packages. For installation, also enable the `main`, `extras`, `nerd-fonts` and `versions` Scoop buckets. Bootstrap configures them automatically.
 
 ```powershell
 .\scripts\restore-packages.ps1 -ProfileName personal

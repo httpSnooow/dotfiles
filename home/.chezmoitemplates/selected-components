@@ -1,0 +1,27 @@
+{{- $catalog := includeTemplate "components.json" . | fromJson -}}
+{{- $selection := "full" -}}
+{{- if hasKey . "components" -}}
+{{-   $selection = lower (trim .components) -}}
+{{- end -}}
+{{- $enabled := list "core" -}}
+{{- if eq $selection "full" -}}
+{{-   $enabled = concat (list "full") (keys $catalog.components | sortAlpha) -}}
+{{- else -}}
+{{-   range $token := splitList "," $selection -}}
+{{-     $id := trim $token -}}
+{{-     if hasKey $catalog.presets $id -}}
+{{-       $enabled = concat $enabled (index $catalog.presets $id) -}}
+{{-     else if hasKey $catalog.components $id -}}
+{{-       $enabled = append $enabled $id -}}
+{{-     else -}}
+{{-       fail "Invalid component selection. See docs/applications.md." -}}
+{{-     end -}}
+{{-   end -}}
+{{-   range $id := uniq $enabled -}}
+{{-     $enabled = concat $enabled (index $catalog.components $id).requires -}}
+{{-   end -}}
+{{- end -}}
+{{- if eq (get . "profile" | default "personal") "work" -}}
+{{-   $enabled = without $enabled "discord" -}}
+{{- end -}}
+{{- uniq $enabled | toJson -}}

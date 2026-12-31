@@ -18,6 +18,12 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 def isolated_bootstrap(tmp_path):
     repo = tmp_path / ".local/share/chezmoi"
     (repo / ".git").mkdir(parents=True)
+    (repo / "scripts").mkdir()
+    shutil.copy2(REPO_ROOT / "scripts/resolve-components.ps1", repo / "scripts")
+    (repo / "home/.chezmoitemplates").mkdir(parents=True)
+    catalog = json.loads((REPO_ROOT / "home/.chezmoitemplates/components.json").read_text(encoding="utf-8"))
+    catalog["components"]["glazewm"]["winget"] = ["Demo.App"]
+    (repo / "home/.chezmoitemplates/components.json").write_text(json.dumps(catalog))
     manifest = repo / "home/dot_config/scoop/packages.json"
     manifest.parent.mkdir(parents=True)
     apps = json.loads((REPO_ROOT / "home/dot_config/scoop/packages.json").read_text(encoding="utf-8"))["apps"]
@@ -28,10 +34,17 @@ def isolated_bootstrap(tmp_path):
     mouse = tmp_path / ".local/bin/AutoHideMouseCursor/AutoHideMouseCursor.exe"
     mouse.parent.mkdir(parents=True)
     mouse.touch()
-    (tmp_path / "chezmoi.cmd").write_text(
-        '@echo off\nif "%1"=="execute-template" echo %TEST_PROFILE%\n'
-        'if "%1"=="apply" exit /b %TEST_EXIT%\nexit /b 0\n'
-    )
+    (tmp_path / "chezmoi.ps1").write_text(r"""
+if ($args[0] -eq 'execute-template') {
+    if ($args[1] -match 'components') { $env:TEST_COMPONENTS } else { $env:TEST_PROFILE }
+} elseif ($args[0] -eq 'init') {
+    Set-Content "$env:USERPROFILE\selection" $env:DOTFILES_COMPONENTS
+} elseif ($args[0] -eq 'apply') {
+    Set-Content "$env:USERPROFILE\applied" 'ok'
+    exit $env:TEST_EXIT
+}
+exit 0
+""")
     for cmd in ("git", "VencordInstallerCli"):
         (tmp_path / f"{cmd}.cmd").write_text('@echo off\necho %~n0 %* >> "%USERPROFILE%\\calls.txt"\nexit /b 0\n')
     (tmp_path / "scoop.cmd").write_text(
@@ -40,6 +53,7 @@ def isolated_bootstrap(tmp_path):
     return {
         **os.environ, "PATH": str(tmp_path), "USERPROFILE": str(tmp_path), "LOCALAPPDATA": str(tmp_path),
         "APPDATA": str(tmp_path), "DOTFILES_PROFILE": "", "TEST_PROFILE": "work", "TEST_EXIT": "0",
+        "DOTFILES_COMPONENTS": "", "TEST_COMPONENTS": "full",
     }
 
 
@@ -67,6 +81,81 @@ def test_bootstrap_stops_on_apply_failure(tmp_path, isolated_bootstrap):
     assert not (tmp_path / "Vencord").exists()
 
 
+def test_bootstrap_filters_personal_packages_and_extras_by_saved_selection(tmp_path, isolated_bootstrap):
+    res = subprocess.run(
+        [shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-File", REPO_ROOT / "bootstrap.ps1"],
+        env={**isolated_bootstrap, "TEST_PROFILE": "personal", "TEST_COMPONENTS": "git,neovim"},
+        capture_output=True, timeout=25,
+    )
+    assert res.returncode == 0, res.stderr
+    calls = (tmp_path / "calls.txt").read_text().lower()
+    assert "scoop install main/7zip" in calls
+    assert "vencord" not in calls
+    assert not (tmp_path / "Vencord").exists()
+    assert (tmp_path / "applied").exists()
+    assert b"Windhawk" not in res.stdout and b"extensions" not in res.stdout
+
+
+@pytest.mark.parametrize("requested", ["typo", "full,git", "git,,neovim", "git"])
+def test_bootstrap_refuses_invalid_or_conflicting_selection_before_changes(tmp_path, isolated_bootstrap, requested):
+    res = subprocess.run(
+        [shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-File", REPO_ROOT / "bootstrap.ps1",
+         "-Components", requested],
+        env=isolated_bootstrap, capture_output=True, timeout=25,
+    )
+    assert res.returncode != 0
+    assert b"components" in (res.stdout + res.stderr).lower()
+    assert not (tmp_path / "calls.txt").exists()
+    assert not (tmp_path / "applied").exists()
+
+
+def test_first_init_receives_selection_and_uses_it_for_apply(tmp_path, isolated_bootstrap):
+    (tmp_path / ".local/share/chezmoi/.git").rmdir()
+    res = subprocess.run(
+        [shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-File", REPO_ROOT / "bootstrap.ps1",
+         "-Components", "git,neovim", "-SkipPackages"],
+        env={**isolated_bootstrap, "TEST_COMPONENTS": "git,neovim"}, capture_output=True, timeout=25,
+    )
+    assert res.returncode == 0, res.stderr
+    assert (tmp_path / "selection").read_text().strip() == "git,neovim"
+    assert (tmp_path / "applied").exists()
+
+
+def test_component_resolution_expands_dependencies_and_csv_arrays():
+    res = subprocess.run(
+        [shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-Command",
+         "& ./scripts/resolve-components.ps1 -Components ' Neovim ,git', 'git' | ConvertTo-Json"],
+        cwd=REPO_ROOT, capture_output=True, check=True, timeout=15,
+    )
+    plan = json.loads(res.stdout)
+    assert plan["Requested"] == "neovim,git"
+    assert set(plan["Names"]) == {"core", "neovim", "cli", "git"}
+    assert {"7zip", "chezmoi", "neovim", "bat", "gh"} <= set(plan["Scoop"])
+    assert "glazewm" not in plan["Scoop"] and not plan["Winget"]
+
+
+def test_terminal_dry_run_expands_dependencies_without_install(tmp_path, isolated_bootstrap):
+    res = subprocess.run(
+        [shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-File", REPO_ROOT / "bootstrap.ps1",
+         "-DryRun", "-Components", "terminal"],
+        env=isolated_bootstrap, capture_output=True, timeout=25,
+    )
+    assert res.returncode == 0, res.stderr
+    assert all(item in res.stdout.lower() for item in (b"powershell", b"wezterm", b"starship", b"core"))
+    assert b"Windhawk" not in res.stdout and b"Vencord" not in res.stdout
+    assert not (tmp_path / "calls.txt").exists()
+    assert not (tmp_path / "applied").exists()
+
+
+def test_dry_run_honors_saved_work_policy(tmp_path, isolated_bootstrap):
+    result = subprocess.run(
+        [shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-File", REPO_ROOT / "bootstrap.ps1", "-DryRun"],
+        env=isolated_bootstrap, capture_output=True, timeout=20, check=True,
+    )
+    assert b"discord" not in result.stdout.lower()
+    assert not (tmp_path / "applied").exists()
+
+
 def test_windows_lock_covers_exact_manifest_set():
     config = REPO_ROOT / "home/dot_config"
     lock = json.loads((config / "packages/windows.lock.json").read_text(encoding="utf-8"))
@@ -84,7 +173,6 @@ def locked_machine(tmp_path, isolated_bootstrap):
     shutil.copy2(REPO_ROOT / "bootstrap.ps1", repo)
     packages = repo / "home/dot_config/packages"
     packages.mkdir()
-    (repo / "scripts").mkdir()
     script = REPO_ROOT / "scripts/restore-packages.ps1"
     if script.exists():
         shutil.copy2(script, repo / "scripts")
@@ -128,6 +216,26 @@ exit 0
         )
 
     return run
+
+
+def test_standalone_restore_uses_saved_partial_selection(tmp_path, locked_machine, isolated_bootstrap):
+    repo = tmp_path / ".local/share/chezmoi"
+    result = subprocess.run(
+        [shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-File", repo / "scripts/restore-packages.ps1",
+         "-ProfileName", "work"],
+        env={**isolated_bootstrap, "TEST_COMPONENTS": "git"}, capture_output=True, timeout=20,
+    )
+    assert result.returncode == 2, result.stderr
+    assert b"7zip" in result.stdout and b"Demo.App" not in result.stdout
+    assert not (tmp_path / "calls.txt").exists()
+
+
+def test_locked_bootstrap_filters_persisted_components(tmp_path, locked_machine):
+    result = locked_machine(TEST_COMPONENTS="git", TEST_PROFILE="personal")
+    assert result.returncode == 0, result.stderr
+    calls = (tmp_path / "calls.txt").read_text()
+    assert "main/7zip@26.00" in calls
+    assert "Demo.App" not in calls and "vencord" not in calls.lower()
 
 
 def test_locked_bootstrap_retries_partial_install_and_preserves_versions(tmp_path, locked_machine):

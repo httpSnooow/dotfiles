@@ -21,6 +21,10 @@ Thanks for your interest in contributing! Whether you want to add a new color pa
    just lint-ps # PSScriptAnalyzer
    ```
 
+## Maintaining selective installs
+
+Start with the [fork guide](./docs/fork-and-customize.md). Each new managed target or package must have one owner in [components.json](./home/.chezmoitemplates/components.json). Regenerate the [application catalog](./docs/applications.md) with `python scripts/generate_catalog.py` and run `just catalog-check`. Exercise both the smallest selection that includes the change and one that excludes it.
+
 ## Refreshing dependency versions
 
 Keep supported Python ranges in [pyproject.toml](./pyproject.toml). After changing them, regenerate [requirements-dev.txt](./requirements-dev.txt) with the command in its header. Add `--upgrade` for an intentional refresh. Run the locked install above in a fresh environment and check both CI platforms.

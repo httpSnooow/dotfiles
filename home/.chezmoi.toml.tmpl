@@ -1,6 +1,6 @@
 {{- /* Chezmoi init configuration template — portable across personal, work & forked machines */ -}}
 {{- $interactive := stdinIsATTY -}}
-{{- $profile := env "DOTFILES_PROFILE" -}}
+{{- $profile := env "DOTFILES_PROFILE" | default (get . "profile") -}}
 {{- if not $profile -}}
 {{-   if $interactive -}}
 {{-     $profile = promptStringOnce . "profile" "Machine profile (personal/work)" "personal" -}}
@@ -8,7 +8,20 @@
 {{-     $profile = "personal" -}}
 {{-   end -}}
 {{- end -}}
-{{- $gitName := env "DOTFILES_GIT_NAME" -}}
+{{- if not (has $profile (list "personal" "work")) -}}
+{{-   fail "Invalid machine profile. Choose personal or work." -}}
+{{- end -}}
+{{- $components := env "DOTFILES_COMPONENTS" -}}
+{{- if not $components -}}
+{{-   $components = ternary (get . "components") "full" (hasKey . "components") -}}
+{{- end -}}
+{{- $requested := list -}}
+{{- range $part := splitList "," (lower $components) -}}
+{{-   $requested = append $requested (trim $part) -}}
+{{- end -}}
+{{- $components = join "," (uniq $requested) -}}
+{{- $_ := includeTemplate "selected-components" (dict "components" $components "profile" $profile) -}}
+{{- $gitName := env "DOTFILES_GIT_NAME" | default (get . "git_name") -}}
 {{- if not $gitName -}}
 {{-   if $interactive -}}
 {{-     $gitName = promptStringOnce . "git_name" "Git user.name" .chezmoi.username -}}
@@ -16,7 +29,7 @@
 {{-     $gitName = "Your Name" -}}
 {{-   end -}}
 {{- end -}}
-{{- $gitEmail := env "DOTFILES_GIT_EMAIL" -}}
+{{- $gitEmail := env "DOTFILES_GIT_EMAIL" | default (get . "git_email") -}}
 {{- if not $gitEmail -}}
 {{-   if $interactive -}}
 {{-     $gitEmail = promptStringOnce . "git_email" "Git user.email" "" -}}
@@ -24,7 +37,7 @@
 {{-     $gitEmail = "you@example.com" -}}
 {{-   end -}}
 {{- end -}}
-{{- $promptUser := env "DOTFILES_PROMPT_USER" -}}
+{{- $promptUser := env "DOTFILES_PROMPT_USER" | default (get . "prompt_user") -}}
 {{- if not $promptUser -}}
 {{-   if $interactive -}}
 {{-     $promptUser = promptStringOnce . "prompt_user" "Short shell prompt username" .chezmoi.username -}}
@@ -32,7 +45,7 @@
 {{-     $promptUser = .chezmoi.username -}}
 {{-   end -}}
 {{- end -}}
-{{- $githubUser := env "DOTFILES_GITHUB_USER" -}}
+{{- $githubUser := env "DOTFILES_GITHUB_USER" | default (get . "github_user") -}}
 {{- if not $githubUser -}}
 {{-   if $interactive -}}
 {{-     $githubUser = promptStringOnce . "github_user" "GitHub username (optional)" .chezmoi.hostname -}}
@@ -46,6 +59,8 @@
 {{- $includeAiRules := $defaultAiRules -}}
 {{- if $aiRulesEnv -}}
 {{-   $includeAiRules = eq (lower $aiRulesEnv) "true" -}}
+{{- else if hasKey . "include_personal_ai_rules" -}}
+{{-   $includeAiRules = .include_personal_ai_rules -}}
 {{- else if $interactive -}}
 {{-   $includeAiRules = promptBoolOnce . "include_personal_ai_rules" "Include personal Portuguese AI agent rules & skills (.gemini/config, .github/copilot)" $defaultAiRules -}}
 {{- end -}}
@@ -53,6 +68,8 @@
 {{- $autoSyncPkgs := false -}}
 {{- if $autoSyncPkgsEnv -}}
 {{-   $autoSyncPkgs = eq (lower $autoSyncPkgsEnv) "true" -}}
+{{- else if hasKey . "auto_sync_packages" -}}
+{{-   $autoSyncPkgs = .auto_sync_packages -}}
 {{- else if $interactive -}}
 {{-   $autoSyncPkgs = promptBoolOnce . "auto_sync_packages" "Auto-install missing Scoop/WinGet packages when manifests change on chezmoi apply" false -}}
 {{- end -}}
@@ -77,6 +94,7 @@ encryption = "age"
 
 [data]
     profile = {{ $profile | quote }}
+    components = {{ $components | quote }}
     git_name = {{ $gitName | quote }}
     git_email = {{ $gitEmail | quote }}
     prompt_user = {{ $promptUser | quote }}

@@ -43,7 +43,7 @@ dotfiles/
 2. **Single-Source-of-Truth Palette + Out-of-Git Runtime Overlays**
    - `home/dot_config/colors/palette.yaml` and `home/dot_config/colors/palettes/*.yaml` define all 9 presets (plus dynamic `dawn` Light synthesis and OKLCH wallpaper extraction).
    - Live switches (`Alt+Shift+T`, `Ctrl+L`, `Ctrl+B`) write state strictly to untracked `~/.config/colors/{palette,corners}.local.json` and deploy rendered overlays directly to `$HOME` / Scoop / `%LOCALAPPDATA%\chezmoi-theme-sync\` — keeping `git status` 100% clean.
-   - `home/.chezmoiscripts/run_after_zz98_apply-palette.ps1.tmpl` and `run_after_zz99_apply-corners.ps1.tmpl` re-apply active local overlays automatically after any `chezmoi apply`.
+   - `home/.chezmoiscripts/run_after_zz98_apply-palette.ps1.tmpl` and `run_after_zz99_apply-corners.ps1.tmpl` re-apply active local overlays automatically after full-profile `chezmoi apply`.
    - `scripts/dotfiles-sync.ps1` (`dots-status` / `dots-apply`) distinguishes manual edits, local overlays and pending updates. Conditional hooks count as pending even when they are the only changes. The always-run `zz98` and `zz99` overlays do not trigger an apply by themselves.
    - The extras hook uses `home/.chezmoitemplates/tree-hash` to track file names and contents recursively in the Zen profile, KeybindCheatsheet plugin, mpv and Sioyek directories. The hook copies updated files and leaves obsolete destination files in place.
 
@@ -52,7 +52,12 @@ dotfiles/
    - Heavy binary archives (`wallpapers`, base Niivu AYU `.msstyles`) and standalone Windows binaries (`tacky-borders`, `mousemaster`) are fetched declaratively by `home/.chezmoiexternal.toml.tmpl` with pinned URLs and SHA-256 checksums.
    - Multi-MB showcase WebP screenshots & animated demos are published to the orphan `media` branch via `just publish-media` (`scripts/media/publish_media.py`), keeping `main` clones lightweight.
 
-4. **Machine Profile (`personal` vs. `work`)**
+4. **Selective adoption and machine policy**
+   - [components.json](../home/.chezmoitemplates/components.json) maps packages and destinations to components. [The generated catalog](./applications.md) lists ownership and locked versions. CI checks that each managed file has one owner.
+   - Bootstrap and locked restore use [resolve-components.ps1](../scripts/resolve-components.ps1). Chezmoi renders [selected-components](../home/.chezmoitemplates/selected-components) from saved data. Partial selections start with an empty target set, then expose selected paths, their parents and applicable hooks. Machine exclusions and local ignore rules run last.
+   - Automatic global palette and corner updates require the full preset. The partial theme installer uses its own settings. [The fork guide](./fork-and-customize.md) explains selection changes and local overrides.
+
+   **Machine Profile (`personal` vs. `work`)**
    - `home/.chezmoi.toml.tmpl` prompts for `profile` (`personal`/`work`, or `DOTFILES_PROFILE` env var).
    - Both bootstrap and the package hook honor the optional `Profile` field in the Scoop manifest. Packages without that field are shared. The `work` profile skips the Vencord installer, Discord patching, settings and themes. Palette and corner updates read the profile from `~/.config/chezmoi/chezmoi.toml` and leave existing Vencord files untouched on work machines.
    - The `work` profile also skips Wallpaper Engine profile sync and adds an optional `[include] path = ~/.gitconfig.work` block to `~/.gitconfig`.

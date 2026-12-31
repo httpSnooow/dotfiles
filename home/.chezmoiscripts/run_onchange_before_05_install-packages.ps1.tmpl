@@ -3,6 +3,16 @@
 # Triggered automatically when packages.json or winget.json changes (opt-in via auto_sync_packages).
 # scoop-manifest-sha256: {{ include "dot_config/scoop/packages.json" | sha256sum }}
 # winget-manifest-sha256: {{ include "dot_config/packages/winget.json" | sha256sum }}
+{{- $enabled := includeTemplate "selected-components" . | fromJson -}}
+{{- $catalog := includeTemplate "components.json" . | fromJson -}}
+{{- $scoop := list -}}
+{{- $winget := list -}}
+{{- range $id, $component := $catalog.components -}}
+{{-   if has $id $enabled -}}
+{{-     $scoop = concat $scoop $component.scoop -}}
+{{-     $winget = concat $winget $component.winget -}}
+{{-   end -}}
+{{- end -}}
 {{- $autoSync := false -}}
 {{- if hasKey . "auto_sync_packages" -}}
 {{-   $autoSync = .auto_sync_packages -}}
@@ -22,14 +32,25 @@ if (-not $autoSyncEnabled -and $env:DOTFILES_SYNC_PACKAGES -ne "1") {
 $sourceDir = {{ .chezmoi.sourceDir | quote }}
 $machineProfile = {{ get . "profile" | default "personal" | quote }}
 
+$selectedScoop = '{{ $scoop | toJson | replace "'" "''" }}' | ConvertFrom-Json
+$selectedWinget = '{{ $winget | toJson | replace "'" "''" }}' | ConvertFrom-Json
+
 # 1. Sync Scoop buckets & missing packages from dot_config/scoop/packages.json
 $scoopManifest = Join-Path $sourceDir "dot_config\scoop\packages.json"
 if ((Test-Path $scoopManifest) -and (Get-Command scoop -ErrorAction SilentlyContinue)) {
+    $scoopApps = @((Get-Content -Raw -Encoding UTF8 $scoopManifest | ConvertFrom-Json).apps | Where-Object {
+        $_.Name -in $selectedScoop -and (-not $_.Profile -or $_.Profile -eq $machineProfile)
+    })
     $existingBuckets = @(scoop bucket list)
     if ($LASTEXITCODE -ne 0) {
         throw "Could not list Scoop buckets (exit $LASTEXITCODE)."
     }
-    foreach ($bucket in @("extras", "nerd-fonts", "versions")) {
+{{- if has "full" $enabled }}
+    $buckets = @("extras", "nerd-fonts", "versions")
+{{- else }}
+    $buckets = @($scoopApps.Source | Where-Object { $_ -ne "main" } | Select-Object -Unique)
+{{- end }}
+    foreach ($bucket in $buckets) {
         if ($bucket -notin $existingBuckets.Name) {
             scoop bucket add $bucket
             if ($LASTEXITCODE -ne 0) {
@@ -42,9 +63,7 @@ if ((Test-Path $scoopManifest) -and (Get-Command scoop -ErrorAction SilentlyCont
     if ($LASTEXITCODE -ne 0 -or $inventory.apps -isnot [array]) {
         throw "Could not list Scoop packages (exit $LASTEXITCODE)."
     }
-    $scoopApps = (Get-Content -Raw -Encoding UTF8 $scoopManifest | ConvertFrom-Json).apps
     foreach ($app in $scoopApps) {
-        if ($app.Profile -and $app.Profile -ne $machineProfile) { continue }
         $name = [string]$app.Name
         $existing = $inventory.apps | Where-Object Name -EQ $name
         if ($existing -and (-not $existing.Version -or $existing.Info -match 'Install failed')) {
@@ -64,12 +83,12 @@ if ((Test-Path $scoopManifest) -and (Get-Command scoop -ErrorAction SilentlyCont
 
 # 2. Sync missing WinGet packages from dot_config/packages/winget.json
 $wingetManifest = Join-Path $sourceDir "dot_config\packages\winget.json"
-if ((Test-Path $wingetManifest) -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+if ($selectedWinget -and (Test-Path $wingetManifest) -and (Get-Command winget -ErrorAction SilentlyContinue)) {
     $wgData = Get-Content -Raw -Encoding UTF8 $wingetManifest | ConvertFrom-Json
     foreach ($src in $wgData.Sources) {
         foreach ($pkg in $src.Packages) {
             $id = [string]$pkg.PackageIdentifier
-            if (-not $id) { continue }
+            if (-not $id -or $id -notin $selectedWinget) { continue }
             $probe = (winget list --id $id --exact --accept-source-agreements 2>$null | Out-String)
             if ($probe -match [regex]::Escape($id)) {
                 continue

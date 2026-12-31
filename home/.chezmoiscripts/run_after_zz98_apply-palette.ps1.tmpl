@@ -1,6 +1,8 @@
 #Requires -Version 5.1
 # Re-applies local out-of-git palette preference (~/.config/colors/palette.local.json)
 # after manual `chezmoi apply` (runs after sync-extra-themes.ps1 and before zz99_apply-corners.ps1).
+{{- $enabled := includeTemplate "selected-components" . | fromJson }}
+{{- if has "full" $enabled }}
 # Single-pass composed with corners.local.json; rebuilds bat cache only if tmTheme changed;
 # no-op in <10ms when no local override is active.
 
@@ -29,3 +31,4 @@ try {
 } finally {
     $ErrorActionPreference = $prevEap
 }
+{{- end }}

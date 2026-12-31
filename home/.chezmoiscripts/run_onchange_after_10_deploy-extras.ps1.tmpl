@@ -1,8 +1,44 @@
 #Requires -Version 5.1
 # Chezmoi modular lifecycle hook (10/30): deploys extras/ app configs, rebuilds bat cache,
 # mirrors Zen Browser profiles, syncs CopyQ, Codex chrome, Wallpaper Engine & Flameshot portable.
+{{- $enabled := includeTemplate "selected-components" . | fromJson }}
+{{- $wallpapers := and (has "themes" $enabled) (ne (get . "profile") "work") }}
 
 $ErrorActionPreference = "Stop"
+
+$hashes = @{
+{{- if has "wezterm" $enabled }}
+    wt         = {{ include (joinPath .chezmoi.workingTree "extras/windows-terminal/settings.json") | sha256sum | quote }}
+{{- end }}
+{{- if has "desktop-tools" $enabled }}
+    flow       = "{{ include (joinPath .chezmoi.workingTree "extras/flow-launcher/Themes/Rose Pine Nebula.xaml") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/flow-launcher/Settings/Settings.json") | sha256sum }}-{{ includeTemplate "tree-hash" (joinPath .chezmoi.workingTree "extras/flow-launcher/Plugins/KeybindCheatsheet") }}"
+    cmdpal     = {{ include (joinPath .chezmoi.workingTree "extras/powertoys/CmdPal/settings.json") | sha256sum | quote }}
+    powertoys  = "{{ include (joinPath .chezmoi.workingTree "extras/powertoys/settings.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/powertoys/ColorPicker/settings.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/powertoys/TextExtractor/settings.json") | sha256sum }}"
+    espanso    = "{{ include (joinPath .chezmoi.workingTree "extras/espanso/config/default.yml") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/espanso/match/base.yml") | sha256sum }}"
+    copyq      = "{{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "tools/copyq/copyq-geom.c") | sha256sum }}"
+    flameshot  = {{ include "AppData/Roaming/flameshot/flameshot.ini.tmpl" | sha256sum | quote }}
+{{- end }}
+{{- if has "cli" $enabled }}
+    btop       = "{{ include (joinPath .chezmoi.workingTree "extras/btop/themes/rose-pine-nebula.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/btop/btop.conf") | sha256sum }}"
+    bat        = {{ include "dot_config/bat/themes/Rose-Pine-Nebula.tmTheme" | sha256sum | quote }}
+{{- end }}
+{{- if has "media" $enabled }}
+    mpv        = {{ includeTemplate "tree-hash" (joinPath .chezmoi.workingTree "extras/mpv") | quote }}
+    ytdlp      = {{ include (joinPath .chezmoi.workingTree "extras/yt-dlp/yt-dlp.conf") | sha256sum | quote }}
+    sioyek     = {{ includeTemplate "tree-hash" (joinPath .chezmoi.workingTree "extras/sioyek") | quote }}
+{{- end }}
+{{- if has "zen" $enabled }}
+    zen        = "{{ includeTemplate "tree-hash" (joinPath .chezmoi.workingTree "extras/zen/profile") }}-{{ include (joinPath .chezmoi.workingTree "extras/zen/apply-zen-spaces.py") | sha256sum }}"
+{{- end }}
+{{- if has "ai" $enabled }}
+    codex      = {{ include "dot_config/colors/palette.yaml" | sha256sum | quote }}
+{{- end }}
+{{- if $wallpapers }}
+    wallpapers = "{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}"
+{{- end }}
+}
+
+if ($hashes.Count -eq 0) { return }
 
 $repoRoot = {{ .chezmoi.workingTree | quote }}
 $homeSrcRoot = {{ .chezmoi.sourceDir | quote }}
@@ -22,24 +58,6 @@ if (Test-Path $stateFile) {
     } catch {
         $state = @{}
     }
-}
-
-$hashes = @{
-    wt         = {{ include (joinPath .chezmoi.workingTree "extras/windows-terminal/settings.json") | sha256sum | quote }}
-    flow       = "{{ include (joinPath .chezmoi.workingTree "extras/flow-launcher/Themes/Rose Pine Nebula.xaml") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/flow-launcher/Settings/Settings.json") | sha256sum }}-{{ includeTemplate "tree-hash" (joinPath .chezmoi.workingTree "extras/flow-launcher/Plugins/KeybindCheatsheet") }}"
-    btop       = "{{ include (joinPath .chezmoi.workingTree "extras/btop/themes/rose-pine-nebula.theme") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/btop/btop.conf") | sha256sum }}"
-    cmdpal     = {{ include (joinPath .chezmoi.workingTree "extras/powertoys/CmdPal/settings.json") | sha256sum | quote }}
-    powertoys  = "{{ include (joinPath .chezmoi.workingTree "extras/powertoys/settings.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/powertoys/ColorPicker/settings.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/powertoys/TextExtractor/settings.json") | sha256sum }}"
-    mpv        = {{ includeTemplate "tree-hash" (joinPath .chezmoi.workingTree "extras/mpv") | quote }}
-    ytdlp      = {{ include (joinPath .chezmoi.workingTree "extras/yt-dlp/yt-dlp.conf") | sha256sum | quote }}
-    sioyek     = {{ includeTemplate "tree-hash" (joinPath .chezmoi.workingTree "extras/sioyek") | quote }}
-    espanso    = "{{ include (joinPath .chezmoi.workingTree "extras/espanso/config/default.yml") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/espanso/match/base.yml") | sha256sum }}"
-    bat        = {{ include "dot_config/bat/themes/Rose-Pine-Nebula.tmTheme" | sha256sum | quote }}
-    zen        = "{{ includeTemplate "tree-hash" (joinPath .chezmoi.workingTree "extras/zen/profile") }}-{{ include (joinPath .chezmoi.workingTree "extras/zen/apply-zen-spaces.py") | sha256sum }}"
-    copyq      = "{{ include "dot_config/copyq/apply.ps1" | sha256sum }}-{{ include "dot_config/copyq/rose-pine-nebula.ini" | sha256sum }}-{{ include "dot_config/copyq/nebula-items.css" | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "tools/copyq/copyq-geom.c") | sha256sum }}"
-    codex      = {{ include "dot_config/colors/palette.yaml" | sha256sum | quote }}
-    wallpapers = "{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/profiles.json") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync_profiles.py") | sha256sum }}-{{ include (joinPath .chezmoi.workingTree "extras/wallpaper-engine/sync-profiles.ps1") | sha256sum }}"
-    flameshot  = {{ include "AppData/Roaming/flameshot/flameshot.ini.tmpl" | sha256sum | quote }}
 }
 
 function Test-ComponentChanged([string]$key, [string[]]$mustExistPaths = @()) {
@@ -68,6 +86,7 @@ function Invoke-NativeCommand {
     }
 }
 
+{{- if has "wezterm" $enabled }}
 # 1. Windows Terminal
 if (Test-ComponentChanged "wt") {
     $wtSrc = Join-Path $extrasRoot "windows-terminal\settings.json"
@@ -78,6 +97,8 @@ if (Test-ComponentChanged "wt") {
     }
 }
 
+{{- end }}
+{{- if has "desktop-tools" $enabled }}
 # 2. Flow Launcher Theme, Settings & Custom Plugins
 if (Test-ComponentChanged "flow") {
     $flSrc = Join-Path $extrasRoot "flow-launcher"
@@ -113,6 +134,8 @@ if (Test-ComponentChanged "flow") {
     }
 }
 
+{{- end }}
+{{- if has "cli" $enabled }}
 # 3. btop Theme & Config (Scoop, WinGet package dir, and WinGet\Links symlink dir)
 $btopSrc = Join-Path $extrasRoot "btop"
 $btopDsts = @(
@@ -130,6 +153,8 @@ if ((Test-Path $btopSrc) -and $btopDsts.Count -gt 0 -and (Test-ComponentChanged 
     $state["btop"] = $hashes["btop"]
 }
 
+{{- end }}
+{{- if has "desktop-tools" $enabled }}
 # 4. PowerToys Command Palette (MSIX)
 if (Test-ComponentChanged "cmdpal") {
     $cmdPalSrc = Join-Path $extrasRoot "powertoys\CmdPal\settings.json"
@@ -140,6 +165,8 @@ if (Test-ComponentChanged "cmdpal") {
     }
 }
 
+{{- end }}
+{{- if has "cli" $enabled }}
 # 5. bat theme cache
 if (Test-ComponentChanged "bat") {
     $batCfgDir = Join-Path $env:USERPROFILE ".config\bat"
@@ -155,6 +182,8 @@ if (Test-ComponentChanged "bat") {
     }
 }
 
+{{- end }}
+{{- if has "zen" $enabled }}
 # 6. Zen Browser profile deployment & external-link Space Routing sync (all *.Default* profiles)
 $zenProfilesRoot = Join-Path $env:APPDATA "zen\Profiles"
 $zenTemplateDir = Join-Path $extrasRoot "zen\profile"
@@ -197,6 +226,8 @@ if (Test-ComponentChanged "zen" $zenMustExist) {
     }
 }
 
+{{- end }}
+{{- if has "desktop-tools" $enabled }}
 # 7. CopyQ Theme
 if (Test-ComponentChanged "copyq") {
     $copyqScript = Join-Path $env:USERPROFILE ".config\copyq\apply.ps1"
@@ -236,6 +267,8 @@ if (Test-ComponentChanged "powertoys") {
     }
 }
 
+{{- end }}
+{{- if has "media" $enabled }}
 # 9. mpv portable_config (palette synced)
 if (Test-ComponentChanged "mpv") {
     $mpvSrc = Join-Path $extrasRoot "mpv"
@@ -267,6 +300,8 @@ if (Test-ComponentChanged "sioyek") {
     }
 }
 
+{{- end }}
+{{- if has "ai" $enabled }}
 # 12. Codex Desktop chrome theme sync (~/.codex/config.toml is machine-local)
 if (Test-ComponentChanged "codex") {
     $codexCfg = Join-Path $env:USERPROFILE ".codex\config.toml"
@@ -327,10 +362,10 @@ if (Test-ComponentChanged "codex") {
     }
 }
 
+{{- end }}
+{{- if $wallpapers }}
 # 13. Wallpaper Engine profiles sync (links all managed presets to ~/Pictures/wallpapers/; skipped on work profile)
-{{- $profile := get . "profile" | default "personal" }}
-$dotfilesProfile = {{ $profile | quote }}
-if (($dotfilesProfile -ne "work") -and (Test-ComponentChanged "wallpapers")) {
+if (Test-ComponentChanged "wallpapers") {
     $weSyncScript = Join-Path $extrasRoot "wallpaper-engine\sync-profiles.ps1"
     if (Test-Path $weSyncScript) {
         try {
@@ -346,6 +381,8 @@ if (($dotfilesProfile -ne "work") -and (Test-ComponentChanged "wallpapers")) {
     }
 }
 
+{{- end }}
+{{- if has "desktop-tools" $enabled }}
 # 14. Flameshot Scoop portable-mode sync
 $scoopRootFs = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $env:USERPROFILE "scoop" }
 $fsPortableIni = Join-Path $scoopRootFs "apps\flameshot\current\bin\flameshot.ini"
@@ -382,5 +419,6 @@ if ((Test-Path -LiteralPath $espansoSrc) -and (Test-Path -LiteralPath (Join-Path
     $state["espanso"] = $hashes["espanso"]
 }
 
+{{- end }}
 New-Item -ItemType Directory -Force $stateDir | Out-Null
 $state | ConvertTo-Json -Depth 4 | Set-Content -Path $stateFile -Encoding UTF8

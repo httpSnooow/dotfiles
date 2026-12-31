@@ -3,11 +3,20 @@ param(
     [Parameter(Mandatory)]
     [ValidateSet('personal', 'work')]
     [string]$ProfileName,
+    [string[]]$Components = 'full',
     [switch]$Install
 )
 
 $ErrorActionPreference = 'Stop'
 $config = Join-Path (Split-Path -Parent $PSScriptRoot) 'home\dot_config'
+if (-not $PSBoundParameters.ContainsKey('Components') -and
+    (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.local\share\chezmoi\.git'))) {
+    $Components = chezmoi execute-template '{{ if hasKey . `components` }}{{ .components }}{{ else }}full{{ end }}'
+    if ($LASTEXITCODE -ne 0 -or $Components.Count -ne 1 -or [string]::IsNullOrWhiteSpace($Components[0])) {
+        throw 'Could not read saved components. Specify -Components explicitly.'
+    }
+}
+$selection = & (Join-Path $PSScriptRoot 'resolve-components.ps1') -Components $Components -ProfileName $ProfileName
 
 function Get-LockedPackages {
     $lock = Get-Content -LiteralPath (Join-Path $config 'packages\windows.lock.json') -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -15,6 +24,7 @@ function Get-LockedPackages {
     $winget = Get-Content -LiteralPath (Join-Path $config 'packages\winget.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if (-not $scoop.apps -or -not $winget.Sources.Packages) { throw 'Empty package manifest.' }
     foreach ($app in $scoop.apps) {
+        if ($app.Name -notin $selection.Scoop) { continue }
         if ($app.Profile -and $app.Profile -ne $ProfileName) { continue }
         $key = "$($app.Source)/$($app.Name)"
         [pscustomobject]@{ Manager = 'scoop'; Name = $app.Name; Key = $key; Version = $lock.scoop.$key }
@@ -22,6 +32,7 @@ function Get-LockedPackages {
     foreach ($source in $winget.Sources) {
         foreach ($app in $source.Packages) {
             $id = $app.PackageIdentifier
+            if ($id -notin $selection.Winget) { continue }
             [pscustomobject]@{ Manager = 'winget'; Name = $id; Key = $id; Version = $lock.winget.$id }
         }
     }

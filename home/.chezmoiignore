@@ -1,4 +1,27 @@
-﻿# Arquivos em home/ que não devem ser aplicados diretamente no $HOME
+﻿{{- $enabled := includeTemplate "selected-components" . | fromJson -}}
+{{- if not (has "full" $enabled) }}
+**
+!.chezmoiscripts/05_install-packages.ps1
+!.chezmoiscripts/10_deploy-extras.ps1
+{{ if has "glazewm" $enabled -}}
+!.chezmoiscripts/20_build-glzr.ps1
+{{ end -}}
+{{ if has "themes" $enabled -}}
+!.chezmoiscripts/30_sync-os-themes.ps1
+{{ end -}}
+{{ $catalog := includeTemplate "components.json" . | fromJson -}}
+{{ range $id := $enabled -}}
+{{ range $target := (index $catalog.components $id).targets -}}
+{{ $parent := "" -}}
+{{ range $name := splitList "/" $target -}}
+{{ $parent = ternary (printf "%s/%s" $parent $name) $name (ne $parent "") -}}
+!{{ $parent }}
+{{ end -}}
+!{{ $target }}/**
+{{ end -}}
+{{ end -}}
+{{ end }}
+# Arquivos em home/ que não devem ser aplicados diretamente no $HOME
 AppData/Roaming/Code/User/extensions.json
 AppData/Roaming/Antigravity IDE/User/extensions.json
 

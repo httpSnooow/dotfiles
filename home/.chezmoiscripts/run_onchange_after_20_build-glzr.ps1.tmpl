@@ -1,6 +1,8 @@
 #Requires -Version 5.1
 # Chezmoi modular lifecycle hook (20/30): builds C#/C GlazeWM helpers & unified daemon
 # from tools/glzr/* into $HOME\.glzr\* whenever any build.ps1 or src/* file changes.
+{{- $enabled := includeTemplate "selected-components" . | fromJson }}
+{{- if has "glazewm" $enabled }}
 {{- $components := include (joinPath .chezmoi.workingTree "tools/glzr/components.json") | fromJson -}}
 
 $ErrorActionPreference = "Stop"
@@ -135,3 +137,4 @@ if (Test-Path $csc) {
 
 New-Item -ItemType Directory -Force $stateDir | Out-Null
 $state | ConvertTo-Json -Depth 4 | Set-Content -Path $stateFile -Encoding UTF8
+{{- end }}

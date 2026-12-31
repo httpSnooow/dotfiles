@@ -2,6 +2,8 @@
 # Published via GitHub Release: https://github.com/httpSnooow/dotfiles/releases/tag/assets-v1
 # Verify integrity via SHA-256; refresh cached archives every 30 days.
 
+{{ $enabled := includeTemplate "selected-components" . | fromJson }}
+{{ if has "themes" $enabled }}
 ["Pictures/wallpapers"]
     type = "archive"
     url = "https://github.com/httpSnooow/dotfiles/releases/download/assets-v1/wallpapers-v1.zip"
@@ -16,6 +18,8 @@
     refreshPeriod = "720h"
     checksum.sha256 = "9cf61a233f89ee648f1cfff386abab681b58b698fda24dd0d7de1eafc8193b30"
 
+{{ end }}
+{{ if has "glazewm" $enabled }}
 [".glzr/tacky-borders"]
     type = "archive"
     url = "https://github.com/luke-you/tacky-borders/releases/download/v1.6.0/tacky-borders-v1.6.0.zip"
@@ -28,3 +32,4 @@
     executable = true
     refreshPeriod = "720h"
     checksum.sha256 = "4a1425f0185bab0329d0d7a1ef26d940e8548a69857a4175c19879d5ba796bc3"
+{{ end }}

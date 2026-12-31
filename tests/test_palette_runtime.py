@@ -387,8 +387,13 @@ def test_chezmoi_after_hooks_ordering_and_syntax():
             "[void][System.Management.Automation.Language.Parser]::ParseInput($raw, [ref]$null, [ref]$errs); "
             "if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }"
         )
+        from verify_templates import render_template
+
         for hook_path in (pal_hook, cor_hook):
-            rendered = hook_path.read_text(encoding="utf-8").replace('{{ .chezmoi.workingTree | quote }}', '"C:\\repo"')
+            code, rendered, err = render_template(
+                "chezmoi", hook_path, ["--override-data", json.dumps({"components": "full"})],
+            )
+            assert code == 0, err
             res = subprocess.run([pwsh, "-NoProfile", "-Command", ps_check], input=rendered, capture_output=True, text=True, check=False)
             assert res.returncode == 0, f"PS AST error in {hook_path.name}:\n{res.stderr}"
 

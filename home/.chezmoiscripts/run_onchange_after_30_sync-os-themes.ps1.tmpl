@@ -1,6 +1,8 @@
 #Requires -Version 5.1
 # Chezmoi modular lifecycle hook (30/30): syncs zero-UAC OS themes (Windows Theme,
 # Bibata cursor, Inter font, Lock Screen, Windhawk WinUI/exclusions, Nilesoft Shell).
+{{- $enabled := includeTemplate "selected-components" . | fromJson }}
+{{- if has "themes" $enabled }}
 
 $ErrorActionPreference = "Stop"
 
@@ -57,6 +59,7 @@ function Invoke-NativeCommand {
     }
 }
 
+{{ if has "full" $enabled }}
 $script:RuntimeOverlayRendered = $false
 function Ensure-LocalRuntimeThemeConfigs {
     $localPalettePath = Join-Path $env:USERPROFILE ".config\colors\palette.local.json"
@@ -89,14 +92,19 @@ function Ensure-LocalRuntimeThemeConfigs {
     return $true
 }
 
+{{ end }}
 # 1. Native Windows Theme & Adaptive Bibata Cursor (zero-UAC)
 if ($env:DOTFILES_SKIP_WINTHEME -ne "1") {
     $winThemeScript = Join-Path $extrasRoot "windows-themes\apply-windows-theme.ps1"
     $winThemeCfg = Join-Path $extrasRoot "windows-themes\windows-theme.json"
     $winThemeFile = Join-Path $extrasRoot "windows-themes\Custom.theme"
+{{ if has "full" $enabled }}
     $rtWinCfg = Join-Path $stateDir "windows-theme.runtime.json"
     $rtWinTheme = Join-Path $stateDir "Custom.runtime.theme"
     $cursorCfgPath = if (Test-Path -LiteralPath $rtWinCfg) { $rtWinCfg } else { $winThemeCfg }
+{{ else }}
+    $cursorCfgPath = $winThemeCfg
+{{ end }}
     $expectedCursorTheme = "Bibata-Modern-Ice"
     if (Test-Path $cursorCfgPath) {
         try {
@@ -107,10 +115,12 @@ if ($env:DOTFILES_SKIP_WINTHEME -ne "1") {
     }
     $bibataPointer = Join-Path $env:USERPROFILE ".local\share\cursors\$expectedCursorTheme\$expectedCursorTheme-Regular-Windows\Pointer.cur"
     if ((Test-Path $winThemeScript) -and (Test-ComponentChanged "wintheme" @($bibataPointer))) {
+{{ if has "full" $enabled }}
         if (Ensure-LocalRuntimeThemeConfigs) {
             if (Test-Path -LiteralPath $rtWinCfg) { $winThemeCfg = $rtWinCfg }
             if (Test-Path -LiteralPath $rtWinTheme) { $winThemeFile = $rtWinTheme }
         }
+{{ end }}
         try {
             & $winThemeScript -ConfigPath $winThemeCfg -ThemePath $winThemeFile -RepoRoot $repoRoot
             $state["wintheme"] = $hashes["wintheme"]
@@ -129,10 +139,12 @@ if ($env:DOTFILES_SKIP_WINDHAWK_THEME -eq "1") {
     $whThemeScript = Join-Path $extrasRoot "windhawk\apply-windhawk-theme.ps1"
     $whThemeCfg = Join-Path $extrasRoot "windhawk\windhawk-theme.json"
     if ((Test-Path $whThemeScript) -and (Test-ComponentChanged "windhawktheme")) {
+{{ if has "full" $enabled }}
         if (Ensure-LocalRuntimeThemeConfigs) {
             $rtWhCfg = Join-Path $stateDir "windhawk-theme.runtime.json"
             if (Test-Path -LiteralPath $rtWhCfg) { $whThemeCfg = $rtWhCfg }
         }
+{{ end }}
         if (Test-Path $whThemeCfg) {
             try {
                 $global:LASTEXITCODE = 0
@@ -219,3 +231,4 @@ if (Test-ComponentChanged "nilesoftmenu") {
 
 New-Item -ItemType Directory -Force $stateDir | Out-Null
 $state | ConvertTo-Json -Depth 4 | Set-Content -Path $stateFile -Encoding UTF8
+{{- end }}

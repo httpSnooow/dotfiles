@@ -5,7 +5,11 @@ default:
     @just --list
 
 # Run full local verification suite (palette parity, Python tests, C# tests, templates, E2E apply, secrets)
-check: palette-check test test-cs templates e2e secrets
+check: palette-check catalog-check test test-cs templates e2e secrets
+
+# Verify component ownership and generated application catalog
+catalog-check:
+    python scripts/generate_catalog.py --check
 
 # Verify palette single-source-of-truth parity without modifying files
 palette-check:

@@ -18,7 +18,9 @@
 
 [core]
 	excludesfile = ~/.gitignore_global
+{{- if or (lookPath "nvim") (has "neovim" (includeTemplate "selected-components" . | fromJson)) }}
 	editor = nvim
+{{- end }}
 {{- if $deltaBin }}
 	# Direct delta.exe path avoids Scoop shim overhead (~26ms vs ~47ms) with PATH fallback
 	pager = {{ $deltaBin }}

@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Saved component choices and terminal and desktop presets across bootstrap, chezmoi, the package hook and locked package recovery.
+- [Generated application catalog](./docs/applications.md) with package versions, configuration paths and dependencies, plus a [fork and customization guide](./docs/fork-and-customize.md).
 - Optional `bootstrap.ps1 -LockedPackages` for exact Scoop and WinGet versions, with a read-only audit and recovery instructions.
 - Hashed Python development dependencies and explicit CI versions for chezmoi, Neovim and PSScriptAnalyzer.
 - Isolated checks for repeat application of both machine profiles and retries of the package hook.

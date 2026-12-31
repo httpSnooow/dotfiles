@@ -134,9 +134,11 @@ Beyond declarative dotfiles, [`tools/glzr/`](./tools/glzr/) ships **15 native C#
 
 ## Bootstrap
 
+**Trying a subset?** Start with the [component examples](#customization-and-cherry-pick) and [fork guide](./docs/fork-and-customize.md). The steps below use the full preset on a new machine.
+
 Choose `personal` or `work` at first initialization. For unattended setup, set `$env:DOTFILES_PROFILE = "work"` before running the installer. Subsequent runs use the saved chezmoi profile. Work machines skip Vencord and Wallpaper Engine profile sync. Switching profiles leaves existing installations and settings in place.
 
-On a clean Windows 11 installation, run [`bootstrap.ps1`](./bootstrap.ps1) in PowerShell. It installs Scoop packages for your profile (59 personal, 58 work), WinGet apps, standalone utilities and editor extensions. It also compiles the unified `glazewm-daemon` host and C/C# helpers. If `chezmoi apply` fails, bootstrap returns its exit code and skips the remaining setup steps.
+On a clean Windows 11 installation, run [`bootstrap.ps1`](./bootstrap.ps1) in PowerShell. With the full preset it installs the [Scoop and WinGet packages allowed by your profile](./docs/applications.md) (Scoop: 59 personal, 58 work), standalone utilities and editor extensions. It also compiles the unified `glazewm-daemon` host and C/C# helpers. If `chezmoi apply` fails, bootstrap returns its exit code and skips the remaining setup steps.
 
 ```powershell
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
@@ -206,12 +208,29 @@ chezmoi apply
 > [!NOTE]
 > **Heads-up before a full install:** this setup is strongly keyboard-first — **Kanata** remaps `Caps Lock` (tap `Esc`, hold global `HJKL` nav layer) and `Right Shift` (`Meh` layer for `mousemaster`), and **Windhawk** modifies Windows shell chrome (opt-in manual step). Preview any change first with `chezmoi diff` or cherry-pick individual modules below.
 
-**Adopt only what you want (cherry-pick)**
+**Install a subset**
 
-- **WezTerm + Starship + PowerShell 7:** copy [`home/dot_wezterm.lua`](./home/dot_wezterm.lua), [`home/dot_config/starship.toml`](./home/dot_config/starship.toml) and [`home/readonly_Documents/PowerShell/`](./home/readonly_Documents/PowerShell/)
-- **Neovim (`lazy.nvim` + `init_vscode.lua`):** copy [`home/AppData/Local/nvim/`](./home/AppData/Local/nvim/)
-- **GlazeWM + YASB + 15 Native Daemons:** copy [`home/dot_glzr/`](./home/dot_glzr/), [`home/dot_config/yasb/`](./home/dot_config/yasb/) and build any tool under [`tools/glzr/`](./tools/glzr/) with its `build.ps1`
-- **Zen Browser Nebula:** copy [`home/dot_config/zen/`](./home/dot_config/zen/) and [`extras/zen/`](./extras/zen/)
+Use the full source checkout so chezmoi can resolve template includes, shared settings and dependencies. Choose a machine policy and a [preset or component](./docs/applications.md). On a fresh Windows account with Git and chezmoi installed, enter your identity during initialization. Review the diff locally before applying.
+
+~~~powershell
+$env:DOTFILES_COMPONENTS = 'terminal,neovim'
+$env:DOTFILES_PROFILE = 'work'
+chezmoi init https://github.com/httpSnooow/dotfiles.git
+if ($LASTEXITCODE) { throw 'Check the repository and component IDs.' }
+chezmoi managed
+chezmoi diff --exclude scripts,externals
+chezmoi apply --exclude scripts,externals
+~~~
+
+This example renders configuration only. To install dependencies and run the selected hooks, follow the [fork and local customization guide](./docs/fork-and-customize.md). Bootstrap reads the saved selection. Existing installations can change the `components` key under `[data]` with `chezmoi edit-config`.
+
+| Selection | What to expect |
+| --- | --- |
+| `git` | Git tools and the shared package manifests |
+| `terminal` | Git, PowerShell, WezTerm, Starship and CLI utilities |
+| `neovim,zen` | Neovim, CLI utilities and Zen settings, including browser profile sync when hooks run |
+| `desktop` | Terminal preset, GlazeWM helpers, bar, keyboard remapping and desktop utilities |
+| `full` | Default setup with machine policy, external assets and global theme overlays |
 
 **Add your own color palette (3 steps)**
 

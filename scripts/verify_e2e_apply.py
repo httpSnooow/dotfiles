@@ -164,6 +164,51 @@ def verify_chezmoi_apply_mode(chezmoi: str, label: str, extra_env: dict[str, str
         print(f"  [PASS] chezmoi init --apply, apply & verify ({label}, ai_rules={expect_ai_rules}, {len(after)} files)")
 
 
+def verify_component_selection(chezmoi: str) -> None:
+    with tempfile.TemporaryDirectory(prefix="chezmoi-e2e-components-") as tmp:
+        root = pathlib.Path(tmp)
+        dest = root / "home"
+        dest.mkdir()
+        env = profile_env(root)
+        args = [*chezmoi_args(root, REPO_ROOT), "--exclude", "scripts,externals"]
+
+        def run(*command: str, **overrides: str) -> None:
+            result = run_cmd([chezmoi, *command, *args], env={**env, **overrides})
+            if result.returncode:
+                raise RuntimeError(f"Selective install failed during {command[0]} (exit {result.returncode})")
+
+        run("init", "--apply", "--force", DOTFILES_PROFILE="work", DOTFILES_COMPONENTS="git,discord",
+            DOTFILES_GITHUB_USER="fork-test", DOTFILES_GIT_NAME="Component Test", DOTFILES_GIT_EMAIL="test@example.invalid")
+        before = snapshot(dest)
+        for path in (".gitconfig", ".gitignore_global", ".config/scoop/packages.json"):
+            if not (dest / path).is_file():
+                raise RuntimeError(f"Selective apply omitted {path}")
+        allowed = (".config/scoop/", ".config/packages/", ".config/gh-dash/", "AppData/Local/lazygit/", "AppData/Roaming/GitHub CLI/")
+        for path in before:
+            if path.as_posix() not in {".gitconfig", ".gitignore_global"} and not path.as_posix().startswith(allowed):
+                raise RuntimeError(f"Unexpected destination in Git selection: {path.as_posix()}")
+
+        run("init", "--force")
+        run("apply", "--force")
+        if before != snapshot(dest) or ".gitconfig.work" not in (dest / ".gitconfig").read_text(encoding="utf-8"):
+            raise RuntimeError("A second init changed the saved work profile or Git selection")
+        run("init", "--force", DOTFILES_COMPONENTS="terminal,neovim")
+        run("apply", "--force")
+        expanded = snapshot(dest)
+        wanted = [".wezterm.lua", ".config/starship.toml", "AppData/Local/nvim/init.lua",
+                  "Documents/PowerShell/Microsoft.PowerShell_profile.ps1"]
+        for path in wanted:
+            if not (dest / path).is_file():
+                raise RuntimeError(f"Terminal and Neovim selection omitted {path}")
+        if any((dest / path).exists() for path in (".glzr", ".config/yasb", ".config/zen", "Pictures", ".gemini")):
+            raise RuntimeError("Partial apply wrote unselected desktop or personal settings")
+        run("apply", "--force")
+        run("verify")
+        if expanded != snapshot(dest):
+            raise RuntimeError("Reapplying the saved terminal selection changed file contents")
+        print(f"  [PASS] selective work profile (Git {len(before)} files, terminal + Neovim {len(expanded)} files)")
+
+
 PACKAGE_STUBS = r"""
 param([string]$Hook)
 $ErrorActionPreference = "Stop"
@@ -174,18 +219,18 @@ function scoop {
     }
     if ("$args" -eq "export") {
         if ($env:FAIL_INSTALL -eq "inventory") { $global:LASTEXITCODE = 1; return }
-        $apps = @([pscustomobject]@{ Name = "present"; Version = "1.0"; Info = "Held package" })
+        $apps = @([pscustomobject]@{ Name = "git"; Version = "1.0"; Info = "Held package" })
         if ($env:FAIL_INSTALL -eq "incomplete") {
-            $apps += [pscustomobject]@{ Name = "sample"; Version = "1.0"; Info = "Install failed" }
-        } elseif (Test-Path -LiteralPath $env:SCOOP_SAMPLE) {
-            $apps += [pscustomobject]@{ Name = "sample"; Version = "1.0"; Info = "" }
+            $apps += [pscustomobject]@{ Name = "7zip"; Version = "1.0"; Info = "Install failed" }
+        } elseif (Test-Path -LiteralPath $env:SCOOP_7ZIP) {
+            $apps += [pscustomobject]@{ Name = "7zip"; Version = "1.0"; Info = "" }
         }
         return @{ apps = $apps } | ConvertTo-Json -Depth 4 -Compress
     }
     if ($args[0] -eq "install") {
         Add-Content $env:PACKAGE_LOG "scoop $($args[1])"
         if ($env:FAIL_INSTALL -eq "scoop") { $global:LASTEXITCODE = 1 }
-        elseif ($args[1] -eq "main/sample") { Set-Content $env:SCOOP_SAMPLE "1.0" }
+        elseif ($args[1] -eq "main/7zip") { Set-Content $env:SCOOP_7ZIP "1.0" }
         return
     }
     throw "Unexpected Scoop invocation"
@@ -211,13 +256,17 @@ def verify_package_hook(chezmoi: str, pwsh: str) -> None:
         scripts.mkdir(parents=True)
         hook = "run_onchange_before_05_install-packages.ps1.tmpl"
         shutil.copyfile(REPO_ROOT / "home" / ".chezmoiscripts" / hook, scripts / hook)
+        templates = source / ".chezmoitemplates"
+        templates.mkdir()
+        for name in ("components.json", "selected-components"):
+            shutil.copyfile(REPO_ROOT / "home/.chezmoitemplates" / name, templates / name)
         scoop = source / "dot_config/scoop/packages.json"
         winget = source / "dot_config/packages/winget.json"
         scoop.parent.mkdir(parents=True)
         winget.parent.mkdir(parents=True)
         scoop.write_text(
-            '{"apps":[{"Name":"present","Source":"main"},{"Name":"sample","Source":"main"},'
-            '{"Name":"work-only","Source":"main","Profile":"work"}]}',
+            '{"apps":[{"Name":"git","Source":"main"},{"Name":"7zip","Source":"main"},'
+            '{"Name":"bat","Source":"main","Profile":"work"}]}',
             encoding="utf-8",
         )
         winget.write_text('{"Sources":[{"Packages":[]}]}', encoding="utf-8")
@@ -229,7 +278,7 @@ def verify_package_hook(chezmoi: str, pwsh: str) -> None:
         cfg.write_text(interpreter, encoding="utf-8")
         log = root / "packages.log"
         env = profile_env(root)
-        env.update(PATH=str(root), PACKAGE_LOG=str(log), SCOOP_SAMPLE=str(root / "sample-installed"))
+        env.update(PATH=str(root), PACKAGE_LOG=str(log), SCOOP_7ZIP=str(root / "7zip-installed"))
         (root / "home").mkdir()
         cmd = [chezmoi, "apply", *chezmoi_args(root, source)]
 
@@ -246,14 +295,20 @@ def verify_package_hook(chezmoi: str, pwsh: str) -> None:
         cfg.write_text(interpreter + "[data]\nauto_sync_packages = true\n", encoding="utf-8")
         apply("incomplete Scoop package", ["hook"], fail="incomplete")
         apply("failed Scoop inventory", ["hook"], fail="inventory")
-        apply("failed Scoop install", ["hook", "scoop main/sample"], fail="scoop")
-        apply("retry Scoop", ["hook", "scoop main/sample"])
+        apply("failed Scoop install", ["hook", "scoop main/7zip"], fail="scoop")
+        apply("retry Scoop", ["hook", "scoop main/7zip"])
         apply("unchanged", [])
-        winget.write_text('{"Sources":[{"Packages":[{"PackageIdentifier":"Example.New"}]}]}', encoding="utf-8")
-        changed = ["hook", "winget Example.New"]
+        winget.write_text('{"Sources":[{"Packages":[{"PackageIdentifier":"AmN.yasb"}]}]}', encoding="utf-8")
+        changed = ["hook", "winget AmN.yasb"]
         apply("changed manifest, failed WinGet install", changed, fail="winget")
         apply("retry WinGet", changed)
         apply("unchanged after recovery", [])
+        work = interpreter + '[data]\nauto_sync_packages = true\nprofile = "work"\n'
+        cfg.write_text(work + 'components = "git"\n', encoding="utf-8")
+        apply("selection excludes WinGet and bat", ["hook"])
+        apply("unchanged selection", [])
+        cfg.write_text(work + 'components = "cli"\n', encoding="utf-8")
+        apply("selection enables bat", ["hook", "scoop main/bat"])
         print("  [PASS] run_onchange 05 (isolated Scoop & WinGet, opt-in, skip, failure, retry)")
 
 
@@ -295,6 +350,7 @@ def main() -> int:
             },
             expect_ai_rules=True,
         )
+        verify_component_selection(chezmoi)
         verify_package_hook(chezmoi, pwsh)
     except subprocess.TimeoutExpired:
         print("ERROR: E2E command timed out.", file=sys.stderr)
@@ -303,7 +359,7 @@ def main() -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
-    print("\nOK: bootstrap dry-run, idempotent profiles and package hook lifecycle passed.")
+    print("\nOK: bootstrap dry-run, idempotent profiles, selective installs and package hook lifecycle passed.")
     return 0
 
 

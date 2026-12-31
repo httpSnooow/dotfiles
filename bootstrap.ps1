@@ -9,7 +9,7 @@
     packages, delegates all dotfile/extras/daemon/theme deployment to `chezmoi apply`,
     installs external standalone tools, and installs editor extensions in user-space.
     Supports modular flags (-DryRun, -LockedPackages, -SkipPackages, -SkipExtras, -SkipExtensions,
-    -RunAdminSetup, -RepoUrl) for forks and selective adoption.
+    -RunAdminSetup, -RepoUrl, -Components) for forks and selective adoption.
 
 .NOTES
     Repository: https://github.com/httpSnooow/dotfiles
@@ -22,6 +22,7 @@ param(
     [switch]$SkipExtras,
     [switch]$SkipExtensions,
     [switch]$DryRun,
+    [string[]]$Components,
     [string]$RepoUrl = "https://github.com/httpSnooow/dotfiles.git"
 )
 
@@ -75,8 +76,28 @@ function Get-RepoRoot {
     return $chezmoiSrc
 }
 
+function Get-SavedComponents {
+    $saved = chezmoi execute-template '{{ if hasKey . `components` }}{{ .components }}{{ else }}full{{ end }}'
+    if ($LASTEXITCODE -ne 0 -or $saved -isnot [string] -or -not $saved) {
+        throw "Could not resolve the saved chezmoi components."
+    }
+    if ($requested -and $saved -cne $requested) {
+        throw "Requested -Components differ from saved components. Update components with chezmoi init before retrying."
+    }
+    return $saved
+}
+
+function Get-ComponentSelection([string[]]$Requested, [string]$ProfileName = 'personal') {
+    $ErrorActionPreference = 'Stop'
+    $resolver = Join-Path (Get-RepoRoot) 'scripts\resolve-components.ps1'
+    if (-not (Test-Path -LiteralPath $resolver)) {
+        throw "Run -Components from a complete dotfiles checkout."
+    }
+    & $resolver -Components $Requested -ProfileName $ProfileName -ErrorAction Stop
+}
+
 function Invoke-AdminPhase {
-    if (-not $RunAdminSetup) { return }
+    if (-not $RunAdminSetup -or 'themes' -notin $selection.Names) { return }
     Write-Step "Privileged phase (Windhawk ACL + Phase 3 Nilesoft/LockScreen)..."
     $repoRoot = Get-RepoRoot
     $scriptsToRun = @(
@@ -210,7 +231,13 @@ function Initialize-DotfilesRepo {
         Write-Warn "chezmoi repository already present at $chezmoiSrc"
     } else {
         Write-Host "  Cloning $RepoUrl via chezmoi init..." -ForegroundColor DarkGray
-        chezmoi init $RepoUrl
+        $previousComponents = $env:DOTFILES_COMPONENTS
+        try {
+            $env:DOTFILES_COMPONENTS = $requested
+            chezmoi init $RepoUrl
+        } finally {
+            $env:DOTFILES_COMPONENTS = $previousComponents
+        }
         if ($LASTEXITCODE -ne 0) {
             Write-Err "chezmoi init exited with code $LASTEXITCODE"
             exit 1
@@ -218,6 +245,10 @@ function Initialize-DotfilesRepo {
         Write-Success "Initialized chezmoi repository"
     }
 
+}
+
+function Set-DotfilesHooks {
+    $chezmoiSrc = Join-Path $env:USERPROFILE ".local\share\chezmoi"
     if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $chezmoiSrc ".githooks"))) {
         git -C $chezmoiSrc config core.hooksPath .githooks 2>$null
         if ($LASTEXITCODE -eq 0) {
@@ -231,7 +262,15 @@ function Initialize-DotfilesRepo {
 # ---------------------------------------------------------------------------
 function Add-ScoopBuckets {
     Write-Step "Configuring Scoop buckets..."
-    $buckets = @("extras", "nerd-fonts", "versions")
+    $buckets = if ($selection.Requested -eq 'full') {
+        @("extras", "nerd-fonts", "versions")
+    } else {
+        $manifest = Join-Path (Get-RepoRoot) 'home\dot_config\scoop\packages.json'
+        (Get-Content -LiteralPath $manifest -Raw -Encoding UTF8 | ConvertFrom-Json).apps |
+            Where-Object { $_.Name -in $selection.Scoop -and $_.Source -ne 'main' } |
+            Select-Object -ExpandProperty Source -Unique
+    }
+    if (-not $buckets) { return }
     $existingBuckets = (scoop bucket list 2>$null | Out-String)
     foreach ($bucket in $buckets) {
         if ($existingBuckets -match "(?m)^$bucket\s") {
@@ -253,7 +292,7 @@ function Install-ScoopManifest {
     }
 
     $apps = @((Get-Content -Raw -Encoding UTF8 $packagesFile | ConvertFrom-Json).apps |
-        Where-Object { -not $_.Profile -or $_.Profile -eq $machineProfile })
+        Where-Object { $_.Name -in $selection.Scoop -and (-not $_.Profile -or $_.Profile -eq $machineProfile) })
     Write-Host "  Manifest declares $($apps.Count) packages" -ForegroundColor DarkGray
 
     $inventory = @(Get-ScoopInventory)
@@ -305,7 +344,7 @@ function Install-WingetManifest {
     foreach ($src in $wgJson.Sources) {
         foreach ($pkg in $src.Packages) {
             $wgId = [string]$pkg.PackageIdentifier
-            if (-not $wgId) { continue }
+            if (-not $wgId -or $wgId -notin $selection.Winget) { continue }
             $isPresent = if ($wingetChecks.ContainsKey($wgId)) { & $wingetChecks[$wgId] } else { $false }
             if ($isPresent) {
                 Write-Warn "Already installed: $wgId"
@@ -359,7 +398,7 @@ function Install-PowerShellModules {
 # 4. Apply dotfiles & delegate all extras/daemons/OS themes to chezmoi hooks
 # ---------------------------------------------------------------------------
 function Apply-Dotfiles {
-    Write-Step "Applying dotfiles, extras/, C#/C GlazeWM daemons & OS themes via chezmoi..."
+    Write-Step "Applying selected dotfiles via chezmoi..."
     if (-not (Get-Command chezmoi -ErrorAction SilentlyContinue)) {
         Write-Err "chezmoi not found in PATH."
         exit 1
@@ -371,7 +410,7 @@ function Apply-Dotfiles {
     try {
         chezmoi apply -v
         if ($LASTEXITCODE -eq 0) {
-            Write-Success "Dotfiles, extras/, GlazeWM daemons & themes applied via chezmoi hooks"
+            Write-Success "Applied selected dotfiles via chezmoi hooks"
         } else {
             Write-Err "chezmoi apply exited with code $LASTEXITCODE"
             exit $LASTEXITCODE
@@ -409,41 +448,41 @@ function Install-AutoHideMouseCursor {
 }
 
 function Install-ExternalTools {
-    Write-Step "Installing standalone tools & app plugins (AutoHideMouseCursor, Vencord, Yazi, TUIs, agy)..."
+    Write-Step "Installing standalone tools & app plugins for selected components..."
     $repoRoot = Get-RepoRoot
     $extrasRoot = Join-Path $repoRoot "extras"
 
     # Flow Launcher marketplace plugins (theme/settings/KeybindCheatsheet deployed by 10_deploy-extras)
     $flPluginInstaller = Join-Path $extrasRoot "flow-launcher\install-plugins.py"
-    if ((Test-Path $flPluginInstaller) -and (Get-Command python -ErrorAction SilentlyContinue)) {
+    if ('desktop-tools' -in $selection.Names -and (Test-Path $flPluginInstaller) -and (Get-Command python -ErrorAction SilentlyContinue)) {
         python $flPluginInstaller 2>&1 | Out-Null
         Write-Success "Installed Flow Launcher marketplace plugins"
     }
 
     # Yazi plugins (package.toml) & tealdeer offline cache
-    if ((Get-Command ya -ErrorAction SilentlyContinue) -and (Test-Path "$env:APPDATA\yazi\config\package.toml")) {
+    if ('cli' -in $selection.Names -and (Get-Command ya -ErrorAction SilentlyContinue) -and (Test-Path "$env:APPDATA\yazi\config\package.toml")) {
         ya pkg install 2>&1 | Out-Null
         Write-Success "Installed Yazi plugins via ya pkg install"
     }
-    if (Get-Command tldr -ErrorAction SilentlyContinue) {
+    if ('cli' -in $selection.Names -and (Get-Command tldr -ErrorAction SilentlyContinue)) {
         tldr --update 2>&1 | Out-Null
         Write-Success "Updated offline tealdeer (tldr) cache"
     }
 
     # Ensure BAT_CONFIG_DIR is persisted for user sessions (cache built by 10_deploy-extras)
     $batCfgDir = Join-Path $env:USERPROFILE ".config\bat"
-    if (Test-Path $batCfgDir) {
+    if ('cli' -in $selection.Names -and (Test-Path $batCfgDir)) {
         [Environment]::SetEnvironmentVariable("BAT_CONFIG_DIR", $batCfgDir, "User")
     }
 
     # tacky-borders & mousemaster binaries are fetched declaratively with SHA-256 verification
     # via home/.chezmoiexternal.toml.tmpl during `chezmoi apply`.
-    Install-AutoHideMouseCursor
+    if ('glazewm' -in $selection.Names) { Install-AutoHideMouseCursor }
 
     # Kanata GUI shortcut — Caps Lock tap-hold (Esc/Nav) and RShift -> Meh
     $kanataExe = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\kanata_windows_gui_winIOv2_x64.exe"
     $kanataCfg = Join-Path $env:APPDATA "kanata\kanata.kbd"
-    if ((Test-Path $kanataExe) -and (Test-Path $kanataCfg)) {
+    if ('glazewm' -in $selection.Names -and (Test-Path $kanataExe) -and (Test-Path $kanataCfg)) {
         $programsDir = [Environment]::GetFolderPath("Programs")
         $wsh = New-Object -ComObject WScript.Shell
         $kanataLnk = Join-Path $programsDir "Kanata.lnk"
@@ -457,7 +496,7 @@ function Install-ExternalTools {
     }
 
     # Discord (Vencord) — inject mod and sync theme + 7 plugins (preserving user preferences)
-    if ($machineProfile -eq "personal") {
+    if ('discord' -in $selection.Names) {
         $discordDir = Join-Path $env:LOCALAPPDATA "Discord"
         if ((Test-Path $discordDir) -and (Get-Command VencordInstallerCli -ErrorAction SilentlyContinue)) {
             VencordInstallerCli -install -branch stable 2>&1 | Out-Null
@@ -471,7 +510,7 @@ function Install-ExternalTools {
     }
 
     # Dev TUIs — gh-dash (GitHub CLI extension) and posting (HTTP client TUI via uv)
-    if (Get-Command gh -ErrorAction SilentlyContinue) {
+    if ('git' -in $selection.Names -and (Get-Command gh -ErrorAction SilentlyContinue)) {
         $hasGhDash = (gh extension list 2>$null) -match "dlvhdr/gh-dash"
         if (-not $hasGhDash) {
             gh extension install dlvhdr/gh-dash 2>&1 | Out-Null
@@ -484,7 +523,7 @@ function Install-ExternalTools {
             Write-Warn "gh-dash extension is already installed"
         }
     }
-    if (Get-Command uv -ErrorAction SilentlyContinue) {
+    if ('cli' -in $selection.Names -and (Get-Command uv -ErrorAction SilentlyContinue)) {
         if (-not (Get-Command posting -ErrorAction SilentlyContinue)) {
             uv tool install posting 2>&1 | Out-Null
             if ($LASTEXITCODE -eq 0) {
@@ -498,7 +537,7 @@ function Install-ExternalTools {
     }
 
     # Antigravity CLI (agy) — plugins (agy-notify, agy-powerline, figma, superpowers) + Context7 MCP
-    if (Get-Command agy -ErrorAction SilentlyContinue) {
+    if ('ai' -in $selection.Names -and (Get-Command agy -ErrorAction SilentlyContinue)) {
         $installedAgyPlugins = (agy plugin list 2>$null | Out-String)
 
         $agyNotifyDir = Join-Path $extrasRoot "agy-plugins\agy-notify"
@@ -637,53 +676,67 @@ function Show-ManualChecklist {
     Write-Host "  📋 CHECKLIST — Optional manual actions" -ForegroundColor Yellow
     Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "  [ ] VSCode — enable Custom UI Style (macOS-style titlebar):" -ForegroundColor White
-    Write-Host "      1. Run in an elevated PowerShell (if VSCode is in Program Files):" -ForegroundColor DarkGray
-    Write-Host "         icacls 'C:\Program Files\Microsoft VS Code' /grant `"`$env:USERNAME:(OI)(CI)F`" /T" -ForegroundColor DarkGray
-    Write-Host "      2. In VSCode, run Ctrl+Shift+P -> 'Custom UI Style: Reload' and restart" -ForegroundColor DarkGray
-    Write-Host ""
-    Write-Host "  [ ] Windhawk — restore profile and settings for all 53 mods:" -ForegroundColor White
-    Write-Host "      1. Install Windhawk: https://windhawk.net" -ForegroundColor DarkGray
-    Write-Host "      2. Close Windhawk and run as Admin in the chezmoi repo directory:" -ForegroundColor DarkGray
-    Write-Host "         Copy-Item '.\extras\windhawk\userprofile.json' 'C:\ProgramData\Windhawk\userprofile.json' -Force" -ForegroundColor DarkGray
-    Write-Host "         reg import '.\extras\windhawk\mods-settings.reg'" -ForegroundColor DarkGray
-    Write-Host "      3. Restart Windhawk to re-import all mods + themes" -ForegroundColor DarkGray
-    Write-Host "      4. Enable zero-UAC palette/WinUI/XAML sync (1x as Admin, or pass -RunAdminSetup):" -ForegroundColor DarkGray
-    Write-Host "         & '.\extras\windhawk\setup-windhawk-ctl-acl.ps1'" -ForegroundColor DarkGray
-    Write-Host ""
-    Write-Host "  [ ] Windows Themes (Niivu AYU NA buttonless Dark/Light — Accent, Dark/Light & Bibata sync automatically):" -ForegroundColor White
-    Write-Host "      (With Windhawk + uxtheme-hook active) run as Admin in the chezmoi repo directory:" -ForegroundColor DarkGray
-    Write-Host "      & '.\extras\windows-themes\setup-phase3-admin.ps1'" -ForegroundColor DarkGray
-    Write-Host "      # Or copy AYU visual styles manually with wildcard (avoiding nested AYU\AYU\):" -ForegroundColor DarkGray
-    Write-Host "      Copy-Item '.\extras\windows-themes\AYU\*' 'C:\Windows\Resources\Themes\AYU\' -Recurse -Force" -ForegroundColor DarkGray
-    Write-Host "      # Then, in a normal (non-Admin) PowerShell:" -ForegroundColor DarkGray
-    Write-Host "      & '.\extras\windows-themes\apply-windows-theme.ps1' -ForceVisualStyle" -ForegroundColor DarkGray
-    Write-Host ""
-    if ($machineProfile -eq "personal") {
+    if ('editors' -in $selection.Names) {
+        Write-Host "  [ ] VSCode — enable Custom UI Style (macOS-style titlebar):" -ForegroundColor White
+        Write-Host "      1. Run in an elevated PowerShell (if VSCode is in Program Files):" -ForegroundColor DarkGray
+        Write-Host "         icacls 'C:\Program Files\Microsoft VS Code' /grant `"`$env:USERNAME:(OI)(CI)F`" /T" -ForegroundColor DarkGray
+        Write-Host "      2. In VSCode, run Ctrl+Shift+P -> 'Custom UI Style: Reload' and restart" -ForegroundColor DarkGray
+        Write-Host ""
+    }
+    if ('themes' -in $selection.Names) {
+        Write-Host "  [ ] Windhawk — restore profile and settings for all 53 mods:" -ForegroundColor White
+        Write-Host "      1. Install Windhawk: https://windhawk.net" -ForegroundColor DarkGray
+        Write-Host "      2. Close Windhawk and run as Admin in the chezmoi repo directory:" -ForegroundColor DarkGray
+        Write-Host "         Copy-Item '.\extras\windhawk\userprofile.json' 'C:\ProgramData\Windhawk\userprofile.json' -Force" -ForegroundColor DarkGray
+        Write-Host "         reg import '.\extras\windhawk\mods-settings.reg'" -ForegroundColor DarkGray
+        Write-Host "      3. Restart Windhawk to re-import all mods + themes" -ForegroundColor DarkGray
+        Write-Host "      4. Enable zero-UAC palette/WinUI/XAML sync (1x as Admin, or pass -RunAdminSetup):" -ForegroundColor DarkGray
+        Write-Host "         & '.\extras\windhawk\setup-windhawk-ctl-acl.ps1'" -ForegroundColor DarkGray
+        Write-Host ""
+        Write-Host "  [ ] Windows Themes (Niivu AYU NA buttonless Dark/Light — Accent, Dark/Light & Bibata sync automatically):" -ForegroundColor White
+        Write-Host "      (With Windhawk + uxtheme-hook active) run as Admin in the chezmoi repo directory:" -ForegroundColor DarkGray
+        Write-Host "      & '.\extras\windows-themes\setup-phase3-admin.ps1'" -ForegroundColor DarkGray
+        Write-Host "      # Or copy AYU visual styles manually with wildcard (avoiding nested AYU\AYU\):" -ForegroundColor DarkGray
+        Write-Host "      Copy-Item '.\extras\windows-themes\AYU\*' 'C:\Windows\Resources\Themes\AYU\' -Recurse -Force" -ForegroundColor DarkGray
+        Write-Host "      # Then, in a normal (non-Admin) PowerShell:" -ForegroundColor DarkGray
+        Write-Host "      & '.\extras\windows-themes\apply-windows-theme.ps1' -ForceVisualStyle" -ForegroundColor DarkGray
+        Write-Host ""
+    }
+    if ('discord' -in $selection.Names) {
         Write-Host "  [ ] Discord — Rose Pine x Nebula theme (Vencord):" -ForegroundColor White
         Write-Host "      If you install Discord after bootstrap, close Discord and run:" -ForegroundColor DarkGray
         Write-Host "      VencordInstallerCli -install -branch stable" -ForegroundColor DarkGray
         Write-Host ""
     }
-    Write-Host "  [ ] Zen Browser — Nebula + Mods + Vimium:" -ForegroundColor White
-    Write-Host "      CSS (chrome/), mods (zen-themes), containers, customKeys, and user.js are synced by chezmoi hooks." -ForegroundColor DarkGray
-    Write-Host "      If you install Zen after this script, re-run 'chezmoi apply' after creating a profile." -ForegroundColor DarkGray
-    Write-Host "      For the Vimium theme: Ctrl+Shift+A -> Vimium -> Preferences -> Restore from backup -> ~/.config/zen/vimium-options.json" -ForegroundColor DarkGray
-    Write-Host ""
-    Write-Host "  [ ] Antigravity CLI — if installed after bootstrap:" -ForegroundColor White
-    Write-Host "      agy plugin install agy-powerline ; agy plugin install figma@antigravity-plugins-partners ; agy plugin install superpowers" -ForegroundColor DarkGray
-    Write-Host "      (statusline is tracked in ~/.agy-powerline/statusline.config.json)" -ForegroundColor DarkGray
-    Write-Host ""
-    Write-Host "  [ ] GlazeWM — launch at logon:" -ForegroundColor White
-    Write-Host "      Add glazewm.exe to Task Scheduler or your Startup Folder" -ForegroundColor DarkGray
-    Write-Host ""
-    Write-Host "  [ ] CopyQ — apply theme and shortcuts (managed via GlazeWM):" -ForegroundColor White
-    Write-Host '      In a non-elevated PowerShell, run & "$HOME\.config\copyq\apply.ps1".' -ForegroundColor DarkGray
-    Write-Host ""
-    Write-Host "  [ ] JetBrainsMono Nerd Font — verify installation:" -ForegroundColor White
-    Write-Host "      scoop install nerd-fonts/JetBrainsMono-NF" -ForegroundColor DarkGray
-    Write-Host "      (or copy manually into `$env:USERPROFILE\.wezterm_fonts\)" -ForegroundColor DarkGray
-    Write-Host ""
+    if ('zen' -in $selection.Names) {
+        Write-Host "  [ ] Zen Browser — Nebula + Mods + Vimium:" -ForegroundColor White
+        Write-Host "      CSS (chrome/), mods (zen-themes), containers, customKeys, and user.js are synced by chezmoi hooks." -ForegroundColor DarkGray
+        Write-Host "      If you install Zen after this script, re-run 'chezmoi apply' after creating a profile." -ForegroundColor DarkGray
+        Write-Host "      For the Vimium theme: Ctrl+Shift+A -> Vimium -> Preferences -> Restore from backup -> ~/.config/zen/vimium-options.json" -ForegroundColor DarkGray
+        Write-Host ""
+    }
+    if ('ai' -in $selection.Names) {
+        Write-Host "  [ ] Antigravity CLI — if installed after bootstrap:" -ForegroundColor White
+        Write-Host "      agy plugin install agy-powerline ; agy plugin install figma@antigravity-plugins-partners ; agy plugin install superpowers" -ForegroundColor DarkGray
+        Write-Host "      (statusline is tracked in ~/.agy-powerline/statusline.config.json)" -ForegroundColor DarkGray
+        Write-Host ""
+    }
+    if ('glazewm' -in $selection.Names) {
+        Write-Host "  [ ] GlazeWM — launch at logon:" -ForegroundColor White
+        Write-Host "      Add glazewm.exe to Task Scheduler or your Startup Folder" -ForegroundColor DarkGray
+        Write-Host ""
+    }
+    if ('desktop-tools' -in $selection.Names) {
+        Write-Host "  [ ] CopyQ — apply theme and shortcuts (managed via GlazeWM):" -ForegroundColor White
+        Write-Host '      In a non-elevated PowerShell, run & "$HOME\.config\copyq\apply.ps1".' -ForegroundColor DarkGray
+        Write-Host ""
+    }
+    if ('wezterm' -in $selection.Names) {
+        Write-Host "  [ ] JetBrainsMono Nerd Font — verify installation:" -ForegroundColor White
+        Write-Host "      scoop install nerd-fonts/JetBrainsMono-NF" -ForegroundColor DarkGray
+        Write-Host "      (or copy manually into `$env:USERPROFILE\.wezterm_fonts\)" -ForegroundColor DarkGray
+        Write-Host ""
+    }
     Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor DarkGray
     Write-Host ""
     Write-Success "Bootstrap complete! Restart your PC to apply all changes."
@@ -712,19 +765,50 @@ if ($LockedPackages) {
     Write-Step "Using exact Scoop and WinGet versions from windows.lock.json"
 }
 
+$requested = $null
+$selection = $null
+if ($PSBoundParameters.ContainsKey('Components') -or $env:DOTFILES_COMPONENTS) {
+    if (-not $PSBoundParameters.ContainsKey('Components')) { $Components = $env:DOTFILES_COMPONENTS }
+    $selection = Get-ComponentSelection $Components
+    $requested = $selection.Requested
+}
+
+$hasCheckout = Test-Path (Join-Path $env:USERPROFILE '.local\share\chezmoi\.git')
 if ($DryRun) {
+    $previewProfile = if ($hasCheckout) {
+        $savedProfile = chezmoi execute-template '{{ get . `profile` | default `personal` }}'
+        if ($LASTEXITCODE -ne 0 -or $savedProfile -cnotin @('personal', 'work')) { throw "Invalid machine profile." }
+        $savedProfile
+    } elseif ($env:DOTFILES_PROFILE) {
+        $env:DOTFILES_PROFILE
+    } else {
+        'personal'
+    }
+    if ($hasCheckout -and -not $requested) { $requested = Get-SavedComponents }
+    if ($requested -or (Test-Path (Join-Path (Get-RepoRoot) 'scripts\resolve-components.ps1'))) {
+        $selection = Get-ComponentSelection $(if ($requested) { $requested } else { 'full' }) $previewProfile
+    }
     Write-Step "Dry-run plan (no changes will be made):"
     Write-Host "  RepoUrl        : $RepoUrl" -ForegroundColor DarkGray
-    Write-Host "  Packages       : $(if ($SkipPackages) { 'SKIPPED (-SkipPackages)' } else { 'Install Scoop + chezmoi + packages.json + winget.json + PSFzf' })" -ForegroundColor DarkGray
-    Write-Host "  Dotfiles       : chezmoi init + chezmoi apply (deploys home/, SHA-256 externals, extras/, 15 C#/C daemons & OS themes)" -ForegroundColor DarkGray
-    Write-Host "  External Tools : $(if ($SkipExtras) { 'SKIPPED (-SkipExtras)' } else { 'AutoHideMouseCursor, Flow/Yazi/agy plugins, Vencord, TUIs' })" -ForegroundColor DarkGray
-    Write-Host "  Extensions     : $(if ($SkipExtensions) { 'SKIPPED (-SkipExtensions)' } else { 'VS Code & Antigravity IDE extensions' })" -ForegroundColor DarkGray
-    Write-Host "  Admin ACLs     : $(if ($RunAdminSetup) { 'ENABLED (-RunAdminSetup)' } else { 'OPT-IN (pass -RunAdminSetup)' })" -ForegroundColor DarkGray
+    Write-Host "  Profile        : $previewProfile" -ForegroundColor DarkGray
+    if ($selection) {
+        Write-Host "  Components     : $($selection.Requested) -> $($selection.Names -join ', ')"
+    } else {
+        Write-Host "  Components     : full"
+    }
+    Write-Host "  Packages       : $(if ($SkipPackages) { 'SKIPPED (-SkipPackages)' } else { 'Install Scoop + chezmoi + selected packages (packages.json, winget.json)' })"
+    Write-Host "  Dotfiles       : chezmoi init + chezmoi apply"
+    if (-not $SkipExtras) { Write-Host "  External Tools : Selected component plugins and utilities" }
+    if (-not $SkipExtensions -and (!$selection -or 'editors' -in $selection.Names)) {
+        Write-Host "  Extensions     : VS Code & Antigravity IDE extensions"
+    }
+    if ($RunAdminSetup -and (!$selection -or 'themes' -in $selection.Names)) { Write-Host "  Admin ACLs     : ENABLED" }
     Write-Host ""
     Write-Success "Dry-run complete. Re-run without -DryRun to execute."
     exit 0
 }
 
+if ($hasCheckout) { $selection = Get-ComponentSelection (Get-SavedComponents) }
 if (-not $SkipPackages) {
     Install-Scoop
     Install-BootstrapPrereqs
@@ -743,6 +827,9 @@ if ($LASTEXITCODE -ne 0 -or $machineProfile -cnotin @("personal", "work")) {
     Write-Err "Could not resolve a valid chezmoi machine profile."
     exit 1
 }
+$selection = Get-ComponentSelection (Get-SavedComponents) $machineProfile
+if (-not $selection) { throw 'Invalid components.' }
+Set-DotfilesHooks
 if (-not $SkipPackages) {
     Add-ScoopBuckets
     if ($LockedPackages) {
@@ -751,16 +838,16 @@ if (-not $SkipPackages) {
             Write-Err "Missing locked package restore script."
             exit 1
         }
-        & $restore -ProfileName $machineProfile -Install
+        & $restore -ProfileName $machineProfile -Components $selection.Requested -Install
         if (-not $? -or $LASTEXITCODE -ne 0) { exit 1 }
     } else {
         Install-ScoopManifest
-        Install-WingetManifest
+        if ($selection.Winget.Count) { Install-WingetManifest }
     }
-    Install-PowerShellModules
+    if ('powershell' -in $selection.Names) { Install-PowerShellModules }
 }
 Apply-Dotfiles
 if (-not $SkipExtras) { Install-ExternalTools }
-if (-not $SkipExtensions) { Install-Extensions }
+if (-not $SkipExtensions -and 'editors' -in $selection.Names) { Install-Extensions }
 Invoke-AdminPhase
 Show-ManualChecklist
