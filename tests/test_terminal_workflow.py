@@ -507,7 +507,9 @@ def test_bootstrap_manifest_and_readme_include_micro():
 
     assert by_name.get("micro") == "main"
     assert "home\\dot_config\\scoop\\packages.json" in bootstrap_text
-    assert f"all {pkg_count} CLI/desktop packages" in readme_text
+    for profile in ("personal", "work"):
+        count = sum(app.get("Profile", profile) == profile for app in pkg_data["apps"])
+        assert f"{count} {profile}" in readme_text.split("## Bootstrap", 1)[1].split("## ", 1)[0]
     assert f"({pkg_count} packages)" in readme_text
 
 
