@@ -220,7 +220,7 @@ def test_powershell_profile_wires_dots_helpers():
             assert res.returncode == 0, f"PS AST error in {p.name}:\n{res.stderr}"
 
 
-def test_ssh_config_git_signing_and_chezmoi_template():
+def test_ssh_config_git_signing_and_chezmoi_template(tmp_path):
     import tomllib
 
     ssh_cfg = (REPO_ROOT / "home" / "private_dot_ssh" / "config").read_text(encoding="utf-8")
@@ -234,7 +234,10 @@ def test_ssh_config_git_signing_and_chezmoi_template():
     assert chez_tmpl.is_file()
     if shutil.which("chezmoi"):
         proc = subprocess.run(
-            ["chezmoi", "execute-template", "--init"],
+            ["chezmoi", "execute-template", "--init", "--source", REPO_ROOT, "--working-tree", REPO_ROOT,
+             "--config", tmp_path / "chezmoi.toml", "--destination", tmp_path],
+            env={k: v for k, v in os.environ.items() if not k.upper().startswith(("CHEZMOI_", "DOTFILES_"))},
+            timeout=15,
             input=chez_tmpl.read_text(encoding="utf-8"),
             capture_output=True,
             text=True,
@@ -246,6 +249,7 @@ def test_ssh_config_git_signing_and_chezmoi_template():
         assert parsed["diff"]["pager"] == "delta"
         assert parsed["git"]["autoCommit"] is False
         assert parsed["data"]["profile"] == "personal"
+        assert parsed["data"]["components"] == "full"
 
 
 def test_dots_doctor_detects_stale_daemon_pid(tmp_path):
