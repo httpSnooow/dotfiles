@@ -31,12 +31,26 @@ Every surface — tiling WM, unified daemon host, status bar, native `.msstyles`
   <img src="https://img.shields.io/badge/Palettes-9_Presets_%C3%97_17_Modes-1a1720?style=flat-square&labelColor=f6c177" alt="9 Palettes x 17 Modes" />
 </p>
 
+<p align="left">
+  <sub>
+    <a href="#native-glazewm-suite">Native Suite</a> ·
+    <a href="#environment">Environment</a> ·
+    <a href="#color-system">Color System</a> ·
+    <a href="#bootstrap">Bootstrap</a> ·
+    <a href="#customization-and-cherry-pick">Customization</a> ·
+    <a href="#reference">Reference</a> ·
+    <a href="./docs/architecture.md">Architecture</a> ·
+    <a href="./docs/troubleshooting.md">Troubleshooting</a>
+  </sub>
+</p>
+
 <!-- ═══════════════════════════════════════════════════════════════════
      Showcase — Live Animated Demo & Real Desktop Captures (Above the Fold)
+     Hosted on the orphan `media` branch to keep `main` clones lean.
      ═══════════════════════════════════════════════════════════════════ -->
 <p align="center">
   <a href="https://github.com/httpSnooow/dotfiles/releases/download/v1.0.0/showcase-demo.mp4">
-    <img src="./assets/screenshots/demo.webp" alt="Live 18s Demo — GlazeWM 4-pane tiling with Cava visualizer, Palette Switcher, Alt+W hyprexpo &amp; Control Center" width="860" />
+    <img src="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/demo.webp" alt="Live 18s Demo — GlazeWM 4-pane tiling with Cava visualizer, Palette Switcher, Alt+W hyprexpo &amp; Control Center" width="860" />
   </a>
 </p>
 <p align="center">
@@ -44,12 +58,12 @@ Every surface — tiling WM, unified daemon host, status bar, native `.msstyles`
 </p>
 
 <p align="center">
-  <a href="./assets/screenshots/tiling.webp"><img src="./assets/screenshots/tiling.webp" alt="GlazeWM 4-pane tiling — btop, fastfetch, yazi and cava audio visualizer with tacky-borders" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/switcher.webp"><img src="./assets/screenshots/switcher.webp" alt="Visual Palette Switcher modal (Alt+Shift+T) with Dark/Light and corner toggles" width="48.8%" /></a>
+  <a href="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/tiling.webp"><img src="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/tiling.webp" alt="GlazeWM 4-pane tiling — btop, fastfetch, yazi and cava audio visualizer with tacky-borders" width="48.8%" /></a>&nbsp;
+  <a href="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/switcher.webp"><img src="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/switcher.webp" alt="Visual Palette Switcher modal (Alt+Shift+T) with Dark/Light and corner toggles" width="48.8%" /></a>
 </p>
 <p align="center">
-  <a href="./assets/screenshots/overview.webp"><img src="./assets/screenshots/overview.webp" alt="Fullscreen Workspace Overview (Alt+W hyprexpo 5x2 grid with live previews)" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/light.webp"><img src="./assets/screenshots/light.webp" alt="Dynamic dawn Light variant (Ctrl+L — Rose Pine Dawn)" width="48.8%" /></a>
+  <a href="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/overview.webp"><img src="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/overview.webp" alt="Fullscreen Workspace Overview (Alt+W hyprexpo 5x2 grid with live previews)" width="48.8%" /></a>&nbsp;
+  <a href="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/light.webp"><img src="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/light.webp" alt="Dynamic dawn Light variant (Ctrl+L — Rose Pine Dawn)" width="48.8%" /></a>
 </p>
 
 <details>
@@ -57,16 +71,16 @@ Every surface — tiling WM, unified daemon host, status bar, native `.msstyles`
 <br />
 
 <p align="center">
-  <a href="./assets/screenshots/control-center.webp"><img src="./assets/screenshots/control-center.webp" alt="Flow Control Center modal with toggles, sliders and SMTC media controls" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/explorer.webp"><img src="./assets/screenshots/explorer.webp" alt="Frosted Rosé Pine Nebula Windows Explorer via Windhawk and Nilesoft Shell" width="48.8%" /></a>
+  <a href="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/control-center.webp"><img src="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/control-center.webp" alt="Flow Control Center modal with toggles, sliders and SMTC media controls" width="48.8%" /></a>&nbsp;
+  <a href="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/explorer.webp"><img src="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/explorer.webp" alt="Frosted Rosé Pine Nebula Windows Explorer via Windhawk and Nilesoft Shell" width="48.8%" /></a>
 </p>
 <p align="center">
-  <a href="./assets/screenshots/browser.webp"><img src="./assets/screenshots/browser.webp" alt="Zen Browser Nebula borderless offline startpage" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/editor.webp"><img src="./assets/screenshots/editor.webp" alt="Neovim transparent over WezTerm frosted Acrylic" width="48.8%" /></a>
+  <a href="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/browser.webp"><img src="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/browser.webp" alt="Zen Browser Nebula borderless offline startpage" width="48.8%" /></a>&nbsp;
+  <a href="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/editor.webp"><img src="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/editor.webp" alt="Neovim transparent over WezTerm frosted Acrylic" width="48.8%" /></a>
 </p>
 <p align="center">
-  <a href="./assets/screenshots/terminal.webp"><img src="./assets/screenshots/terminal.webp" alt="WezTerm frosted Acrylic with Starship and Fastfetch" width="48.8%" /></a>&nbsp;
-  <a href="./assets/screenshots/desktop.webp"><img src="./assets/screenshots/desktop.webp" alt="Clean Windows 11 desktop with YASB Reborn status bar" width="48.8%" /></a>
+  <a href="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/terminal.webp"><img src="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/terminal.webp" alt="WezTerm frosted Acrylic with Starship and Fastfetch" width="48.8%" /></a>&nbsp;
+  <a href="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/desktop.webp"><img src="https://raw.githubusercontent.com/httpSnooow/dotfiles/media/screenshots/desktop.webp" alt="Clean Windows 11 desktop with YASB Reborn status bar" width="48.8%" /></a>
 </p>
 
 </details>
@@ -141,9 +155,9 @@ irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | i
 
 </details>
 
-**Repository layout** *(see [`docs/architecture.md`](./docs/architecture.md))*
+**Repository layout** *(see [`docs/architecture.md`](./docs/architecture.md), [`docs/troubleshooting.md`](./docs/troubleshooting.md) &amp; [ADR 0001](./docs/adr/0001-native-csc-glzr-monorepo.md))*
 
-- [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): declarative dotfiles deployed into `$HOME`, modular hooks in [`.chezmoiscripts/`](./home/.chezmoiscripts/), shared IDE &amp; PowerShell partials in [`.chezmoitemplates/`](./home/.chezmoitemplates/), and SHA-256 external archives in [`.chezmoiexternal.toml.tmpl`](./home/.chezmoiexternal.toml.tmpl)
+- [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): declarative dotfiles deployed into `$HOME`, modular hooks in [`.chezmoiscripts/`](./home/.chezmoiscripts/), shared IDE &amp; PowerShell partials in [`.chezmoitemplates/`](./home/.chezmoitemplates/), and SHA-256 external binaries/archives in [`.chezmoiexternal.toml.tmpl`](./home/.chezmoiexternal.toml.tmpl) (wallpapers, AYU `.msstyles`, `tacky-borders`, `mousemaster`)
 - [`tools/`](./tools/) — 15 native C#/C GlazeWM daemon & modal projects under [`tools/glzr/`](./tools/glzr/) (`src/`, `tests/`, `build.ps1`, auto-compiled into `$HOME\.glzr\` on `chezmoi apply`) plus [`tools/copyq/copyq-geom.c`](./tools/copyq/copyq-geom.c)
 - [`extras/`](./extras/) — configs deployed outside `$HOME` (portable Zen Browser profile template, Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, Espanso, mpv, Sioyek, yt-dlp, btop, agy-notify)
 - [`scripts/`](./scripts/) — modular palette (`palette_targets/`) &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), PowerShell linter (`lint_powershell.ps1`), E2E `chezmoi apply` verifier (`verify_e2e_apply.py`), SVG/Fastfetch/social-preview generators, and showcase capture (`capture-showcase.ps1`)
@@ -230,7 +244,7 @@ chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
 | **System** | Windows Themes, Lock Screen &amp; Menus | [`extras/windows-themes/`](./extras/windows-themes/) (live zero-UAC `AccentPalette`, Dark/Light, programmatic `.msstyles` recoloring over buttonless Niivu **AYU NA**, adaptive **Bibata-Modern-Ice/Classic** cursor, `Inter` v4.1 + optional `apply-system-font-substitute.ps1`, `hyprlock`-style lockscreen wallpaper &amp; Liquid Glass clock) + curated [`extras/nilesoft-shell/`](./extras/nilesoft-shell/) context menus + [`extras/wallpaper-engine/`](./extras/wallpaper-engine/) profiles |
 | **Showcase** | Screenshots &amp; Assets | [`scripts/capture-showcase.ps1`](./scripts/capture-showcase.ps1) + [`assets/screenshots/`](./assets/screenshots/README.md) + 14 auto-generated theme SVGs |
 | **System** | Docker | `home/dot_docker/daemon.json` |
-| **Packages** | Scoop + WinGet | [`home/dot_config/scoop/packages.json`](./home/dot_config/scoop/packages.json) (59 packages) + [`home/dot_config/packages/winget.json`](./home/dot_config/packages/winget.json) (declarative WinGet manifest + opt-in `05_install-packages` hook) |
+| **Packages** | Scoop + WinGet + DSC | [`home/dot_config/scoop/packages.json`](./home/dot_config/scoop/packages.json) (59 packages) + [`home/dot_config/packages/winget.json`](./home/dot_config/packages/winget.json) + declarative WinGet DSC [`configuration.dsc.yaml`](./home/dot_config/packages/configuration.dsc.yaml) + opt-in `05_install-packages` hook |
 | **Colors** | Global Palette | [`home/dot_config/colors/palette.yaml`](./home/dot_config/colors/palette.yaml) + [`home/dot_config/colors/palettes/`](./home/dot_config/colors/palettes/) |
 
 </details>

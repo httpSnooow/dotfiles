@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://aka.ms/configuration-dsc-schema/0.2
+# Declarative Windows 11 Desired State Configuration (WinGet DSC) for httpSnooow/dotfiles.
+# Apply standalone with:
+#   winget configure -f ~/.config/packages/configuration.dsc.yaml --accept-configuration-agreements
+
+properties:
+  configurationVersion: 0.2.0
+  assertions:
+    - resource: Microsoft.Windows.Developer/OsVersion
+      directives:
+        description: Verify Windows 11 (build 22000+)
+        allowPrerelease: true
+      settings:
+        MinVersion: "10.0.22000"
+
+  resources:
+    - resource: Microsoft.Windows.Developer/DeveloperMode
+      id: developer-mode
+      directives:
+        description: Enable Windows Developer Mode (unprivileged symlinks & dev tooling)
+        allowPrerelease: true
+      settings:
+        Ensure: Present
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: yasb
+      directives:
+        description: Install YASB Reborn status bar
+      settings:
+        id: AmN.yasb
+        source: winget
+        ensure: Present
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: cava
+      directives:
+        description: Install Cava audio visualizer (embedded in YASB & WezTerm)
+      settings:
+        id: karlstav.cava
+        source: winget
+        ensure: Present
+
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: kanata
+      directives:
+        description: Install Kanata GUI keyboard remapper (Caps Esc/Nav + RShift Meh)
+      settings:
+        id: jtroo.kanata_gui
+        source: winget
+        ensure: Present

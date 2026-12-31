@@ -5,7 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
 ### Added
+- Declarative WinGet DSC configuration (`home/dot_config/packages/configuration.dsc.yaml`), operational runbook (`docs/troubleshooting.md`), and ADR 0001 (`docs/adr/0001-native-csc-glzr-monorepo.md`).
+- Automated SHA-pinned GitHub Release workflow (`.github/workflows/release.yml`) generating `SHA256SUMS.txt` and extracting release notes from `CHANGELOG.md`.
+- Parallel 3-job GitHub Actions CI (`lint-and-security` on Ubuntu with SHA-256 verified `gitleaks`/`actionlint` + offline `lychee` link check; `verify-powershell-and-csharp` with cached `PSScriptAnalyzer`; `verify-python-and-e2e`).
+- Orphan `media` branch hosting showcase WebP screenshots & animated demo (`scripts/publish_media.py`, `just publish-media`) to keep `main` clones lightweight.
+- Active `profile` (`personal`/`work`) conditioning across `.chezmoiignore` (Vencord skip on `work`), `dot_gitconfig.tmpl` (`~/.gitconfig.work`), and `10_deploy-extras.ps1.tmpl` (Wallpaper Engine skip on `work`), verified E2E.
+- `just setup-hooks` recipe and automatic `git config core.hooksPath .githooks` wiring in `bootstrap.ps1`.
+- Quick navigation bar in `README.md`.
 - End-to-end verification (`scripts/verify_e2e_apply.py`, `just e2e`, and CI step) testing `bootstrap.ps1 -DryRun` and real `chezmoi init --apply` in isolated fork-default and opt-in sandboxes.
 - Expanded `PSScriptAnalyzer` (`scripts/lint_powershell.ps1`) to cover `tools/glzr/*/build.ps1` and rendered `home/.chezmoiscripts/*.ps1.tmpl` hooks.
 - Security & community governance files (`SECURITY.md`, `CODE_OF_CONDUCT.md`), least-privilege `permissions: contents: read`, SHA-pinned GitHub Actions, `PSScriptAnalyzer` linting (`.PSScriptAnalyzerSettings.psd1`, `scripts/lint_powershell.ps1`, `just lint-ps`), and `pip` Dependabot monitoring.
@@ -19,6 +28,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Community health files: `CONTRIBUTING.md`, `CHANGELOG.md`, GitHub YAML Issue Forms, Discussions routing, and PR template.
 
 ### Changed
+- Moved `tacky-borders` (`v1.6.0`) and `mousemaster` (`96`) from unpinned imperative downloads in `bootstrap.ps1` to SHA-256 verified declarative entries in `home/.chezmoiexternal.toml.tmpl`.
+- Parameterized remaining personal identity handles in `home/dot_config/fastfetch/config.jsonc.tmpl` and `home/dot_config/zen/startpage/index.html.tmpl` using `prompt_user` and `github_user`.
+- Aligned daemon/test counts (`15` native daemons, `42` total test suites) across `CONTRIBUTING.md`, `scripts/generate_assets.py`, SVG/PNG assets, and GitHub repository metadata.
 - Eliminated DRY duplication in `bootstrap.ps1`: removed the hardcoded 59-package Scoop fallback array and duplicated `extras/` deployment blocks by initializing the chezmoi repo first, reading `packages.json`/`winget.json` directly, and delegating all `extras/`, daemon builds, and OS theme syncs to `chezmoi apply`.
 - Enforced Config-vs.-Code separation by moving `home/dot_config/copyq/copyq-geom.c` to `tools/copyq/copyq-geom.c`, removing the retired legacy `tools/glzr/wezterm-launcher/` project, dead ignored `home/dot_claude/settings.json`, and legacy `extras/windows-themes/cursors/windows-11-concept-light/` binaries, and making `home/dot_gitconfig.tmpl` `delta` pager resolution portable (`stat` + `lookPath` fallback).
 - Moved Zen Browser profile template out of `home/AppData/Roaming/zen/Profiles/<machine-id>/` into portable `extras/zen/profile/` deployed across all `*.Default*` profiles (eliminating phantom profile folders on other machines).

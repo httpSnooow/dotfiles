@@ -25,13 +25,13 @@ Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário.
 - **Repo raiz (Git):** `$HOME\.local\share\chezmoi`
 - **Chezmoi source root (`.chezmoiroot` → `home/`):** `$HOME\.local\share\chezmoi\home` (`chezmoi source-path`)
 - **Layout:**
-  - `home/` — arquivos gerenciados diretamente no `$HOME`, hooks modulares em `home/.chezmoiscripts/` (`05_install-packages`, `10_deploy-extras`, `20_build-glzr`, `30_sync-os-themes`, `zz98_apply-palette`, `zz99_apply-corners`), templates compartilhados em `home/.chezmoitemplates/` (`ide-shared-settings.json.tmpl` + 6 módulos `powershell/*.ps1`), `.chezmoiignore` condicional para forks (`include_personal_ai_rules` cobrindo `.gemini/config/**` e `.github/copilot/**`) e assets binários declarativos em `home/.chezmoiexternal.toml.tmpl` (GitHub Release `assets-v1`)
+  - `home/` — arquivos gerenciados diretamente no `$HOME`, hooks modulares em `home/.chezmoiscripts/` (`05_install-packages`, `10_deploy-extras`, `20_build-glzr`, `30_sync-os-themes`, `zz98_apply-palette`, `zz99_apply-corners`), templates compartilhados em `home/.chezmoitemplates/` (`ide-shared-settings.json.tmpl` + 6 módulos `powershell/*.ps1`), `.chezmoiignore` condicional para forks e perfil `work` (`include_personal_ai_rules` + `profile`) e assets/binários declarativos com SHA-256 em `home/.chezmoiexternal.toml.tmpl` (`assets-v1`, `tacky-borders`, `mousemaster`)
   - `tools/` — 15 projetos nativos C#/C do GlazeWM em `tools/glzr/` (`src/`, `tests/`, `build.ps1`), compilados para `$HOME\.glzr\` via `20_build-glzr.ps1.tmpl` (com `glob` dinâmico em `src/*`), além de `tools/copyq/copyq-geom.c`
   - `extras/` — configs que moram fora de `$HOME` (perfil portável `extras/zen/profile/`, Scoop persist, WinGet, LocalAppData, ProgramData, Registry)
   - `scripts/` — motor de paletas (`sync_palette.py`, pacote `palette_targets/{core,spec_apps,apps,windows_os}.py`, `palette_specs.json`, `palette_lib.py`, `palette_specgen.py`), verificadores (`verify_templates.py`, `verify_e2e_apply.py`, `lint_powershell.ps1`, `run_csharp_tests.py`) e geradores de assets/social-preview
   - `tests/` — suíte `pytest` (27 arquivos `test_*.py` + `conftest.py`)
   - `bootstrap.ps1` — provisionamento modular em user-space (`-DryRun`, `-SkipPackages`, `-SkipExtras`, `-SkipExtensions`, `-RunAdminSetup`, `-RepoUrl`)
-  - `justfile` + `pyproject.toml` + `.PSScriptAnalyzerSettings.psd1` + `docs/architecture.md` + `SECURITY.md` + `CODE_OF_CONDUCT.md` + `CONTRIBUTING.md` + `CHANGELOG.md` + `LICENSE` (MIT)
+  - `justfile` + `pyproject.toml` + `.PSScriptAnalyzerSettings.psd1` + `docs/{architecture,troubleshooting}.md` + `docs/adr/` + `SECURITY.md` + `CODE_OF_CONDUCT.md` + `CONTRIBUTING.md` + `CHANGELOG.md` + `LICENSE` (MIT)
   - `README.md` — inventário público, keybindings e instruções de restore manual
 
 ## 2. Invariantes Críticos (Regras de Ouro)

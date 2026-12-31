@@ -6,8 +6,10 @@ __pycache__/
 dist/
 build/
 
-# Local showcase recordings (drag & drop onto GitHub Issues/PRs for README embeds)
+# Local showcase media (screenshots are published to the orphan `media` branch via `just publish-media`)
 assets/recordings/
+assets/screenshots/*.webp
+assets/screenshots/*.png
 
 # Local agent / tool state & session planning docs
 .superpowers/

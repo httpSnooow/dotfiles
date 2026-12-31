@@ -39,6 +39,10 @@ e2e:
 secrets:
     gitleaks dir . --config .gitleaks.toml --redact --no-banner
 
+# Configure local Git pre-commit hook (.githooks/pre-commit -> gitleaks)
+setup-hooks:
+    git config core.hooksPath .githooks
+
 # Show safe 3-way dotfiles status (filtering local palette/corner overlays)
 status:
     pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/dotfiles-sync.ps1 -Action Status
@@ -58,6 +62,10 @@ assets:
 # Capture all showcase screenshots automatically & refresh social preview PNG
 screenshots:
     pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/capture-showcase.ps1 -Shot all -AutoStage -RefreshAssets
+
+# Publish local assets/screenshots/*.webp to the orphan `media` branch (keeps `main` lean)
+publish-media:
+    python scripts/publish_media.py --push
 
 # Record a 20s GitHub-ready MP4 demo (guided free recording)
 record:

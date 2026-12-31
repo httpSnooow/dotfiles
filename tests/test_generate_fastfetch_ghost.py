@@ -108,8 +108,20 @@ def _strip_jsonc_comments(raw: str) -> str:
     return re.sub(r"(?m)^\s*//.*$", "", raw)
 
 
+def _render_fastfetch_config(tmp_path: pathlib.Path) -> pathlib.Path:
+    raw = (REPO_ROOT / "home" / "dot_config" / "fastfetch" / "config.jsonc.tmpl").read_text(encoding="utf-8")
+    rendered = raw.replace(
+        "{{ get . `prompt_user` | default .chezmoi.username }}", "tester"
+    ).replace(
+        "{{ get . `github_user` | default .chezmoi.hostname }}", "dotfiles"
+    )
+    out = tmp_path / "config.jsonc"
+    out.write_text(rendered, encoding="utf-8")
+    return out
+
+
 def test_fastfetch_config_valid_and_palette_compliant(allowed_hexes):
-    cfg_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "config.jsonc"
+    cfg_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "config.jsonc.tmpl"
     raw = cfg_path.read_text(encoding="utf-8")
     data = json.loads(_strip_jsonc_comments(raw))
 
@@ -120,8 +132,10 @@ def test_fastfetch_config_valid_and_palette_compliant(allowed_hexes):
     assert logo.get("height") == 11
     assert logo.get("preserveAspectRatio") is True
 
+    assert "prompt_user" in raw and "github_user" in raw
+
     used_hex = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", raw)}
-    assert used_hex, "config.jsonc should use explicit Rosé Pine hex colors"
+    assert used_hex, "config.jsonc.tmpl should use explicit Rosé Pine hex colors"
     assert used_hex.issubset(allowed_hexes), f"Non-palette hex colors: {used_hex - allowed_hexes}"
 
     # No emojis allowed
@@ -129,10 +143,10 @@ def test_fastfetch_config_valid_and_palette_compliant(allowed_hexes):
     assert not emoji_re.search(raw), "Emojis are forbidden in fastfetch config"
 
 
-def test_fastfetch_live_telemetry_clean_and_fits_80_cols():
+def test_fastfetch_live_telemetry_clean_and_fits_80_cols(tmp_path):
     if not shutil.which("fastfetch"):
         pytest.skip("fastfetch not available")
-    cfg_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "config.jsonc"
+    cfg_path = _render_fastfetch_config(tmp_path)
     proc = subprocess.run(
         ["fastfetch", "-c", str(cfg_path), "--logo-type", "none", "--pipe", "false"],
         capture_output=True,
@@ -145,7 +159,7 @@ def test_fastfetch_live_telemetry_clean_and_fits_80_cols():
 
     assert "Error:" not in out and "Error:" not in proc.stderr, f"Fastfetch error in output: {out}\n{proc.stderr}"
     assert "{?" not in out and "{#" not in out, f"Unexpanded fastfetch format token in output:\n{out}"
-    assert "gui@httpSnooow" in out
+    assert "tester@dotfiles" in out
     assert "Windows 11" in out
     assert "DESKTOP-T091PRK" not in out
     assert "VJFE69B" not in out
@@ -160,10 +174,10 @@ def test_fastfetch_live_telemetry_clean_and_fits_80_cols():
     assert not too_wide, f"Telemetry lines exceed 52 cols (risk wrapping at 80 cols): {too_wide}"
 
 
-def test_fastfetch_halfblock_fallback_alignment_and_no_osc1337():
+def test_fastfetch_halfblock_fallback_alignment_and_no_osc1337(tmp_path):
     if not shutil.which("fastfetch"):
         pytest.skip("fastfetch not available")
-    cfg_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "config.jsonc"
+    cfg_path = _render_fastfetch_config(tmp_path)
     hb_path = REPO_ROOT / "home" / "dot_config" / "fastfetch" / "ghost-halfblock.txt"
     proc = subprocess.run(
         [
@@ -204,9 +218,9 @@ def test_fastfetch_halfblock_fallback_alignment_and_no_osc1337():
         assert max(offsets) <= 28, f"Fallback offset too wide (logo width likely double-counted): {offsets}"
     else:
         plain_lines = [ANSI_RE.sub("", ln) for ln in proc.stdout.splitlines()]
-        title_line = next((ln for ln in plain_lines if "gui@httpSnooow" in ln), None)
+        title_line = next((ln for ln in plain_lines if "tester@dotfiles" in ln), None)
         assert title_line is not None, "Expected telemetry title line alongside fallback logo"
-        col = title_line.index("gui@httpSnooow")
+        col = title_line.index("tester@dotfiles")
         assert 18 <= col <= 28, f"Fallback logo column offset out of expected compact range (18..28): got {col}"
 
 

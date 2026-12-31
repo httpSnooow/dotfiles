@@ -96,6 +96,30 @@ def verify_chezmoi_apply_mode(chezmoi: str, label: str, extra_env: dict[str, str
         if f"name = {expected_name}" not in gitconfig or f"email = {expected_email}" not in gitconfig:
             raise RuntimeError(f"E2E ({label}): .gitconfig did not render expected identity ({expected_name} / {expected_email})")
 
+        # Machine profile (personal vs work) gating
+        profile = extra_env.get("DOTFILES_PROFILE", "personal")
+        vencord_theme = dest / "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css"
+        if profile == "work":
+            if ".gitconfig.work" not in gitconfig:
+                raise RuntimeError(f"E2E ({label}): work profile missing ~/.gitconfig.work include")
+            if vencord_theme.exists():
+                raise RuntimeError(f"E2E ({label}): Vencord theme should be excluded on work profile")
+        else:
+            if ".gitconfig.work" in gitconfig:
+                raise RuntimeError(f"E2E ({label}): personal profile unexpectedly included ~/.gitconfig.work")
+            if not vencord_theme.is_file():
+                raise RuntimeError(f"E2E ({label}): Vencord theme missing on personal profile")
+
+        # Parameterized Fastfetch & Zen Startpage identity
+        expected_prompt_user = extra_env["DOTFILES_PROMPT_USER"]
+        expected_github_user = extra_env["DOTFILES_GITHUB_USER"]
+        fastfetch_cfg = (dest / ".config/fastfetch/config.jsonc").read_text(encoding="utf-8")
+        if f"{expected_prompt_user}" not in fastfetch_cfg or f"{expected_github_user}" not in fastfetch_cfg:
+            raise RuntimeError(f"E2E ({label}): fastfetch config did not render expected identity")
+        zen_startpage = (dest / ".config/zen/startpage/index.html").read_text(encoding="utf-8")
+        if f"~/zen — {expected_github_user}" not in zen_startpage or f">{expected_prompt_user}<" not in zen_startpage:
+            raise RuntimeError(f"E2E ({label}): zen startpage did not render expected identity")
+
         # Ignored files must never materialize into destination $HOME
         for ignored_rel in (
             "AppData/Roaming/Code/User/extensions.json",

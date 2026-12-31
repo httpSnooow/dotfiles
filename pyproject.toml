@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "windows-dotfiles"
-version = "1.0.0"
+version = "1.1.0"
 description = "Minimal, keyboard-first Windows 11 dotfiles managed with chezmoi and a single-source-of-truth color system"
 readme = "README.md"
 license = { file = "LICENSE" }

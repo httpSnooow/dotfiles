@@ -75,7 +75,7 @@
   <!-- Left column: Identity -->
   <text x="30" y="142" class="mono" font-size="24" font-weight="700" letter-spacing="-0.4" fill="#f8f2f5">dotfiles</text>
   <text x="30" y="166" class="mono" font-size="12.5" font-weight="600" fill="#bea3c7">Windows 11 · Rosé Pine × Nebula · 9 Palettes</text>
-  <text x="30" y="193" class="mono" font-size="11.5" fill="#908caa">Keyboard-First · 16 Native GlazeWM Daemons</text>
+  <text x="30" y="193" class="mono" font-size="11.5" fill="#908caa">Keyboard-First · 15 Native GlazeWM Daemons</text>
   <text x="30" y="212" class="mono" font-size="11.5" fill="#908caa">17 Dark/Light Modes · Out-of-Git Live Sync</text>
 
   <circle cx="35" cy="238" r="4.5" fill="#eb6f92"/>

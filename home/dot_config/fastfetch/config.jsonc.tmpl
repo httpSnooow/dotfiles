@@ -27,7 +27,7 @@
     "break",
     {
       "type": "custom",
-      "format": "{#1;#f8f2f5}gui{#}{##6e6a86}@{#}{#1;#bea3c7}httpSnooow{#}"
+      "format": "{#1;#f8f2f5}{{ get . `prompt_user` | default .chezmoi.username }}{#}{##6e6a86}@{#}{#1;#bea3c7}{{ get . `github_user` | default .chezmoi.hostname }}{#}"
     },
     {
       "type": "custom",

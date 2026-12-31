@@ -151,13 +151,24 @@ def test_bootstrap_reproducibility_and_cursor_parity():
         "dlvhdr/gh-dash",
         "uv tool install posting",
         "AmN.yasb",
-        "tacky-borders",
         "AutoHideMouseCursor",
+        "core.hooksPath",
         "agy-powerline",
         "figma@antigravity-plugins-partners",
         "superpowers",
     ):
         assert required in bs_text, f"Missing reproducibility hook in bootstrap.ps1: {required}"
+
+    # tacky-borders & mousemaster must be declaratively SHA-256 pinned in .chezmoiexternal.toml.tmpl
+    assert "tacky-borders/releases/latest" not in bs_text
+    assert "mousemaster/releases/latest" not in bs_text
+    ext_text = (REPO_ROOT / "home" / ".chezmoiexternal.toml.tmpl").read_text(encoding="utf-8")
+    for marker in (
+        '[".glzr/tacky-borders"]',
+        '[".local/bin/mousemaster/mousemaster.exe"]',
+        "checksum.sha256 =",
+    ):
+        assert marker in ext_text, f"Missing declarative external marker: {marker}"
 
     # Verify bootstrap.ps1 parses cleanly under PowerShell AST
     ps_cmd = (

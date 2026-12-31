@@ -435,7 +435,7 @@ TARGETS: tuple[CornerTarget, ...] = (
     CornerTarget("home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css", _render_css_radius_scale("--rp-radius-scale", "vencord --rp-radius-scale"), phase=2),
     CornerTarget("home/dot_config/vscode/custom.css", _render_css_radius_scale("--rp-radius-scale", "vscode --rp-radius-scale"), phase=2),
     CornerTarget("extras/zen/profile/chrome/rose-pine-nebula.css", _render_css_radius_scale("--rpn-radius-scale", "zen --rpn-radius-scale"), phase=2),
-    CornerTarget("home/dot_config/zen/startpage/index.html", _render_css_radius_scale("--sp-radius-scale", "zen startpage --sp-radius-scale"), phase=2),
+    CornerTarget("home/dot_config/zen/startpage/index.html.tmpl", _render_css_radius_scale("--sp-radius-scale", "zen startpage --sp-radius-scale"), phase=2),
 )
 
 
@@ -481,7 +481,8 @@ def _apply_runtime_target(
 
     changed = False
 
-    # GlazeWM config is a .tmpl — patch the deployed rendered file in-place so template vars stay intact
+    # .tmpl files under home/ — patch deployed rendered file in-place when no palette override is active,
+    # or expand chezmoi template variables when rendering from source so raw {{ ... }} never leaks.
     if target.rel == "home/dot_glzr/glazewm/config.yaml.tmpl":
         dst = home_dir / ".glzr" / "glazewm" / "config.yaml"
         if dst.is_file():
@@ -492,15 +493,29 @@ def _apply_runtime_target(
                 changed = True
         return changed
 
-    if (home_dir / ".config" / "colors" / "palette.local.json").is_file():
-        script_dir = str(Path(__file__).resolve().parent)
-        if script_dir not in sys.path:
-            sys.path.insert(0, script_dir)
-        import palette_runtime as pr
+    has_palette_override = (home_dir / ".config" / "colors" / "palette.local.json").is_file()
+    if target.rel.endswith(".tmpl") and not has_palette_override:
+        dst = _home_target_path(target.rel, home_dir)
+        if dst is not None and dst.is_file():
+            cur, eol, bom = read_text_preserve(dst)
+            updated = target.render(cur, style)
+            if updated != cur:
+                write_text_preserve(dst, updated, eol, bom)
+                changed = True
+            return changed
+
+    script_dir = str(Path(__file__).resolve().parent)
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    import palette_runtime as pr
+
+    if has_palette_override:
         src_text, eol, bom = pr.render_active_palette_source(root, target.rel, home_dir)
     else:
         src_text, eol, bom = read_text_preserve(src)
     rendered = target.render(src_text, style)
+    if target.rel.endswith(".tmpl"):
+        rendered = pr._expand_chezmoi_template(rendered, root, home_dir)
 
     if target.rel == "extras/flow-launcher/Themes/Rose Pine Nebula.xaml":
         scoop = Path(os.environ.get("SCOOP", str(home_dir / "scoop"))) if home_dir == Path.home() else (home_dir / "scoop")
@@ -585,10 +600,11 @@ def _render_expected_baseline(root: Path, target: CornerTarget, home_dir: Path) 
         )
         if "{{" in rendered:
             chezmoi_exe = shutil.which("chezmoi")
-            dst = _home_target_path(target.rel, home_dir)
-            if chezmoi_exe and dst is not None:
+            if chezmoi_exe:
+                src_root = root if (root / ".chezmoiroot").is_file() else REPO_ROOT
                 res = subprocess.run(
-                    [chezmoi_exe, "cat", str(dst)],
+                    [chezmoi_exe, "execute-template", "--source", str(src_root), "--working-tree", str(src_root)],
+                    input=rendered.encode("utf-8"),
                     capture_output=True,
                     creationflags=CREATE_NO_WINDOW,
                     check=False,

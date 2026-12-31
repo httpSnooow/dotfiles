@@ -12,7 +12,7 @@ from palette_lib import PaletteError
 
 from .core import _recolor_with_key
 
-ZEN_STARTPAGE_REL = "home/dot_config/zen/startpage/index.html"
+ZEN_STARTPAGE_REL = "home/dot_config/zen/startpage/index.html.tmpl"
 ZEN_STARTPAGE_LABEL_RE = re.compile(r'(<span id="palette-label">)([^<]*)(</span>)')
 WEZTERM_REL = "home/dot_wezterm.lua"
 STARSHIP_REL = "home/dot_config/starship.toml"

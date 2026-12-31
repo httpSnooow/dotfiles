@@ -85,3 +85,8 @@
 
 [include]
 	path = ~/.gitconfig.local
+{{- if eq (get . "profile" | default "personal") "work" }}
+
+[include]
+	path = ~/.gitconfig.work
+{{- end }}

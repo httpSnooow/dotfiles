@@ -113,7 +113,7 @@
    "base.background base.surface base.overlay base.muted base.subtle base.text accent.rose accent.iris accent.foam accent.pine accent.gold accent.love"
   ]
  ],
- "home/dot_config/fastfetch/config.jsonc": [
+ "home/dot_config/fastfetch/config.jsonc.tmpl": [
   [
    "hex6",
    "accent.foam base.text base.muted accent.rose base.muted accent.love accent.gold accent.rose accent.pine accent.foam accent.iris"
@@ -217,7 +217,7 @@
    "base.overlay accent.rose base.text base.text accent.rose base.overlay base.text base.text accent.rose base.text base.text accent.rose accent.rose accent.rose base.text base.text"
   ]
  ],
- "home/dot_config/zen/startpage/index.html": [
+ "home/dot_config/zen/startpage/index.html.tmpl": [
   [
    "hex6",
    "base.background base.surface base.overlay base.muted base.subtle base.text accent.love accent.gold accent.rose accent.pine accent.foam accent.iris"

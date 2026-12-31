@@ -99,7 +99,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
   - **Links externos + GlazeWM cloak:** `user.js.tmpl` define `browser.link.open_newwindow = 3`, `browser.link.open_newwindow.override.external = 3` e `widget.prefer_windows_on_current_virtual_desktop = false` para reusar a janela existente mesmo quando ocultada por DWM cloak em outro workspace.
 - **Extras do Zen:**
   - `home/dot_config/zen/vimium-options.json` (CSS de hints palette-synced)
-  - `home/dot_config/zen/startpage/index.html` (startpage offline palette-synced)
+  - `home/dot_config/zen/startpage/index.html.tmpl` (startpage offline palette-synced e parametrizada)
   - `extras/zen/apply-zen-spaces.py` (sincronia de workspaces, search shortcuts e Space Routing)
 - **Teste:** `scripts/test_zen_setup.py`.
 

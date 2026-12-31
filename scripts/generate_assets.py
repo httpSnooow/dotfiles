@@ -64,7 +64,7 @@ LAYERS: list[dict] = [
         "lines": [
             "Keyboard-first tiling via GlazeWM (Alt+HJKL)",
             "with YASB, Flow Launcher, tacky-borders,",
-            "16 C#/C daemons, 53 Windhawk mods & PowerToys.",
+            "15 C#/C daemons, 53 Windhawk mods & PowerToys.",
         ],
         "pills": [
             ("GlazeWM", "rose"),
@@ -341,7 +341,7 @@ def render_hero(mode: str, nebula: dict[str, dict[str, str]]) -> str:
         f'  <!-- Left column: Identity -->\n'
         f'  <text x="30" y="142" class="mono" font-size="24" font-weight="700" letter-spacing="-0.4" fill="{t["text"]}">dotfiles</text>\n'
         f'  <text x="30" y="166" class="mono" font-size="12.5" font-weight="600" fill="{subtitle_color}">Windows 11 · {_esc(palette_name)} · 9 Palettes</text>\n'
-        f'  <text x="30" y="193" class="mono" font-size="11.5" fill="{t["subtle"]}">Keyboard-First · 16 Native GlazeWM Daemons</text>\n'
+        f'  <text x="30" y="193" class="mono" font-size="11.5" fill="{t["subtle"]}">Keyboard-First · 15 Native GlazeWM Daemons</text>\n'
         f'  <text x="30" y="212" class="mono" font-size="11.5" fill="{t["subtle"]}">17 Dark/Light Modes · Out-of-Git Live Sync</text>\n\n'
         f'{dot_markup}\n\n'
         f'  <!-- Right column: Environment dossier -->\n'
@@ -708,9 +708,9 @@ def generate_social_preview_png(
 
     # 3 crisp feature pillars
     features = [
-        (iris, "GlazeWM + YASB + 16 C#/C Daemons", "hyprexpo overview, animations, OSD & scratchpads"),
+        (iris, "GlazeWM + YASB + 15 C#/C Daemons", "hyprexpo overview, animations, OSD & scratchpads"),
         (gold, "9 Palettes × 17 Dark/Light Live", "out-of-git Alt+Shift+T sync across ~50 targets"),
-        (pine, "chezmoi + Scoop · Zero-UAC", "reproducible setup, CI-verified & 41 test suites"),
+        (pine, "chezmoi + Scoop · Zero-UAC", "reproducible setup, CI-verified & 42 test suites"),
     ]
     fy = 268
     for dot_col, head, sub in features:

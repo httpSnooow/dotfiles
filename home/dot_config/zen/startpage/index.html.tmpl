@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <title>~/zen — httpSnooow</title>
+    <title>~/zen — {{ get . "github_user" | default .chezmoi.username }}</title>
     <style>
       /* =====================================================================
        * Zen Startpage — Terminal Dossier (Rosé Pine × Nebula)
@@ -451,7 +451,7 @@
       <section class="hero" aria-label="Identity">
         <div class="prompt" aria-hidden="true">
           <div>
-            <span class="p-bracket">┌[</span><span class="p-user">gui</span><span class="p-bracket">]</span>
+            <span class="p-bracket">┌[</span><span class="p-user">{{ get . "prompt_user" | default .chezmoi.username }}</span><span class="p-bracket">]</span>
             <span class="p-muted"> on </span><span class="p-branch">zen</span>
           </div>
           <div>
@@ -469,7 +469,7 @@
             <span class="swatch" style="background: var(--iris)"></span>
           </span>
           <span>|</span>
-          <span>httpSnooow</span>
+          <span>{{ get . "github_user" | default .chezmoi.username }}</span>
           <span>|</span>
           <span>prefixes: gh · ghs · lc · cf · kt · sb · pg · n4j · cve · htb · mdn · yt · tw</span>
         </div>
@@ -497,7 +497,7 @@
             <span class="space-key">^⌥1</span>
           </div>
           <ul class="link-list">
-            <li><a href="https://github.com/httpSnooow"><span>GitHub</span><span class="link-hint">gh</span></a></li>
+            <li><a href="https://github.com/{{ get . "github_user" | default "" }}"><span>GitHub</span><span class="link-hint">gh</span></a></li>
             <li><a href="https://guideus.tech"><span>Portfolio</span><span class="link-hint">web</span></a></li>
             <li><a href="http://localhost:5173"><span>Localhost :5173</span><span class="link-hint">vite</span></a></li>
             <li><a href="http://localhost:3000"><span>Localhost :3000</span><span class="link-hint">api</span></a></li>

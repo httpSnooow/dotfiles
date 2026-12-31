@@ -168,7 +168,7 @@ def test_zen_custom_keys_and_vimium_stack_engines():
 
 
 def test_zen_startpage_offline_palette_and_no_emojis(palette, allowed_hexes):
-    html = (ZEN_CONFIG / "startpage" / "index.html").read_text(encoding="utf-8")
+    html = (ZEN_CONFIG / "startpage" / "index.html.tmpl").read_text(encoding="utf-8")
 
     # Zero external stylesheet/script CDN imports
     assert "https://cdn." not in html
@@ -183,7 +183,8 @@ def test_zen_startpage_offline_palette_and_no_emojis(palette, allowed_hexes):
     for marker in (
         "~/zen/startpage",
         f'<span id="palette-label">{expected_badge}</span>',
-        "httpSnooow",
+        "github_user",
+        "prompt_user",
         "Dev",
         "Work",
         "Study",

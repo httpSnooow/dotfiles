@@ -9,14 +9,16 @@ Thanks for your interest in contributing! Whether you want to add a new color pa
    git clone https://github.com/<your-user>/dotfiles.git
    cd dotfiles
    ```
-2. **Install Python dev tools** (pinned in [`pyproject.toml`](./pyproject.toml)):
+2. **Install Python dev tools** (pinned in [`pyproject.toml`](./pyproject.toml)) and enable the local `gitleaks` pre-commit hook:
    ```powershell
    python -m pip install -e ".[dev]"
+   just setup-hooks
    ```
 3. **Run the full verification suite** before opening a PR:
    ```powershell
-   just check   # palette parity, pytest, 16 C# test suites, templates & gitleaks
+   just check   # palette parity, pytest, 15 C# test suites, templates, E2E apply & gitleaks
    just lint    # ruff check
+   just lint-ps # PSScriptAnalyzer
    ```
 
 ## Adding a New Color Palette (Great First PR!)

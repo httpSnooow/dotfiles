@@ -327,8 +327,10 @@ if (Test-ComponentChanged "codex") {
     }
 }
 
-# 13. Wallpaper Engine profiles sync (links all managed presets to ~/Pictures/wallpapers/)
-if (Test-ComponentChanged "wallpapers") {
+# 13. Wallpaper Engine profiles sync (links all managed presets to ~/Pictures/wallpapers/; skipped on work profile)
+{{- $profile := get . "profile" | default "personal" }}
+$dotfilesProfile = {{ $profile | quote }}
+if (($dotfilesProfile -ne "work") -and (Test-ComponentChanged "wallpapers")) {
     $weSyncScript = Join-Path $extrasRoot "wallpaper-engine\sync-profiles.ps1"
     if (Test-Path $weSyncScript) {
         try {

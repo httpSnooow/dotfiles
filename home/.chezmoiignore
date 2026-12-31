@@ -25,6 +25,12 @@ AppData/Local/nvim/Session.vim
 AppData/Local/nvim/spell/*.spl
 AppData/Local/nvim/spell/*.add.spl
 AppData/Local/nvim/assets/*.png
+{{- $profile := get . "profile" | default "personal" -}}
+{{- if eq $profile "work" }}
+
+# Personal leisure/chat apps excluded on work machines (profile = "work")
+AppData/Roaming/Vencord/**
+{{- end }}
 {{- $includeAiRules := eq (get . "github_user" | default "") "httpSnooow" -}}
 {{- if hasKey . "include_personal_ai_rules" -}}
 {{-   $includeAiRules = .include_personal_ai_rules -}}

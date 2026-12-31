@@ -495,7 +495,7 @@ JSON_TARGETS = [
     "home/dot_glzr/focus-trail/config.json",
     "home/dot_glzr/window-animations/config.json",
     "home/dot_agy-powerline/statusline.config.json",
-    "home/dot_config/fastfetch/config.jsonc",
+    "home/dot_config/fastfetch/config.jsonc.tmpl",
 ]
 
 
@@ -516,7 +516,7 @@ def test_json_targets_registered_and_valid_after_render(rel):
     "extras/powertoys/CmdPal/settings.json",
     "home/dot_glzr/window-animations/config.json",
     "home/dot_agy-powerline/statusline.config.json",
-    "home/dot_config/fastfetch/config.jsonc",
+    "home/dot_config/fastfetch/config.jsonc.tmpl",
 ])
 def test_json_targets_exact_parity(rel):
     p = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palette.yaml")
@@ -607,7 +607,7 @@ CSS_TARGETS = [
     "extras/zen/profile/chrome/userContent.css",
     "extras/zen/profile/chrome/rose-pine-devtools.css",
     "extras/zen/profile/chrome/rose-pine-web.css",
-    "home/dot_config/zen/startpage/index.html",
+    "home/dot_config/zen/startpage/index.html.tmpl",
     "home/dot_config/yasb/styles.css",
 ]
 
@@ -638,7 +638,7 @@ def test_css_approved_unifications_applied():
 
 
 def test_zen_startpage_syncs_palette_badge_label(tmp_path):
-    rel = "home/dot_config/zen/startpage/index.html"
+    rel = "home/dot_config/zen/startpage/index.html.tmpl"
     target = next(t for t in pt.TARGETS if t.rel == rel)
     text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
 
@@ -985,7 +985,7 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
         "home/dot_config/copyq/rose-pine-nebula.ini",
         "home/dot_config/copyq/nebula-items.css",
         "home/dot_config/vscode/custom.css",
-        "home/dot_config/zen/startpage/index.html",
+        "home/dot_config/zen/startpage/index.html.tmpl",
         "home/dot_config/zen/vimium-options.json",
         "home/dot_config/yasb/styles.css",
         "home/dot_config/mousemaster/mousemaster.properties",
@@ -1126,7 +1126,7 @@ def test_paper_minimal_light_solid_roundtrip_restores_dark_byte_for_byte(tmp_pat
     agy_cli = json.loads((tmp_path / "home/dot_gemini/antigravity-cli/themes/palette-sync.json").read_text(encoding="utf-8"))
     assert agy_cli["light"] is True
 
-    startpage = (tmp_path / "home/dot_config/zen/startpage/index.html").read_text(encoding="utf-8")
+    startpage = (tmp_path / "home/dot_config/zen/startpage/index.html.tmpl").read_text(encoding="utf-8")
     assert '<span id="palette-label">paper · minimal</span>' in startpage
 
     # Switch back to rose-pine-nebula: EVERY target must match the dark snapshot

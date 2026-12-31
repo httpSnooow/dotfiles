@@ -4,11 +4,14 @@ Automated capture scripts for generating consistent, DPI-aware screenshots and G
 
 ## Screenshots (`scripts/capture-showcase.ps1`)
 
-Captures crisp WebP (or PNG) screenshots into `assets/screenshots/` on an isolated GlazeWM workspace without touching your open windows:
+Captures crisp WebP (or PNG) screenshots into gitignored `assets/screenshots/` on an isolated GlazeWM workspace without touching your open windows, then publishes them to the orphan [`media`](https://github.com/httpSnooow/dotfiles/tree/media/screenshots) branch so `main` stays lean:
 
 ```powershell
 # All 10 scenes (7 core + overview, control-center, explorer) & refresh social-preview.png
 just screenshots
+
+# Publish updated WebPs to the orphan `media` branch (served in README.md)
+just publish-media
 
 # Only the 7 core README scenes
 pwsh -File scripts/capture-showcase.ps1 -Shot core -AutoStage -RefreshAssets

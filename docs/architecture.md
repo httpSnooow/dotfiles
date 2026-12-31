@@ -7,22 +7,23 @@ This repository manages a reproducible, keyboard-first **Windows 11** environmen
 ```text
 dotfiles/
 ├── home/                         # chezmoi source root (.chezmoiroot) -> deployed into $HOME
-│   ├── .chezmoi.toml.tmpl        # Portable machine data (profile, git_name, git_email, opt-in flags, optional age)
-│   ├── .chezmoiexternal.toml.tmpl# Declarative SHA-256 external archives (wallpapers + AYU .msstyles)
-│   ├── .chezmoiignore            # Template-aware exclusions (machine-local files & opt-in personal AI rules for forks)
+│   ├── .chezmoi.toml.tmpl        # Portable machine data (profile personal/work, git_name, git_email, opt-in flags, optional age)
+│   ├── .chezmoiexternal.toml.tmpl# Declarative SHA-256 external binaries & archives (wallpapers, AYU .msstyles, tacky-borders, mousemaster)
+│   ├── .chezmoiignore            # Template-aware exclusions (machine-local files, work-profile Vencord skip & opt-in AI rules for forks)
 │   ├── .chezmoiscripts/          # Modular lifecycle hooks (05 packages, 10 extras, 20 glzr build, 30 OS themes, zz98/zz99 overlays)
 │   ├── .chezmoitemplates/        # Reusable partials (shared IDE settings + 6 modular PowerShell profile segments)
-│   ├── dot_config/               # XDG-style configs (palette.yaml, packages/winget.json, scoop/packages.json, yasb, starship, ...)
+│   ├── dot_config/               # XDG-style configs (palette.yaml, packages/{winget.json,configuration.dsc.yaml}, scoop/packages.json, ...)
 │   ├── dot_glzr/                 # Runtime WM configs only (GlazeWM config.yaml.tmpl + daemon JSON configs)
 │   └── AppData/                  # Windows AppData configs (Neovim, IDEs, Kanata, Vencord, Yazi, ...)
 ├── tools/
 │   ├── copyq/                    # Native Win32 CopyQ geometry & DWM rounded-corner helper (`copyq-geom.c`)
-│   └── glzr/                     # 15 native C#/C GlazeWM daemon & modal projects (src/, tests/, build.ps1)
+│   └── glzr/                     # 15 native C#/C GlazeWM daemon & modal projects (src/, tests/, build.ps1 — see ADR 0001)
 ├── extras/                       # Configs deployed outside $HOME (Zen profile template, Flow Launcher, PowerToys, Windhawk, Themes, ...)
-├── scripts/                      # Palette/corner sync engines (palette_targets/ package), PowerShell linter, E2E verifier, doctor & sync wrapper
+├── scripts/                      # Palette/corner sync engines (palette_targets/ package), PowerShell linter, E2E verifier, media publisher, doctor & sync wrapper
 ├── tests/                        # 27 pytest verification suites (configured in pyproject.toml)
-├── assets/                       # Auto-generated dark/light SVGs + WebP showcase screenshots
-├── .github/                      # SHA-pinned Windows CI, Dependabot (actions + pip), YAML Issue Forms, PR template & social preview
+├── assets/                       # Auto-generated dark/light SVGs (showcase WebP captures live on the orphan `media` branch)
+├── docs/                         # Architecture overview, troubleshooting runbook & ADRs (`docs/adr/`)
+├── .github/                      # Parallel SHA-pinned CI + automated Release workflow, Dependabot (actions + pip), YAML Issue Forms & PR template
 ├── SECURITY.md                   # Vulnerability disclosure policy & security design principles
 ├── CODE_OF_CONDUCT.md            # Contributor Covenant v2.1
 ├── CONTRIBUTING.md               # Contribution & new palette guide
@@ -43,20 +44,21 @@ dotfiles/
    - `home/.chezmoiscripts/run_after_zz98_apply-palette.ps1.tmpl` and `run_after_zz99_apply-corners.ps1.tmpl` re-apply active local overlays automatically after any `chezmoi apply`.
    - `scripts/dotfiles-sync.ps1` (`dots-status` / `dots-apply`) performs 3-way drift classification to distinguish genuine manual edits from active local overlays.
 
-3. **Declarative External Binary Assets**
-   - Heavy binary assets (wallpapers and base Niivu AYU `.msstyles`) are published in GitHub Release `assets-v1` and fetched declaratively by `home/.chezmoiexternal.toml.tmpl` with SHA-256 verification.
+3. **Declarative External Binaries & Lean `main` Branch**
+   - Heavy binary archives (`wallpapers`, base Niivu AYU `.msstyles`) and standalone Windows binaries (`tacky-borders`, `mousemaster`) are fetched declaratively by `home/.chezmoiexternal.toml.tmpl` with pinned URLs and SHA-256 checksums.
+   - Multi-MB showcase WebP screenshots & animated demos are published to the orphan `media` branch via `just publish-media` (`scripts/publish_media.py`), keeping `main` clones lightweight.
 
-4. **Zero-UAC Daily Operations**
-   - `bootstrap.ps1` runs in user-space so Scoop, chezmoi, CopyQ, and editor extensions never inherit elevated tokens.
+4. **Machine Profile (`personal` vs. `work`)**
+   - `home/.chezmoi.toml.tmpl` prompts for `profile` (`personal`/`work`, or `DOTFILES_PROFILE` env var).
+   - Setting `profile = "work"` excludes personal leisure/chat themes (`AppData/Roaming/Vencord/**` in `.chezmoiignore`), skips Wallpaper Engine syncing in `10_deploy-extras.ps1.tmpl`, and adds an optional `[include] path = ~/.gitconfig.work` block to `~/.gitconfig`.
+
+5. **Zero-UAC Daily Operations**
+   - `bootstrap.ps1` runs in user-space (and wires `git config core.hooksPath .githooks`) so Scoop, chezmoi, CopyQ, and editor extensions never inherit elevated tokens.
    - One-time Admin scripts (`extras/windhawk/setup-windhawk-ctl-acl.ps1`, `extras/windows-themes/setup-phase3-admin.ps1`) grant narrowly scoped ACLs so daily palette/corner/theme/lockscreen/menu switches run 100% zero-UAC while keeping security-sensitive targets (DWM, LockApp, `C:\ProgramData\Windhawk`) Admin-only.
 
-5. **Verification Pipeline**
-   - Run `just check` / `just lint` / `just lint-ps` locally (or via least-privilege, SHA-pinned GitHub Actions on `windows-latest`):
-     1. `gitleaks` secret scan (also enforced on every commit via `.githooks/pre-commit`)
-     2. `PSScriptAnalyzer` (`scripts/lint_powershell.ps1` + `.PSScriptAnalyzerSettings.psd1`, including `tools/glzr/*/build.ps1` and rendered `.chezmoiscripts/*.ps1.tmpl`)
-     3. `ruff check scripts/ tests/`
-     4. `python scripts/sync_palette.py --check`
-     5. `python scripts/verify_templates.py` (renders every `.tmpl` + `.chezmoiignore` and parses rendered PowerShell hooks via AST)
-     6. `python scripts/verify_e2e_apply.py` (executes `bootstrap.ps1 -DryRun` and full `chezmoi init --apply` in isolated fork & opt-in sandboxes)
-     7. `python scripts/run_csharp_tests.py` (compiles and executes all 15 C# unit test suites)
-     8. `pytest -q` (27 Python verification suites)
+6. **Parallel Verification Pipeline**
+   - Run `just check` / `just lint` / `just lint-ps` locally, or rely on the 3-job parallel, least-privilege, SHA-pinned GitHub Actions workflow:
+     - **`lint-and-security` (`ubuntu-latest`, fail-fast):** SHA-256 verified `gitleaks` & `actionlint`, `ruff check`, `sync_palette.py --check`, and offline `lychee` Markdown link checks.
+     - **`verify-powershell-and-csharp` (`windows-latest`):** cached `PSScriptAnalyzer` (`scripts/lint_powershell.ps1`), `verify_templates.py` (template + PowerShell AST), and `run_csharp_tests.py` (all 15 C# test suites).
+     - **`verify-python-and-e2e` (`windows-latest`):** `verify_e2e_apply.py` (`bootstrap.ps1 -DryRun` + full sandboxed `chezmoi init --apply` in `personal`/`work` & fork/opt-in modes) and `pytest -q` (27 Python verification suites).
+   - See [ADR 0001](./adr/0001-native-csc-glzr-monorepo.md) for the rationale behind the `tools/glzr/` monorepo & zero-SDK `csc.exe` toolchain, and [`docs/troubleshooting.md`](./troubleshooting.md) for operational runbooks.

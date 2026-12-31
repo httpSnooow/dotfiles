@@ -156,6 +156,13 @@ function Initialize-DotfilesRepo {
         }
         Write-Success "Initialized chezmoi repository"
     }
+
+    if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $chezmoiSrc ".githooks"))) {
+        git -C $chezmoiSrc config core.hooksPath .githooks 2>$null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Success "Configured Git hooks path (.githooks/pre-commit)"
+        }
+    }
 }
 
 # ---------------------------------------------------------------------------
@@ -311,7 +318,7 @@ function Apply-Dotfiles {
 # 5. Bootstrap-only external tools & plugins (not managed by chezmoi hooks)
 # ---------------------------------------------------------------------------
 function Install-ExternalTools {
-    Write-Step "Installing standalone tools & app plugins (tacky-borders, mousemaster, Vencord, Yazi, TUIs, agy)..."
+    Write-Step "Installing standalone tools & app plugins (AutoHideMouseCursor, Vencord, Yazi, TUIs, agy)..."
     $repoRoot = Get-RepoRoot
     $extrasRoot = Join-Path $repoRoot "extras"
 
@@ -338,26 +345,9 @@ function Install-ExternalTools {
         [Environment]::SetEnvironmentVariable("BAT_CONFIG_DIR", $batCfgDir, "User")
     }
 
-    # tacky-borders — gradient window borders (autostart via GlazeWM)
-    $tbDir = Join-Path $env:USERPROFILE ".glzr\tacky-borders"
-    $tbExe = Join-Path $tbDir "tacky-borders.exe"
-    if (-not (Test-Path $tbExe)) {
-        try {
-            New-Item -ItemType Directory -Force -Path $tbDir | Out-Null
-            $tbRel = Invoke-RestMethod -Uri "https://api.github.com/repos/luke-you/tacky-borders/releases/latest" -Headers @{ "User-Agent" = "dotfiles-bootstrap" }
-            $tbAsset = $tbRel.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
-            if ($tbAsset) {
-                $tbZip = Join-Path $tbDir $tbAsset.name
-                Invoke-WebRequest -Uri $tbAsset.browser_download_url -OutFile $tbZip
-                Expand-Archive -Path $tbZip -DestinationPath $tbDir -Force
-                Write-Success "Downloaded tacky-borders to $tbExe (autostart via GlazeWM)"
-            }
-        } catch {
-            Write-Warn "Failed to download tacky-borders — download manually from https://github.com/luke-you/tacky-borders/releases/latest"
-        }
-    }
-
-    # AutoHideMouseCursor — hides idle cursor (autostart via GlazeWM)
+    # tacky-borders & mousemaster binaries are fetched declaratively with SHA-256 verification
+    # via home/.chezmoiexternal.toml.tmpl during `chezmoi apply`.
+    # AutoHideMouseCursor uses an unversioned rolling URL on softwareok.com, so it remains here.
     $ahDir = Join-Path $env:USERPROFILE ".local\bin\AutoHideMouseCursor"
     $ahExe = Join-Path $ahDir "AutoHideMouseCursor.exe"
     if (-not (Test-Path $ahExe)) {
@@ -369,19 +359,6 @@ function Install-ExternalTools {
             Write-Success "Downloaded AutoHideMouseCursor to $ahExe (autostart via GlazeWM)"
         } catch {
             Write-Warn "Failed to download AutoHideMouseCursor — download manually from https://www.softwareok.com/?seite=Microsoft/AutoHideMouseCursor"
-        }
-    }
-
-    # Mousemaster — global cursor/hint navigation via Meh (autostart via GlazeWM)
-    $mmDir = Join-Path $env:USERPROFILE ".local\bin\mousemaster"
-    $mmExe = Join-Path $mmDir "mousemaster.exe"
-    if (-not (Test-Path $mmExe)) {
-        try {
-            New-Item -ItemType Directory -Force -Path $mmDir | Out-Null
-            Invoke-WebRequest -Uri "https://github.com/petoncle/mousemaster/releases/latest/download/mousemaster.exe" -OutFile $mmExe
-            Write-Success "Downloaded mousemaster to $mmExe (autostart via GlazeWM)"
-        } catch {
-            Write-Warn "Failed to download mousemaster.exe — download manually from https://github.com/petoncle/mousemaster/releases/latest"
         }
     }
 
@@ -641,8 +618,8 @@ if ($DryRun) {
     Write-Step "Dry-run plan (no changes will be made):"
     Write-Host "  RepoUrl        : $RepoUrl" -ForegroundColor DarkGray
     Write-Host "  Packages       : $(if ($SkipPackages) { 'SKIPPED (-SkipPackages)' } else { 'Install Scoop + chezmoi + packages.json + winget.json + PSFzf' })" -ForegroundColor DarkGray
-    Write-Host "  Dotfiles       : chezmoi init + chezmoi apply (deploys home/, extras/, 15 C#/C daemons & OS themes)" -ForegroundColor DarkGray
-    Write-Host "  External Tools : $(if ($SkipExtras) { 'SKIPPED (-SkipExtras)' } else { 'tacky-borders, AutoHideMouseCursor, mousemaster, Flow/Yazi/agy plugins, Vencord, TUIs' })" -ForegroundColor DarkGray
+    Write-Host "  Dotfiles       : chezmoi init + chezmoi apply (deploys home/, SHA-256 externals, extras/, 15 C#/C daemons & OS themes)" -ForegroundColor DarkGray
+    Write-Host "  External Tools : $(if ($SkipExtras) { 'SKIPPED (-SkipExtras)' } else { 'AutoHideMouseCursor, Flow/Yazi/agy plugins, Vencord, TUIs' })" -ForegroundColor DarkGray
     Write-Host "  Extensions     : $(if ($SkipExtensions) { 'SKIPPED (-SkipExtensions)' } else { 'VS Code & Antigravity IDE extensions' })" -ForegroundColor DarkGray
     Write-Host "  Admin ACLs     : $(if ($RunAdminSetup) { 'ENABLED (-RunAdminSetup)' } else { 'OPT-IN (pass -RunAdminSetup)' })" -ForegroundColor DarkGray
     Write-Host ""
