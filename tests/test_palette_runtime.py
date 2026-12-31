@@ -19,6 +19,27 @@ import sync_palette as sp  # noqa: E402
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
+@pytest.mark.parametrize("overlay", ["palette", "corners"])
+def test_work_overlays_leave_vencord_untouched(tmp_path, overlay):
+    cfg = tmp_path / ".config/chezmoi/chezmoi.toml"
+    cfg.parent.mkdir(parents=True)
+    cfg.write_text('[data]\nprofile = "work"\n', encoding="utf-8")
+    rel = "AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css"
+    theme = tmp_path / rel
+    theme.parent.mkdir(parents=True)
+    theme.write_bytes(b"local")
+    if overlay == "palette":
+        targets = [t for t in pt.TARGETS if t.rel == f"home/{rel}"]
+        assert targets
+        assert pr.apply_runtime(REPO_ROOT, "gruvbox-dark", home_dir=tmp_path, files_only=True, targets=targets) == 0
+    else:
+        targets = tuple(t for t in sc.TARGETS if t.rel == f"home/{rel}")
+        assert targets
+        assert sc.apply_runtime(REPO_ROOT, "square", home_dir=tmp_path, files_only=True, targets=targets) == 0
+    assert theme.read_bytes() == b"local"
+    assert rel not in pr.load_runtime_hashes(tmp_path)
+
+
 def _setup_sandbox(tmp_path: pathlib.Path, *, full_optional_dirs: bool = True) -> tuple[pathlib.Path, pathlib.Path]:
     """Create an isolated repo pinned to gruvbox-dark baseline + fake $HOME."""
     repo = tmp_path / "repo"

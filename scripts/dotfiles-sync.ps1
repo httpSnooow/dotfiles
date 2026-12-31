@@ -77,7 +77,7 @@ if (-not $chezmoiCmd) {
     exit 1
 }
 
-$statusRes = Invoke-Capture -Exe $chezmoiCmd.Source -Arguments @("status", "--exclude", "scripts")
+$statusRes = Invoke-Capture -Exe $chezmoiCmd.Source -Arguments @("status")
 if ($statusRes.ExitCode -ne 0) {
     $err = if ($statusRes.Stderr.Trim()) { $statusRes.Stderr.Trim() } else { $statusRes.Stdout.Trim() }
     [Console]::Error.WriteLine("chezmoi status failed: $err")

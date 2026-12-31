@@ -1,0 +1,12 @@
+{{- $entries := list -}}
+{{- range glob (joinPath . "*") | sortAlpha -}}
+    {{- $item := lstat . -}}
+    {{- if and (ne $item.name "__pycache__") (ne $item.name ".git") -}}
+        {{- if $item.isDir -}}
+            {{- $entries = append $entries (list "dir" $item.name (includeTemplate "tree-hash" .)) -}}
+        {{- else if eq $item.type "file" -}}
+            {{- $entries = append $entries (list "file" $item.name (include . | sha256sum)) -}}
+        {{- end -}}
+    {{- end -}}
+{{- end -}}
+{{- $entries | toJson | sha256sum -}}

@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -228,6 +229,19 @@ _INCLUDE_TEMPLATE_RE = re.compile(
     r'\{\{-?\s*includeTemplate\s+"([^"]+)"\s+\.\s*(?:\|\s*trimPrefix\s+"\\ufeff"\s*)?-?\}\}'
 )
 _INCLUDE_FILE_RE = re.compile(r'\{\{-?\s*include\s+"([^"]+)"(?:\s*\|\s*trimPrefix\s+"\\ufeff")?\s*-?\}\}')
+
+
+def allows_vencord(home: Path) -> bool:
+    """Respect the same personal profile opt-in as the installer."""
+    config = home / ".config/chezmoi/chezmoi.toml"
+    try:
+        data = tomllib.loads(config.read_text(encoding="utf-8-sig")).get("data", {})
+    except FileNotFoundError:
+        data = {}
+    except (OSError, tomllib.TOMLDecodeError):
+        print("WARNING  Cannot read chezmoi profile. Skipping Vencord.", file=sys.stderr)
+        return False
+    return data.get("profile", os.environ.get("DOTFILES_PROFILE") or "personal") == "personal"
 
 
 def _home_relative_path(rel: str) -> str | None:
@@ -603,7 +617,10 @@ def apply_runtime(
 
     scoop = _scoop_dir(home_dir)
 
+    include_vencord = allows_vencord(home)
     for target in pt.TARGETS if targets is None else targets:
+        if not include_vencord and target.rel.startswith("home/AppData/Roaming/Vencord/"):
+            continue
         if not (target.rel.startswith("home/") or target.rel.startswith("extras/")):
             # Docs & showcase SVGs belong strictly to the Git repository baseline
             continue
@@ -890,7 +907,7 @@ def filter_non_local_drift(
 
 
 def classify_chezmoi_status(root: Path, home_dir: Path, status_lines: list[str]) -> dict[str, list[str]]:
-    """Classify `chezmoi status --exclude scripts` lines into genuine $HOME conflicts vs pending repo updates."""
+    """Classify local conflicts, pending repo updates and conditional hooks."""
     import sync_corners as sc
 
     preset_path, _ = resolve_active_preset_path(root, home_dir)
@@ -931,6 +948,12 @@ def classify_chezmoi_status(root: Path, home_dir: Path, status_lines: list[str])
         if not norm:
             continue
         norm_low = norm.lower()
+
+        if col1 == "R" and norm_low in {
+            ".chezmoiscripts/zz98_apply-palette.ps1",
+            ".chezmoiscripts/zz99_apply-corners.ps1",
+        }:
+            continue
 
         # Column 0 == ' ': pure repo -> $HOME pending update (no local $HOME edit)
         if col0 == " ":

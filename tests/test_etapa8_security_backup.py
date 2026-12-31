@@ -3,11 +3,27 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import shutil
 import subprocess
+import tomllib
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def test_age_encryption_is_opt_in_at_toml_root():
+    tmpl = (REPO_ROOT / "home/.chezmoi.toml.tmpl").read_bytes()
+    for recipient in ("", "dummy-public-recipient"):
+        result = subprocess.run(
+            ["chezmoi", "execute-template", "--init", "--source", REPO_ROOT, "--working-tree", REPO_ROOT],
+            input=tmpl, capture_output=True, timeout=10, check=True,
+            env={**os.environ, "DOTFILES_AGE_RECIPIENT": recipient},
+        )
+        config = tomllib.loads(result.stdout.decode("utf-8-sig"))
+        assert config.get("encryption") == ("age" if recipient else None)
+        assert config["diff"] == {"pager": "delta"}
+        assert config.get("age", {}).get("recipient", "") == recipient
 
 
 def test_etapa8_tools_tracked_across_manifests_and_doctor():
@@ -23,10 +39,6 @@ def test_etapa8_tools_tracked_across_manifests_and_doctor():
     doc = (REPO_ROOT / "scripts" / "dots-doctor.ps1").read_text(encoding="utf-8")
     for tool in ('"age"', '"sops"', '"restic"'):
         assert tool in doc
-
-    chezmoi_tmpl = (REPO_ROOT / "home" / ".chezmoi.toml.tmpl").read_text(encoding="utf-8")
-    assert 'encryption = "age"' in chezmoi_tmpl
-    assert "DOTFILES_AGE_RECIPIENT" in chezmoi_tmpl
 
     profile = "\n".join(
         p.read_text(encoding="utf-8-sig")

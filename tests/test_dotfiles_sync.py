@@ -65,7 +65,8 @@ def _make_chezmoi_shim(tmp_path: pathlib.Path, status_lines: list[str]) -> tuple
         'if "%1"=="status" (',
     ]
     for ln in status_lines:
-        lines.append(f"  echo {ln}")
+        guard = 'if not "%3"=="scripts" ' if ln.startswith(" R ") else ""
+        lines.append(f"  {guard}echo {ln}")
     lines += [
         "  exit /b 0",
         ")",
@@ -171,6 +172,26 @@ def test_dotfiles_sync_ps1_status_noop_apply_and_conflict_block(tmp_path: pathli
     ap_forced = _run_dotfiles_sync(["-Action", "Apply", "-Force", "-RepoRoot", str(REPO_ROOT), "-HomeDir", str(fake_home)], env_extra=env_conflict)
     assert ap_forced.returncode == 0, ap_forced.stderr
     assert marker3.is_file() and "--force" in marker3.read_text(encoding="utf-8")
+
+
+def test_script_only_apply_ignores_always_run_overlays_but_runs_changed_hooks(tmp_path):
+    overlays = [" R .chezmoiscripts/zz98_apply-palette.ps1", r" R .chezmoiscripts\zz99_apply-corners.ps1"]
+    args = ["-Action", "Apply", "-HomeDir", str(tmp_path)]
+    env, marker = _make_chezmoi_shim(tmp_path, overlays)
+    assert _run_dotfiles_sync(args, env).returncode == 0
+    assert not marker.exists()
+
+    hook = " R .chezmoiscripts/20_build-glzr.ps1"
+    env, marker = _make_chezmoi_shim(tmp_path, [*overlays, hook])
+    status = _run_dotfiles_sync(["-Action", "Status", "-HomeDir", str(tmp_path)], env)
+    assert status.returncode == 0
+    assert "20_build-glzr.ps1" in status.stdout and "zz98" not in status.stdout
+    assert _run_dotfiles_sync(args, env).returncode == 0
+    assert marker.is_file()
+    marker.unlink()
+    env, marker = _make_chezmoi_shim(tmp_path, [hook, "MM .gitconfig"])
+    assert _run_dotfiles_sync(args, env).returncode == 2
+    assert not marker.exists()
 
 
 def test_powershell_profile_wires_dots_helpers():

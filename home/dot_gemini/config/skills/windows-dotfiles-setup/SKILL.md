@@ -39,7 +39,8 @@ Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário.
 1. **Nunca edite apenas o arquivo deployado em `$HOME` ou `scoop\persist`.** Sempre edite a fonte em `home/`, `tools/glzr/` ou `extras/` e aplique via `dots-apply` / `chezmoi apply -v` (exceto quando o usuário pedir explicitamente um teste rápido temporário).
 2. **Hooks modulares em `home/.chezmoiscripts/` usam hashes SHA-256 explícitos:**
    - Estado salvo em `%LOCALAPPDATA%\chezmoi-theme-sync\state.json`.
-   - Em `20_build-glzr.ps1.tmpl`, arquivos novos em `tools/glzr/<proj>/src/*` são detectados automaticamente via `glob`; para novos arquivos em `extras/`, registre o hash em `10_deploy-extras.ps1.tmpl` ou `30_sync-os-themes.ps1.tmpl`.
+   - O hook 20 detecta fontes em `tools/glzr/<proj>/src/*` via `glob`. O hook 10 usa `tree-hash` para o perfil do Zen, o plugin KeybindCheatsheet, mpv e Sioyek. Nos demais destinos de `extras/`, registre o hash no hook 10 ou 30.
+   - `dots-status` inclui hooks condicionais pendentes e ignora os dois overlays permanentes. O perfil `work` preserva o Vencord existente e pula sua instalação, configuração e atualização visual.
 3. **Arquivos em `home/.chezmoiignore` são intencionalmente ignorados no apply:**
    - `AppData/Roaming/{Code,Antigravity IDE}/User/extensions.json`
    - `.claude/settings.json`, `.config/scoop/config.json`, `AppData/Roaming/Vencord/settings/settings.json`

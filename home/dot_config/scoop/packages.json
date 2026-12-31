@@ -1,5 +1,5 @@
 {
-  "_readme": "Lista de pacotes do setup. Instale todos de uma vez com: foreach ($app in (Get-Content packages.json | ConvertFrom-Json).apps) { scoop install \"$($app.Source)/$($app.Name)\" }",
+  "_readme": "Use bootstrap.ps1 para instalar os pacotes do perfil ativo. Sem Profile, o pacote vale para personal e work.",
   "apps": [
     { "Source": "main",       "Name": "7zip"                 },
     { "Source": "main",       "Name": "ast-grep"             },
@@ -38,7 +38,7 @@
     { "Source": "main",       "Name": "fzf"                  },
     { "Source": "main",       "Name": "ripgrep"              },
     { "Source": "main",       "Name": "uv"                   },
-    { "Source": "main",       "Name": "vencord-installer-cli"},
+    { "Source": "main",       "Name": "vencord-installer-cli", "Profile": "personal" },
     { "Source": "main",       "Name": "xh"                   },
     { "Source": "main",       "Name": "yazi"                 },
     { "Source": "main",       "Name": "yq"                   },

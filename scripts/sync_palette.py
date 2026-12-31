@@ -71,7 +71,7 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
     mode.add_argument(
         "--classify-status",
         action="store_true",
-        help="read `chezmoi status --exclude scripts` lines from stdin and output JSON {conflicts, pending}",
+        help="read `chezmoi status` lines from stdin and output JSON {conflicts, pending}",
     )
     ap.add_argument("--auto-derived", action="store_true", help="preview with derived_mode=auto (only with --diff)")
     ap.add_argument("--respec", metavar="REL", help="regenerate the color spec of a target after a color was added/removed")

@@ -58,6 +58,9 @@
 {{- end -}}
 # Chezmoi configuration for Windows 11 (generated via .chezmoi.toml.tmpl)
 # Reference: https://chezmoi.io/reference/configuration-file/
+{{- if $ageRecipient }}
+encryption = "age"
+{{- end }}
 
 [git]
     autoCommit = false
@@ -66,8 +69,6 @@
 [diff]
     pager = "delta"
 {{- if $ageRecipient }}
-
-encryption = "age"
 
 [age]
     identity = {{ joinPath .chezmoi.homeDir ".config/sops/age/keys.txt" | quote }}

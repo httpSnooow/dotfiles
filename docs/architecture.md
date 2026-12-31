@@ -42,7 +42,8 @@ dotfiles/
    - `home/dot_config/colors/palette.yaml` and `home/dot_config/colors/palettes/*.yaml` define all 9 presets (plus dynamic `dawn` Light synthesis and OKLCH wallpaper extraction).
    - Live switches (`Alt+Shift+T`, `Ctrl+L`, `Ctrl+B`) write state strictly to untracked `~/.config/colors/{palette,corners}.local.json` and deploy rendered overlays directly to `$HOME` / Scoop / `%LOCALAPPDATA%\chezmoi-theme-sync\` — keeping `git status` 100% clean.
    - `home/.chezmoiscripts/run_after_zz98_apply-palette.ps1.tmpl` and `run_after_zz99_apply-corners.ps1.tmpl` re-apply active local overlays automatically after any `chezmoi apply`.
-   - `scripts/dotfiles-sync.ps1` (`dots-status` / `dots-apply`) performs 3-way drift classification to distinguish genuine manual edits from active local overlays.
+   - `scripts/dotfiles-sync.ps1` (`dots-status` / `dots-apply`) distinguishes manual edits, local overlays and pending updates. Conditional hooks count as pending even when they are the only changes. The always-run `zz98` and `zz99` overlays do not trigger an apply by themselves.
+   - The extras hook uses `home/.chezmoitemplates/tree-hash` to track file names and contents recursively in the Zen profile, KeybindCheatsheet plugin, mpv and Sioyek directories. The hook copies updated files and leaves obsolete destination files in place.
 
 3. **Declarative External Binaries & Lean `main` Branch**
    - Heavy binary archives (`wallpapers`, base Niivu AYU `.msstyles`) and standalone Windows binaries (`tacky-borders`, `mousemaster`) are fetched declaratively by `home/.chezmoiexternal.toml.tmpl` with pinned URLs and SHA-256 checksums.
@@ -50,7 +51,8 @@ dotfiles/
 
 4. **Machine Profile (`personal` vs. `work`)**
    - `home/.chezmoi.toml.tmpl` prompts for `profile` (`personal`/`work`, or `DOTFILES_PROFILE` env var).
-   - Setting `profile = "work"` excludes personal leisure/chat themes (`AppData/Roaming/Vencord/**` in `.chezmoiignore`), skips Wallpaper Engine syncing in `10_deploy-extras.ps1.tmpl`, and adds an optional `[include] path = ~/.gitconfig.work` block to `~/.gitconfig`.
+   - Both bootstrap and the package hook honor the optional `Profile` field in the Scoop manifest. Packages without that field are shared. The `work` profile skips the Vencord installer, Discord patching, settings and themes. Palette and corner updates read the profile from `~/.config/chezmoi/chezmoi.toml` and leave existing Vencord files untouched on work machines.
+   - The `work` profile also skips Wallpaper Engine profile sync and adds an optional `[include] path = ~/.gitconfig.work` block to `~/.gitconfig`.
 
 5. **Zero-UAC Daily Operations**
    - `bootstrap.ps1` runs in user-space (and wires `git config core.hooksPath .githooks`) so Scoop, chezmoi, CopyQ, and editor extensions never inherit elevated tokens.
@@ -60,5 +62,5 @@ dotfiles/
    - Run `just check` / `just lint` / `just lint-ps` locally, or rely on the 3-job parallel, least-privilege, SHA-pinned GitHub Actions workflow:
      - **`lint-and-security` (`ubuntu-latest`, fail-fast):** SHA-256 verified `gitleaks` & `actionlint`, `ruff check`, `sync_palette.py --check`, and offline `lychee` Markdown link checks.
      - **`verify-powershell-and-csharp` (`windows-latest`):** cached `PSScriptAnalyzer` (`scripts/lint_powershell.ps1`), `verify_templates.py` (template + PowerShell AST), and `run_csharp_tests.py` (all 15 C# test suites).
-     - **`verify-python-and-e2e` (`windows-latest`):** `verify_e2e_apply.py` (`bootstrap.ps1 -DryRun` + full sandboxed `chezmoi init --apply` in `personal`/`work` & fork/opt-in modes) and `pytest -q` (27 Python verification suites).
+     - **`verify-python-and-e2e` (`windows-latest`)** runs `bootstrap.ps1 -DryRun` and an isolated `chezmoi init --apply --exclude scripts,externals` for the personal and work profiles. Separate pytest cases exercise the bootstrap and package hook with temporary profiles and simulated installers.
    - See [ADR 0001](./adr/0001-native-csc-glzr-monorepo.md) for the rationale behind the `tools/glzr/` monorepo & zero-SDK `csc.exe` toolchain, and [`docs/troubleshooting.md`](./troubleshooting.md) for operational runbooks.

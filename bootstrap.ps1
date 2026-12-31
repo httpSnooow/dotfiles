@@ -191,7 +191,8 @@ function Install-ScoopManifest {
         return
     }
 
-    $apps = (Get-Content -Raw -Encoding UTF8 $packagesFile | ConvertFrom-Json).apps
+    $apps = @((Get-Content -Raw -Encoding UTF8 $packagesFile | ConvertFrom-Json).apps |
+        Where-Object { -not $_.Profile -or $_.Profile -eq $machineProfile })
     Write-Host "  Manifest declares $($apps.Count) packages" -ForegroundColor DarkGray
 
     $installedRaw = (scoop list 2>$null | Out-String)
@@ -296,7 +297,7 @@ function Apply-Dotfiles {
     Write-Step "Applying dotfiles, extras/, C#/C GlazeWM daemons & OS themes via chezmoi..."
     if (-not (Get-Command chezmoi -ErrorAction SilentlyContinue)) {
         Write-Err "chezmoi not found in PATH."
-        return
+        exit 1
     }
 
     # Package installation was already handled (or explicitly skipped) in step 3
@@ -308,6 +309,7 @@ function Apply-Dotfiles {
             Write-Success "Dotfiles, extras/, GlazeWM daemons & themes applied via chezmoi hooks"
         } else {
             Write-Err "chezmoi apply exited with code $LASTEXITCODE"
+            exit $LASTEXITCODE
         }
     } finally {
         $env:DOTFILES_SKIP_PACKAGES = $prevSkipPkgs
@@ -379,16 +381,18 @@ function Install-ExternalTools {
     }
 
     # Discord (Vencord) — inject mod and sync theme + 7 plugins (preserving user preferences)
-    $discordDir = Join-Path $env:LOCALAPPDATA "Discord"
-    if ((Test-Path $discordDir) -and (Get-Command VencordInstallerCli -ErrorAction SilentlyContinue)) {
-        VencordInstallerCli -install -branch stable 2>&1 | Out-Null
-        if ($LASTEXITCODE -eq 0) {
-            Write-Success "Injected Vencord into Discord"
-        } else {
-            Write-Warn "VencordInstallerCli failed — close Discord and run: VencordInstallerCli -install -branch stable"
+    if ($machineProfile -eq "personal") {
+        $discordDir = Join-Path $env:LOCALAPPDATA "Discord"
+        if ((Test-Path $discordDir) -and (Get-Command VencordInstallerCli -ErrorAction SilentlyContinue)) {
+            VencordInstallerCli -install -branch stable 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                Write-Success "Injected Vencord into Discord"
+            } else {
+                Write-Warn "VencordInstallerCli failed — close Discord and run: VencordInstallerCli -install -branch stable"
+            }
         }
+        Sync-VencordSettings
     }
-    Sync-VencordSettings
 
     # Dev TUIs — gh-dash (GitHub CLI extension) and posting (HTTP client TUI via uv)
     if (Get-Command gh -ErrorAction SilentlyContinue) {
@@ -579,10 +583,12 @@ function Show-ManualChecklist {
     Write-Host "      # Then, in a normal (non-Admin) PowerShell:" -ForegroundColor DarkGray
     Write-Host "      & '.\extras\windows-themes\apply-windows-theme.ps1' -ForceVisualStyle" -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host "  [ ] Discord — Rose Pine x Nebula theme (Vencord):" -ForegroundColor White
-    Write-Host "      If you install Discord after bootstrap, close Discord and run:" -ForegroundColor DarkGray
-    Write-Host "      VencordInstallerCli -install -branch stable" -ForegroundColor DarkGray
-    Write-Host ""
+    if ($machineProfile -eq "personal") {
+        Write-Host "  [ ] Discord — Rose Pine x Nebula theme (Vencord):" -ForegroundColor White
+        Write-Host "      If you install Discord after bootstrap, close Discord and run:" -ForegroundColor DarkGray
+        Write-Host "      VencordInstallerCli -install -branch stable" -ForegroundColor DarkGray
+        Write-Host ""
+    }
     Write-Host "  [ ] Zen Browser — Nebula + Mods + Vimium:" -ForegroundColor White
     Write-Host "      CSS (chrome/), mods (zen-themes), containers, customKeys, and user.js are synced by chezmoi hooks." -ForegroundColor DarkGray
     Write-Host "      If you install Zen after this script, re-run 'chezmoi apply' after creating a profile." -ForegroundColor DarkGray
@@ -632,6 +638,11 @@ if (-not $SkipPackages) {
     Install-BootstrapPrereqs
 }
 Initialize-DotfilesRepo
+$machineProfile = chezmoi execute-template '{{ get . `profile` | default `personal` }}'
+if ($LASTEXITCODE -ne 0 -or $machineProfile -cnotin @("personal", "work")) {
+    Write-Err "Could not resolve a valid chezmoi machine profile."
+    exit 1
+}
 if (-not $SkipPackages) {
     Add-ScoopBuckets
     Install-ScoopManifest

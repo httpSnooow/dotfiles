@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-30
+
+### Fixed
+- `dots-status` and `dots-apply` now detect pending hooks when only external configuration or native source files change. The two always-run overlays still allow a clean no-op.
+- Zen profiles, Flow Launcher’s KeybindCheatsheet, mpv and Sioyek now track nested file contents and names when deciding whether to redeploy.
+- The `work` profile skips Vencord installation, Discord patching, settings and runtime theme updates. Existing installations are left in place.
+- Bootstrap stops before optional setup when `chezmoi apply` fails and returns its exit code.
+- Optional age encryption is configured at the TOML root. Existing users of `DOTFILES_AGE_RECIPIENT` should check their local chezmoi configuration and move `encryption = "age"` above the first section if it appears under `[diff]`.
+- Windows Git now accepts the Scoop Delta pager path. The isolated apply test checks that Git can parse the rendered configuration.
+
 ## [1.1.0] - 2026-12-30
 
 ### Added

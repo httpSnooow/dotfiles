@@ -134,7 +134,9 @@ Beyond declarative dotfiles, [`tools/glzr/`](./tools/glzr/) ships **15 native C#
 
 ## Bootstrap
 
-On a clean Windows 11 installation, run PowerShell to install Scoop, all 59 CLI/desktop packages, winget apps (`YASB Reborn`, `Kanata GUI`), standalone utilities (`tacky-borders`, `mousemaster`, `AutoHideMouseCursor`), editor extensions, compile the unified `glazewm-daemon` host + C/C# helpers, and apply every config via [`bootstrap.ps1`](./bootstrap.ps1):
+Choose `personal` or `work` at first initialization. For unattended setup, set `$env:DOTFILES_PROFILE = "work"` before running the installer. Subsequent runs use the saved chezmoi profile. Work machines skip Vencord and Wallpaper Engine profile sync. Switching profiles leaves existing installations and settings in place.
+
+On a clean Windows 11 installation, run [`bootstrap.ps1`](./bootstrap.ps1) in PowerShell. It installs Scoop packages for your profile (59 personal, 58 work), WinGet apps, standalone utilities and editor extensions. It also compiles the unified `glazewm-daemon` host and C/C# helpers. If `chezmoi apply` fails, bootstrap returns its exit code and skips the remaining setup steps.
 
 ```powershell
 # Recommended: inspect before running (supports -DryRun, -SkipPackages, -SkipExtras, -SkipExtensions, -RunAdminSetup)

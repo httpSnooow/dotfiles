@@ -3,12 +3,113 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
 import shutil
 import subprocess
 
+import pytest
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture
+def isolated_bootstrap(tmp_path):
+    repo = tmp_path / ".local/share/chezmoi"
+    (repo / ".git").mkdir(parents=True)
+    manifest = repo / "home/dot_config/scoop/packages.json"
+    manifest.parent.mkdir(parents=True)
+    apps = json.loads((REPO_ROOT / "home/dot_config/scoop/packages.json").read_text(encoding="utf-8"))["apps"]
+    manifest.write_text(json.dumps({"apps": [a for a in apps if a["Name"] in ("7zip", "vencord-installer-cli")]}))
+    for shell in ("WindowsPowerShell", "PowerShell"):
+        (tmp_path / "Documents" / shell / "Modules/PSFzf").mkdir(parents=True)
+    (tmp_path / "Discord").mkdir()
+    mouse = tmp_path / ".local/bin/AutoHideMouseCursor/AutoHideMouseCursor.exe"
+    mouse.parent.mkdir(parents=True)
+    mouse.touch()
+    (tmp_path / "chezmoi.cmd").write_text(
+        '@echo off\nif "%1"=="execute-template" echo %TEST_PROFILE%\n'
+        'if "%1"=="apply" exit /b %TEST_EXIT%\nexit /b 0\n'
+    )
+    for cmd in ("scoop", "git", "VencordInstallerCli"):
+        (tmp_path / f"{cmd}.cmd").write_text('@echo off\necho %~n0 %* >> "%USERPROFILE%\\calls.txt"\nexit /b 0\n')
+    return {
+        **os.environ, "PATH": str(tmp_path), "USERPROFILE": str(tmp_path), "LOCALAPPDATA": str(tmp_path),
+        "APPDATA": str(tmp_path), "DOTFILES_PROFILE": "", "TEST_PROFILE": "work", "TEST_EXIT": "0",
+    }
+
+
+@pytest.mark.parametrize("profile", ["personal", "work"])
+def test_bootstrap_respects_persisted_profile(tmp_path, isolated_bootstrap, profile):
+    res = subprocess.run(
+        [shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-File", REPO_ROOT / "bootstrap.ps1", "-SkipExtensions"],
+        env={**isolated_bootstrap, "TEST_PROFILE": profile}, capture_output=True, timeout=25,
+    )
+    assert res.returncode == 0, res.stderr
+    calls = (tmp_path / "calls.txt").read_text().lower()
+    assert "scoop install main/7zip" in calls
+    assert ("vencord-installer-cli" in calls) == (profile == "personal")
+    assert ("vencordinstallercli -install" in calls) == (profile == "personal")
+    assert (tmp_path / "Vencord/settings/settings.json").exists() == (profile == "personal")
+
+
+def test_bootstrap_stops_on_apply_failure(tmp_path, isolated_bootstrap):
+    res = subprocess.run(
+        [shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-File", REPO_ROOT / "bootstrap.ps1", "-SkipPackages", "-SkipExtensions"],
+        env={**isolated_bootstrap, "TEST_PROFILE": "personal", "TEST_EXIT": "7"}, capture_output=True, timeout=15,
+    )
+    assert res.returncode == 7
+    assert b"Bootstrap complete" not in res.stdout
+    assert not (tmp_path / "Vencord").exists()
+
+
+@pytest.mark.parametrize("profile", ["personal", "work"])
+def test_package_hook_respects_profile(tmp_path, isolated_bootstrap, profile):
+    hook = REPO_ROOT / "home/.chezmoiscripts/run_onchange_before_05_install-packages.ps1.tmpl"
+    script = tmp_path / "packages.ps1"
+    rendered = subprocess.run(
+        ["chezmoi", "execute-template", "--source", REPO_ROOT, "--working-tree", REPO_ROOT,
+         "--override-data", json.dumps({"auto_sync_packages": True, "profile": profile}), "--file", hook],
+        capture_output=True, timeout=10, check=True,
+    )
+    script.write_bytes(rendered.stdout)
+    env = {**isolated_bootstrap, "DOTFILES_SKIP_PACKAGES": ""}
+    subprocess.run([shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-File", script],
+                   env=env, capture_output=True, check=True, timeout=25)
+    calls = (tmp_path / "calls.txt").read_text().lower()
+    assert "scoop install main/7zip" in calls
+    assert ("vencord-installer-cli" in calls) == (profile == "personal")
+
+
+def test_recursive_deploy_hashes_include_nested_changes_and_renames(tmp_path):
+    for name in ("home", "extras"):
+        shutil.copytree(REPO_ROOT / name, tmp_path / name, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copy2(REPO_ROOT / ".chezmoiroot", tmp_path)
+    shutil.copytree(REPO_ROOT / "tools/copyq", tmp_path / "tools/copyq")
+    hook = tmp_path / "home/.chezmoiscripts/run_onchange_after_10_deploy-extras.ps1.tmpl"
+
+    def render():
+        return subprocess.run(
+            ["chezmoi", "execute-template", "--source", tmp_path, "--working-tree", tmp_path, "--file", hook],
+            capture_output=True, check=True, timeout=10,
+        ).stdout
+
+    before = render()
+    css = tmp_path / "extras/zen/profile/chrome/Nebula/Nebula.css"
+    css.write_bytes(css.read_bytes() + b"\n")
+    after = render()
+    assert after != before
+    for folder in ("zen/profile/chrome", "mpv", "sioyek", "flow-launcher/Plugins/KeybindCheatsheet"):
+        new = tmp_path / "extras" / folder / "nested/deeper/new.txt"
+        new.parent.mkdir(parents=True)
+        new.write_bytes(b"test")
+        added = render()
+        assert added != after
+        new.rename(new.with_name("renamed.txt"))
+        after = render()
+        assert after != added
+        assert after == render()
 
 
 def test_scoop_and_winget_manifests_are_valid_and_deduplicated():

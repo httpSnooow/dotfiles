@@ -978,17 +978,20 @@ def apply_runtime(
     write_state: bool = True,
     targets: tuple[CornerTarget, ...] = TARGETS,
 ) -> int:
+    script_dir = str(Path(__file__).resolve().parent)
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    import palette_runtime as pr
+
     home = home_dir or Path.home()
     wh_runtime = windhawk_runtime_path(home_dir)
     errors = 0
+    if not pr.allows_vencord(home):
+        targets = tuple(t for t in targets if not t.rel.startswith("home/AppData/Roaming/Vencord/"))
 
     # Validate peer palette.local.json BEFORE mutating corners.local.json (atomic cross-overlay validation)
     if (home / ".config" / "colors" / "palette.local.json").is_file():
-        script_dir = str(Path(__file__).resolve().parent)
-        if script_dir not in sys.path:
-            sys.path.insert(0, script_dir)
         import palette_lib as pl
-        import palette_runtime as pr
 
         try:
             active_pal_path, _ = pr.resolve_active_preset_path(root, home)
@@ -1023,11 +1026,6 @@ def apply_runtime(
 
     # Record runtime SHA-256 hashes of deployed $HOME corner targets for 3-way status classification
     try:
-        script_dir = str(Path(__file__).resolve().parent)
-        if script_dir not in sys.path:
-            sys.path.insert(0, script_dir)
-        import palette_runtime as pr
-
         updates: dict[str, str] = {}
         for target in targets:
             hr = _home_relative_path(target.rel)
