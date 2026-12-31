@@ -49,7 +49,8 @@ jobs:
           cache-dependency-path: "requirements-dev.txt"
 
       - name: Install locked Python verification dependencies
-        run: python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt
 
       - name: Lint Python scripts & tests (ruff)
         run: ruff check scripts/ tests/
@@ -124,7 +125,8 @@ jobs:
           cache-dependency-path: "requirements-dev.txt"
 
       - name: Install locked Python verification dependencies
-        run: python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt
 
       - name: Verify E2E chezmoi apply (fork & opt-in modes) and bootstrap -DryRun
         run: python scripts/verify_e2e_apply.py
