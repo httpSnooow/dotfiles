@@ -20,7 +20,8 @@ dotfiles/
 │   └── glzr/                     # 15 native C#/C GlazeWM daemon & modal projects (src/, tests/, build.ps1 — see ADR 0001)
 ├── extras/                       # Configs deployed outside $HOME (Zen profile template, Flow Launcher, PowerToys, Windhawk, Themes, ...)
 ├── scripts/                      # Palette/corner sync engines (palette_targets/ package), PowerShell linter, E2E verifier, media publisher, doctor & sync wrapper
-├── tests/                        # 27 pytest verification suites (configured in pyproject.toml)
+├── tests/                        # pytest verification suites (configured in pyproject.toml)
+├── requirements-dev.txt          # Exact Python verification dependencies and wheel hashes
 ├── assets/                       # Auto-generated dark/light SVGs (showcase WebP captures live on the orphan `media` branch)
 ├── docs/                         # Architecture overview, troubleshooting runbook & ADRs (`docs/adr/`)
 ├── .github/                      # Parallel SHA-pinned CI + automated Release workflow, Dependabot (actions + pip), YAML Issue Forms & PR template
@@ -28,7 +29,7 @@ dotfiles/
 ├── CODE_OF_CONDUCT.md            # Contributor Covenant v2.1
 ├── CONTRIBUTING.md               # Contribution & new palette guide
 ├── CHANGELOG.md                  # Release history (Keep a Changelog)
-├── bootstrap.ps1                 # Modular user-space bootstrap (-DryRun, -SkipPackages, -RunAdminSetup)
+├── bootstrap.ps1                 # User-space bootstrap (-DryRun, -LockedPackages, -SkipPackages, -RunAdminSetup)
 └── justfile                      # Task runner (`just check`, `just lint`, `just lint-ps`, `just test`, `just test-cs`, `just doctor`)
 ```
 
@@ -46,6 +47,7 @@ dotfiles/
    - The extras hook uses `home/.chezmoitemplates/tree-hash` to track file names and contents recursively in the Zen profile, KeybindCheatsheet plugin, mpv and Sioyek directories. The hook copies updated files and leaves obsolete destination files in place.
 
 3. **Declarative External Binaries & Lean `main` Branch**
+   - Bootstrap verifies the SHA-256 of the Scoop installer before running it and of the optional AutoHideMouseCursor ZIP before extraction. The [locked restore](./troubleshooting.md#9-restore-a-windows-package-snapshot) uses exact versions from `home/dot_config/packages/windows.lock.json`. The profile manifests determine membership.
    - Heavy binary archives (`wallpapers`, base Niivu AYU `.msstyles`) and standalone Windows binaries (`tacky-borders`, `mousemaster`) are fetched declaratively by `home/.chezmoiexternal.toml.tmpl` with pinned URLs and SHA-256 checksums.
    - Multi-MB showcase WebP screenshots & animated demos are published to the orphan `media` branch via `just publish-media` (`scripts/publish_media.py`), keeping `main` clones lightweight.
 
@@ -61,6 +63,6 @@ dotfiles/
 6. **Parallel Verification Pipeline**
    - Run `just check` / `just lint` / `just lint-ps` locally, or rely on the 3-job parallel, least-privilege, SHA-pinned GitHub Actions workflow:
      - **`lint-and-security` (`ubuntu-latest`, fail-fast):** SHA-256 verified `gitleaks` & `actionlint`, `ruff check`, `sync_palette.py --check`, and offline `lychee` Markdown link checks.
-     - **`verify-powershell-and-csharp` (`windows-latest`):** cached `PSScriptAnalyzer` (`scripts/lint_powershell.ps1`), `verify_templates.py` (template + PowerShell AST), and `run_csharp_tests.py` (all 15 C# test suites).
-     - **`verify-python-and-e2e` (`windows-latest`)** runs `bootstrap.ps1 -DryRun` and an isolated `chezmoi init --apply --exclude scripts,externals` for the personal and work profiles. Separate pytest cases exercise the bootstrap and package hook with temporary profiles and simulated installers.
+     - **`verify-powershell-and-csharp` (`windows-latest`)** loads the specified PSScriptAnalyzer version, checks templates and PowerShell syntax and runs all 15 C# suites.
+     - **`verify-python-and-e2e` (`windows-latest`)** runs pytest and a bootstrap dry run. It applies each profile twice in a temporary home with scripts and externals excluded, compares file hashes and runs `chezmoi verify`. A separate source tree exercises hook 05 with simulated installers and a real chezmoi state database, including failures and retries.
    - See [ADR 0001](./adr/0001-native-csc-glzr-monorepo.md) for the rationale behind the `tools/glzr/` monorepo & zero-SDK `csc.exe` toolchain, and [`docs/troubleshooting.md`](./troubleshooting.md) for operational runbooks.

@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+env:
+  CHEZMOI_VERSION: "2.75.1"
+  NEOVIM_VERSION: "0.13.0"
+  PSSCRIPTANALYZER_VERSION: "1.25.0"
+
 concurrency:
   group: dotfiles-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -41,10 +46,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
-          cache-dependency-path: "pyproject.toml"
+          cache-dependency-path: "requirements-dev.txt"
 
-      - name: Install Python verification dependencies (pinned in pyproject.toml)
-        run: python -m pip install --upgrade ".[dev]"
+      - name: Install locked Python verification dependencies
+        run: python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt
 
       - name: Lint Python scripts & tests (ruff)
         run: ruff check scripts/ tests/
@@ -65,30 +70,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Cache PowerShell modules (PSScriptAnalyzer)
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/Documents/PowerShell/Modules/PSScriptAnalyzer
-          key: psscriptanalyzer-${{ runner.os }}-v1
-
       - name: Install chezmoi
         run: |
-          choco install chezmoi --no-progress -y
+          choco install chezmoi --version=$env:CHEZMOI_VERSION --allow-downgrade --no-progress -y
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           chezmoi --version
 
       - name: Lint PowerShell scripts & rendered hooks (PSScriptAnalyzer)
         run: |
-          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
-            Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force -AllowClobber
+          $version = [version]$env:PSSCRIPTANALYZER_VERSION
+          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer | Where-Object Version -EQ $version)) {
+            Install-Module -Name PSScriptAnalyzer -RequiredVersion $version -Scope CurrentUser -Force -AllowClobber
           }
-          pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/lint_powershell.ps1
+          ./scripts/lint_powershell.ps1 -AnalyzerVersion $version
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-          cache: "pip"
-          cache-dependency-path: "pyproject.toml"
 
       - name: Verify chezmoi templates & rendered PowerShell syntax
         run: python scripts/verify_templates.py
@@ -105,7 +104,10 @@ jobs:
 
       - name: Install Neovim & chezmoi
         run: |
-          choco install neovim chezmoi --no-progress -y
+          choco install neovim --version=$env:NEOVIM_VERSION --allow-downgrade --no-progress -y
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          choco install chezmoi --version=$env:CHEZMOI_VERSION --allow-downgrade --no-progress -y
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $nvimBin = (Get-ChildItem 'C:\tools\neovim','C:\ProgramData\chocolatey\bin' -Recurse -Filter 'nvim.exe' -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
           if ($nvimBin) {
             $nvimBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
@@ -119,10 +121,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
-          cache-dependency-path: "pyproject.toml"
+          cache-dependency-path: "requirements-dev.txt"
 
-      - name: Install Python verification dependencies (pinned in pyproject.toml)
-        run: python -m pip install --upgrade ".[dev]"
+      - name: Install locked Python verification dependencies
+        run: python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt
 
       - name: Verify E2E chezmoi apply (fork & opt-in modes) and bootstrap -DryRun
         run: python scripts/verify_e2e_apply.py

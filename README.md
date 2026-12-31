@@ -139,21 +139,26 @@ Choose `personal` or `work` at first initialization. For unattended setup, set `
 On a clean Windows 11 installation, run [`bootstrap.ps1`](./bootstrap.ps1) in PowerShell. It installs Scoop packages for your profile (59 personal, 58 work), WinGet apps, standalone utilities and editor extensions. It also compiles the unified `glazewm-daemon` host and C/C# helpers. If `chezmoi apply` fails, bootstrap returns its exit code and skips the remaining setup steps.
 
 ```powershell
-# Recommended: inspect before running (supports -DryRun, -SkipPackages, -SkipExtras, -SkipExtensions, -RunAdminSetup)
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
-Invoke-WebRequest -Uri https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 -OutFile .\bootstrap.ps1
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 -OutFile .\bootstrap.ps1 -TimeoutSec 10
+Get-Content .\bootstrap.ps1
 .\bootstrap.ps1 -DryRun
 .\bootstrap.ps1
 ```
 
 <details>
-<summary><strong>Quick One-Liner</strong> (pipe directly to PowerShell)</summary>
+<summary><strong>Restore exact package versions</strong> (optional)</summary>
 <br />
 
+Run from your initialized chezmoi checkout. Select the same profile you use in chezmoi when checking versions. The first command only reports differences. The last command installs missing packages and continues through regular bootstrap, including dotfile deployment.
+
 ```powershell
-Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
-irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | iex
+.\scripts\restore-packages.ps1 -ProfileName personal
+.\bootstrap.ps1 -LockedPackages -DryRun
+.\bootstrap.ps1 -LockedPackages
 ```
+
+The [Windows lock](./home/dot_config/packages/windows.lock.json) covers direct Scoop and WinGet packages. Existing version mismatches stop the restore. See [clean setup and retry instructions](./docs/troubleshooting.md#9-restore-a-windows-package-snapshot) for prerequisites, exit codes and limitations.
 
 </details>
 
@@ -163,12 +168,12 @@ irm https://raw.githubusercontent.com/httpSnooow/dotfiles/main/bootstrap.ps1 | i
 - [`tools/`](./tools/) — 15 native C#/C GlazeWM daemon & modal projects under [`tools/glzr/`](./tools/glzr/) (`src/`, `tests/`, `build.ps1`, auto-compiled into `$HOME\.glzr\` on `chezmoi apply`) plus [`tools/copyq/copyq-geom.c`](./tools/copyq/copyq-geom.c)
 - [`extras/`](./extras/) — configs deployed outside `$HOME` (portable Zen Browser profile template, Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, Espanso, mpv, Sioyek, yt-dlp, btop, agy-notify)
 - [`scripts/`](./scripts/) — modular palette (`palette_targets/`) &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), PowerShell linter (`lint_powershell.ps1`), E2E `chezmoi apply` verifier (`verify_e2e_apply.py`), SVG/Fastfetch/social-preview generators, and showcase capture (`capture-showcase.ps1`)
-- [`tests/`](./tests/) — 27 `pytest` verification suites (complementing the 15 C# suites under `tools/glzr/*/tests/`, all wired into `just check` and SHA-pinned GitHub Actions CI)
+- [`tests/`](./tests/) — Python verification suites alongside 15 C# suites under `tools/glzr/*/tests/`, run by `just check` and GitHub Actions
 
 **Daily `chezmoi` &amp; `just` workflow**
 
 ```powershell
-just check                                  # full verification (palette parity, 27 pytest, 15 C# suites, templates, E2E apply, gitleaks)
+just check                                  # full verification (palette parity, pytest, 15 C# suites, templates, E2E apply, gitleaks)
 just lint                                   # Python lint (ruff)
 just lint-ps                                # PowerShell lint (PSScriptAnalyzer)
 dots-status                                 # safe 3-way status (filters local palette/corner overlays)
@@ -183,11 +188,13 @@ git -C (chezmoi source-path) status -sb     # check source repo git status
 <summary><strong>Manual Step-by-Step Install</strong></summary>
 <br />
 
+With Scoop already installed, review the pending changes before applying them.
+
 ```powershell
-Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
-irm get.scoop.sh | iex
 scoop install chezmoi
-chezmoi init --apply https://github.com/httpSnooow/dotfiles.git
+chezmoi init https://github.com/httpSnooow/dotfiles.git
+chezmoi diff
+chezmoi apply
 ```
 
 </details>

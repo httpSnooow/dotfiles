@@ -187,7 +187,8 @@ class TestReadme(unittest.TestCase):
             "## Color System",
             "## Bootstrap",
             "## Reference",
-            "bootstrap.ps1 | iex",
+            "bootstrap.ps1 -DryRun",
+            "bootstrap.ps1 -LockedPackages",
             "chezmoi",
             "<details>",
             "Full Inventory",
@@ -200,6 +201,7 @@ class TestReadme(unittest.TestCase):
         ]
         for token in required:
             self.assertIn(token, self.readme, f"Missing required content in README.md: {token}")
+        self.assertNotIn("| iex", self.readme.lower(), "Install documentation must allow inspection before execution")
 
     def test_workflow_avoids_broken_chezmoi_cd_chaining(self):
         self.assertNotIn("chezmoi cd &&", self.readme)

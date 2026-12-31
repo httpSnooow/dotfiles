@@ -113,3 +113,48 @@ dots-apply -Force
 just setup-hooks
 # Equivalent to: git config core.hooksPath .githooks
 ```
+
+---
+
+## 9. Restore a Windows package snapshot
+
+Use this procedure when rebuilding a machine or checking a known revision. The [Windows lock](../home/dot_config/packages/windows.lock.json) specifies the direct Scoop and WinGet versions for the two package manifests. The ordinary bootstrap and opt-in package hook still follow the current catalogs.
+
+### Start on a clean Windows 11 machine
+
+1. Use a disposable machine or take a system snapshot first. Back up local settings, keys and application data separately. Use a normal PowerShell session with WinGet available. Check the source agreements with `winget source list` and run `winget list --source winget` interactively once if needed.
+2. Download and extract the complete source archive from the repository into a temporary directory outside the chezmoi source tree. Review the bootstrap script and lock there. Use the same revision for installation and verification. A standalone copy of the script lacks the lock.
+3. Run the following from the extracted directory. Choose `work` instead of `personal` for a work machine. If you use a fork, pass its Git URL with `-RepoUrl`. The dry run prints the plan. The next command installs prerequisites, initializes chezmoi, checks versions, installs missing packages and applies the dotfiles.
+
+```powershell
+$env:DOTFILES_PROFILE = "personal"
+.\bootstrap.ps1 -LockedPackages -DryRun
+.\bootstrap.ps1 -LockedPackages
+```
+
+### Verify or repair an initialized checkout
+
+From `$HOME\.local\share\chezmoi`, select the saved profile. The check requires Scoop and WinGet. For installation, also enable the `main`, `extras`, `nerd-fonts` and `versions` Scoop buckets. Bootstrap configures them automatically.
+
+```powershell
+.\scripts\restore-packages.ps1 -ProfileName personal
+$LASTEXITCODE
+```
+
+| Exit | Meaning | Next step |
+| --- | --- | --- |
+| 0 | All selected versions match | Inspect `chezmoi diff` and `dots-status` for pending configuration changes. |
+| 2 | The check found missing packages only | Review the list. Use the command below to install just those packages. |
+| 1 | A version differs, a lookup failed or a package is incomplete | Check `scoop list` and `winget list --source winget`. Repair the reported package or select a compatible revision before retrying. |
+
+```powershell
+.\scripts\restore-packages.ps1 -ProfileName personal -Install
+```
+
+The installer checks the entire selected set before installing missing packages and checks it again afterward. It leaves successful installs in place on failure. Rerun the same command after fixing the cause. For an interrupted bootstrap, rerun `bootstrap.ps1 -LockedPackages` from the initialized checkout. For an interrupted opt-in package hook, rerun `chezmoi apply` with package sync enabled.
+
+If bootstrap reports different copies of `windows.lock.json`, compare the extracted archive with the initialized checkout. Choose the intended revision, then run the script from that checkout.
+
+**Recovery limits.** There is no automatic downgrade, removal or rollback. Upstream catalogs may retire older versions. The lock excludes transitive dependencies, PowerShell modules, extensions and plugins. For a full rollback, restore your system snapshot and local data. To recover only the configuration, back up local edits, select the last known good Git revision, inspect `chezmoi diff` and apply only the changes you intend to keep.
+
+**Download failures.** Bootstrap stops if it cannot verify the Scoop installer. It skips the optional AutoHideMouseCursor archive on failure. Check connectivity and compare the vendor's current SHA-256 with the pinned value before updating a download. Keep verification enabled.

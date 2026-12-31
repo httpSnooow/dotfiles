@@ -26,7 +26,10 @@ jobs:
           mkdir -p dist
           sha256sum \
             bootstrap.ps1 \
+            scripts/restore-packages.ps1 \
+            requirements-dev.txt \
             home/dot_config/scoop/packages.json \
+            home/dot_config/packages/windows.lock.json \
             home/dot_config/packages/winget.json \
             home/dot_config/packages/configuration.dsc.yaml \
             home/.chezmoiexternal.toml.tmpl \

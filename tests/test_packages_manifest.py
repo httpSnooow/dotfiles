@@ -32,8 +32,11 @@ def isolated_bootstrap(tmp_path):
         '@echo off\nif "%1"=="execute-template" echo %TEST_PROFILE%\n'
         'if "%1"=="apply" exit /b %TEST_EXIT%\nexit /b 0\n'
     )
-    for cmd in ("scoop", "git", "VencordInstallerCli"):
+    for cmd in ("git", "VencordInstallerCli"):
         (tmp_path / f"{cmd}.cmd").write_text('@echo off\necho %~n0 %* >> "%USERPROFILE%\\calls.txt"\nexit /b 0\n')
+    (tmp_path / "scoop.cmd").write_text(
+        '@echo off\nif "%1"=="export" echo {"apps":[]}\necho scoop %* >> "%USERPROFILE%\\calls.txt"\nexit /b 0\n'
+    )
     return {
         **os.environ, "PATH": str(tmp_path), "USERPROFILE": str(tmp_path), "LOCALAPPDATA": str(tmp_path),
         "APPDATA": str(tmp_path), "DOTFILES_PROFILE": "", "TEST_PROFILE": "work", "TEST_EXIT": "0",
@@ -62,6 +65,136 @@ def test_bootstrap_stops_on_apply_failure(tmp_path, isolated_bootstrap):
     assert res.returncode == 7
     assert b"Bootstrap complete" not in res.stdout
     assert not (tmp_path / "Vencord").exists()
+
+
+def test_windows_lock_covers_exact_manifest_set():
+    config = REPO_ROOT / "home/dot_config"
+    lock = json.loads((config / "packages/windows.lock.json").read_text(encoding="utf-8"))
+    scoop = json.loads((config / "scoop/packages.json").read_text(encoding="utf-8"))
+    winget = json.loads((config / "packages/winget.json").read_text(encoding="utf-8"))
+    assert set(lock["scoop"]) == {f"{app['Source']}/{app['Name']}" for app in scoop["apps"]}
+    assert set(lock["winget"]) == {pkg["PackageIdentifier"] for src in winget["Sources"] for pkg in src["Packages"]}
+    for manager in ("scoop", "winget"):
+        assert all(re.fullmatch(r"[0-9][A-Za-z0-9._+-]*", version) for version in lock[manager].values())
+
+
+@pytest.fixture
+def locked_machine(tmp_path, isolated_bootstrap):
+    repo = tmp_path / ".local/share/chezmoi"
+    shutil.copy2(REPO_ROOT / "bootstrap.ps1", repo)
+    packages = repo / "home/dot_config/packages"
+    packages.mkdir()
+    (repo / "scripts").mkdir()
+    script = REPO_ROOT / "scripts/restore-packages.ps1"
+    if script.exists():
+        shutil.copy2(script, repo / "scripts")
+    lock = {"scoop": {"main/7zip": "26.00", "main/vencord-installer-cli": "1.5.2"}, "winget": {"Demo.App": "1.2.3"}}
+    (packages / "windows.lock.json").write_text(json.dumps(lock))
+    (packages / "winget.json").write_text(json.dumps({"Sources": [{"Packages": [{"PackageIdentifier": "Demo.App"}]}]}))
+    (tmp_path / "scoop.cmd").unlink()
+    (tmp_path / "scoop.ps1").write_text(r"""
+if ($args[0] -in 'list', 'export') {
+    $apps = @()
+    if (Test-Path "$env:USERPROFILE\seven") {
+        $apps += [pscustomobject]@{ Name = '7zip'; Version = (Get-Content "$env:USERPROFILE\seven"); Info = $env:TEST_INFO }
+    }
+    if ($args[0] -eq 'list') {
+        if (-not $apps) { exit 1 }
+        $apps
+    } else { @{ apps = $apps } | ConvertTo-Json -Depth 4 -Compress }
+} elseif ($args[0] -eq 'install') {
+    Add-Content "$env:USERPROFILE\calls.txt" "scoop $args"
+    if ($args[1] -eq 'main/7zip@26.00') { Set-Content "$env:USERPROFILE\seven" '26.00' }
+}
+exit 0
+""")
+    (tmp_path / "winget.ps1").write_text(r"""
+if ($args[0] -eq 'list') {
+    if (-not (Test-Path "$env:USERPROFILE\demo")) { exit -1978335212 }
+    Write-Output 'App Demo.App 1.2.3'
+    exit 0
+}
+Add-Content "$env:USERPROFILE\calls.txt" "winget $args"
+if ($env:TEST_FAIL_WINGET) { exit 5 }
+Set-Content "$env:USERPROFILE\demo" 'ok'
+exit 0
+""")
+
+    def run(checkout=repo, **env):
+        return subprocess.run(
+            [shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+             "-File", checkout / "bootstrap.ps1", "-LockedPackages", "-SkipExtras", "-SkipExtensions"],
+            env={**isolated_bootstrap, **env}, capture_output=True, timeout=25,
+        )
+
+    return run
+
+
+def test_locked_bootstrap_retries_partial_install_and_preserves_versions(tmp_path, locked_machine):
+    first = locked_machine(TEST_FAIL_WINGET="1")
+    assert first.returncode != 0
+    assert b"Bootstrap complete" not in first.stdout
+    calls = tmp_path / "calls.txt"
+    assert calls.exists(), first.stderr
+    initial = calls.read_text()
+    assert "scoop install main/7zip@26.00" in initial
+    assert "vencord" not in initial.lower()
+    assert "winget install --id Demo.App" in initial and "--version 1.2.3" in initial
+    retry = locked_machine()
+    assert retry.returncode == 0, retry.stderr
+    assert locked_machine().returncode == 0
+    assert calls.read_text().count("scoop install") == 1
+    assert calls.read_text().count("winget install") == 2
+
+
+def test_locked_bootstrap_installs_7zip_before_git(tmp_path, locked_machine):
+    lock = tmp_path / ".local/share/chezmoi/home/dot_config/packages/windows.lock.json"
+    data = json.loads(lock.read_text())
+    data["scoop"]["main/git"] = "2.56.1.2"
+    lock.write_text(json.dumps(data))
+    (tmp_path / "git.cmd").unlink()
+    result = locked_machine()
+    assert result.returncode == 0, result.stderr
+    calls = (tmp_path / "calls.txt").read_text().splitlines()
+    assert calls[:2] == ["scoop install main/7zip@26.00", "scoop install main/git@2.56.1.2"]
+    assert len(calls) == 3
+
+
+def test_locked_bootstrap_rejects_a_different_checkout_lock(tmp_path, locked_machine):
+    archive = tmp_path / "archive"
+    shutil.copytree(tmp_path / ".local/share/chezmoi", archive)
+    lock = archive / "home/dot_config/packages/windows.lock.json"
+    data = json.loads(lock.read_text())
+    data["scoop"]["main/7zip"] = "25.00"
+    lock.write_text(json.dumps(data))
+    result = locked_machine(checkout=archive)
+    assert result.returncode != 0
+    assert b"windows.lock.json" in result.stdout + result.stderr
+    assert not (tmp_path / "calls.txt").exists()
+
+
+def test_locked_bootstrap_refuses_partial_scoop_package(tmp_path, locked_machine):
+    (tmp_path / "seven").write_text("26.00")
+    result = locked_machine(TEST_INFO="Install failed")
+    assert result.returncode != 0
+    assert not (tmp_path / "calls.txt").exists()
+
+
+def test_locked_bootstrap_refuses_drift_before_install(tmp_path, locked_machine):
+    (tmp_path / "seven").write_text("25.00")
+    result = locked_machine()
+    assert result.returncode != 0
+    assert b"7zip" in result.stdout + result.stderr
+    assert not (tmp_path / "calls.txt").exists()
+
+
+def test_locked_bootstrap_refuses_incomplete_lock(tmp_path, locked_machine):
+    lock = tmp_path / ".local/share/chezmoi/home/dot_config/packages/windows.lock.json"
+    lock.write_text('{"scoop":{"main/7zip":"26.00"},"winget":{}}')
+    result = locked_machine()
+    assert result.returncode != 0
+    assert b"Demo.App" in result.stdout + result.stderr
+    assert not (tmp_path / "calls.txt").exists()
 
 
 @pytest.mark.parametrize("profile", ["personal", "work"])

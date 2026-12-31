@@ -9,9 +9,9 @@ Thanks for your interest in contributing! Whether you want to add a new color pa
    git clone https://github.com/<your-user>/dotfiles.git
    cd dotfiles
    ```
-2. **Install Python dev tools** (pinned in [`pyproject.toml`](./pyproject.toml)) and enable the local `gitleaks` pre-commit hook:
+2. **Install the locked development tools** in a Python 3.12 virtual environment and enable the local `gitleaks` pre-commit hook.
    ```powershell
-   python -m pip install -e ".[dev]"
+   python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt
    just setup-hooks
    ```
 3. **Run the full verification suite** before opening a PR:
@@ -20,6 +20,12 @@ Thanks for your interest in contributing! Whether you want to add a new color pa
    just lint    # ruff check
    just lint-ps # PSScriptAnalyzer
    ```
+
+## Refreshing dependency versions
+
+Keep supported Python ranges in [pyproject.toml](./pyproject.toml). After changing them, regenerate [requirements-dev.txt](./requirements-dev.txt) with the command in its header. Add `--upgrade` for an intentional refresh. Run the locked install above in a fresh environment and check both CI platforms.
+
+When the Scoop or WinGet inventory changes, update [windows.lock.json](./home/dot_config/packages/windows.lock.json) in the same commit. Match each Scoop entry by `bucket/name` and each WinGet entry by its exact ID. Verify the selected versions against the upstream manifests and exercise both profiles. CI tool versions are managed separately in [ci.yml](./.github/workflows/ci.yml).
 
 ## Adding a New Color Palette (Great First PR!)
 

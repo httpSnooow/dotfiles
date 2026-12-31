@@ -6,17 +6,23 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot)
+    [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
+    [version]$AnalyzerVersion
 )
 
 $ErrorActionPreference = 'Stop'
 
-if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
+$analyzer = 'PSScriptAnalyzer'
+if ($AnalyzerVersion) {
+    $analyzer = @{ ModuleName = 'PSScriptAnalyzer'; RequiredVersion = $AnalyzerVersion }
+}
+
+if (-not (Get-Module -ListAvailable -FullyQualifiedName $analyzer)) {
     Write-Error "PSScriptAnalyzer module is not installed. Install with: Install-Module PSScriptAnalyzer -Scope CurrentUser -Force"
     exit 1
 }
 
-Import-Module PSScriptAnalyzer -ErrorAction Stop
+Import-Module -FullyQualifiedName $analyzer -ErrorAction Stop
 
 $settingsPath = Join-Path $RepoRoot '.PSScriptAnalyzerSettings.psd1'
 $targets = @(

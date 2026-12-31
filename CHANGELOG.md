@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Optional `bootstrap.ps1 -LockedPackages` for exact Scoop and WinGet versions, with a read-only audit and recovery instructions.
+- Hashed Python development dependencies and explicit CI versions for chezmoi, Neovim and PSScriptAnalyzer.
+- Isolated checks for repeat application of both machine profiles and retries of the package hook.
+
+### Fixed
+- Bootstrap verifies the Scoop installer and AutoHideMouseCursor archive before use. Failed package installations now leave hook 05 eligible for retry.
+
 ## [1.1.1] - 2026-12-30
 
 ### Fixed

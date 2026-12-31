@@ -8,7 +8,7 @@
     (home/dot_config/scoop/packages.json) and WinGet (home/dot_config/packages/winget.json)
     packages, delegates all dotfile/extras/daemon/theme deployment to `chezmoi apply`,
     installs external standalone tools, and installs editor extensions in user-space.
-    Supports modular flags (-DryRun, -SkipPackages, -SkipExtras, -SkipExtensions,
+    Supports modular flags (-DryRun, -LockedPackages, -SkipPackages, -SkipExtras, -SkipExtensions,
     -RunAdminSetup, -RepoUrl) for forks and selective adoption.
 
 .NOTES
@@ -18,6 +18,7 @@
 param(
     [switch]$RunAdminSetup,
     [switch]$SkipPackages,
+    [switch]$LockedPackages,
     [switch]$SkipExtras,
     [switch]$SkipExtensions,
     [switch]$DryRun,
@@ -98,6 +99,29 @@ function Invoke-AdminPhase {
 # ---------------------------------------------------------------------------
 # 1. Install Scoop & minimal bootstrap prerequisites (git + chezmoi)
 # ---------------------------------------------------------------------------
+function Save-VerifiedDownload {
+    param(
+        [string]$Uri,
+        [string]$OutFile,
+        [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$Sha256
+    )
+    $request = @{
+        Uri             = $Uri
+        OutFile         = $OutFile
+        UseBasicParsing = $true
+        TimeoutSec      = 10
+        ErrorAction     = 'Stop'
+    }
+    if ($PSVersionTable.PSVersion -ge [version]'7.4') {
+        $request.OperationTimeoutSeconds = 10
+    }
+    Invoke-WebRequest @request
+    $actual = Get-FileHash -LiteralPath $OutFile -Algorithm SHA256 -ErrorAction Stop
+    if ($actual.Hash -ne $Sha256) {
+        throw "SHA-256 mismatch. Download rejected."
+    }
+}
+
 function Install-Scoop {
     Write-Step "Checking Scoop..."
     if (Get-Command scoop -ErrorAction SilentlyContinue) {
@@ -105,26 +129,63 @@ function Install-Scoop {
         return
     }
     Write-Host "  Installing Scoop..." -ForegroundColor DarkGray
-    Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+    $uri = "https://raw.githubusercontent.com/ScoopInstaller/Install/e983215f03f87e63e341337fe106fb5fc9c35bd1/install.ps1"
+    $sha256 = "4d2e09ddc6deba5268dc8125f5234c16327cc3f39b104172e91fe3838ac9c639"
+    $installer = Join-Path $env:TEMP "$([guid]::NewGuid()).ps1"
     try {
-        Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+        Save-VerifiedDownload -Uri $uri -OutFile $installer -Sha256 $sha256
+        Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force -ErrorAction Stop
+        & $installer
+        if (-not $?) { throw "Scoop installer failed." }
+        $env:PATH = [System.Environment]::GetEnvironmentVariable("PATH", "Machine") + ";" +
+                    [System.Environment]::GetEnvironmentVariable("PATH", "User")
+        if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            throw "Scoop not found after installation."
+        }
         Write-Success "Scoop installed successfully"
     } catch {
-        Write-Err "Failed to install Scoop: $_"
+        Write-Err "Scoop installation failed. Check connectivity, the pinned SHA-256 and execution policy."
         exit 1
+    } finally {
+        Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
     }
-    $env:PATH = [System.Environment]::GetEnvironmentVariable("PATH", "Machine") + ";" +
-                [System.Environment]::GetEnvironmentVariable("PATH", "User")
+}
+
+function Get-ScoopInventory {
+    $inventory = scoop export | Out-String | ConvertFrom-Json -ErrorAction Stop
+    if ($LASTEXITCODE -ne 0 -or $inventory.apps -isnot [array]) {
+        throw "Could not read installed Scoop packages."
+    }
+    $inventory.apps
 }
 
 function Install-BootstrapPrereqs {
     Write-Step "Checking minimal bootstrap prerequisites (git, chezmoi)..."
-    foreach ($tool in @("git", "chezmoi")) {
-        if (Get-Command $tool -ErrorAction SilentlyContinue) {
+    $tools = @("git", "chezmoi")
+    if ($LockedPackages -and -not (Get-Command git -ErrorAction SilentlyContinue)) {
+        $seven = @(Get-ScoopInventory | Where-Object Name -EQ '7zip')
+        if ($seven.Count -eq 0) {
+            $tools = @("7zip") + $tools
+        } elseif ($seven.Count -ne 1 -or $seven[0].Info -match 'Install failed' -or
+                  $seven[0].Version -cne $bootstrapLock.scoop.'main/7zip') {
+            throw "Repair the Scoop 7zip installation or resolve its version difference before installing Git."
+        }
+    }
+    foreach ($tool in $tools) {
+        if ($tool -ne "7zip" -and (Get-Command $tool -ErrorAction SilentlyContinue)) {
             Write-Warn "$tool is already available"
             continue
         }
-        scoop install "main/$tool" 2>&1 | Out-Null
+        $spec = "main/$tool"
+        if ($LockedPackages) {
+            $version = $bootstrapLock.scoop.$spec
+            if ($version -notmatch '^[0-9][A-Za-z0-9._+-]*$') {
+                Write-Err "Missing or invalid version for $spec."
+                exit 1
+            }
+            $spec = "$spec@$version"
+        }
+        scoop install $spec 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) {
             Write-Success "Installed $tool via Scoop"
         } else {
@@ -195,11 +256,15 @@ function Install-ScoopManifest {
         Where-Object { -not $_.Profile -or $_.Profile -eq $machineProfile })
     Write-Host "  Manifest declares $($apps.Count) packages" -ForegroundColor DarkGray
 
-    $installedRaw = (scoop list 2>$null | Out-String)
+    $inventory = @(Get-ScoopInventory)
     $installed = 0; $skipped = 0; $failed = 0
     foreach ($app in $apps) {
         $name = [string]$app.Name
-        if ($installedRaw -match "(?m)^\s*$([regex]::Escape($name))\s") {
+        $existing = $inventory | Where-Object Name -EQ $name
+        if ($existing -and (-not $existing.Version -or $existing.Info -match 'Install failed')) {
+            throw "Incomplete Scoop installation for $name. Repair it and retry bootstrap."
+        }
+        if ($existing) {
             $skipped++
             continue
         }
@@ -319,6 +384,30 @@ function Apply-Dotfiles {
 # ---------------------------------------------------------------------------
 # 5. Bootstrap-only external tools & plugins (not managed by chezmoi hooks)
 # ---------------------------------------------------------------------------
+function Install-AutoHideMouseCursor {
+    $ahDir = Join-Path $env:USERPROFILE ".local\bin\AutoHideMouseCursor"
+    $ahExe = Join-Path $ahDir "AutoHideMouseCursor.exe"
+    if (Test-Path -LiteralPath $ahExe) { return }
+
+    $uri = "https://www.softwareok.com/Download/AutoHideMouseCursor_x64.zip"
+    $sha256 = "2df14eae824bfbd323717e8600c69e5eb7aaf15e8122e12eeb8ba1a93bcd53e4"
+    $stage = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+    try {
+        New-Item -ItemType Directory -Path $stage -ErrorAction Stop | Out-Null
+        $archive = Join-Path $stage "AutoHideMouseCursor_x64.zip"
+        Save-VerifiedDownload -Uri $uri -OutFile $archive -Sha256 $sha256
+        Expand-Archive -LiteralPath $archive -DestinationPath $stage -ErrorAction Stop
+        $binary = Join-Path $stage "AutoHideMouseCursor_x64.exe"
+        New-Item -ItemType Directory -Force -Path $ahDir -ErrorAction Stop | Out-Null
+        Move-Item -LiteralPath $binary -Destination $ahExe -ErrorAction Stop
+        Write-Success "Downloaded AutoHideMouseCursor to $ahExe (autostart via GlazeWM)"
+    } catch {
+        Write-Warn "AutoHideMouseCursor skipped. Check connectivity and the pinned SHA-256 at https://www.softwareok.com/?Download=AutoHideMouseCursor"
+    } finally {
+        Remove-Item -LiteralPath $stage -Force -Recurse -ErrorAction SilentlyContinue
+    }
+}
+
 function Install-ExternalTools {
     Write-Step "Installing standalone tools & app plugins (AutoHideMouseCursor, Vencord, Yazi, TUIs, agy)..."
     $repoRoot = Get-RepoRoot
@@ -349,20 +438,7 @@ function Install-ExternalTools {
 
     # tacky-borders & mousemaster binaries are fetched declaratively with SHA-256 verification
     # via home/.chezmoiexternal.toml.tmpl during `chezmoi apply`.
-    # AutoHideMouseCursor uses an unversioned rolling URL on softwareok.com, so it remains here.
-    $ahDir = Join-Path $env:USERPROFILE ".local\bin\AutoHideMouseCursor"
-    $ahExe = Join-Path $ahDir "AutoHideMouseCursor.exe"
-    if (-not (Test-Path $ahExe)) {
-        try {
-            New-Item -ItemType Directory -Force -Path $ahDir | Out-Null
-            $ahZip = Join-Path $ahDir "AutoHideMouseCursor_x64.zip"
-            Invoke-WebRequest -Uri "https://www.softwareok.com/Download/AutoHideMouseCursor_x64.zip" -OutFile $ahZip
-            Expand-Archive -Path $ahZip -DestinationPath $ahDir -Force
-            Write-Success "Downloaded AutoHideMouseCursor to $ahExe (autostart via GlazeWM)"
-        } catch {
-            Write-Warn "Failed to download AutoHideMouseCursor — download manually from https://www.softwareok.com/?seite=Microsoft/AutoHideMouseCursor"
-        }
-    }
+    Install-AutoHideMouseCursor
 
     # Kanata GUI shortcut — Caps Lock tap-hold (Esc/Nav) and RShift -> Meh
     $kanataExe = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\kanata_windows_gui_winIOv2_x64.exe"
@@ -620,6 +696,22 @@ function Show-ManualChecklist {
 Write-Header
 Warn-IfElevated
 
+if ($LockedPackages -and $SkipPackages) {
+    Write-Err "Choose either -LockedPackages or -SkipPackages."
+    exit 1
+}
+if ($LockedPackages) {
+    $lockRelative = "home\dot_config\packages\windows.lock.json"
+    $lockPath = Join-Path $PSScriptRoot $lockRelative
+    if (-not (Test-Path -LiteralPath $lockPath)) {
+        Write-Err "Run -LockedPackages from a complete dotfiles checkout."
+        exit 1
+    }
+    $lockHash = (Get-FileHash -LiteralPath $lockPath -Algorithm SHA256 -ErrorAction Stop).Hash
+    $bootstrapLock = Get-Content -LiteralPath $lockPath -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+    Write-Step "Using exact Scoop and WinGet versions from windows.lock.json"
+}
+
 if ($DryRun) {
     Write-Step "Dry-run plan (no changes will be made):"
     Write-Host "  RepoUrl        : $RepoUrl" -ForegroundColor DarkGray
@@ -638,6 +730,14 @@ if (-not $SkipPackages) {
     Install-BootstrapPrereqs
 }
 Initialize-DotfilesRepo
+if ($LockedPackages) {
+    $sourceLock = Join-Path $env:USERPROFILE ".local\share\chezmoi\$lockRelative"
+    if (-not (Test-Path -LiteralPath $sourceLock) -or
+        (Get-FileHash -LiteralPath $sourceLock -Algorithm SHA256 -ErrorAction Stop).Hash -ne $lockHash) {
+        Write-Err "windows.lock.json differs between bootstrap and the chezmoi checkout. Review both revisions before retrying."
+        exit 1
+    }
+}
 $machineProfile = chezmoi execute-template '{{ get . `profile` | default `personal` }}'
 if ($LASTEXITCODE -ne 0 -or $machineProfile -cnotin @("personal", "work")) {
     Write-Err "Could not resolve a valid chezmoi machine profile."
@@ -645,8 +745,18 @@ if ($LASTEXITCODE -ne 0 -or $machineProfile -cnotin @("personal", "work")) {
 }
 if (-not $SkipPackages) {
     Add-ScoopBuckets
-    Install-ScoopManifest
-    Install-WingetManifest
+    if ($LockedPackages) {
+        $restore = Join-Path (Get-RepoRoot) "scripts\restore-packages.ps1"
+        if (-not (Test-Path -LiteralPath $restore)) {
+            Write-Err "Missing locked package restore script."
+            exit 1
+        }
+        & $restore -ProfileName $machineProfile -Install
+        if (-not $? -or $LASTEXITCODE -ne 0) { exit 1 }
+    } else {
+        Install-ScoopManifest
+        Install-WingetManifest
+    }
     Install-PowerShellModules
 }
 Apply-Dotfiles

@@ -29,8 +29,8 @@ Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário.
   - `tools/` — 15 projetos nativos C#/C do GlazeWM em `tools/glzr/` (`src/`, `tests/`, `build.ps1`), compilados para `$HOME\.glzr\` via `20_build-glzr.ps1.tmpl` (com `glob` dinâmico em `src/*`), além de `tools/copyq/copyq-geom.c`
   - `extras/` — configs que moram fora de `$HOME` (perfil portável `extras/zen/profile/`, Scoop persist, WinGet, LocalAppData, ProgramData, Registry)
   - `scripts/` — motor de paletas (`sync_palette.py`, pacote `palette_targets/{core,spec_apps,apps,windows_os}.py`, `palette_specs.json`, `palette_lib.py`, `palette_specgen.py`), verificadores (`verify_templates.py`, `verify_e2e_apply.py`, `lint_powershell.ps1`, `run_csharp_tests.py`) e geradores de assets/social-preview
-  - `tests/` — suíte `pytest` (27 arquivos `test_*.py` + `conftest.py`)
-  - `bootstrap.ps1` — provisionamento modular em user-space (`-DryRun`, `-SkipPackages`, `-SkipExtras`, `-SkipExtensions`, `-RunAdminSetup`, `-RepoUrl`)
+  - `tests/` — suíte `pytest` com dependências fixadas em `requirements-dev.txt`
+  - `bootstrap.ps1` — provisionamento modular em user-space (`-DryRun`, `-LockedPackages`, `-SkipPackages`, `-SkipExtras`, `-SkipExtensions`, `-RunAdminSetup`, `-RepoUrl`)
   - `justfile` + `pyproject.toml` + `.PSScriptAnalyzerSettings.psd1` + `docs/{architecture,troubleshooting}.md` + `docs/adr/` + `SECURITY.md` + `CODE_OF_CONDUCT.md` + `CONTRIBUTING.md` + `CHANGELOG.md` + `LICENSE` (MIT)
   - `README.md` — inventário público, keybindings e instruções de restore manual
 
@@ -50,6 +50,8 @@ Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário.
    - Nunca altere hex manualmente em arquivos gerenciados por `palette_specs.json` sem rodar `python scripts/sync_palette.py --check` (ou `--respec <rel>` se adicionou/removeu literais de cor).
 6. **Legados removidos:** `komorebi` e `zebar` foram descontinuados e removidos (substituídos por **GlazeWM + YASB Reborn**). Não proponha ou procure configs deles.
 7. **CopyQ em sessão elevada:** se `chezmoi apply` rodar como Admin, o tema do CopyQ é pulado; aplicar em PowerShell normal com `& "$HOME\.config\copyq\apply.ps1"`.
+
+8. **Versões de pacotes.** Ao alterar os manifestos do Scoop ou WinGet, atualize `home/dot_config/packages/windows.lock.json`. Para conferir o perfil salvo, use `.\scripts\restore-packages.ps1 -ProfileName personal` ou `work`. O código 2 indica pacotes ausentes. A instalação exige `-Install` ou `bootstrap.ps1 -LockedPackages`. Consulte a seção 9 de `docs/troubleshooting.md` para recuperação.
 
 ## 3. Mapa Rápido: Domínio → Fonte ↔ Runtime
 
@@ -89,13 +91,13 @@ Leia apenas a referência relevante para a tarefa atual:
 Execute a partir de `$HOME\.local\share\chezmoi`:
 
 ```powershell
-# Pipeline completo de validação (paletas, 27 pytest, 15 C#, templates, E2E apply, gitleaks)
+# Pipeline completo de validação (paletas, pytest, 15 C#, templates, E2E apply, gitleaks)
 just check
 
 # Validar sincronia de paletas sem escrever
 python scripts/sync_palette.py --check
 
-# Rodar suíte de testes Python (27 arquivos em tests/) e C# (15 suítes)
+# Rodar testes Python e C# (15 suítes)
 pytest -q
 python scripts/run_csharp_tests.py
 

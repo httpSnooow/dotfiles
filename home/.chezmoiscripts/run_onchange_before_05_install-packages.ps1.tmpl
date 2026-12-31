@@ -25,23 +25,40 @@ $machineProfile = {{ get . "profile" | default "personal" | quote }}
 # 1. Sync Scoop buckets & missing packages from dot_config/scoop/packages.json
 $scoopManifest = Join-Path $sourceDir "dot_config\scoop\packages.json"
 if ((Test-Path $scoopManifest) -and (Get-Command scoop -ErrorAction SilentlyContinue)) {
-    $existingBuckets = @(scoop bucket list 2>$null | Out-String)
+    $existingBuckets = @(scoop bucket list)
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not list Scoop buckets (exit $LASTEXITCODE)."
+    }
     foreach ($bucket in @("extras", "nerd-fonts", "versions")) {
-        if ($existingBuckets -notmatch "(?m)^$bucket\s") {
-            scoop bucket add $bucket 2>&1 | Out-Null
+        if ($bucket -notin $existingBuckets.Name) {
+            scoop bucket add $bucket
+            if ($LASTEXITCODE -ne 0) {
+                throw "Could not add Scoop bucket $bucket (exit $LASTEXITCODE)."
+            }
         }
     }
 
-    $installedRaw = (scoop list 2>$null | Out-String)
+    $inventory = scoop export | Out-String | ConvertFrom-Json -ErrorAction Stop
+    if ($LASTEXITCODE -ne 0 -or $inventory.apps -isnot [array]) {
+        throw "Could not list Scoop packages (exit $LASTEXITCODE)."
+    }
     $scoopApps = (Get-Content -Raw -Encoding UTF8 $scoopManifest | ConvertFrom-Json).apps
     foreach ($app in $scoopApps) {
         if ($app.Profile -and $app.Profile -ne $machineProfile) { continue }
         $name = [string]$app.Name
-        if ($installedRaw -match "(?m)^\s*$([regex]::Escape($name))\s") {
+        $existing = $inventory.apps | Where-Object Name -EQ $name
+        if ($existing -and (-not $existing.Version -or $existing.Info -match 'Install failed')) {
+            throw "Incomplete Scoop installation for $name. Repair it and rerun chezmoi apply."
+        }
+        if ($existing) {
             continue
         }
         Write-Host "[chezmoi] Installing Scoop package $($app.Source)/$name..." -ForegroundColor Cyan
         scoop install "$($app.Source)/$name"
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error "Scoop failed to install $name. Run chezmoi apply again after resolving the error."
+            exit 1
+        }
     }
 }
 
@@ -59,6 +76,10 @@ if ((Test-Path $wingetManifest) -and (Get-Command winget -ErrorAction SilentlyCo
             }
             Write-Host "[chezmoi] Installing WinGet package $id..." -ForegroundColor Cyan
             winget install --id $id --exact --accept-package-agreements --accept-source-agreements
+            if ($LASTEXITCODE -ne 0) {
+                Write-Error "WinGet failed to install $id. Run chezmoi apply again after resolving the error."
+                exit 1
+            }
         }
     }
 }
