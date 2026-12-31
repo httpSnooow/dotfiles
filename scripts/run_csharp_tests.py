@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import pathlib
 import shutil
 import subprocess
@@ -10,27 +11,18 @@ import sys
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
-def find_glzr_roots() -> list[pathlib.Path]:
-    """Return directories containing GlazeWM daemon/helper projects."""
-    candidates = [
-        REPO_ROOT / "tools" / "glzr",
-        REPO_ROOT / "home" / "dot_glzr",
-    ]
-    return [p for p in candidates if p.is_dir()]
-
-
 def discover_test_projects() -> list[pathlib.Path]:
-    """Return sorted project directories that have both build.ps1 and tests/RunTests.cs."""
-    projects: list[pathlib.Path] = []
-    seen: set[str] = set()
-    for root in find_glzr_roots():
-        for build_ps1 in sorted(root.glob("*/build.ps1")):
-            proj = build_ps1.parent
-            if proj.name in seen:
-                continue
-            if (proj / "tests" / "RunTests.cs").is_file():
-                seen.add(proj.name)
-                projects.append(proj)
+    """Require every catalog project to have a build script and a native test suite."""
+    root = REPO_ROOT / "tools/glzr"
+    components = json.loads((root / "components.json").read_text(encoding="utf-8"))
+    names = [component["dir"] for component in components]
+    builds = {path.parent.name for path in root.glob("*/build.ps1")}
+    if len(names) != len(set(names)) or set(names) != builds:
+        raise ValueError("GlazeWM catalog and build directories differ. Check tools/glzr/components.json.")
+    projects = [root / name for name in sorted(names)]
+    for project in projects:
+        if not (project / "tests/RunTests.cs").is_file():
+            raise ValueError(f"Missing tests/RunTests.cs for {project.name}.")
     return projects
 
 
@@ -53,7 +45,11 @@ def main() -> int:
         print(f"ERROR: .NET Framework csc.exe not found at {csc}", file=sys.stderr)
         return 1
 
-    projects = discover_test_projects()
+    try:
+        projects = discover_test_projects()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     if not projects:
         print("ERROR: No C# test projects discovered.", file=sys.stderr)
         return 1

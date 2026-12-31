@@ -70,14 +70,20 @@ foreach ($spec in $coreSpecs) {
 }
 Add-Check "Runtime" "Total Core RAM" "OK" ("{0:N1} MB across running core processes" -f $totalRamMb)
 
-# 2. Unified glazewm-daemon 9 modules via status.json (with live PID verification + orphan check)
+# 2. Unified glazewm-daemon modules via status.json (with live PID verification + orphan check)
 $statusFile = if ($StatusPath) { $StatusPath } else { Join-Path $env:USERPROFILE ".glzr\daemon\status.json" }
-$expectedModules = @(
-    "focus-trail", "auto-tiling", "smart-focus", "scratchpad",
-    "window-animations", "osd", "inactive-dim", "idle-daemon", "workspace-overview"
-)
+$catalogPath = Join-Path $repoRoot "tools\glzr\components.json"
+try {
+    $catalog = Get-Content -LiteralPath $catalogPath -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+    $expectedModules = @($catalog | Where-Object hosted -EQ $true | Select-Object -ExpandProperty dir)
+    if (-not $expectedModules.Count) { throw "No hosted modules" }
+} catch {
+    Add-Check "Daemon" "components.json" "FAIL" "Missing or invalid GlazeWM module catalog"
+    $expectedModules = @()
+}
+$moduleCount = $expectedModules.Count
 $liveDaemonPids = @($procMap["glazewm-daemon"] | ForEach-Object { [int]$_.Id })
-if (Test-Path -LiteralPath $statusFile) {
+if ($moduleCount -and (Test-Path -LiteralPath $statusFile)) {
     try {
         $stObj = Get-Content -LiteralPath $statusFile -Raw -Encoding UTF8 | ConvertFrom-Json
         $statusPid = if ($null -ne $stObj.pid) { [int]$stObj.pid } else { 0 }
@@ -95,18 +101,18 @@ if (Test-Path -LiteralPath $statusFile) {
         }
         if (-not $pidAlive) {
             $ageNote = if ($stObj.updatedUtc) { ", updated=$($stObj.updatedUtc)" } else { "" }
-            Add-Check "Daemon" "9 Modules" "FAIL" "stale status.json (PID $statusPid not running$ageNote)"
+            Add-Check "Daemon" "$moduleCount Modules" "FAIL" "stale status.json (PID $statusPid not running$ageNote)"
         } elseif (-not $stObj.running -or $badMods.Count -gt 0) {
-            Add-Check "Daemon" "9 Modules" "FAIL" ("unhealthy: " + ($badMods -join ", "))
+            Add-Check "Daemon" "$moduleCount Modules" "FAIL" ("unhealthy: " + ($badMods -join ", "))
         } elseif ($restartedMods.Count -gt 0) {
-            Add-Check "Daemon" "9 Modules" "WARN" ("all running, restarts: " + ($restartedMods -join ", "))
+            Add-Check "Daemon" "$moduleCount Modules" "WARN" ("all running, restarts: " + ($restartedMods -join ", "))
         } else {
-            Add-Check "Daemon" "9 Modules" "OK" "all 9/9 running, 0 restarts (PID $statusPid verified live)"
+            Add-Check "Daemon" "$moduleCount Modules" "OK" "all $moduleCount/$moduleCount running, 0 restarts (PID $statusPid verified live)"
         }
     } catch {
         Add-Check "Daemon" "status.json" "FAIL" "invalid JSON: $($_.Exception.Message)"
     }
-} else {
+} elseif ($moduleCount) {
     Add-Check "Daemon" "status.json" "FAIL" "missing $statusFile"
 }
 
@@ -117,9 +123,9 @@ foreach ($mod in $expectedModules) {
         $orphans += "glazewm-$mod(PID=$((($oProcs | ForEach-Object { $_.Id }) -join ',')))"
     }
 }
-if ($orphans.Count -eq 0) {
+if ($moduleCount -and $orphans.Count -eq 0) {
     Add-Check "Daemon" "Orphan Helpers" "OK" "no standalone module processes competing with host"
-} else {
+} elseif ($moduleCount) {
     Add-Check "Daemon" "Orphan Helpers" "WARN" ("standalone running: " + ($orphans -join ", "))
 }
 

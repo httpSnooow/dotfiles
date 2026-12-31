@@ -39,18 +39,10 @@ if ($Test) {
     & $TestExe
     exit $LASTEXITCODE
 } else {
-    $ModuleDirs = @(
-        "daemon",
-        "focus-trail",
-        "auto-tiling",
-        "smart-focus",
-        "scratchpad",
-        "window-animations",
-        "osd",
-        "inactive-dim",
-        "idle-daemon",
-        "workspace-overview"
-    )
+    $components = Get-Content -LiteralPath (Join-Path $GlzrRoot "components.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+    $modules = @($components | Where-Object hosted -EQ $true | Select-Object -ExpandProperty dir)
+    if (-not $modules.Count) { throw "No hosted GlazeWM modules in components.json." }
+    $ModuleDirs = @("daemon") + $modules
     $SrcFiles = New-Object System.Collections.Generic.List[string]
     foreach ($dir in $ModuleDirs) {
         $srcPath = Join-Path $GlzrRoot "$dir\src"

@@ -926,7 +926,6 @@ def test_extra_themes_script_safe_native_commands_and_focus_trail_restart():
         assert "Write-Warning" in raw, f"Missing Write-Warning in {name}"
     # Build-GlazeHelperViaScript guards daemon restart with try/finally so a failed compile never leaves focus-trail dead
     assert "try {" in glzr_raw and "finally {" in glzr_raw
-    assert 'Build-GlazeHelperViaScript -Key "focustrail"' in glzr_raw
     assert "Start-Process $mainExe" in glzr_raw[glzr_raw.index("finally {") :]
     # Must deploy btop config/themes to WinGet\Links when btop.exe is symlinked there
     assert r"Microsoft\WinGet\Links\btop.exe" in extras_raw

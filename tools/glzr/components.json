@@ -1,0 +1,17 @@
+[
+  {"key": "powermenu", "dir": "power-menu", "outputs": ["glazewm-power-menu.exe"]},
+  {"key": "focustrail", "dir": "focus-trail", "process": "glazewm-focus-trail", "outputs": ["glazewm-focus-trail.exe"], "hosted": true},
+  {"key": "autotiling", "dir": "auto-tiling", "process": "glazewm-auto-tiling", "outputs": ["glazewm-auto-tiling.exe"], "hosted": true},
+  {"key": "smartfocus", "dir": "smart-focus", "process": "glazewm-smart-focus", "outputs": ["glazewm-smart-focus.exe", "glazewm-smart-focus-send.exe"], "hosted": true},
+  {"key": "scratchpad", "dir": "scratchpad", "process": "glazewm-scratchpad", "outputs": ["glazewm-scratchpad.exe", "glazewm-scratchpad-send.exe"], "hosted": true, "args": "--daemon"},
+  {"key": "winanim", "dir": "window-animations", "process": "glazewm-window-animations", "outputs": ["glazewm-window-animations.exe", "glazewm-window-animations-send.exe"], "hosted": true},
+  {"key": "osd", "dir": "osd", "process": "glazewm-osd", "outputs": ["glazewm-osd.exe"], "hosted": true},
+  {"key": "inactivedim", "dir": "inactive-dim", "process": "glazewm-inactive-dim", "outputs": ["glazewm-inactive-dim.exe"], "hosted": true},
+  {"key": "idledaemon", "dir": "idle-daemon", "process": "glazewm-idle-daemon", "outputs": ["glazewm-idle-daemon.exe"], "hosted": true},
+  {"key": "glazedaemon", "dir": "daemon", "process": "glazewm-daemon", "outputs": ["glazewm-daemon.exe", "glazewm-daemon-watch.exe"], "stop": ["glazewm-daemon-watch"], "launch": "glazewm-daemon-watch.exe"},
+  {"key": "paletteswitcher", "dir": "palette-switcher", "outputs": ["glazewm-palette-switcher.exe"]},
+  {"key": "wsoverview", "dir": "workspace-overview", "outputs": ["glazewm-workspace-overview.exe", "glazewm-workspace-overview-send.exe"], "hosted": true},
+  {"key": "glazeflow", "dir": "flow", "outputs": ["glazewm-flow.exe"]},
+  {"key": "controlcenter", "dir": "control-center", "outputs": ["glazewm-control-center.exe"]},
+  {"key": "wptransition", "dir": "wallpaper-transition", "outputs": ["glazewm-wallpaper-transition.exe"]}
+]

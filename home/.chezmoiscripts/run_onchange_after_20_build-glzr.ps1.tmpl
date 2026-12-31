@@ -1,23 +1,7 @@
 #Requires -Version 5.1
 # Chezmoi modular lifecycle hook (20/30): builds C#/C GlazeWM helpers & unified daemon
 # from tools/glzr/* into $HOME\.glzr\* whenever any build.ps1 or src/* file changes.
-{{- $glzrMap := dict
-    "powermenu"       "power-menu"
-    "focustrail"      "focus-trail"
-    "autotiling"      "auto-tiling"
-    "smartfocus"      "smart-focus"
-    "scratchpad"      "scratchpad"
-    "winanim"         "window-animations"
-    "osd"             "osd"
-    "inactivedim"     "inactive-dim"
-    "idledaemon"      "idle-daemon"
-    "glazedaemon"     "daemon"
-    "paletteswitcher" "palette-switcher"
-    "wsoverview"      "workspace-overview"
-    "glazeflow"       "flow"
-    "controlcenter"   "control-center"
-    "wptransition"    "wallpaper-transition"
--}}
+{{- $components := include (joinPath .chezmoi.workingTree "tools/glzr/components.json") | fromJson -}}
 
 $ErrorActionPreference = "Stop"
 
@@ -40,9 +24,9 @@ if (Test-Path $stateFile) {
 }
 
 $hashes = @{
-{{- range $key := keys $glzrMap | sortAlpha }}
-{{- $dir := index $glzrMap $key }}
-    {{ $key }} = "{{ include (joinPath $.chezmoi.workingTree "tools/glzr" $dir "build.ps1") | sha256sum }}{{ range (glob (joinPath $.chezmoi.workingTree "tools/glzr" $dir "src/*") | sortAlpha) }}-{{ include . | sha256sum }}{{ end }}"
+{{- range $component := $components }}
+{{- $dir := $component.dir }}
+    {{ $component.key }} = "{{ include (joinPath $.chezmoi.workingTree "tools/glzr" $dir "build.ps1") | sha256sum }}{{ range (glob (joinPath $.chezmoi.workingTree "tools/glzr" $dir "src/*") | sortAlpha) }}-{{ include . | sha256sum }}{{ end }}"
 {{- end }}
 }
 
@@ -137,22 +121,16 @@ function Build-GlazeHelperViaScript {
 
 $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if (Test-Path $csc) {
-    Build-GlazeHelperViaScript -Key "powermenu"       -DirName "power-menu"           -Outputs @("glazewm-power-menu.exe")
-    Build-GlazeHelperViaScript -Key "focustrail"      -DirName "focus-trail"          -Outputs @("glazewm-focus-trail.exe") -DaemonProcessName "glazewm-focus-trail"
-    Build-GlazeHelperViaScript -Key "autotiling"      -DirName "auto-tiling"          -Outputs @("glazewm-auto-tiling.exe") -DaemonProcessName "glazewm-auto-tiling"
-    Build-GlazeHelperViaScript -Key "smartfocus"      -DirName "smart-focus"          -Outputs @("glazewm-smart-focus.exe", "glazewm-smart-focus-send.exe") -DaemonProcessName "glazewm-smart-focus"
-    Build-GlazeHelperViaScript -Key "scratchpad"      -DirName "scratchpad"           -Outputs @("glazewm-scratchpad.exe", "glazewm-scratchpad-send.exe") -DaemonProcessName "glazewm-scratchpad" -DaemonArgs "--daemon"
-    Build-GlazeHelperViaScript -Key "winanim"         -DirName "window-animations"    -Outputs @("glazewm-window-animations.exe", "glazewm-window-animations-send.exe") -DaemonProcessName "glazewm-window-animations"
-    Build-GlazeHelperViaScript -Key "osd"             -DirName "osd"                  -Outputs @("glazewm-osd.exe") -DaemonProcessName "glazewm-osd"
-    Build-GlazeHelperViaScript -Key "inactivedim"     -DirName "inactive-dim"         -Outputs @("glazewm-inactive-dim.exe") -DaemonProcessName "glazewm-inactive-dim"
-    Build-GlazeHelperViaScript -Key "idledaemon"      -DirName "idle-daemon"          -Outputs @("glazewm-idle-daemon.exe")  -DaemonProcessName "glazewm-idle-daemon"
-    $hashes["glazedaemon"] = "$($hashes['glazedaemon'])-$($hashes['focustrail'])-$($hashes['autotiling'])-$($hashes['smartfocus'])-$($hashes['scratchpad'])-$($hashes['winanim'])-$($hashes['osd'])-$($hashes['inactivedim'])-$($hashes['idledaemon'])-$($hashes['wsoverview'])"
-    Build-GlazeHelperViaScript -Key "glazedaemon"     -DirName "daemon"               -Outputs @("glazewm-daemon.exe", "glazewm-daemon-watch.exe") -DaemonProcessName "glazewm-daemon" -ExtraStopProcessNames @("glazewm-daemon-watch") -LaunchExeName "glazewm-daemon-watch.exe"
-    Build-GlazeHelperViaScript -Key "paletteswitcher" -DirName "palette-switcher"     -Outputs @("glazewm-palette-switcher.exe")
-    Build-GlazeHelperViaScript -Key "wsoverview"      -DirName "workspace-overview"   -Outputs @("glazewm-workspace-overview.exe", "glazewm-workspace-overview-send.exe")
-    Build-GlazeHelperViaScript -Key "glazeflow"       -DirName "flow"                 -Outputs @("glazewm-flow.exe")
-    Build-GlazeHelperViaScript -Key "controlcenter"   -DirName "control-center"       -Outputs @("glazewm-control-center.exe")
-    Build-GlazeHelperViaScript -Key "wptransition"    -DirName "wallpaper-transition" -Outputs @("glazewm-wallpaper-transition.exe")
+{{- range $component := $components }}
+{{- if eq $component.dir "daemon" }}
+    $hashes["{{ $component.key }}"] = "$($hashes['{{ $component.key }}']){{ range $module := $components }}{{ if (get $module "hosted") }}-$($hashes['{{ $module.key }}']){{ end }}{{ end }}"
+{{- end }}
+    Build-GlazeHelperViaScript -Key {{ $component.key | quote }} -DirName {{ $component.dir | quote }} -Outputs @({{ range $i, $exe := $component.outputs }}{{ if $i }}, {{ end }}{{ $exe | quote }}{{ end }})
+    {{- with get $component "process" }} -DaemonProcessName {{ . | quote }}{{ end }}
+    {{- if get $component "args" }} -DaemonArgs {{ $component.args | quote }}{{ end }}
+    {{- if get $component "stop" }} -ExtraStopProcessNames @({{ range $i, $name := $component.stop }}{{ if $i }}, {{ end }}{{ $name | quote }}{{ end }}){{ end }}
+    {{- if get $component "launch" }} -LaunchExeName {{ $component.launch | quote }}{{ end }}
+{{- end }}
 }
 
 New-Item -ItemType Directory -Force $stateDir | Out-Null

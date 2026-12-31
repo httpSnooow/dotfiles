@@ -471,11 +471,6 @@ def test_palette_switcher_wired_in_wm_borders_chezmoi_and_cheatsheet():
     tb_text = (REPO_ROOT / "home" / "dot_config" / "tacky-borders" / "config.yaml").read_text(encoding="utf-8")
     assert 'name: "glazewm-palette-switcher"' in tb_text
 
-    hook_text = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_20_build-glzr.ps1.tmpl").read_text(encoding="utf-8")
-    assert '"paletteswitcher"' in hook_text and '"palette-switcher"' in hook_text
-    assert 'glob (joinPath $.chezmoi.workingTree "tools/glzr" $dir "src/*")' in hook_text
-    assert 'Build-GlazeHelperViaScript -Key "paletteswitcher"' in hook_text
-
     kb_text = (REPO_ROOT / "extras" / "flow-launcher" / "Plugins" / "KeybindCheatsheet" / "main.py").read_text(encoding="utf-8")
     assert "glazewm-palette-switcher.exe" in kb_text
 

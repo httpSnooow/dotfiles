@@ -5,7 +5,7 @@ from __future__ import annotations
 import pathlib
 import re
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def test_tacky_borders_uses_rose_pine_gradient_glow_and_no_log_spam(palette, allowed_hexes):
@@ -394,9 +394,6 @@ def test_control_center_sources_wiring_and_csharp_tests(tmp_path):
     yasb_cfg = (REPO_ROOT / "home" / "dot_config" / "yasb" / "config.yaml").read_text(encoding="utf-8")
     assert "glazewm-control-center.exe" in yasb_cfg
 
-    hook = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_20_build-glzr.ps1.tmpl").read_text(encoding="utf-8")
-    assert '"controlcenter"' in hook and '"control-center"' in hook
-
     csc = pathlib.Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
     if csc.is_file():
         out_exe = tmp_path / "cc_tests.exe"
@@ -454,9 +451,6 @@ def test_wallpaper_transition_sources_wiring_and_csharp_tests(tmp_path):
     sw_pal = (REPO_ROOT / "scripts" / "switch_palette.ps1").read_text(encoding="utf-8")
     assert "glazewm-wallpaper-transition.exe" in sw_pal
     assert "--signal-reveal" in sw_pal
-
-    hook = (REPO_ROOT / "home" / ".chezmoiscripts" / "run_onchange_after_20_build-glzr.ps1.tmpl").read_text(encoding="utf-8")
-    assert '"wptransition"' in hook and '"wallpaper-transition"' in hook
 
     csc = pathlib.Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
     if csc.is_file():
