@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Text;
 using GlazePaletteSwitcher;
@@ -472,8 +473,35 @@ namespace GlazePaletteSwitcher.Tests
             }
         }
 
+        private static void Test_WallpaperThumbnail_CropsCenterAndReleasesSource()
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                using (Bitmap source = new Bitmap(120, 40))
+                using (Graphics graphics = Graphics.FromImage(source))
+                {
+                    graphics.Clear(Color.Blue);
+                    graphics.FillRectangle(Brushes.Red, 40, 0, 40, 40);
+                    source.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+                }
+                using (Bitmap thumb = WallpaperThumbnail.Load(path, 20, 20))
+                {
+                    File.Delete(path);
+                    AssertTrue(thumb.Size == new Size(20, 20), "thumbnail size");
+                    AssertTrue(thumb.GetPixel(3, 10).ToArgb() == Color.Red.ToArgb(), "center crop");
+                }
+                AssertTrue(WallpaperThumbnail.Load(path, 20, 20) == null, "missing wallpaper");
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
         public static int Main(string[] args)
         {
+            Run("Test_WallpaperThumbnail_CropsCenterAndReleasesSource", Test_WallpaperThumbnail_CropsCenterAndReleasesSource);
             Run("Test_ShiftLightness_MatchesPythonPaletteLib", Test_ShiftLightness_MatchesPythonPaletteLib);
             Run("Test_LoadCatalog_LoadsRealRepoPresetsAndMarksActive", Test_LoadCatalog_LoadsRealRepoPresetsAndMarksActive);
             Run("Test_LoadCatalog_PrefersLocalPaletteStateAndSurvivesCorruptJson", Test_LoadCatalog_PrefersLocalPaletteStateAndSurvivesCorruptJson);

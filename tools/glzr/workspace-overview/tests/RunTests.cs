@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using GlazeWorkspaceOverview;
 
 internal static class RunTests
@@ -58,6 +59,19 @@ internal static class RunTests
         AssertTrue(snap.FindWorkspace("2").IsEmpty, "empty workspace 2 synthesized");
         AssertEq(1920, snap.FindWorkspace("7").MonitorWidth, "empty ws 7 inherits Mon2 width");
         AssertEq(1080, snap.FindWorkspace("7").MonitorHeight, "empty ws 7 inherits Mon2 height");
+
+        Rectangle bounds = new Rectangle(20, 10, 200, 200);
+        AssertEq(new Rectangle(20, 60, 200, 100), OverviewPreview.FitAspectRect(bounds, 200, 100), "wide monitor centered");
+        AssertEq(bounds, OverviewPreview.FitAspectRect(bounds, 0, 100), "invalid source keeps bounds");
+        OverviewWorkspace secondary = snap.FindWorkspace("6");
+        Rectangle canvas = new Rectangle(0, 0, 192, 108);
+        RectangleF preview = OverviewPreview.ComputeWindowPreviewRect(canvas, secondary, secondary.Windows[0]);
+        AssertTrue(Math.Abs(preview.X - 2.7f) < 0.001f && Math.Abs(preview.Y - 7.7f) < 0.001f, "secondary monitor offset");
+        AssertTrue(Math.Abs(preview.Width - 186.6f) < 0.001f && Math.Abs(preview.Height - 97.6f) < 0.001f, "secondary monitor scale");
+        OverviewWorkspace first = snap.FindWorkspace("1");
+        AssertEq("w2", OverviewPreview.HitTestWindow(canvas, first, 130, 40).Id, "second preview selected");
+        AssertEq("w1", OverviewPreview.HitTestWindow(canvas, first, 0, 0).Id, "canvas gap falls back to first");
+        AssertTrue(OverviewPreview.HitTestWindow(canvas, snap.FindWorkspace("2"), 10, 10) == null, "empty card");
 
         OverviewController ctrl = new OverviewController(snap);
         AssertEq(OverviewViewMode.Grid, ctrl.ViewMode, "starts in hyprexpo Grid mode");

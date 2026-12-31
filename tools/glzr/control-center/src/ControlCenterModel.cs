@@ -197,6 +197,31 @@ namespace GlazeControlCenter
             Focus = new FocusTarget(FocusZoneKind.Toggle, 0);
         }
 
+        internal int? SliderStep(SliderId id, int direction)
+        {
+            if (id == SliderId.Volume)
+                return ClampPercent(VolumePercent + direction * 4);
+            if (id == SliderId.Brightness && BrightnessAvailable)
+                return ClampPercent(BrightnessPercent + direction * 5);
+            if (id == SliderId.NightLight)
+            {
+                int current = NightLightEnabled ? NightLightKelvin : MaxKelvin;
+                return ClampKelvin(current - direction * 300);
+            }
+            return null;
+        }
+
+        internal int? SliderValueAt(SliderId id, Rectangle track, int mouseX)
+        {
+            double ratio = (double)(mouseX - track.Left) / Math.Max(1, track.Width);
+            ratio = Math.Max(0.0, Math.Min(1.0, ratio));
+            if (id == SliderId.Volume || (id == SliderId.Brightness && BrightnessAvailable))
+                return (int)Math.Round(ratio * 100.0);
+            if (id == SliderId.NightLight)
+                return RatioToKelvin(ratio);
+            return null;
+        }
+
         public static int ClampPercent(int value)
         {
             if (value < 0) return 0;

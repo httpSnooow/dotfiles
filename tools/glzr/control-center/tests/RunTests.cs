@@ -49,6 +49,20 @@ internal static class RunTests
         m.MoveFocusStep(-1);
         Assert(m.KeyboardFocusVisible, "Keyboard focus marked visible");
 
+        Assert(m.SliderStep(SliderId.Volume, 1) == 54, "Volume steps by 4");
+        Assert(!m.SliderStep(SliderId.Brightness, 1).HasValue, "Unavailable brightness ignores keyboard");
+        m.BrightnessAvailable = true;
+        Assert(m.SliderStep(SliderId.Brightness, -1) == 65, "Brightness steps by 5");
+        Assert(m.SliderStep(SliderId.NightLight, 1) == 6200, "Disabled night light starts at maximum Kelvin");
+        m.NightLightEnabled = true;
+        Assert(m.SliderStep(SliderId.NightLight, -1) == 4500, "Left cools enabled night light");
+        Rectangle track = new Rectangle(10, 20, 200, 10);
+        Assert(m.SliderValueAt(SliderId.Volume, track, 60) == 25, "Mouse position relative to track");
+        Assert(m.SliderValueAt(SliderId.Brightness, track, 240) == 100, "Drag beyond right edge clamps");
+        Assert(m.SliderValueAt(SliderId.NightLight, track, 0) == 6500, "Drag before left edge cools");
+        m.BrightnessAvailable = false;
+        Assert(!m.SliderValueAt(SliderId.Brightness, track, 80).HasValue, "Unavailable brightness ignores drag");
+
         // 4. Time formatting & source app cleanup
         Assert(ControlCenterModel.FormatTimeSpan(142) == "2:22", "FormatTimeSpan 142s -> 2:22");
         Assert(ControlCenterModel.FormatTimeSpan(-5) == "0:00", "Negative time clamped to 0:00");

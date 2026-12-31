@@ -456,47 +456,8 @@ namespace GlazePaletteSwitcher
             if (entry == null || string.IsNullOrWhiteSpace(entry.FullPath))
                 return;
 
-            string cacheKey = "wp:" + entry.FullPath;
-            lock (_thumbnailRequested)
-            {
-                if (_thumbnailRequested.Contains(cacheKey))
-                    return;
-                _thumbnailRequested.Add(cacheKey);
-            }
-
             string path = entry.FullPath;
-            ThreadPool.QueueUserWorkItem(delegate
-            {
-                try
-                {
-                    if (!File.Exists(path)) return;
-                    byte[] bytes = File.ReadAllBytes(path);
-                    Bitmap thumb = null;
-                    using (MemoryStream ms = new MemoryStream(bytes))
-                    using (Image img = Image.FromStream(ms))
-                    {
-                        thumb = CreateAspectFillThumbnail(img, S(420), S(236));
-                    }
-                    if (thumb != null)
-                    {
-                        if (_closing || IsDisposed || !IsHandleCreated) { thumb.Dispose(); return; }
-                        try
-                        {
-                            BeginInvoke((Action)delegate
-                            {
-                                if (_closing || IsDisposed) { thumb.Dispose(); return; }
-                                Bitmap old;
-                                if (_thumbnailCache.TryGetValue(cacheKey, out old) && old != null)
-                                    old.Dispose();
-                                _thumbnailCache[cacheKey] = thumb;
-                                Invalidate();
-                            });
-                        }
-                        catch { thumb.Dispose(); }
-                    }
-                }
-                catch { }
-            });
+            RequestThumbnail("wp:" + path, () => path);
         }
 
         private void ExtractWallpaperPaletteAsync(WallpaperEntry entry)
@@ -1075,89 +1036,51 @@ namespace GlazePaletteSwitcher
                 || (!preset.Wallpaper.HasBinding && string.IsNullOrWhiteSpace(preset.Wallpaper.Preview)))
                 return;
 
-            string id = preset.Id;
+            WallpaperBinding binding = preset.Wallpaper;
+            RequestThumbnail(preset.Id, () => WallpaperPreviewResolver.ResolvePreviewPath(binding, _workshopDir, _weConfigPath));
+        }
+
+        private void RequestThumbnail(string cacheKey, Func<string> resolvePath)
+        {
             lock (_thumbnailRequested)
             {
-                if (_thumbnailRequested.Contains(id))
+                if (!_thumbnailRequested.Add(cacheKey))
                     return;
-                _thumbnailRequested.Add(id);
             }
 
-            WallpaperBinding binding = preset.Wallpaper;
             ThreadPool.QueueUserWorkItem(delegate
             {
+                Bitmap thumb;
                 try
                 {
-                    string path = WallpaperPreviewResolver.ResolvePreviewPath(binding, _workshopDir, _weConfigPath);
-                    if (string.IsNullOrEmpty(path) || !File.Exists(path))
-                        return;
+                    thumb = WallpaperThumbnail.Load(resolvePath(), S(420), S(236));
+                }
+                catch { return; }
 
-                    // Load via MemoryStream + clone to Bitmap so source image file is never locked
-                    byte[] bytes = File.ReadAllBytes(path);
-                    Bitmap thumb = null;
-                    using (MemoryStream ms = new MemoryStream(bytes))
-                    using (Image img = Image.FromStream(ms))
+                if (thumb == null) return;
+                if (_closing || IsDisposed || !IsHandleCreated)
+                {
+                    thumb.Dispose();
+                    return;
+                }
+                try
+                {
+                    BeginInvoke((Action)delegate
                     {
-                        int tw = S(420);
-                        int th = S(236);
-                        thumb = CreateAspectFillThumbnail(img, tw, th);
-                    }
-
-                    if (thumb != null)
-                    {
-                        if (_closing || IsDisposed || !IsHandleCreated)
+                        if (_closing || IsDisposed)
                         {
                             thumb.Dispose();
                             return;
                         }
-                        try
-                        {
-                            BeginInvoke((Action)delegate
-                            {
-                                if (_closing || IsDisposed)
-                                {
-                                    thumb.Dispose();
-                                    return;
-                                }
-                                Bitmap old;
-                                if (_thumbnailCache.TryGetValue(id, out old) && old != null)
-                                    old.Dispose();
-                                _thumbnailCache[id] = thumb;
-                                Invalidate();
-                            });
-                        }
-                        catch
-                        {
-                            thumb.Dispose();
-                        }
-                    }
+                        Bitmap old;
+                        if (_thumbnailCache.TryGetValue(cacheKey, out old) && old != null)
+                            old.Dispose();
+                        _thumbnailCache[cacheKey] = thumb;
+                        Invalidate();
+                    });
                 }
-                catch
-                {
-                }
+                catch { thumb.Dispose(); }
             });
-        }
-
-        private static Bitmap CreateAspectFillThumbnail(Image src, int targetW, int targetH)
-        {
-            Bitmap bmp = new Bitmap(targetW, targetH);
-            using (Graphics g = Graphics.FromImage(bmp))
-            {
-                g.SmoothingMode = SmoothingMode.HighQuality;
-                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-
-                float scaleX = (float)targetW / src.Width;
-                float scaleY = (float)targetH / src.Height;
-                float scale = Math.Max(scaleX, scaleY);
-                float drawW = src.Width * scale;
-                float drawH = src.Height * scale;
-                float drawX = (targetW - drawW) * 0.5f;
-                float drawY = (targetH - drawH) * 0.5f;
-
-                g.DrawImage(src, drawX, drawY, drawW, drawH);
-            }
-            return bmp;
         }
 
         protected override void OnPaint(PaintEventArgs e)

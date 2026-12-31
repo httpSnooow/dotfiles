@@ -1174,7 +1174,7 @@ namespace GlazeWorkspaceOverview
                         OverviewWindow w = ws.Windows[i];
                         if (w.Width <= 0 || w.Height <= 0) continue;
 
-                        RectangleF wr = ComputeWindowPreviewRect(canvas, ws, w);
+                        RectangleF wr = OverviewPreview.ComputeWindowPreviewRect(canvas, ws, w);
                         bool isSelectedHl = !string.IsNullOrEmpty(highlightWindowId) && string.Equals(w.Id, highlightWindowId, StringComparison.Ordinal);
                         bool isFocused = string.IsNullOrEmpty(highlightWindowId) ? w.HasFocus : isSelectedHl;
 
@@ -1287,7 +1287,7 @@ namespace GlazeWorkspaceOverview
 
             int monW = ws != null ? ws.MonitorWidth : 1920;
             int monH = ws != null ? ws.MonitorHeight : 1080;
-            Rectangle canvas = FitAspectRect(new Rectangle(_mapRect.Left + mPad, _mapRect.Top + mPad, availW, availH), monW, monH);
+            Rectangle canvas = OverviewPreview.FitAspectRect(new Rectangle(_mapRect.Left + mPad, _mapRect.Top + mPad, availW, availH), monW, monH);
             if (ws != null)
                 DrawWorkspaceCanvas(g, canvas, ws, sel.Id, false);
 
@@ -1636,7 +1636,7 @@ namespace GlazeWorkspaceOverview
 
                     // Lock inner preview canvas to exact monitor aspect ratio
                     Rectangle canvasArea = new Rectangle(cardRect.Left + cardPad, cardRect.Top + cardHdrH + S(6), canvasW, maxCanvasH);
-                    Rectangle canvasRect = FitAspectRect(canvasArea, ws.MonitorWidth, ws.MonitorHeight);
+                    Rectangle canvasRect = OverviewPreview.FitAspectRect(canvasArea, ws.MonitorWidth, ws.MonitorHeight);
 
                     _cardRects[wsIdx] = cardRect;
                     _cardCanvasRects[wsIdx] = canvasRect;
@@ -1644,35 +1644,6 @@ namespace GlazeWorkspaceOverview
 
                 curY += cardH + rowGap;
             }
-        }
-
-        private static Rectangle FitAspectRect(Rectangle bounds, int srcW, int srcH)
-        {
-            if (bounds.Width <= 4 || bounds.Height <= 4 || srcW <= 0 || srcH <= 0)
-                return bounds;
-            double aspect = (double)srcW / srcH;
-            int w = bounds.Width;
-            int h = (int)Math.Round(w / aspect);
-            if (h > bounds.Height)
-            {
-                h = bounds.Height;
-                w = (int)Math.Round(h * aspect);
-            }
-            return new Rectangle(bounds.X + (bounds.Width - w) / 2, bounds.Y + (bounds.Height - h) / 2, Math.Max(8, w), Math.Max(8, h));
-        }
-
-        private static RectangleF ComputeWindowPreviewRect(Rectangle canvas, OverviewWorkspace ws, OverviewWindow w)
-        {
-            float rx = (float)(w.X - ws.MonitorX) / Math.Max(1, ws.MonitorWidth);
-            float ry = (float)(w.Y - ws.MonitorY) / Math.Max(1, ws.MonitorHeight);
-            float rw = (float)w.Width / Math.Max(1, ws.MonitorWidth);
-            float rh = (float)w.Height / Math.Max(1, ws.MonitorHeight);
-
-            float left = canvas.Left + Math.Max(0f, Math.Min(0.95f, rx)) * canvas.Width + 1.5f;
-            float top = canvas.Top + Math.Max(0f, Math.Min(0.95f, ry)) * canvas.Height + 1.5f;
-            float width = Math.Max(10f, Math.Min(canvas.Right - left - 1.5f, rw * canvas.Width - 3f));
-            float height = Math.Max(8f, Math.Min(canvas.Bottom - top - 1.5f, rh * canvas.Height - 3f));
-            return new RectangleF(left, top, width, height);
         }
 
         private int HitTestCard(int x, int y)
@@ -1689,15 +1660,7 @@ namespace GlazeWorkspaceOverview
             if (!_cardCanvasRects.TryGetValue(wsIdx, out canvas) || !canvas.Contains(x, y))
                 return null;
 
-            OverviewWorkspace ws = _controller.Workspaces[wsIdx];
-            // Check from topmost (floating/focused) to bottom
-            for (int i = ws.Windows.Count - 1; i >= 0; i--)
-            {
-                OverviewWindow w = ws.Windows[i];
-                if (ComputeWindowPreviewRect(canvas, ws, w).Contains(x, y))
-                    return w;
-            }
-            return ws.Windows.Count > 0 ? ws.Windows[0] : null;
+            return OverviewPreview.HitTestWindow(canvas, _controller.Workspaces[wsIdx], x, y);
         }
 
         private int HitTestListRow(int x, int y)

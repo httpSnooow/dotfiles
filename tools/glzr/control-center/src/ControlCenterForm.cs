@@ -424,22 +424,8 @@ namespace GlazeControlCenter
             _model.KeyboardFocusVisible = true;
             if (_model.Focus.Kind == FocusZoneKind.Slider)
             {
-                SliderId sid = (SliderId)_model.Focus.Index;
-                if (sid == SliderId.Volume)
-                {
-                    ApplyVolumeSlider(_model.VolumePercent + dir * 4);
-                }
-                else if (sid == SliderId.Brightness && _model.BrightnessAvailable)
-                {
-                    ApplyBrightnessSlider(_model.BrightnessPercent + dir * 5);
-                }
-                else if (sid == SliderId.NightLight)
-                {
-                    int curK = _model.NightLightEnabled ? _model.NightLightKelvin : ControlCenterModel.MaxKelvin;
-                    // Moving right increases warmth (lower Kelvin), moving left cools toward 6500K
-                    int nextK = ControlCenterModel.ClampKelvin(curK - dir * 300);
-                    ApplyNightLightKelvin(nextK);
-                }
+                SliderId id = (SliderId)_model.Focus.Index;
+                ApplySlider(id, _model.SliderStep(id, dir));
                 Invalidate();
                 return;
             }
@@ -729,17 +715,20 @@ namespace GlazeControlCenter
 
         private void UpdateSliderFromX(int sliderIdx, int mouseX)
         {
-            Rectangle tr = _layout.SliderTrackRects[sliderIdx];
-            double ratio = (double)(mouseX - tr.Left) / Math.Max(1, tr.Width);
-            if (ratio < 0.0) ratio = 0.0;
-            if (ratio > 1.0) ratio = 1.0;
+            SliderId id = (SliderId)sliderIdx;
+            Rectangle track = _layout.SliderTrackRects[sliderIdx];
+            ApplySlider(id, _model.SliderValueAt(id, track, mouseX));
+        }
 
-            if (sliderIdx == (int)SliderId.Volume)
-                ApplyVolumeSlider((int)Math.Round(ratio * 100.0));
-            else if (sliderIdx == (int)SliderId.Brightness && _model.BrightnessAvailable)
-                ApplyBrightnessSlider((int)Math.Round(ratio * 100.0));
-            else if (sliderIdx == (int)SliderId.NightLight)
-                ApplyNightLightKelvin(ControlCenterModel.RatioToKelvin(ratio));
+        private void ApplySlider(SliderId id, int? value)
+        {
+            if (!value.HasValue) return;
+            if (id == SliderId.Volume)
+                ApplyVolumeSlider(value.Value);
+            else if (id == SliderId.Brightness)
+                ApplyBrightnessSlider(value.Value);
+            else if (id == SliderId.NightLight)
+                ApplyNightLightKelvin(value.Value);
         }
 
         private static int HitTestArray(Rectangle[] rects, Point p)
