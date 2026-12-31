@@ -10,7 +10,7 @@ import zipfile
 
 import pytest
 
-BOOTSTRAP = pathlib.Path(__file__).resolve().parents[1] / "bootstrap.ps1"
+BOOTSTRAP = pathlib.Path(__file__).resolve().parents[2] / "bootstrap.ps1"
 SCOOP = "Install-Scoop"
 CURSOR = "Install-AutoHideMouseCursor"
 

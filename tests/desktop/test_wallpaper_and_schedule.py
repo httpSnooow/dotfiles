@@ -1,4 +1,4 @@
-"""Hermetic tests for P2 atmosphere script: apply_wallpaper.ps1."""
+"""Hermetic tests for wallpaper and circadian theme scripts."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import shutil
 import subprocess
 
 PWSH = shutil.which("pwsh") or shutil.which("powershell")
-REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 APPLY_WP_SCRIPT = REPO_ROOT / "scripts" / "apply_wallpaper.ps1"
 CIRCADIAN_SCRIPT = REPO_ROOT / "scripts" / "circadian_theme.ps1"
 
@@ -25,7 +25,7 @@ def _assert_pwsh_syntax(script_path: pathlib.Path) -> None:
     assert proc.returncode == 0, proc.stderr
 
 
-def test_p2_scripts_syntax():
+def test_theme_scripts_syntax():
     _assert_pwsh_syntax(APPLY_WP_SCRIPT)
     _assert_pwsh_syntax(CIRCADIAN_SCRIPT)
 

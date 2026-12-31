@@ -1,4 +1,4 @@
-"""Hermetic tests for scripts/capture-showcase.ps1 (syntax, guided & -AutoStage dry-run)."""
+"""Hermetic tests for scripts/media/capture-showcase.ps1 (syntax, guided & -AutoStage dry-run)."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = REPO_ROOT / "scripts" / "capture-showcase.ps1"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = REPO_ROOT / "scripts" / "media" / "capture-showcase.ps1"
 PWSH = shutil.which("pwsh") or shutil.which("powershell")
 
 
@@ -34,6 +34,7 @@ def test_capture_showcase_dry_run_and_autostage_plan():
     out = res.stdout
     assert "DRY-RUN AUTOSTAGE:" in out
     assert "DRY-RUN CLEANUP:" in out
+    assert str(REPO_ROOT / "assets" / "screenshots" / "desktop.webp") in out
     for shot in (
         "desktop",
         "terminal",

@@ -1,4 +1,4 @@
-"""Tests for Etapa 8 — Secret management (age/sops), encrypted restic backup & opt-in multi-machine sync."""
+"""Tests for secret management (age/sops), encrypted restic backup & opt-in multi-machine sync."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import tomllib
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def test_age_encryption_is_opt_in_at_toml_root():
@@ -26,7 +26,7 @@ def test_age_encryption_is_opt_in_at_toml_root():
         assert config.get("age", {}).get("recipient", "") == recipient
 
 
-def test_etapa8_tools_tracked_across_manifests_and_doctor():
+def test_security_tools_tracked_across_manifests_and_doctor():
     pkgs = json.loads((REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json").read_text(encoding="utf-8"))
     by_name = {app["Name"]: app["Source"] for app in pkgs["apps"]}
     assert by_name.get("age") == "extras"

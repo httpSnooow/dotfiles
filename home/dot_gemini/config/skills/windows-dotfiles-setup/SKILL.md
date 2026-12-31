@@ -29,7 +29,8 @@ Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário.
   - `tools/` — 15 projetos nativos C#/C do GlazeWM em `tools/glzr/` (`src/`, `tests/`, `build.ps1`), compilados para `$HOME\.glzr\` via `20_build-glzr.ps1.tmpl` (com `glob` dinâmico em `src/*`), além de `tools/copyq/copyq-geom.c`
   - `extras/` — configs que moram fora de `$HOME` (perfil portável `extras/zen/profile/`, Scoop persist, WinGet, LocalAppData, ProgramData, Registry)
   - `scripts/` — motor de paletas (`sync_palette.py`, pacote `palette_targets/{core,spec_apps,apps,windows_os}.py`, `palette_specs.json`, `palette_lib.py`, `palette_specgen.py`), verificadores (`verify_templates.py`, `verify_e2e_apply.py`, `lint_powershell.ps1`, `run_csharp_tests.py`) e geradores de assets/social-preview
-  - `tests/` — suíte `pytest` com dependências fixadas em `requirements-dev.txt`
+  - `scripts/media/` — captura, gravação, áudio e publicação do showcase. Os comandos antigos em `scripts/` encaminham para essa pasta.
+  - `tests/` — suíte `pytest` com domínios `bootstrap/`, `desktop/`, `glzr/` e `media/`, além dos testes compartilhados na raiz.
   - `bootstrap.ps1` — provisionamento modular em user-space (`-DryRun`, `-LockedPackages`, `-SkipPackages`, `-SkipExtras`, `-SkipExtensions`, `-RunAdminSetup`, `-RepoUrl`)
   - `justfile` + `pyproject.toml` + `.PSScriptAnalyzerSettings.psd1` + `docs/{architecture,troubleshooting}.md` + `docs/adr/` + `SECURITY.md` + `CODE_OF_CONDUCT.md` + `CONTRIBUTING.md` + `CHANGELOG.md` + `LICENSE` (MIT)
   - `README.md` — inventário público, keybindings e instruções de restore manual
@@ -39,7 +40,8 @@ Contexto operacional completo do ambiente Windows 11 keyboard-first do usuário.
 1. **Nunca edite apenas o arquivo deployado em `$HOME` ou `scoop\persist`.** Sempre edite a fonte em `home/`, `tools/glzr/` ou `extras/` e aplique via `dots-apply` / `chezmoi apply -v` (exceto quando o usuário pedir explicitamente um teste rápido temporário).
 2. **Hooks modulares em `home/.chezmoiscripts/` usam hashes SHA-256 explícitos:**
    - Estado salvo em `%LOCALAPPDATA%\chezmoi-theme-sync\state.json`.
-   - O hook 20 detecta fontes em `tools/glzr/<proj>/src/*` via `glob`. O hook 10 usa `tree-hash` para o perfil do Zen, o plugin KeybindCheatsheet, mpv e Sioyek. Nos demais destinos de `extras/`, registre o hash no hook 10 ou 30.
+   - O hook 20 lê `tools/glzr/components.json` e detecta fontes em `tools/glzr/<proj>/src/*` via `glob`. Preserve as chaves de cache. Para novos módulos hospedados, atualize também o registro C# e valide com `pytest -q tests/glzr` e `just test-cs`.
+   - O hook 10 usa `tree-hash` para o perfil do Zen, o plugin KeybindCheatsheet, mpv e Sioyek. Nos demais destinos de `extras/`, registre o hash no hook 10 ou 30.
    - `dots-status` inclui hooks condicionais pendentes e ignora os dois overlays permanentes. O perfil `work` preserva o Vencord existente e pula sua instalação, configuração e atualização visual.
 3. **Arquivos em `home/.chezmoiignore` são intencionalmente ignorados no apply:**
    - `AppData/Roaming/{Code,Antigravity IDE}/User/extensions.json`

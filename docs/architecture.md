@@ -19,8 +19,8 @@ dotfiles/
 │   ├── copyq/                    # Native Win32 CopyQ geometry & DWM rounded-corner helper (`copyq-geom.c`)
 │   └── glzr/                     # 15 native C#/C GlazeWM daemon & modal projects (src/, tests/, build.ps1 — see ADR 0001)
 ├── extras/                       # Configs deployed outside $HOME (Zen profile template, Flow Launcher, PowerToys, Windhawk, Themes, ...)
-├── scripts/                      # Palette/corner sync engines (palette_targets/ package), PowerShell linter, E2E verifier, media publisher, doctor & sync wrapper
-├── tests/                        # pytest verification suites (configured in pyproject.toml)
+├── scripts/                      # CLI entry points, palette_targets/, media/, diagnostics and verification
+├── tests/                        # pytest suites for bootstrap/, desktop/, glzr/, media/ and shared workflows
 ├── requirements-dev.txt          # Exact Python verification dependencies and wheel hashes
 ├── assets/                       # Auto-generated dark/light SVGs (showcase WebP captures live on the orphan `media` branch)
 ├── docs/                         # Architecture overview, troubleshooting runbook & ADRs (`docs/adr/`)
@@ -36,6 +36,7 @@ dotfiles/
 ## Core Architectural Invariants
 
 1. **Clean Separation of Config vs. Code**
+   - [ADR 0002](./adr/0002-glzr-component-catalog.md) describes how the build hook, daemon, health checks and tests consume [the GlazeWM catalog](../tools/glzr/components.json). [ADR 0003](./adr/0003-domain-layout.md) covers script entry points, test discovery and WinForms responsibilities.
    - `home/` (the `.chezmoiroot`) contains only declarative dotfiles and runtime configs — never compilable C#/C sources or unit tests.
    - All 15 native GlazeWM helpers live in `tools/glzr/<project>/` (and the CopyQ Win32 helper in `tools/copyq/copyq-geom.c`), compiling into `$HOME\.glzr\<project>\*.exe` automatically on `chezmoi apply` via `home/.chezmoiscripts/run_onchange_after_20_build-glzr.ps1.tmpl` (using dynamic Go template `glob` hashing so new `.cs`/`.c` files are tracked automatically).
 
@@ -49,7 +50,7 @@ dotfiles/
 3. **Declarative External Binaries & Lean `main` Branch**
    - Bootstrap verifies the SHA-256 of the Scoop installer before running it and of the optional AutoHideMouseCursor ZIP before extraction. The [locked restore](./troubleshooting.md#9-restore-a-windows-package-snapshot) uses exact versions from `home/dot_config/packages/windows.lock.json`. The profile manifests determine membership.
    - Heavy binary archives (`wallpapers`, base Niivu AYU `.msstyles`) and standalone Windows binaries (`tacky-borders`, `mousemaster`) are fetched declaratively by `home/.chezmoiexternal.toml.tmpl` with pinned URLs and SHA-256 checksums.
-   - Multi-MB showcase WebP screenshots & animated demos are published to the orphan `media` branch via `just publish-media` (`scripts/publish_media.py`), keeping `main` clones lightweight.
+   - Multi-MB showcase WebP screenshots & animated demos are published to the orphan `media` branch via `just publish-media` (`scripts/media/publish_media.py`), keeping `main` clones lightweight.
 
 4. **Machine Profile (`personal` vs. `work`)**
    - `home/.chezmoi.toml.tmpl` prompts for `profile` (`personal`/`work`, or `DOTFILES_PROFILE` env var).

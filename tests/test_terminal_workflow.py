@@ -533,7 +533,7 @@ def test_yazi_openers_use_unified_placeholders():
             assert '"%s' not in cmd, f"Do not quote Yazi %s/%s1 placeholders manually: {cmd}"
 
 
-def test_block_a_scoop_packages_and_configs():
+def test_scoop_packages_and_configs():
     pkg_path = REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json"
     by_name = {app["Name"]: app["Source"] for app in json.loads(pkg_path.read_text(encoding="utf-8"))["apps"]}
     assert by_name.get("atuin") == "main"
@@ -692,7 +692,7 @@ def test_powershell_profile_osc133_osc7_mise_atuin_carapace_and_sessionizer(tmp_
     assert proc.returncode == 0, f"PowerShell Block A probe failed:\n{proc.stderr}\n{proc.stdout}"
 
 
-def test_block_c_yazi_plugins_and_modern_cli_toolchain():
+def test_yazi_plugins_and_modern_cli_toolchain():
     pkg_path = REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json"
     by_name = {app["Name"]: app["Source"] for app in json.loads(pkg_path.read_text(encoding="utf-8"))["apps"]}
     expected_pkgs = {

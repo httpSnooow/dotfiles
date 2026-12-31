@@ -1,4 +1,4 @@
-"""Hermetic tests for scripts/record-showcase.ps1 (AST syntax & dry-run presets/formats)."""
+"""Hermetic tests for scripts/media/record-showcase.ps1 (AST syntax & dry-run presets/formats)."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = REPO_ROOT / "scripts" / "record-showcase.ps1"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = REPO_ROOT / "scripts" / "media" / "record-showcase.ps1"
 PWSH = shutil.which("pwsh") or shutil.which("powershell")
 
 
@@ -38,6 +38,7 @@ def test_record_showcase_dry_run_presets_and_formats():
     out = res_demo.stdout
     assert "DRY-RUN RECORD: preset=demo format=mp4 fps=30" in out
     assert "DRY-RUN AUTOSTAGE:" in out
+    assert str(REPO_ROOT / "assets" / "recordings" / "showcase-demo-") in out
     assert "cava with ambient audio" in out
     assert "workspace-overview (Alt+W)" in out
     assert "-f gdigrab" in out
@@ -74,11 +75,9 @@ def test_record_showcase_dry_run_presets_and_formats():
 
 
 def test_generate_showcase_audio_produces_valid_stereo_wav(tmp_path):
-    import sys
     import wave
 
-    sys.path.insert(0, str(REPO_ROOT / "scripts"))
-    import generate_showcase_audio as gsa  # noqa: E402
+    from media import generate_showcase_audio as gsa
 
     wav_path = gsa.synthesize_showcase_wav(tmp_path / "loop.wav", duration_s=1.0, volume=0.25)
     assert wav_path.is_file()

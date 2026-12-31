@@ -6,7 +6,7 @@ import json
 import pathlib
 import re
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 YASB_DIR = REPO_ROOT / "home" / "dot_config" / "yasb"
 CONFIG_PATH = YASB_DIR / "config.yaml"
 STYLES_PATH = YASB_DIR / "styles.css"

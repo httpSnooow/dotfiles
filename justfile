@@ -61,20 +61,20 @@ assets:
 
 # Capture all showcase screenshots automatically & refresh social preview PNG
 screenshots:
-    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/capture-showcase.ps1 -Shot all -AutoStage -RefreshAssets
+    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/media/capture-showcase.ps1 -Shot all -AutoStage -RefreshAssets
 
 # Publish local assets/screenshots/*.webp to the orphan `media` branch (keeps `main` lean)
 publish-media:
-    python scripts/publish_media.py --push
+    python scripts/media/publish_media.py --push
 
 # Record a 20s GitHub-ready MP4 demo (guided free recording)
 record:
-    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/record-showcase.ps1 -Preset free -DurationSeconds 20 -OpenFolder
+    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/media/record-showcase.ps1 -Preset free -DurationSeconds 20 -OpenFolder
 
 # Record a hands-free choreographed MP4 demo (tiling + palette switcher + hyprexpo + control center)
 record-demo:
-    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/record-showcase.ps1 -Preset demo -AutoStage -OpenFolder
+    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/media/record-showcase.ps1 -Preset demo -AutoStage -OpenFolder
 
 # Record an automated live palette-switching MP4 reel (dark -> dawn light -> presets -> restore)
 record-palettes:
-    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/record-showcase.ps1 -Preset palette-reel -AutoStage -OpenFolder
+    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/media/record-showcase.ps1 -Preset palette-reel -AutoStage -OpenFolder

@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def _hex_to_rgb_floats(hexcolor: str) -> str:

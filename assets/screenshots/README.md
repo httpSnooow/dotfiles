@@ -2,7 +2,7 @@
 
 Automated capture scripts for generating consistent, DPI-aware screenshots and GitHub-ready videos of the Windows 11 environment.
 
-## Screenshots (`scripts/capture-showcase.ps1`)
+## Screenshots (`scripts/media/capture-showcase.ps1`)
 
 Captures crisp WebP (or PNG) screenshots into gitignored `assets/screenshots/` on an isolated GlazeWM workspace without touching your open windows, then publishes them to the orphan [`media`](https://github.com/httpSnooow/dotfiles/tree/media/screenshots) branch so `main` stays lean:
 
@@ -14,15 +14,15 @@ just screenshots
 just publish-media
 
 # Only the 7 core README scenes
-pwsh -File scripts/capture-showcase.ps1 -Shot core -AutoStage -RefreshAssets
+pwsh -File scripts/media/capture-showcase.ps1 -Shot core -AutoStage -RefreshAssets
 
 # Single scene (copies full Windows path to clipboard for instant upload)
-pwsh -File scripts/capture-showcase.ps1 -Shot switcher -AutoStage -RefreshAssets -CopyPath
+pwsh -File scripts/media/capture-showcase.ps1 -Shot switcher -AutoStage -RefreshAssets -CopyPath
 ```
 
 Available shots: `desktop`, `terminal`, `tiling`, `browser`, `editor`, `switcher`, `light`, `overview`, `control-center`, `explorer` (plus groups `core` and `all`).
 
-## Screen Recordings (`scripts/record-showcase.ps1`)
+## Screen Recordings (`scripts/media/record-showcase.ps1`)
 
 Records smooth H.264 MP4 (`yuv420p` + `faststart`, `< 10 MB` GitHub drag-and-drop ready), 2-pass palette GIF, or VP9 WebM clips into gitignored `assets/recordings/` (automatically copies the full Windows path to clipboard):
 
@@ -37,7 +37,7 @@ just record-demo
 just record-palettes
 
 # Export as 2-pass high-quality GIF (15fps, 1280px)
-pwsh -File scripts/record-showcase.ps1 -Preset palette-reel -AutoStage -Format gif -OpenFolder
+pwsh -File scripts/media/record-showcase.ps1 -Preset palette-reel -AutoStage -Format gif -OpenFolder
 ```
 
 ### Embedding MP4 in `README.md`
