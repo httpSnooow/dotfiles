@@ -95,6 +95,11 @@ def verify_chezmoi_apply_mode(chezmoi: str, label: str, extra_env: dict[str, str
         expected_email = extra_env["DOTFILES_GIT_EMAIL"]
         if f"name = {expected_name}" not in gitconfig or f"email = {expected_email}" not in gitconfig:
             raise RuntimeError(f"E2E ({label}): .gitconfig did not render expected identity ({expected_name} / {expected_email})")
+        git_exe = shutil.which("git")
+        if git_exe:
+            gc_res = run_cmd([git_exe, "config", "--file", str(dest / ".gitconfig"), "--list"])
+            if gc_res.returncode != 0:
+                raise RuntimeError(f"E2E ({label}): rendered .gitconfig failed git config parse:\n{gc_res.stderr}")
 
         # Machine profile (personal vs work) gating
         profile = extra_env.get("DOTFILES_PROFILE", "personal")

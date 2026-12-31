@@ -1,7 +1,7 @@
 {{- $scoopDelta := joinPath .chezmoi.homeDir "scoop/apps/delta/current/delta.exe" -}}
 {{- $deltaBin := "" -}}
 {{- if stat $scoopDelta -}}
-{{-   $deltaBin = $scoopDelta -}}
+{{-   $deltaBin = $scoopDelta | replace "\\" "/" -}}
 {{- else if lookPath "delta" -}}
 {{-   $deltaBin = (lookPath "delta") | replace "\\" "/" -}}
 {{- end -}}
