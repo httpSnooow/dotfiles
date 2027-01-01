@@ -917,6 +917,31 @@ local function window_animation_active()
   return true
 end
 
+local function focused_scratchpad()
+  local file = io.open(wezterm.home_dir .. "/.glzr/scratchpad/scratchpad-state.json", "r")
+  if not file then
+    return false
+  end
+  local raw = file:read("*a")
+  file:close()
+  local parsed, state = pcall(wezterm.json_parse, raw)
+  if not parsed or type(state) ~= "table" then
+    return false
+  end
+  local term = type(state.namedSlots) == "table" and state.namedSlots.term
+  if type(state.activeWindowId) ~= "string" and type(term) ~= "string" then
+    return false
+  end
+  local ok, success, output = pcall(wezterm.run_child_process, { "glazewm.exe", "query", "focused" })
+  if not ok or not success then
+    return false
+  end
+  local valid, response = pcall(wezterm.json_parse, output)
+  local focused = valid and response and response.data and response.data.focused
+  return focused and focused.state and focused.state.type == "floating" and type(focused.id) == "string"
+    and (focused.id == state.activeWindowId or focused.id == term)
+end
+
 local acrylic_focus = {}
 local function refresh_acrylic_on_focus(window)
   if config.win32_system_backdrop ~= "Acrylic" or config.window_background_opacity >= 1 then
@@ -933,11 +958,17 @@ local function refresh_acrylic_on_focus(window)
       return
     end
     acrylic_focus[id] = nil
-    if not window:is_focused() or not window_animation_active() then
+    if not window:is_focused() then
       return
     end
     local overrides = window:get_config_overrides() or {}
     if overrides.win32_system_backdrop or overrides.window_background_opacity then
+      return
+    end
+    if not window_animation_active() and not focused_scratchpad() then
+      return
+    end
+    if not window:is_focused() then
       return
     end
     overrides.win32_system_backdrop = "Disable"

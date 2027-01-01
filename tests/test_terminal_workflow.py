@@ -113,7 +113,8 @@ local function run_file(path)
   local handlers = {}
   local pending, changes = {}, {}
   local mock_wezterm = {
-    home_dir = "C:/Users/test",
+    home_dir = [[__TMP__]],
+    json_parse = vim.json.decode,
     font = function(x) return x end,
     truncate_right = function(s, n) return s:sub(1, n) end,
     on = function(ev, fn) handlers[ev] = fn end,
@@ -150,7 +151,7 @@ local function run_file(path)
     for _, callback in ipairs(callbacks) do callback.run() end
     return callbacks[1] and callbacks[1].delay
   end
-  return cfg, handlers, function() return overrides end, win, focus, flush, changes
+  return cfg, handlers, function() return overrides end, win, focus, flush, changes, mock_wezterm
 end
 
 vim.env.TEMP = [[__TMP__]]
@@ -160,6 +161,43 @@ do
   focus(true)
   flush()
   assert(#changes == 0, "do not flash Acrylic on ordinary focus")
+end
+do
+  local _, _, get, _, focus, flush, changes, api = run_file([[__KANAGAWA__]])
+  local dir = vim.env.TEMP .. "/.glzr/scratchpad"
+  vim.fn.mkdir(dir, "p")
+  local state = dir .. "/scratchpad-state.json"
+  vim.fn.writefile({'{"activeWindowId":"generic","namedSlots":{"term":"named"}}'}, state)
+  local target = "regular"
+  api.run_child_process = function(args)
+    assert(args[2] == "query" and args[3] == "focused")
+    return true, vim.json.encode({data={focused={id=target, state={type="floating"}}}})
+  end
+  local function refocus()
+    focus(false)
+    focus(true)
+    flush()
+    flush()
+  end
+  refocus()
+  assert(#changes == 0, "ignore unrelated floating windows")
+  target = "generic"
+  refocus()
+  assert(#changes == 2 and changes[1].win32_system_backdrop == "Disable", "generic scratchpad")
+  assert(get().win32_system_backdrop == nil and get().window_background_opacity == nil)
+  target = "named"
+  refocus()
+  assert(#changes == 4, "named terminal")
+  get().win32_system_backdrop = "Disable"
+  refocus()
+  assert(#changes == 4, "preserve manual mode on scratchpad")
+  get().win32_system_backdrop = nil
+  api.run_child_process = function() return false, "" end
+  refocus()
+  vim.fn.writefile({"invalid"}, state)
+  refocus()
+  assert(#changes == 4, "skip unavailable IPC or invalid state")
+  vim.fn.delete(state)
 end
 assert(io.open(journal, "w")):close()
 for _, path in ipairs({[[__GRUV__]], [[__KANAGAWA__]]}) do
