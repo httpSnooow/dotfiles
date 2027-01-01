@@ -19,8 +19,8 @@ dotfiles/
 │   ├── copyq/                    # Native Win32 CopyQ geometry & DWM rounded-corner helper (`copyq-geom.c`)
 │   └── glzr/                     # 15 native C#/C GlazeWM daemon & modal projects (src/, tests/, build.ps1 — see ADR 0001)
 ├── extras/                       # Configs deployed outside $HOME (Zen profile template, Flow Launcher, PowerToys, Windhawk, Themes, ...)
-├── scripts/                      # CLI entry points, palette_targets/, media/, diagnostics and verification
-├── tests/                        # pytest suites for bootstrap/, desktop/, glzr/, media/ and shared workflows
+├── scripts/                      # Public commands and domain implementations (see below)
+├── tests/                        # Domain suites with shared fixtures in conftest.py
 ├── requirements-dev.txt          # Exact Python verification dependencies and wheel hashes
 ├── assets/                       # Auto-generated dark/light SVGs (showcase WebP captures live on the orphan `media` branch)
 ├── docs/                         # Architecture overview, troubleshooting runbook & ADRs (`docs/adr/`)
@@ -33,12 +33,30 @@ dotfiles/
 └── justfile                      # Task runner (`just check`, `just lint`, `just lint-ps`, `just test`, `just test-cs`, `just doctor`)
 ```
 
+## Maintenance by domain
+
+Saved commands, scheduled tasks and hooks can keep calling the entry points in `scripts/`. Edit the implementation in the domain directory. PowerShell entry points forward bound arguments and propagate explicit exit codes. Python entry points share module state with their implementation. For example, `scripts/switch_palette.ps1` calls [switch-palette.ps1](../scripts/palette/switch-palette.ps1).
+
+| Domain | Implementation | Tests |
+| --- | --- | --- |
+| Installation and package recovery | [bootstrap](../scripts/bootstrap/) and [bootstrap.ps1](../bootstrap.ps1) | [bootstrap](../tests/bootstrap/) |
+| Desktop integration, wallpapers and YASB | [desktop](../scripts/desktop/) and [extras](../extras/) | [desktop](../tests/desktop/) |
+| Configuration sync, diagnosis and cleanup | [maintenance](../scripts/maintenance/) | [maintenance](../tests/maintenance/) |
+| Showcase and generated assets | [media](../scripts/media/) | [media](../tests/media/) |
+| Palettes and corners | [palette](../scripts/palette/), [targets](../scripts/palette_targets/) and [specifications](../scripts/palette_specs.json) | [palette](../tests/palette/) |
+| Secrets, backups and signing | [security](../scripts/security/) | [security](../tests/security/) |
+| Terminal workflows | [PowerShell profile](../home/.chezmoitemplates/powershell/) | [terminal](../tests/terminal/) |
+| Native helpers | [GlazeWM projects](../tools/glzr/) | [integration](../tests/glzr/) and per-project C# suites |
+| CI and local verification | [verification](../scripts/verification/) | [just check](../justfile) |
+
+Run a single domain with `pytest -q tests/palette`. See the [contribution guide](../CONTRIBUTING.md) for naming and compatibility rules.
+
 ## Core Architectural Invariants
 
 1. **Clean Separation of Config vs. Code**
    - [ADR 0002](./adr/0002-glzr-component-catalog.md) describes how the build hook, daemon, health checks and tests consume [the GlazeWM catalog](../tools/glzr/components.json). [ADR 0003](./adr/0003-domain-layout.md) covers script entry points, test discovery and WinForms responsibilities.
    - `home/` (the `.chezmoiroot`) contains only declarative dotfiles and runtime configs — never compilable C#/C sources or unit tests.
-   - All 15 native GlazeWM helpers live in `tools/glzr/<project>/` (and the CopyQ Win32 helper in `tools/copyq/copyq-geom.c`), compiling into `$HOME\.glzr\<project>\*.exe` automatically on `chezmoi apply` via `home/.chezmoiscripts/run_onchange_after_20_build-glzr.ps1.tmpl` (using dynamic Go template `glob` hashing so new `.cs`/`.c` files are tracked automatically).
+   - All native GlazeWM helpers live in `tools/glzr/<project>/` (and the CopyQ Win32 helper in `tools/copyq/copyq-geom.c`), compiling into `$HOME\.glzr\<project>\*.exe` automatically on `chezmoi apply` via `home/.chezmoiscripts/run_onchange_after_20_build-glzr.ps1.tmpl` (using dynamic Go template `glob` hashing so new `.cs`/`.c` files are tracked automatically).
 
 2. **Single-Source-of-Truth Palette + Out-of-Git Runtime Overlays**
    - `home/dot_config/colors/palette.yaml` and `home/dot_config/colors/palettes/*.yaml` define all 9 presets (plus dynamic `dawn` Light synthesis and OKLCH wallpaper extraction).
@@ -69,6 +87,6 @@ dotfiles/
 6. **Parallel Verification Pipeline**
    - Run `just check` / `just lint` / `just lint-ps` locally, or rely on the 3-job parallel, least-privilege, SHA-pinned GitHub Actions workflow:
      - **`lint-and-security` (`ubuntu-latest`, fail-fast):** SHA-256 verified `gitleaks` & `actionlint`, `ruff check`, `sync_palette.py --check`, and offline `lychee` Markdown link checks.
-     - **`verify-powershell-and-csharp` (`windows-latest`)** loads the specified PSScriptAnalyzer version, checks templates and PowerShell syntax and runs all 15 C# suites.
+     - **`verify-powershell-and-csharp` (`windows-latest`)** loads the specified PSScriptAnalyzer version, checks templates and PowerShell syntax and runs all registered C# suites.
      - **`verify-python-and-e2e` (`windows-latest`)** runs pytest and a bootstrap dry run. It applies each profile twice in a temporary home with scripts and externals excluded, compares file hashes and runs `chezmoi verify`. A separate source tree exercises hook 05 with simulated installers and a real chezmoi state database, including failures and retries.
    - See [ADR 0001](./adr/0001-native-csc-glzr-monorepo.md) for the rationale behind the `tools/glzr/` monorepo & zero-SDK `csc.exe` toolchain, and [`docs/troubleshooting.md`](./troubleshooting.md) for operational runbooks.

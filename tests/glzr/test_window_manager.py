@@ -444,11 +444,11 @@ def test_wallpaper_transition_sources_wiring_and_csharp_tests(tmp_path):
         for bad in wt_root.rglob(pattern):
             raise AssertionError(f"Build/runtime artifact should not be in chezmoi source: {bad}")
 
-    apply_wp = (REPO_ROOT / "scripts" / "apply_wallpaper.ps1").read_text(encoding="utf-8")
+    apply_wp = (REPO_ROOT / "scripts" / "desktop" / "apply-wallpaper.ps1").read_text(encoding="utf-8")
     assert "glazewm-wallpaper-transition.exe" in apply_wp
     assert "[switch]$NoTransition" in apply_wp
 
-    sw_pal = (REPO_ROOT / "scripts" / "switch_palette.ps1").read_text(encoding="utf-8")
+    sw_pal = (REPO_ROOT / "scripts" / "palette" / "switch-palette.ps1").read_text(encoding="utf-8")
     assert "glazewm-wallpaper-transition.exe" in sw_pal
     assert "--signal-reveal" in sw_pal
 

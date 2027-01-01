@@ -164,18 +164,18 @@ The [Windows lock](./home/dot_config/packages/windows.lock.json) covers direct S
 
 </details>
 
-**Repository layout** *(see [`docs/architecture.md`](./docs/architecture.md), [`docs/troubleshooting.md`](./docs/troubleshooting.md) &amp; [ADR 0001](./docs/adr/0001-native-csc-glzr-monorepo.md))*
+**Repository layout**
 
-- [`home/`](./home/) — chezmoi source root (`.chezmoiroot`): declarative dotfiles deployed into `$HOME`, modular hooks in [`.chezmoiscripts/`](./home/.chezmoiscripts/), shared IDE &amp; PowerShell partials in [`.chezmoitemplates/`](./home/.chezmoitemplates/), and SHA-256 external binaries/archives in [`.chezmoiexternal.toml.tmpl`](./home/.chezmoiexternal.toml.tmpl) (wallpapers, AYU `.msstyles`, `tacky-borders`, `mousemaster`)
-- [`tools/`](./tools/) — 15 native C#/C GlazeWM daemon & modal projects under [`tools/glzr/`](./tools/glzr/) (`src/`, `tests/`, `build.ps1`, auto-compiled into `$HOME\.glzr\` on `chezmoi apply`) plus [`tools/copyq/copyq-geom.c`](./tools/copyq/copyq-geom.c)
-- [`extras/`](./extras/) — configs deployed outside `$HOME` (portable Zen Browser profile template, Flow Launcher, PowerToys, Windows Terminal, Windhawk, Windows Themes &amp; Lock Screen, Nilesoft Shell, Wallpaper Engine profiles, Espanso, mpv, Sioyek, yt-dlp, btop, agy-notify)
-- [`scripts/`](./scripts/) — modular palette (`palette_targets/`) &amp; corner sync engines, `.msstyles` recolorer, `hyprlock`-style lockscreen renderer, live wallpaper switcher (`apply_wallpaper.ps1`), PowerShell linter (`lint_powershell.ps1`), E2E `chezmoi apply` verifier (`verify_e2e_apply.py`), SVG/Fastfetch/social-preview generators, and [showcase capture and publishing](./scripts/media/)
-- [`tests/`](./tests/) — Python verification suites grouped by domain alongside [native projects and their C# suites](./tools/glzr/components.json), run by `just check` and GitHub Actions
+- [home/](./home/) contains the files, templates and hooks managed by chezmoi. [extras/](./extras/) holds integrations with application-specific locations.
+- [tools/](./tools/) contains the native GlazeWM and CopyQ helpers.
+- [scripts/](./scripts/) exposes stable commands. The [domain map](./docs/architecture.md#maintenance-by-domain) links each implementation to its [tests](./tests/).
+
+See the [architecture](./docs/architecture.md), [contribution guide](./CONTRIBUTING.md) and [troubleshooting guide](./docs/troubleshooting.md).
 
 **Daily `chezmoi` &amp; `just` workflow**
 
 ```powershell
-just check                                  # full verification (palette parity, pytest, 15 C# suites, templates, E2E apply, gitleaks)
+just check                                  # full verification (palette and catalog checks, pytest, C# suites, templates, isolated apply, gitleaks)
 just lint                                   # Python lint (ruff)
 just lint-ps                                # PowerShell lint (PSScriptAnalyzer)
 dots-status                                 # safe 3-way status (filters local palette/corner overlays)
@@ -270,7 +270,7 @@ This example renders configuration only. To install dependencies and run the sel
 | **System** | PowerToys | [`extras/powertoys/`](./extras/powertoys/) (`settings.json`, `CmdPal`, `ColorPicker`, `TextExtractor`, `Keyboard Manager`, `FancyZones`) *(synced by `chezmoi` & `bootstrap.ps1`)* |
 | **System** | Windhawk | [`extras/windhawk/`](./extras/windhawk/) (`userprofile.json` + `mods-settings.reg` — 53 mods: 30 active, 23 disabled + zero-UAC `windhawk-ctl.ps1` / `setup-windhawk-ctl-acl.ps1` + `apply-performance-exclusions.ps1` + palette/corner-synced `windhawk-theme.json` / `apply-windhawk-theme.ps1` across 11 visual mods incl. 5 WinUI XAML stylers, `alt-tab-flip-3d`, `modern-run-dialog-ui`, and `icon-resource-redirect`) |
 | **System** | Windows Themes, Lock Screen &amp; Menus | [`extras/windows-themes/`](./extras/windows-themes/) (live zero-UAC `AccentPalette`, Dark/Light, programmatic `.msstyles` recoloring over buttonless Niivu **AYU NA**, adaptive **Bibata-Modern-Ice/Classic** cursor, `Inter` v4.1 + optional `apply-system-font-substitute.ps1`, `hyprlock`-style lockscreen wallpaper &amp; Liquid Glass clock) + curated [`extras/nilesoft-shell/`](./extras/nilesoft-shell/) context menus + [`extras/wallpaper-engine/`](./extras/wallpaper-engine/) profiles |
-| **Showcase** | Screenshots &amp; Assets | [`scripts/media/capture-showcase.ps1`](./scripts/media/capture-showcase.ps1) + [`assets/screenshots/`](./assets/screenshots/README.md) + 14 auto-generated theme SVGs |
+| **Showcase** | Screenshots &amp; Assets | [`scripts/media/capture-showcase.ps1`](./scripts/media/capture-showcase.ps1) + [`assets/screenshots/`](./assets/screenshots/README.md) + generated theme SVGs |
 | **System** | Docker | `home/dot_docker/daemon.json` |
 | **Packages** | Scoop + WinGet + DSC | [`home/dot_config/scoop/packages.json`](./home/dot_config/scoop/packages.json) (59 packages) + [`home/dot_config/packages/winget.json`](./home/dot_config/packages/winget.json) + declarative WinGet DSC [`configuration.dsc.yaml`](./home/dot_config/packages/configuration.dsc.yaml) + opt-in `05_install-packages` hook |
 | **Colors** | Global Palette | [`home/dot_config/colors/palette.yaml`](./home/dot_config/colors/palette.yaml) + [`home/dot_config/colors/palettes/`](./home/dot_config/colors/palettes/) |

@@ -27,6 +27,9 @@ jobs:
           sha256sum \
             bootstrap.ps1 \
             scripts/restore-packages.ps1 \
+            scripts/bootstrap/restore-packages.ps1 \
+            scripts/resolve-components.ps1 \
+            scripts/bootstrap/resolve-components.ps1 \
             requirements-dev.txt \
             home/dot_config/scoop/packages.json \
             home/dot_config/packages/windows.lock.json \

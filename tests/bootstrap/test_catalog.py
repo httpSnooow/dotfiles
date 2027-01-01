@@ -39,6 +39,7 @@ def test_catalog_is_current():
 def checkout(tmp_path):
     for path in (
         "scripts/generate_catalog.py",
+        "scripts/bootstrap/generate_catalog.py",
         "docs/applications.md",
         "home/.chezmoitemplates/components.json",
         "home/dot_config/packages/windows.lock.json",

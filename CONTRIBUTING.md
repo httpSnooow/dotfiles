@@ -49,7 +49,7 @@ When the Scoop or WinGet inventory changes, update [windows.lock.json](./home/do
 - **Never commit secrets or personal machine paths** (`.githooks/pre-commit` and CI run `gitleaks`).
 - **Keep `home/` declarative:** compilable C#/C daemon sources and unit tests belong under `tools/glzr/<project>/` (`src/`, `tests/`, `build.ps1`), not inside `home/`.
 - Register native projects in [components.json](./tools/glzr/components.json). Run `pytest -q tests/glzr` to check outputs, module registration and hook rendering, then `just test-cs` to compile and run the suites.
-- Group related tests under `tests/<domain>/test_<behavior>.py`. Use descriptive names, leaving roadmap numbers in planning documents. In `scripts/media/`, use snake_case for Python modules and kebab-case for PowerShell scripts. Keep existing CLI paths working when moving an implementation.
+- Group related tests under `tests/<domain>/test_<behavior>.py`. Use descriptive names, leaving roadmap numbers in planning documents. Follow the [domain map](./docs/architecture.md#maintenance-by-domain). Use `snake_case.py` and `kebab-case.ps1` for new commands. Preserve existing names, parameters, exit codes and Python imports when moving implementations. Check hook hashes and release checksums when files move.
 - **Keep colors synced through `palette.yaml`:** if you add or remove color literals in a palette-managed file, run `python scripts/sync_palette.py --respec <rel_path>`.
 - **Follow Conventional Commits** (`feat(...)`, `fix(...)`, `docs(...)`, `refactor(...)`, `test(...)`, `chore(...)`).
 - See [`docs/architecture.md`](./docs/architecture.md) for the full architecture overview.

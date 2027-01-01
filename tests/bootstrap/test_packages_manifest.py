@@ -18,7 +18,8 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 def isolated_bootstrap(tmp_path):
     repo = tmp_path / ".local/share/chezmoi"
     (repo / ".git").mkdir(parents=True)
-    (repo / "scripts").mkdir()
+    (repo / "scripts/bootstrap").mkdir(parents=True)
+    shutil.copy2(REPO_ROOT / "scripts/bootstrap/resolve-components.ps1", repo / "scripts/bootstrap")
     shutil.copy2(REPO_ROOT / "scripts/resolve-components.ps1", repo / "scripts")
     (repo / "home/.chezmoitemplates").mkdir(parents=True)
     catalog = json.loads((REPO_ROOT / "home/.chezmoitemplates/components.json").read_text(encoding="utf-8"))
@@ -176,6 +177,7 @@ def locked_machine(tmp_path, isolated_bootstrap):
     script = REPO_ROOT / "scripts/restore-packages.ps1"
     if script.exists():
         shutil.copy2(script, repo / "scripts")
+        shutil.copy2(REPO_ROOT / "scripts/bootstrap/restore-packages.ps1", repo / "scripts/bootstrap")
     lock = {"scoop": {"main/7zip": "26.00", "main/vencord-installer-cli": "1.5.2"}, "winget": {"Demo.App": "1.2.3"}}
     (packages / "windows.lock.json").write_text(json.dumps(lock))
     (packages / "winget.json").write_text(json.dumps({"Sources": [{"Packages": [{"PackageIdentifier": "Demo.App"}]}]}))
