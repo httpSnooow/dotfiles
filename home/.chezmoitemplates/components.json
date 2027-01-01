@@ -191,6 +191,7 @@
         ".config/mousemaster",
         ".config/tacky-borders",
         "AppData/Roaming/kanata",
+        ".local/bin/bar.cmd",
         ".local/bin/mousemaster/mousemaster.exe"
       ]
     },

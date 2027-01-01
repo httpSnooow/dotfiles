@@ -27,7 +27,7 @@ The paths below are relative to the user home directory. Hooks also handle exter
 | `cli` | File management, search, system information, containers and API clients. | — | `.config/bat`, `.config/eza`, `.config/fastfetch`, `.config/micro`, `.config/posting`, `.local/share/posting`, `.docker`, `AppData/Roaming/lazydocker`, `AppData/Roaming/yazi` |
 | `neovim` | Neovim configuration and plugin settings. | `cli` | `AppData/Local/nvim` |
 | `editors` | VS Code, Antigravity IDE and Cursor user settings and custom styles. | — | `AppData/Roaming/Code`, `AppData/Roaming/Antigravity IDE`, `AppData/Roaming/Cursor`, `.config/vscode` |
-| `glazewm` | GlazeWM, YASB, keyboard remapping, window borders and desktop helpers. | `desktop-tools`, `cli`, `wezterm`, `powershell` | `.glzr`, `.config/cava`, `.config/yasb`, `.config/mousemaster`, `.config/tacky-borders`, `AppData/Roaming/kanata`, `.local/bin/mousemaster/mousemaster.exe` |
+| `glazewm` | GlazeWM, YASB, keyboard remapping, window borders and desktop helpers. | `desktop-tools`, `cli`, `wezterm`, `powershell` | `.glzr`, `.config/cava`, `.config/yasb`, `.config/mousemaster`, `.config/tacky-borders`, `AppData/Roaming/kanata`, `.local/bin/bar.cmd`, `.local/bin/mousemaster/mousemaster.exe` |
 | `desktop-tools` | Launchers, Command Palette, clipboard, screenshots, previews and text expansion. | — | `.config/copyq`, `AppData/Roaming/flameshot` |
 | `themes` | Color palettes, wallpapers and Windows theme integration. | — | `.config/colors`, `Pictures/wallpapers`, `.local/share/chezmoi-assets/AYU` |
 | `zen` | Zen Browser start page, keyboard navigation and profile customization. | — | `.config/zen` |
