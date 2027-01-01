@@ -186,6 +186,8 @@ YASB_RADIUS_RULES: tuple[tuple[str, str], ...] = (
 def render_yasb_styles(text: str, style: str) -> str:
     is_square = style == "square"
     for selector_re, rounded_val in YASB_RADIUS_RULES:
+        if selector_re == r"\.widget \.widget-container" and ".palette-widget .widget-container" in text:
+            rounded_val = "14px"
         val = "0px" if is_square else rounded_val
         text = _sub_css_block_radius(text, selector_re, val, f"yasb styles.css ({selector_re})")
     return text
