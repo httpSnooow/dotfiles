@@ -295,6 +295,9 @@ This example renders configuration only. To install dependencies and run the sel
 | `Alt + Shift + Z / C / M` | Run-or-Raise (`glazewm-flow.exe`): focus, cycle or launch **Zen Browser** / **Code (IDE)** / **Discord** |
 | `Alt + Shift + X` | Toggle **Deep Work Focus Mode** (enables DND + stashes chat/distractions to `✦` and restores on 2nd press) |
 | `Alt + X` | Visual Power Menu (`Lock` / `Sleep` / `Reboot` / `Shutdown` / `Exit WM`) |
+| `Alt + ,` | Open **Settings Center** (`settings`) for palettes, wallpapers, appearance, YASB and Starship. Use `/` to search, `↑/↓` or `J/K` to navigate, `Enter` to select and `Esc` to go back or close. |
+| `settings` → Espaçamento | Set WezTerm padding or choose Personalizado. Select a side with ↑/↓, adjust with ←/→ (Shift for 4 px), Enter saves and Esc cancels. Stored separately in `~/.config/wezterm-padding.local` (left, right, top, bottom in pixels). |
+| `Alt + Shift + B` / `Alt + Ctrl + B` | Open Status Bar styles (`bar`) / cycle YASB layouts. Run `starprompt` to open the Starship page. Both commands still accept `list`, `next` or a preset name. |
 | `Alt + Shift + T` | Visual Palette Switcher (`rofi`-style picker + live border preview + `Ctrl + W` Wallpaper Picker + `Ctrl + G` OKLCH *Matugen*-style dynamic palette extraction + `Ctrl + L` Dark/Light `dawn` toggle + `Ctrl + B` square ↔ rounded corners) |
 | `Alt + N` / `Alt + Shift + N` | Notification Center drawer (`swaync`-style in YASB) / Toggle Do Not Disturb (Focus Assist + OSD) |
 | `Ctrl + Alt + N` / `Ctrl + Alt + F9 / F10` | Night Light (`hyprsunset` GPU gamma toggle `4200K ↔ 6500K` / warmer `-300K` / cooler `+300K` in OSD) |

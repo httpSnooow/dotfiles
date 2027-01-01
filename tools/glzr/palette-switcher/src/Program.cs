@@ -11,6 +11,7 @@ namespace GlazePaletteSwitcher
 {
     internal sealed class SwitcherOptions
     {
+        public SettingsPage Page = SettingsPage.Palettes;
         public bool DryRun;
         public bool SkipWallpaper;
         public bool SkipFlowRestart;
@@ -26,7 +27,10 @@ namespace GlazePaletteSwitcher
             for (int i = 0; i < args.Length; i++)
             {
                 string a = args[i] ?? string.Empty;
-                if (string.Equals(a, "--dry-run", StringComparison.OrdinalIgnoreCase))
+                if (a == "--settings") opt.Page = SettingsPage.Home;
+                else if (a == "--prompt") opt.Page = SettingsPage.Prompt;
+                else if (a == "--bar") opt.Page = SettingsPage.Bar;
+                else if (string.Equals(a, "--dry-run", StringComparison.OrdinalIgnoreCase))
                 {
                     opt.DryRun = true;
                 }

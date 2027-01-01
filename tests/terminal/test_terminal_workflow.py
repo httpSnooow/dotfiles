@@ -114,6 +114,10 @@ local function run_file(path)
   local pending, changes = {}, {}
   local mock_wezterm = {
     home_dir = [[__TMP__]],
+    add_to_config_reload_watch_list = function(file)
+      assert(file == [[__TMP__]] .. "/.config/wezterm-padding.local")
+      handlers.watched = file
+    end,
     json_parse = vim.json.decode,
     font = function(x) return x end,
     truncate_right = function(s, n) return s:sub(1, n) end,
@@ -155,6 +159,22 @@ local function run_file(path)
 end
 
 vim.env.TEMP = [[__TMP__]]
+do
+  local cfg, handlers = run_file([[__KANAGAWA__]])
+  assert(handlers.watched and cfg.window_padding.left == 10 and cfg.window_padding.top == 8)
+  vim.fn.mkdir(vim.env.TEMP .. "/.config", "p")
+  vim.fn.writefile({"32 32 28 28"}, handlers.watched)
+  for _, theme in ipairs({[[__KANAGAWA__]], [[__PAPER__]], [[__GRUV__]]}) do
+    local pad = run_file(theme).window_padding
+    assert(pad.left == 32 and pad.right == 32 and pad.top == 28 and pad.bottom == 28)
+  end
+  vim.fn.writefile({"1 2 3 4"}, handlers.watched)
+  local pad = run_file([[__KANAGAWA__]]).window_padding
+  assert(pad.left == 1 and pad.right == 2 and pad.top == 3 and pad.bottom == 4)
+  vim.fn.writefile({"1 2 3 999"}, handlers.watched)
+  assert(run_file([[__KANAGAWA__]]).window_padding.left == 10)
+  vim.fn.delete(handlers.watched)
+end
 local journal = vim.env.TEMP .. "/glazewm-window-animations-active.txt"
 do
   local _, _, _, _, focus, flush, changes = run_file([[__KANAGAWA__]])

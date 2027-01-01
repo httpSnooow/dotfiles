@@ -12,7 +12,7 @@ using System.Windows.Forms;
 
 namespace GlazePaletteSwitcher
 {
-    internal sealed class SwitcherForm : Form
+    internal sealed partial class SwitcherForm : Form
     {
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
@@ -61,7 +61,7 @@ namespace GlazePaletteSwitcher
         private bool _cornerStatusIsError;
         private int _cornerNoticeTicks;
 
-        private readonly SwitcherController _controller;
+        private SwitcherController _controller;
         private WallpaperPickerController _wallpaperController;
         private readonly BorderPreviewClient _borderClient;
         private readonly string _repoRoot;
@@ -121,7 +121,7 @@ namespace GlazePaletteSwitcher
 
             _scale = ResolveMonitorScale(fgHwnd);
             _squareCorners = IsSquareCornerMode();
-            _lightVariant = IsLightVariantMode();
+            _activeLight = _lightVariant = IsLightVariantMode();
             _fontFamilyName = ResolveFontFamilyName();
             _fontSearch = new Font(_fontFamilyName, 11f, FontStyle.Regular, GraphicsUnit.Point);
             _fontSearchPlaceholder = new Font(_fontFamilyName, 11f, FontStyle.Italic, GraphicsUnit.Point);
@@ -172,7 +172,7 @@ namespace GlazePaletteSwitcher
                 _autoCloseTimer.Tick += delegate
                 {
                     _autoCloseTimer.Stop();
-                    if (_controller.Mode != SwitcherMode.Applying)
+                    if (!Busy)
                         CloseSafely();
                 };
             }
@@ -190,7 +190,7 @@ namespace GlazePaletteSwitcher
             KeyPreview = true;
             Opacity = 0.0;
             DoubleBuffered = true;
-            Text = "GlazeWM Palette Switcher";
+            Text = _options.Page == SettingsPage.Palettes ? "GlazeWM Palette Switcher" : "Settings Center";
 
             PalettePreset initial = _controller.VisualThemePreset;
             BackColor = initial != null ? initial.Background : ColorTranslator.FromHtml("#1d2021");
@@ -224,6 +224,7 @@ namespace GlazePaletteSwitcher
             Focus();
             try { SetForegroundWindow(Handle); } catch { }
             _shown = true;
+            OpenPage(_options.Page);
             _fadeTimer.Start();
             _signalTimer.Start();
             _caretTimer.Start();
@@ -235,7 +236,7 @@ namespace GlazePaletteSwitcher
         protected override void OnDeactivate(EventArgs e)
         {
             base.OnDeactivate(e);
-            if (_shown && !_closing && _controller.Mode != SwitcherMode.Applying && !_applyingCorners && !_applyingWallpaper)
+            if (_shown && !_closing && !Busy)
                 CloseSafely();
         }
 
@@ -248,6 +249,8 @@ namespace GlazePaletteSwitcher
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (MenuKey(keyData)) return true;
+            if (InMenu) return base.ProcessCmdKey(ref msg, keyData);
             if (keyData == (Keys.Control | Keys.W))
             {
                 if (_controller.Mode != SwitcherMode.Applying && !_applyingCorners && !_applyingWallpaper)
@@ -278,8 +281,6 @@ namespace GlazePaletteSwitcher
                     ToggleVariantMode();
                 return true;
             }
-            if (_applyingCorners || _applyingWallpaper)
-                return true;
             string keyName = MapKeyData(keyData);
             if (keyName != null)
             {
@@ -295,14 +296,32 @@ namespace GlazePaletteSwitcher
         protected override void OnKeyPress(KeyPressEventArgs e)
         {
             base.OnKeyPress(e);
-            if (_applyingCorners || _applyingWallpaper)
+            if (Busy)
             {
                 e.Handled = true;
                 return;
             }
             if (!char.IsControl(e.KeyChar))
             {
-                if (_wallpaperMode)
+                char letter = char.ToLowerInvariant(e.KeyChar);
+                if (!_searching && CurrentQuery.Length == 0 && (letter == 'j' || letter == 'k'))
+                    MenuKey(letter == 'j' ? Keys.Down : Keys.Up);
+                else if (_menu.Page == SettingsPage.EditPadding)
+                {
+                    e.Handled = true;
+                    return;
+                }
+                else if (letter == '/' && !_searching)
+                {
+                    _searching = true;
+                    Invalidate();
+                }
+                else if (InMenu)
+                {
+                    if (_menu.Query.Length < 64) _menu.Filter(_menu.Query + e.KeyChar);
+                    Invalidate();
+                }
+                else if (_wallpaperMode)
                     HandleWallpaperOutcome(_wallpaperController.HandleChar(e.KeyChar));
                 else
                     HandleOutcome(_controller.HandleChar(e.KeyChar));
@@ -313,8 +332,8 @@ namespace GlazePaletteSwitcher
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
-            if (_controller.Mode == SwitcherMode.Applying)
-                return;
+            if (Busy) return;
+            if (InMenu) { _menu.Move(e.Delta > 0 ? -1 : 1); Invalidate(); return; }
             int step = e.Delta > 0 ? -S(48) : S(48);
             int maxScroll = ComputeMaxScroll();
             _scrollOffset = Math.Max(0, Math.Min(maxScroll, _scrollOffset + step));
@@ -324,8 +343,8 @@ namespace GlazePaletteSwitcher
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            if (_controller.Mode == SwitcherMode.Applying || _applyingCorners || _applyingWallpaper)
-                return;
+            if (Busy) return;
+            if (InMenu) { MenuMouse(e, false); return; }
             bool overCorner = _cornerToggleRect.Contains(e.X, e.Y);
             bool overVariant = _variantToggleRect.Contains(e.X, e.Y);
             bool overWall = _wallpaperToggleRect.Contains(e.X, e.Y);
@@ -358,11 +377,11 @@ namespace GlazePaletteSwitcher
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            if (_controller.Mode == SwitcherMode.Applying || _applyingCorners || _applyingWallpaper)
-                return;
+            if (Busy) return;
+            if (InMenu) { MenuMouse(e, true); return; }
             if (e.Button == MouseButtons.Right)
             {
-                CloseSafely();
+                GoBack();
                 return;
             }
             if (e.Button == MouseButtons.Left)
@@ -400,6 +419,11 @@ namespace GlazePaletteSwitcher
 
         private void ToggleWallpaperMode()
         {
+            if (_wallpaperMode && _menu.Page != SettingsPage.Palettes)
+            {
+                GoBack();
+                return;
+            }
             _wallpaperMode = !_wallpaperMode;
             _scrollOffset = 0;
             _hoveredIndex = -1;
@@ -447,7 +471,8 @@ namespace GlazePaletteSwitcher
             }
             if (kind == SwitcherOutcomeKind.ApplyRequested && _wallpaperController.SelectedEntry != null)
             {
-                ApplyWallpaperAsync(_wallpaperController.SelectedEntry, false);
+                if (_menu.Page == SettingsPage.Extract) ExtractWallpaperPaletteAsync(_wallpaperController.SelectedEntry);
+                else ApplyWallpaperAsync(_wallpaperController.SelectedEntry, false);
             }
         }
 
@@ -465,6 +490,13 @@ namespace GlazePaletteSwitcher
             if (entry == null || _applyingWallpaper || _applyingCorners || _controller.Mode == SwitcherMode.Applying)
                 return;
 
+            if (_options.DryRun)
+            {
+                _cornerStatusText = "Simulação de extração";
+                _cornerNoticeTicks = 6;
+                Invalidate();
+                return;
+            }
             _applyingWallpaper = true;
             _cornerStatusIsError = false;
             _cornerNoticeTicks = 0;
@@ -488,7 +520,7 @@ namespace GlazePaletteSwitcher
                     sb.Append(entry.FullPath);
                     sb.Append("\"");
                     if (useLight) sb.Append(" --light");
-                    if (!_options.DryRun) sb.Append(" --apply");
+                    sb.Append(" --apply");
 
                     ProcessStartInfo psi = new ProcessStartInfo
                     {
@@ -1091,6 +1123,7 @@ namespace GlazePaletteSwitcher
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
 
             PalettePreset theme = _controller.VisualThemePreset ?? new PalettePreset();
+            if (InMenu && _activeLight) theme = theme.Dawn ?? theme;
             Rectangle bounds = new Rectangle(0, 0, ClientSize.Width, ClientSize.Height);
 
             using (SolidBrush bgBrush = new SolidBrush(theme.Background))
@@ -1098,9 +1131,13 @@ namespace GlazePaletteSwitcher
                 g.FillRectangle(bgBrush, bounds);
             }
 
-            DrawSearchBar(g, theme);
-            DrawPresetList(g, theme);
-            DrawPreviewPane(g, theme);
+            if (InMenu) DrawSettings(g, theme);
+            else
+            {
+                DrawSearchBar(g, theme);
+                DrawPresetList(g, theme);
+                DrawPreviewPane(g, theme);
+            }
             DrawFooter(g, theme);
 
             // Outer gradient border (Rose -> Iris) matching tacky-borders aesthetic
@@ -1140,7 +1177,9 @@ namespace GlazePaletteSwitcher
             // Query text or placeholder
             string activeQuery = _wallpaperMode && _wallpaperController != null ? _wallpaperController.Query : _controller.Query;
             bool hasQuery = !string.IsNullOrEmpty(activeQuery);
-            string display = hasQuery ? activeQuery : (_wallpaperMode ? "Search wallpaper..." : "Search palette...");
+            string placeholder = _menu.Page == SettingsPage.Extract ? "Paleta dinâmica..." :
+                _wallpaperMode ? "Pesquisar wallpaper..." : "Pesquisar paleta...";
+            string display = hasQuery ? activeQuery : placeholder;
             Color textColor = hasQuery ? t.Text : t.Muted;
             Font searchFont = hasQuery ? _fontSearch : _fontSearchPlaceholder;
 
@@ -1670,10 +1709,10 @@ namespace GlazePaletteSwitcher
 
             using (SolidBrush hb = new SolidBrush(t.Foam))
             using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-                g.DrawString("\u25a3 Sync: Wallpaper Engine + Desktop + Lock Screen (out-of-git)", _fontMeta, hb, new RectangleF(frame.Left, metaY + S(50), frame.Width, S(18)), sf);
+                g.DrawString(_menu.Page == SettingsPage.Extract ? "Gerar e aplicar paleta OKLCH" : "Wallpaper Engine + Desktop + Tela de bloqueio", _fontMeta, hb, new RectangleF(frame.Left, metaY + S(50), frame.Width, S(18)), sf);
         }
 
-        private void DrawMiniDesktopMockup(Graphics g, Rectangle frame, PalettePreset p)
+        private void DrawMiniDesktopMockup(Graphics g, Rectangle frame, PalettePreset p, bool? square = null)
         {
             // Subtle wallpaper gradient background
             using (LinearGradientBrush bgGrad = new LinearGradientBrush(frame, p.Background, p.Surface, 135f))
@@ -1716,7 +1755,7 @@ namespace GlazePaletteSwitcher
             Rectangle rightWin = new Rectangle(leftWin.Right + S(8), winTop, winW, winH);
 
             // Focused left window (active tacky-borders gradient or solid mono border)
-            using (GraphicsPath lw = CreateRoundedRect(leftWin, S(8)))
+            using (GraphicsPath lw = CreateRoundedRect(leftWin, S(8), square))
             using (SolidBrush lbg = new SolidBrush(p.Background))
             using (LinearGradientBrush lgrad = new LinearGradientBrush(leftWin, p.BorderActiveStart, p.BorderActiveEnd, 45f))
             using (Pen lpen = new Pen(lgrad, Math.Max(1.8f, 2f * _scale)))
@@ -1742,7 +1781,7 @@ namespace GlazePaletteSwitcher
             }
 
             // Inactive right window
-            using (GraphicsPath rw = CreateRoundedRect(rightWin, S(8)))
+            using (GraphicsPath rw = CreateRoundedRect(rightWin, S(8), square))
             using (SolidBrush rbg = new SolidBrush(p.Surface))
             using (Pen rpen = new Pen(Color.FromArgb(140, p.BorderInactive), 1.2f))
             {
@@ -1825,6 +1864,14 @@ namespace GlazePaletteSwitcher
             string hint = _wallpaperMode
                 ? "\u2191\u2193 / ^J^K navigate  \u00b7  Enter apply  \u00b7  ^G extract palette  \u00b7  ^R default  \u00b7  Esc back"
                 : "\u2191\u2193 / ^J^K navigate  \u00b7  ^W walls  \u00b7  ^L dark/light  \u00b7  ^B corners  \u00b7  Enter apply";
+            if (_menu.Page == SettingsPage.Palettes && _options.Page == SettingsPage.Home && !_wallpaperMode)
+                hint = "↑↓  J/K   Navegar    ^W   Wallpapers    ^L   Claro/escuro    ^B   Cantos    Enter   Aplicar    Esc   Voltar";
+            if (_menu.Page == SettingsPage.EditPadding)
+                hint = "↑↓   Lado     ←→   1 px     Shift + ←→   4 px     Enter   Salvar     Esc   Cancelar";
+            else if (InMenu) hint = "↑↓  J/K   Navegar     /   Pesquisar     Enter   Selecionar     Esc   " +
+                (_menu.Page == _options.Page ? "Fechar" : "Voltar");
+            else if (_wallpaperMode && _menu.Page == SettingsPage.Extract)
+                hint = "↑↓   Navegar     Enter   Extrair e aplicar paleta     Esc   Voltar";
             using (SolidBrush hb = new SolidBrush(t.Subtle))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
@@ -2061,10 +2108,10 @@ namespace GlazePaletteSwitcher
             }
         }
 
-        private GraphicsPath CreateRoundedRect(RectangleF r, float radius)
+        private GraphicsPath CreateRoundedRect(RectangleF r, float radius, bool? square = null)
         {
             GraphicsPath path = new GraphicsPath();
-            if (_squareCorners || radius <= 0.01f)
+            if ((square ?? _squareCorners) || radius <= 0.01f)
             {
                 path.AddRectangle(r);
                 return path;
@@ -2153,7 +2200,7 @@ namespace GlazePaletteSwitcher
         {
             if (_closeSignal != null && _closeSignal.WaitOne(0))
             {
-                if (_controller.Mode != SwitcherMode.Applying)
+                if (!Busy)
                     CloseSafely();
             }
         }

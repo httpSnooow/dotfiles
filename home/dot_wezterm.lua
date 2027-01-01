@@ -50,18 +50,25 @@ config.prefer_egl = true
 config.font_size = 12.0
 config.adjust_window_size_when_changing_font_size = false
 
--- config.window_padding = {
---   left = 0,
---   right = 0,
---   top = 0,
---   bottom = 0,
--- }
-config.window_padding = {
-  left = 10,
-  right = 10,
-  top = 8,
-  bottom = 8,
-}
+local function terminal_padding()
+  local path = wezterm.home_dir .. "/.config/wezterm-padding.local"
+  wezterm.add_to_config_reload_watch_list(path)
+  local file = io.open(path, "rb")
+  if file then
+    local raw = file:read(65) or ""
+    file:close()
+    local left, right, top, bottom = raw:match("^%s*(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s*$")
+    if left and #raw <= 64 then
+      left, right, top, bottom = tonumber(left), tonumber(right), tonumber(top), tonumber(bottom)
+      if math.max(left, right, top, bottom) <= 96 then
+        return { left = left, right = right, top = top, bottom = bottom }
+      end
+    end
+  end
+  return { left = 10, right = 10, top = 8, bottom = 8 }
+end
+
+config.window_padding = terminal_padding()
 
 -- tabs (flat minimalista Rosé Pine quando 2+ abas abertas)
 config.hide_tab_bar_if_only_one_tab = true
@@ -298,8 +305,8 @@ local function compute_cursor_rel_pos(window, target_pane)
 
   local cfg = window:effective_config()
   local pad = (cfg and cfg.window_padding) or {}
-  local pad_left = (type(pad.left) == "number") and pad.left or 10
-  local pad_top = (type(pad.top) == "number") and pad.top or 8
+  local pad_left = (type(pad.left) == "number") and pad.left or config.window_padding.left
+  local pad_top = (type(pad.top) == "number") and pad.top or config.window_padding.top
 
   local cell_w = tab_size.pixel_width / tab_size.cols
   local cell_h = tab_size.pixel_height / tab_size.rows

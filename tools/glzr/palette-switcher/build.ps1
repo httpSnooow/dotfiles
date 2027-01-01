@@ -26,12 +26,11 @@ if (-not (Test-Path $SrcDir)) {
 
 if ($Test) {
     $LogicFiles = @(Get-ChildItem -Path $SrcDir -Filter "*.cs" |
-        Where-Object { $_.Name -ne "Program.cs" -and $_.Name -ne "SwitcherForm.cs" } |
         ForEach-Object { $_.FullName })
     $TestFile = Join-Path $Root "tests\RunTests.cs"
     $TestExe = Join-Path $env:TEMP "glazewm-palette-switcher-tests.exe"
 
-    $ArgsList = @("/nologo", "/target:exe", "/debug+", "/out:$TestExe") + $Refs + $LogicFiles + @($TestFile)
+    $ArgsList = @("/nologo", "/target:exe", "/main:GlazePaletteSwitcher.Tests.RunTests", "/debug+", "/out:$TestExe") + $Refs + $LogicFiles + @($TestFile)
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE

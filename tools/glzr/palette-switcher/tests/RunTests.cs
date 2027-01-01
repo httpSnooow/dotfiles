@@ -499,8 +499,60 @@ namespace GlazePaletteSwitcher.Tests
             }
         }
 
+        private static void TestSettingsNavigation()
+        {
+            AssertEqual(SettingsPage.Palettes, SwitcherOptions.ParseArgs(null).Page, "legacy");
+            AssertEqual(SettingsPage.Home, SwitcherOptions.ParseArgs(new[] { "--settings" }).Page, "home");
+            AssertEqual(SettingsPage.Bar, SwitcherOptions.ParseArgs(new[] { "--bar" }).Page, "bar");
+            AssertEqual(SettingsPage.Prompt, SwitcherOptions.ParseArgs(new[] { "--prompt" }).Page, "prompt");
+            var palette = PaletteCatalogLoader.ParsePresetFile(Path.Combine(FindRepoRoot(), "home", "dot_config", "colors", "palettes", "kanagawa-wave.yaml"));
+            AssertTrue(palette.Dawn != null && palette.Dawn.Background.GetBrightness() > palette.Background.GetBrightness(), "light preview");
+            SettingsMenu menu = new SettingsMenu();
+            menu.Move(-1);
+            AssertEqual(SettingsPage.Padding, menu.Selected.Page, "wrap");
+            menu.Filter("wezterm");
+            AssertEqual(SettingsPage.Padding, menu.Selected.Page, "spacing alias");
+            menu.Filter("YASB");
+            AssertEqual(SettingsPage.Bar, menu.Selected.Page, "alias");
+            menu.Filter("missing");
+            menu.Move(1);
+            AssertNull(menu.Selected, "empty");
+            menu.Filter("dinamica");
+            AssertEqual(SettingsPage.Extract, menu.Selected.Page, "accent");
+            menu.Open(SettingsPage.Prompt, new Dictionary<string, string> { { "one", "First" }, { "two", "Second" } }, "two");
+            AssertEqual("two", menu.Selected.Key, "active");
+            menu.Home();
+            AssertEqual(SettingsPage.Prompt, menu.Selected.Page, "restore selection");
+        }
+
+        private static void TestTerminalPadding()
+        {
+            string file = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".local");
+            try
+            {
+                AssertEqual("default", TerminalPadding.Load(file).Key, "missing");
+                var spacious = TerminalPadding.Preset("spacious");
+                AssertEqual("32 32 28 28", spacious.ToString(), "spacious");
+                var edited = spacious.Adjust(0, 3).Adjust(3, -10);
+                AssertEqual("32 32 28 28", spacious.ToString(), "editing isolated");
+                edited.Save(file);
+                AssertEqual("35 32 28 18", TerminalPadding.Load(file).ToString(), "round trip");
+                AssertEqual("custom", edited.Key, "custom");
+                spacious.Save(file);
+                AssertEqual("spacious", TerminalPadding.Load(file).Key, "replace");
+                foreach (string invalid in new[] { "", "0 1 2", "-1 0 3 2", "0 1 2 999", "x 0 1 2" })
+                {
+                    File.WriteAllText(file, invalid);
+                    AssertEqual("default", TerminalPadding.Load(file).Key, "invalid");
+                }
+            }
+            finally { if (File.Exists(file)) File.Delete(file); }
+        }
+
         public static int Main(string[] args)
         {
+            Run("TestTerminalPadding", TestTerminalPadding);
+            Run("TestSettingsNavigation", TestSettingsNavigation);
             Run("Test_WallpaperThumbnail_CropsCenterAndReleasesSource", Test_WallpaperThumbnail_CropsCenterAndReleasesSource);
             Run("Test_ShiftLightness_MatchesPythonPaletteLib", Test_ShiftLightness_MatchesPythonPaletteLib);
             Run("Test_LoadCatalog_LoadsRealRepoPresetsAndMarksActive", Test_LoadCatalog_LoadsRealRepoPresetsAndMarksActive);

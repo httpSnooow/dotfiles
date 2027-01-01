@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import runpy
 import shutil
 import subprocess
 
@@ -473,6 +474,23 @@ def test_palette_switcher_wired_in_wm_borders_chezmoi_and_cheatsheet():
 
     kb_text = (REPO_ROOT / "extras" / "flow-launcher" / "Plugins" / "KeybindCheatsheet" / "main.py").read_text(encoding="utf-8")
     assert "glazewm-palette-switcher.exe" in kb_text
+
+
+def test_settings_center_shortcuts_and_command_routes():
+    home = REPO_ROOT / "home"
+    parser = runpy.run_path(str(REPO_ROOT / "extras/flow-launcher/Plugins/KeybindCheatsheet/main.py"))
+    entries = parser["parse_glazewm"](home / "dot_glzr/glazewm/config.yaml.tmpl")
+    titles = {entry["keys"]: entry["title"] for entry in entries}
+    assert "Settings Center" in titles["alt+oem_comma"]
+    assert "Status Bar" in titles["alt+shift+b"]
+    assert "palette switcher" in titles["alt+shift+t"]
+    assert "yasb_bar.py next" in titles["alt+ctrl+b"]
+    for command, page in (("settings", "settings"), ("starprompt", "prompt"), ("bar", "bar")):
+        launcher = (home / f"dot_local/bin/{command}.cmd.tmpl").read_text(encoding="utf-8")
+        assert f'glazewm-palette-switcher.exe" --{page}' in launcher
+        if command != "settings":
+            assert 'if not exist' in launcher
+            assert '.py" "%~1"' in launcher
 
 
 def test_tracked_wallpapers_manifest_and_sync_profiles(tmp_path):

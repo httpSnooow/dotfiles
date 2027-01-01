@@ -73,6 +73,7 @@ namespace GlazePaletteSwitcher
         public string Name { get; set; }
         public string Description { get; set; }
         public string FilePath { get; set; }
+        public PalettePreset Dawn { get; set; }
         public bool IsActive { get; set; }
 
         public string BackgroundHex { get; set; }
@@ -276,6 +277,12 @@ namespace GlazePaletteSwitcher
             Dictionary<string, WallpaperBinding> overrides = LoadLocalWallpaperOverrides(localOverridesPath);
 
             string[] files = Directory.GetFiles(palettesDir, "*.yaml");
+            if (localActiveId == "wallpaper-dynamic")
+            {
+                string dynamicPath = Path.Combine(Path.GetDirectoryName(statePath), "palettes", "wallpaper-dynamic.yaml");
+                if (File.Exists(dynamicPath) && Array.IndexOf(files, dynamicPath) < 0)
+                    files = new List<string>(files) { dynamicPath }.ToArray();
+            }
             Array.Sort(files, StringComparer.OrdinalIgnoreCase);
 
             bool matchedByLocalId = false;
@@ -371,8 +378,15 @@ namespace GlazePaletteSwitcher
             string text = File.ReadAllText(path, Encoding.UTF8);
             Dictionary<string, object> root = ParseMinimalYaml(text);
 
-            Dictionary<string, object> baseSec = GetMap(root, "base");
-            Dictionary<string, object> accentSec = GetMap(root, "accent");
+            PalettePreset preset = ParseColors(path, root, false);
+            if (preset != null) preset.Dawn = ParseColors(path, root, true);
+            return preset;
+        }
+
+        private static PalettePreset ParseColors(string path, Dictionary<string, object> root, bool light)
+        {
+            Dictionary<string, object> baseSec = GetMap(root, light ? "dawn" : "base");
+            Dictionary<string, object> accentSec = light ? baseSec : GetMap(root, "accent");
             if (baseSec == null || accentSec == null)
                 return null;
 
@@ -388,7 +402,8 @@ namespace GlazePaletteSwitcher
             string rose = ExtractHex(accentSec, "rose");
             string pine = ExtractHex(accentSec, "pine");
             string foam = ExtractHex(accentSec, "foam");
-            string iris = ExtractHex(accentSec, "iris");
+            string iris = light ? ExtractHex(accentSec, "iris_text") ?? ExtractHex(accentSec, "iris_border") ?? ExtractHex(accentSec, "iris")
+                : ExtractHex(accentSec, "iris");
 
             if (bg == null || surface == null || overlay == null || muted == null || subtle == null || fg == null
                 || love == null || gold == null || rose == null || pine == null || foam == null || iris == null)
@@ -400,7 +415,7 @@ namespace GlazePaletteSwitcher
             string chromeStyle = (GetString(root, "chrome_style") ?? "gradient").Trim().ToLowerInvariant();
             bool isMono = string.Equals(chromeStyle, "mono", StringComparison.OrdinalIgnoreCase);
             Dictionary<string, object> derivedSec = GetMap(root, "derived");
-            Dictionary<string, object> extraSec = GetMap(root, "extra");
+            Dictionary<string, object> extraSec = light ? null : GetMap(root, "extra");
 
             string roseDark = ResolveDerived(mode, derivedSec, "rose_dark", PaletteColorMath.ShiftLightness(rose, -0.32));
             string irisDark = ResolveDerived(mode, derivedSec, "iris_dark", PaletteColorMath.ShiftLightness(iris, -0.40));

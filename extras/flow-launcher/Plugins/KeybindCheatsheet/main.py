@@ -39,6 +39,10 @@ def _humanize_glaze_cmd(cmd: str) -> str:
     if "glazewm-power-menu.exe" in c:
         return "Open power menu (wlogout)"
     if "glazewm-palette-switcher.exe" in c:
+        if c.endswith(" --settings"):
+            return "Open Settings Center"
+        if c.endswith(" --bar"):
+            return "Open Status Bar styles (YASB)"
         return "Open palette switcher (theme picker + Ctrl+B square/rounded borders)"
     if "glazewm-workspace-overview-send.exe" in c or "glazewm-workspace-overview.exe" in c:
         return "Open Workspace Overview (fullscreen hyprexpo 5x2 grid + Tab fuzzy window jumper)"

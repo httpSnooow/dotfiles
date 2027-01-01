@@ -1,2 +1,9 @@
 @echo off
+{{- if has "glazewm" (includeTemplate "selected-components" . | fromJson) }}
+if not "%~1"=="" if /i not "%~1"=="menu" goto cli
+if not exist "{{ .chezmoi.homeDir }}\.glzr\palette-switcher\glazewm-palette-switcher.exe" goto cli
+"{{ .chezmoi.homeDir }}\.glzr\palette-switcher\glazewm-palette-switcher.exe" --prompt
+exit /b
+:cli
+{{- end }}
 python "{{ .chezmoi.workingTree }}\scripts\desktop\starprompt.py" "%~1"

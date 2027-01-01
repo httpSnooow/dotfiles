@@ -1,2 +1,7 @@
 @echo off
+if not "%~1"=="" if /i not "%~1"=="menu" goto cli
+if not exist "{{ .chezmoi.homeDir }}\.glzr\palette-switcher\glazewm-palette-switcher.exe" goto cli
+"{{ .chezmoi.homeDir }}\.glzr\palette-switcher\glazewm-palette-switcher.exe" --bar
+exit /b
+:cli
 python "{{ .chezmoi.workingTree }}\scripts\yasb_bar.py" "%~1"
