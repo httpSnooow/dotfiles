@@ -898,10 +898,51 @@ config.mouse_bindings = {
   },
 }
 
+local function restore_opacity(window, temporary_opacity)
+  local current = window:get_config_overrides() or {}
+  if current.window_background_opacity == temporary_opacity then
+    current.window_background_opacity = nil
+    window:set_config_overrides(current)
+  end
+end
+
+local acrylic_focus = {}
+local function refresh_acrylic_on_focus(window)
+  if config.win32_system_backdrop ~= "Acrylic" or config.window_background_opacity >= 1 then
+    return
+  end
+  local id = window:window_id()
+  local token = {}
+  acrylic_focus[id] = window:is_focused() and token or nil
+  if not acrylic_focus[id] then
+    return
+  end
+  wezterm.time.call_after(0.30, function()
+    if acrylic_focus[id] ~= token then
+      return
+    end
+    acrylic_focus[id] = nil
+    if not window:is_focused() then
+      return
+    end
+    local overrides = window:get_config_overrides() or {}
+    if overrides.win32_system_backdrop or overrides.window_background_opacity then
+      return
+    end
+    local temporary_opacity = math.min(config.window_background_opacity + 0.001, 1)
+    overrides.window_background_opacity = temporary_opacity
+    window:set_config_overrides(overrides)
+    wezterm.time.call_after(0, function()
+      restore_opacity(window, temporary_opacity)
+    end)
+  end)
+end
+
 -- Focus Trail: publica a posicao exata do cursor de texto ao focar/desfocar a janela
 -- (usado por ~/.glzr/focus-trail/glazewm-focus-trail.exe no modo "action").
 -- Para desativar, basta comentar este bloco.
 wezterm.on("window-focus-changed", function(window, pane)
+  refresh_acrylic_on_focus(window)
   pcall(function()
     local pos = compute_cursor_rel_pos(window, pane)
     if not pos then

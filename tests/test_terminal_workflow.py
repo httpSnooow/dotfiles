@@ -100,6 +100,7 @@ def test_wezterm_toggle_colorscheme_postit_and_acrylic(tmp_path):
         """
 local function run_file(path)
   local handlers = {}
+  local pending, changes = {}, {}
   local mock_wezterm = {
     home_dir = "C:/Users/test",
     font = function(x) return x end,
@@ -111,7 +112,7 @@ local function run_file(path)
         return function(...) return { k, ... } end
       end,
     }),
-    time = { call_after = function() end },
+    time = { call_after = function(_, fn) table.insert(pending, fn) end },
     url = { parse = function() return nil end },
   }
   package.loaded["wezterm"] = mock_wezterm
@@ -119,9 +120,63 @@ local function run_file(path)
   local overrides = {}
   local win = {
     get_config_overrides = function() return overrides end,
-    set_config_overrides = function(_, ov) overrides = ov end,
+    set_config_overrides = function(_, ov)
+      overrides = ov
+      table.insert(changes, vim.deepcopy(ov))
+    end,
+    is_focused = function(self) return self.focused end,
+    window_id = function() return 1 end,
   }
-  return cfg, handlers, function() return overrides end, win
+  local function focus(value)
+    win.focused = value
+    handlers["window-focus-changed"](win, nil)
+  end
+  local function flush()
+    local callbacks = pending
+    pending = {}
+    for _, fn in ipairs(callbacks) do fn() end
+  end
+  return cfg, handlers, function() return overrides end, win, focus, flush, changes
+end
+
+do
+  local _, _, get, _, focus, flush, changes = run_file([[__GRUV__]])
+  get().font_size = 16
+  focus(false)
+  focus(true)
+  focus(false)
+  flush()
+  assert(#changes == 0, "cancel stale focus")
+  focus(true)
+  flush()
+  assert(#changes == 1, "schedule opacity restoration separately")
+  assert(changes[1].win32_system_backdrop == nil, "keep Acrylic enabled")
+  assert(math.abs(changes[1].window_background_opacity - 0.621) < 0.000001)
+  get().font_size = 17
+  flush()
+  assert(#changes == 2, "refresh Acrylic once on refocus")
+  assert(get().win32_system_backdrop == nil and get().window_background_opacity == nil)
+  assert(get().font_size == 17)
+  focus(false)
+  focus(true)
+  get().win32_system_backdrop = "Disable"
+  flush()
+  assert(#changes == 2, "respect manual mode")
+  get().win32_system_backdrop = nil
+  focus(false)
+  focus(true)
+  flush()
+  get().window_background_opacity = 1
+  flush()
+  assert(get().window_background_opacity == 1, "preserve manual opaque mode during recovery")
+end
+
+do
+  local _, _, _, _, focus, flush, changes = run_file([[__PAPER__]])
+  focus(false)
+  focus(true)
+  flush()
+  assert(#changes == 0, "skip solid palette")
 end
 
 -- 1. Paper Minimal: default solid white (#ffffff) <-> Meh+E Post-it yellow (#fff49a)
@@ -205,7 +260,7 @@ end
         encoding="utf-8",
         check=False,
     )
-    assert proc.returncode == 0, f"WezTerm toggle Lua test failed:\n{proc.stderr}\n{proc.stdout}"
+    assert proc.returncode == 0 and not proc.stderr.strip(), f"WezTerm toggle Lua test failed:\n{proc.stderr}\n{proc.stdout}"
 
 
 def _all_ps_modules() -> list[pathlib.Path]:
