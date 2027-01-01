@@ -97,9 +97,12 @@ def test_wezterm_toggle_colorscheme_postit_and_acrylic(tmp_path):
     wez_src, _, _ = pt.read_text_preserve(REPO_ROOT / "home" / "dot_wezterm.lua")
     paper = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes/paper-minimal.yaml")
     gruvbox = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes/gruvbox-dark.yaml")
+    kanagawa = pl.load_palette(REPO_ROOT / "home/dot_config/colors/palettes/kanagawa-wave.yaml")
 
     paper_lua = tmp_path / "wezterm_paper.lua"
     gruv_lua = tmp_path / "wezterm_gruvbox.lua"
+    kanagawa_lua = tmp_path / "wezterm_kanagawa.lua"
+    kanagawa_lua.write_text(pt.render_wezterm(wez_src, kanagawa), encoding="utf-8")
     paper_lua.write_text(pt.render_wezterm(wez_src, paper), encoding="utf-8")
     gruv_lua.write_text(pt.render_wezterm(wez_src, gruvbox), encoding="utf-8")
 
@@ -120,7 +123,9 @@ local function run_file(path)
         return function(...) return { k, ... } end
       end,
     }),
-    time = { call_after = function(_, fn) table.insert(pending, fn) end },
+    time = { call_after = function(delay, fn)
+      table.insert(pending, {delay = delay, run = fn})
+    end },
     url = { parse = function() return nil end },
   }
   package.loaded["wezterm"] = mock_wezterm
@@ -142,13 +147,23 @@ local function run_file(path)
   local function flush()
     local callbacks = pending
     pending = {}
-    for _, fn in ipairs(callbacks) do fn() end
+    for _, callback in ipairs(callbacks) do callback.run() end
+    return callbacks[1] and callbacks[1].delay
   end
   return cfg, handlers, function() return overrides end, win, focus, flush, changes
 end
 
+vim.env.TEMP = [[__TMP__]]
+local journal = vim.env.TEMP .. "/glazewm-window-animations-active.txt"
 do
-  local _, _, get, _, focus, flush, changes = run_file([[__GRUV__]])
+  local _, _, _, _, focus, flush, changes = run_file([[__KANAGAWA__]])
+  focus(true)
+  flush()
+  assert(#changes == 0, "do not flash Acrylic on ordinary focus")
+end
+assert(io.open(journal, "w")):close()
+for _, path in ipairs({[[__GRUV__]], [[__KANAGAWA__]]}) do
+  local _, _, get, _, focus, flush, changes = run_file(path)
   get().font_size = 16
   focus(false)
   focus(true)
@@ -156,12 +171,12 @@ do
   flush()
   assert(#changes == 0, "cancel stale focus")
   focus(true)
-  flush()
-  assert(#changes == 1, "schedule opacity restoration separately")
-  assert(changes[1].win32_system_backdrop == nil, "keep Acrylic enabled")
-  assert(math.abs(changes[1].window_background_opacity - 0.881) < 0.000001)
+  assert(flush() == 0.07, "recover inside the workspace animation")
+  assert(#changes == 1, "schedule restoration separately")
+  assert(changes[1].win32_system_backdrop == "Disable", "cycle Acrylic")
+  assert(changes[1].window_background_opacity == 0.75)
   get().font_size = 17
-  flush()
+  assert(flush() == 0, "restore on next timer")
   assert(#changes == 2, "refresh Acrylic once on refocus")
   assert(get().win32_system_backdrop == nil and get().window_background_opacity == nil)
   assert(get().font_size == 17)
@@ -257,7 +272,10 @@ do
   assert(ov.text_background_opacity == nil, "gruvbox 2nd Meh+E resets text opacity")
   assert(ov.colors == nil, "gruvbox 2nd Meh+E resets colors")
 end
-""".replace("__PAPER__", str(paper_lua)).replace("__GRUV__", str(gruv_lua)),
+""".replace("__PAPER__", str(paper_lua))
+        .replace("__GRUV__", str(gruv_lua))
+        .replace("__KANAGAWA__", str(kanagawa_lua))
+        .replace("__TMP__", str(tmp_path)),
         encoding="utf-8",
     )
 

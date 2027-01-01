@@ -898,12 +898,23 @@ config.mouse_bindings = {
   },
 }
 
-local function restore_opacity(window, temporary_opacity)
+local function restore_acrylic(window)
   local current = window:get_config_overrides() or {}
-  if current.window_background_opacity == temporary_opacity then
+  if current.win32_system_backdrop == "Disable" and current.window_background_opacity == 0.75 then
+    current.win32_system_backdrop = nil
     current.window_background_opacity = nil
     window:set_config_overrides(current)
   end
+end
+
+local function window_animation_active()
+  local temp = os.getenv("TEMP") or os.getenv("TMP")
+  local journal = temp and io.open(temp .. "/glazewm-window-animations-active.txt", "r")
+  if not journal then
+    return false
+  end
+  journal:close()
+  return true
 end
 
 local acrylic_focus = {}
@@ -917,23 +928,23 @@ local function refresh_acrylic_on_focus(window)
   if not acrylic_focus[id] then
     return
   end
-  wezterm.time.call_after(0.30, function()
+  wezterm.time.call_after(0.07, function()
     if acrylic_focus[id] ~= token then
       return
     end
     acrylic_focus[id] = nil
-    if not window:is_focused() then
+    if not window:is_focused() or not window_animation_active() then
       return
     end
     local overrides = window:get_config_overrides() or {}
     if overrides.win32_system_backdrop or overrides.window_background_opacity then
       return
     end
-    local temporary_opacity = math.min(config.window_background_opacity + 0.001, 1)
-    overrides.window_background_opacity = temporary_opacity
+    overrides.win32_system_backdrop = "Disable"
+    overrides.window_background_opacity = 0.75
     window:set_config_overrides(overrides)
     wezterm.time.call_after(0, function()
-      restore_opacity(window, temporary_opacity)
+      restore_acrylic(window)
     end)
   end)
 end
