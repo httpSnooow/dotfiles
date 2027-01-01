@@ -9,8 +9,8 @@
   padding: 0;
 }
 .battery-widget.compact-battery {
-  min-width: 30px;
-  max-width: 30px;
+  min-width: 32px;
+  max-width: 32px;
 }
 .clock-widget .widget-container {
   border-top-right-radius: 0px;
