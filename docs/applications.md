@@ -23,7 +23,7 @@ The paths below are relative to the user home directory. Hooks also handle exter
 | `git` | Git identity, ignore rules, diff tools and GitHub workflows. | — | `.gitconfig`, `.gitignore_global`, `AppData/Local/lazygit`, `AppData/Roaming/GitHub CLI`, `.config/gh-dash` |
 | `powershell` | Windows PowerShell and PowerShell 7 profiles, history and completions. | `cli` | `Documents/PowerShell`, `Documents/WindowsPowerShell`, `.atuin`, `.config/mise` |
 | `wezterm` | WezTerm, JetBrains Mono Nerd Fonts and Windows Terminal settings. | `powershell`, `cli` | `.wezterm.lua` |
-| `starship` | Starship prompt configuration for the PowerShell profiles. | `powershell`, `cli` | `.config/starship.toml` |
+| `starship` | Starship prompt configuration for the PowerShell profiles. | `powershell`, `cli` | `.config/starship.toml`, `.local/bin/starprompt.cmd` |
 | `cli` | File management, search, system information, containers and API clients. | — | `.config/bat`, `.config/eza`, `.config/fastfetch`, `.config/micro`, `.config/posting`, `.local/share/posting`, `.docker`, `AppData/Roaming/lazydocker`, `AppData/Roaming/yazi` |
 | `neovim` | Neovim configuration and plugin settings. | `cli` | `AppData/Local/nvim` |
 | `editors` | VS Code, Antigravity IDE and Cursor user settings and custom styles. | — | `AppData/Roaming/Code`, `AppData/Roaming/Antigravity IDE`, `AppData/Roaming/Cursor`, `.config/vscode` |

@@ -98,7 +98,8 @@
       ],
       "winget": [],
       "targets": [
-        ".config/starship.toml"
+        ".config/starship.toml",
+        ".local/bin/starprompt.cmd"
       ]
     },
     "cli": {

@@ -21,7 +21,7 @@ def render_hook(number, components, profile="personal"):
     return result.stdout.decode("utf-8")
 
 
-@pytest.mark.parametrize(("number", "selected"), [("20", "glazewm"), ("30", "themes"), ("98", "full"), ("99", "full")])
+@pytest.mark.parametrize(("number", "selected"), [("20", "glazewm"), ("30", "themes"), ("97", "starship"), ("98", "full"), ("99", "full")])
 def test_unselected_hook_has_no_executable_body(number, selected):
     def commands(selection):
         return [line for line in render_hook(number, selection).splitlines() if line.strip() and not line.startswith("#")]

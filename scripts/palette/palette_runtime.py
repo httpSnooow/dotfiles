@@ -21,6 +21,7 @@ from typing import Any
 
 import palette_lib as pl
 import palette_targets as pt
+from palette import prompt_styles
 
 LOCAL_STATE_REL = Path(".config") / "colors" / "palette.local.json"
 PRESET_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -361,6 +362,7 @@ def render_active_palette_source(
     home_dir: Path | None = None,
     *,
     bar: str | None = None,
+    prompt: str | None = None,
 ) -> tuple[str, str, bool]:
     """Read ``root / rel`` and render it with the active local palette (or repo baseline)."""
     src = root / rel
@@ -373,6 +375,7 @@ def render_active_palette_source(
     palette = pl.load_palette(active_path, variant=variant)
     rendered = target.render_root(root, text, palette) if target.render_root else target.render(text, palette)
     rendered = render_bar(root, home_dir or Path.home(), rel, rendered, bar)
+    rendered = prompt_styles.render(home_dir or Path.home(), rel, rendered, prompt)
     return rendered, eol, bom
 
 
@@ -662,6 +665,7 @@ def apply_runtime(
                 else target.render(src_text, palette)
             )
             rendered = render_bar(root, home, target.rel, rendered)
+            rendered = prompt_styles.render(home, target.rel, rendered)
             if target.rel.endswith(".tmpl"):
                 rendered = _expand_chezmoi_template(rendered, root, home)
             if corner_style == "square" and target.rel in corner_by_rel:
@@ -833,6 +837,7 @@ def _render_expected_home_file(
             else pal_target.render(expected, palette)
         )
     expected = render_bar(root, home_dir, rel, expected)
+    expected = prompt_styles.render(home_dir, rel, expected)
     if rel.endswith(".tmpl"):
         expected = _expand_chezmoi_template(expected, root, home_dir)
     if corner_style == "square" and rel in corner_by_rel:
@@ -972,6 +977,7 @@ def classify_chezmoi_status(root: Path, home_dir: Path, status_lines: list[str])
         norm_low = norm.lower()
 
         if col1 == "R" and norm_low in {
+            ".chezmoiscripts/zz97_restore-starprompt.ps1",
             ".chezmoiscripts/zz98_apply-palette.ps1",
             ".chezmoiscripts/zz99_apply-corners.ps1",
         }:

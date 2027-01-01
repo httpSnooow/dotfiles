@@ -1,0 +1,7 @@
+#Requires -Version 5.1
+{{- $enabled := includeTemplate "selected-components" . | fromJson }}
+{{- if has "starship" $enabled }}
+if ($env:DOTFILES_SKIP_PALETTE -ne "1" -and (Test-Path -LiteralPath "$env:USERPROFILE\.config\colors\starprompt.local")) {
+    & python "{{ .chezmoi.workingTree }}/scripts/desktop/starprompt.py" restore
+}
+{{- end }}
