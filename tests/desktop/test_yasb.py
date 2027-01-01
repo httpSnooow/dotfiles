@@ -60,7 +60,7 @@ def test_yasb_waybar_lean_widgets_and_styles():
         ("microphone", "yasb.microphone.MicrophoneWidget"),
         ("volume", "yasb.volume.VolumeWidget"),
     ):
-        assert f'- "{widget_id}"' in cfg, f"Missing widget in bar layout: {widget_id}"
+        assert f'  {widget_id}:' in cfg, f"Missing widget in bar layout: {widget_id}"
         assert widget_type in cfg, f"Missing widget type: {widget_type}"
 
     assert "hide_if_no_active: true" in cfg
@@ -92,7 +92,7 @@ def test_yasb_waybar_lean_widgets_and_styles():
         assert selector in css, f"Missing CSS selector: {selector}"
 
 
-def test_yasb_media_positioned_left_after_workspaces():
+def test_yasb_accelerator_layout():
     cfg = CONFIG_PATH.read_text(encoding="utf-8")
 
     left_match = re.search(r"      left:\n((?:        - .+\n)+)", cfg)
@@ -102,9 +102,12 @@ def test_yasb_media_positioned_left_after_workspaces():
     left_widgets = re.findall(r'- "([^"]+)"', left_match.group(1))
     center_widgets = re.findall(r'- "([^"]+)"', center_match.group(1))
 
-    assert "media" in left_widgets
-    assert left_widgets.index("media") > left_widgets.index("glazewm_workspaces")
-    assert center_widgets == ["clock"]
+    assert left_widgets == ["media", "palette"]
+    assert center_widgets == ["clock", "compact_battery", "glazewm_workspaces"]
+    right = cfg.split("      right:\n", 1)[1].split("\nwidgets:", 1)[0]
+    assert re.findall(r'- "([^"]+)"', right) == ["volume", "battery", "bluetooth", "wifi"]
+    assert 'on_left: "exec pythonw %USERPROFILE%/.config/yasb/toggle_mode.py"' in cfg
+    assert 'on_right: "toggle_calendar"' in cfg
 
     media_menu_match = re.search(r"      media_menu:\n((?:        .+\n)+)", cfg)
     assert media_menu_match and 'alignment: "left"' in media_menu_match.group(1)
@@ -118,8 +121,8 @@ def test_yasb_app_icons_thumbnail_and_status_badges(tmp_path):
 
     assert "enabled_populated: false" in cfg
     assert "enabled_active: false" in cfg
-    assert "show_thumbnail: true" in cfg
-    assert '- "status_badges"' in cfg
+    assert "show_thumbnail: false" in cfg
+    assert "  status_badges:" in cfg
     assert 'type: "yasb.custom.CustomWidget"' in cfg
     assert ".status-badges-widget" in css
 
@@ -160,3 +163,79 @@ def test_yasb_app_icons_thumbnail_and_status_badges(tmp_path):
     done_txt = mod.format_badges(mod.collect_state(tmp_path, now_utc=now))
     assert "DONE" in done_txt
 
+
+def test_yasb_toggle_round_trip(tmp_path):
+    import runpy
+
+    toggle = runpy.run_path(str(YASB_DIR / "toggle_mode.py"))["toggle"]
+    mode = tmp_path / "mode.css"
+    toggle(mode)
+    assert mode.read_bytes() == (YASB_DIR / "minimal.css").read_bytes()
+    toggle(mode)
+    assert mode.read_bytes() == (YASB_DIR / "create_mode.css").read_bytes()
+
+
+def test_switch_bar_preserves_mode_and_palette(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO_ROOT / "scripts"))
+    import palette_runtime as pr
+    import sync_corners as sc
+    import yasb_bar as bar
+
+    dst = tmp_path / ".config/yasb"
+    dst.mkdir(parents=True)
+    mode = dst / "mode.css"
+    mode.write_bytes((YASB_DIR / "minimal.css").read_bytes())
+    assert pr.active_bar(tmp_path) == "accelerator"
+    bar.switch("classic", tmp_path)
+    assert pr.active_bar(tmp_path) == "classic"
+    assert '        - "systray"' in (dst / "config.yaml").read_text(encoding="utf-8")
+    for name in ("config.yaml", "styles.css"):
+        rel = f"home/dot_config/yasb/{name}"
+        source = pr.render_active_palette_source(REPO_ROOT, rel, tmp_path)[0]
+        assert source == (dst / name).read_text(encoding="utf-8")
+        corners = sc.render_yasb_config if name == "config.yaml" else sc.render_yasb_styles
+        assert corners(corners(source, "square"), "rounded") == source
+    assert pr.filter_non_local_drift(REPO_ROOT, tmp_path, [".config/yasb/config.yaml", ".config/yasb/styles.css"]) == []
+    targets = [t for t in pr.pt.TARGETS if t.rel.startswith("home/dot_config/yasb/")]
+    assert pr.apply_runtime(REPO_ROOT, "gruvbox-dark", home_dir=tmp_path, targets=targets, files_only=True, write_state=True) == 0
+    assert '        - "systray"' in (dst / "config.yaml").read_text(encoding="utf-8")
+    assert "--icon-rose: #fe8019" in (dst / "styles.css").read_text(encoding="utf-8")
+    classic = (dst / "config.yaml").read_bytes()
+    (dst / "config.yaml").write_bytes(CONFIG_PATH.read_bytes())
+    (dst / "styles.css").write_bytes(STYLES_PATH.read_bytes())
+    bar.switch("restore", tmp_path)
+    assert (dst / "config.yaml").read_bytes() == classic
+    assert "--icon-rose: #fe8019" in (dst / "styles.css").read_text(encoding="utf-8")
+    bar.switch("next", tmp_path)
+    assert pr.active_bar(tmp_path) == "accelerator"
+    assert '        - "palette"' in (dst / "config.yaml").read_text(encoding="utf-8")
+    assert mode.read_bytes() == (YASB_DIR / "minimal.css").read_bytes()
+
+
+def test_bar_menu_tracks_local_palette_variant_and_corners(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO_ROOT / "scripts"))
+    import palette_lib as pl
+    import palette_runtime as pr
+    import sync_corners as sc
+    import yasb_bar as bar
+
+    presets = pr.list_presets(REPO_ROOT)
+    assert presets
+    (tmp_path / ".config/colors").mkdir(parents=True)
+    for preset in presets:
+        for variant in ("dark", "light"):
+            pr.write_local_preset(preset.stem, tmp_path, variant=variant)
+            palette = pl.load_palette(preset, variant=variant)
+            for style in ("rounded", "square"):
+                sc.write_corner_style(style, tmp_path)
+                theme = bar.menu_theme(tmp_path)
+                assert theme.rounded == (style == "rounded")
+                assert theme.background == palette["base"]["background"]
+                assert theme.surface == palette["base"]["surface"]
+                for bg in (theme.background, theme.surface):
+                    assert pl.contrast_ratio(theme.text, bg) >= 4.5
+                    assert pl.contrast_ratio(theme.accent, bg) >= 4.5
+                assert pl.contrast_ratio(theme.hint, theme.background) >= 4.5
+                rose = palette["accent"]["rose"]
+                if min(pl.contrast_ratio(rose, bg) for bg in (theme.background, theme.surface)) >= 4.5:
+                    assert theme.accent == rose

@@ -251,19 +251,8 @@ def render_cava_config(_text: str, p: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def render_yasb_config(text: str, p: dict[str, Any]) -> str:
-    a = p["accent"]
-    mono = p.get("chrome_style", "gradient") == "mono"
-    c1 = a["rose"] if mono else a["foam"]
-    c2 = a["rose"]
-    c3 = a["rose"] if mono else a["iris"]
-    body = "\n".join([
-        f'      foreground: "{a["rose"]}"',
-        f'      gradient_color_1: "{c1}"',
-        f'      gradient_color_2: "{c2}"',
-        f'      gradient_color_3: "{c3}"',
-    ])
-    return replace_fenced(text, "# @palette:start", "# @palette:end", body)
+def render_yasb_config(text: str, _p: dict[str, Any]) -> str:
+    return text
 
 
 def render_eza_theme(_text: str, p: dict[str, Any]) -> str:

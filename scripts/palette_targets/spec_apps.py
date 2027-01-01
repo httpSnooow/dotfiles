@@ -245,25 +245,7 @@ def render_vencord_css(text: str, p: dict[str, Any]) -> str:
 
 
 def render_yasb_styles(text: str, p: dict[str, Any]) -> str:
-    text = _recolor_with_key(text, YASB_CSS_REL, p)
-    is_solid = p.get("surface_style", "glass") == "solid"
-    is_light = p.get("appearance", "dark") == "light"
-    pill_bg = "0.98" if is_solid else ("0.88" if is_light else "0.78")
-    pill_border = "0.95" if is_solid else ("0.78" if is_light else "0.65")
-    ws_border = "0.95" if is_solid else ("0.72" if is_light else "0.55")
-    hover_bg = "1" if is_solid else ("0.95" if is_light else "0.88")
-    active_bg = "1" if is_solid else ("0.96" if is_light else "0.90")
-    text = _sub_rgba_alpha_in_block(text, r"\.widget \.widget-container", r"background-color:", pill_bg)
-    text = _sub_rgba_alpha_in_block(text, r"\.widget \.widget-container", r"border:", pill_border)
-    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-workspaces \.ws-btn", r"background-color:", pill_bg)
-    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-workspaces \.ws-btn", r"border:", ws_border)
-    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-workspaces \.ws-btn:hover", r"background-color:", hover_bg)
-    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-workspaces \.ws-btn\.active_populated,\s*\.glazewm-workspaces \.ws-btn\.active_empty", r"background-color:", active_bg)
-    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-tiling-direction \.btn", r"background-color:", pill_bg)
-    text = _sub_rgba_alpha_in_block(text, r"\.glazewm-tiling-direction \.btn", r"border:", ws_border)
-    text = _sub_rgba_alpha_in_block(text, r"\.tooltip", r"background-color:", "0.99" if is_solid else "0.94")
-    text = _sub_rgba_alpha_in_block(text, r"\.calendar,\s*\.weather-card", r"background-color:", "0.99" if is_solid else "0.94")
-    return text
+    return _recolor_with_key(text, YASB_CSS_REL, p)
 
 
 CUSTOM_SPEC_RENDERERS: dict[str, Callable[[str, dict[str, Any]], str]] = {

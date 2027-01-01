@@ -513,6 +513,7 @@ def _apply_runtime_target(
         src_text, eol, bom = pr.render_active_palette_source(root, target.rel, home_dir)
     else:
         src_text, eol, bom = read_text_preserve(src)
+        src_text = pr.render_bar(root, home_dir, target.rel, src_text)
     rendered = target.render(src_text, style)
     if target.rel.endswith(".tmpl"):
         rendered = pr._expand_chezmoi_template(rendered, root, home_dir)
@@ -589,6 +590,12 @@ def _render_expected_baseline(root: Path, target: CornerTarget, home_dir: Path) 
     src = root / target.rel
     if not src.is_file():
         return None
+    if target.rel.startswith("home/dot_config/yasb/"):
+        import palette_runtime as pr
+
+        if pr.local_state_path(home_dir).is_file():
+            return pr.render_active_palette_source(root, target.rel, home_dir)[0]
+        return pr.render_bar(root, home_dir, target.rel, read_text_preserve(src)[0])
     text, _, _ = read_text_preserve(src)
     if target.rel.endswith(".tmpl"):
         # Prefer chezmoi cat when operating on real $HOME; fall back to template token substitution

@@ -338,10 +338,29 @@ def _targets_by_rel(targets: list[pt.Target] | None = None) -> dict[str, pt.Targ
     return {t.rel: t for t in (pt.TARGETS if targets is None else targets)}
 
 
+def active_bar(home: Path) -> str:
+    state = home / ".config/yasb/bar.local"
+    return "classic" if state.is_file() and state.read_text(encoding="utf-8").strip() == "classic" else "accelerator"
+
+
+def render_bar(root: Path, home: Path, rel: str, text: str, preset: str | None = None) -> str:
+    if rel not in ("home/dot_config/yasb/config.yaml", "home/dot_config/yasb/styles.css"):
+        return text
+    if (preset or active_bar(home)) != "classic":
+        return text
+    source = root / "extras/yasb/classic" / Path(rel).name
+    classic = source.read_text(encoding="utf-8")
+    if rel.endswith(".css"):
+        classic += text[text.index(":root {"):]
+    return classic
+
+
 def render_active_palette_source(
     root: Path,
     rel: str,
     home_dir: Path | None = None,
+    *,
+    bar: str | None = None,
 ) -> tuple[str, str, bool]:
     """Read ``root / rel`` and render it with the active local palette (or repo baseline)."""
     src = root / rel
@@ -353,6 +372,7 @@ def render_active_palette_source(
     variant = load_local_variant(home_dir)
     palette = pl.load_palette(active_path, variant=variant)
     rendered = target.render_root(root, text, palette) if target.render_root else target.render(text, palette)
+    rendered = render_bar(root, home_dir or Path.home(), rel, rendered, bar)
     return rendered, eol, bom
 
 
@@ -641,6 +661,7 @@ def apply_runtime(
                 if target.render_root
                 else target.render(src_text, palette)
             )
+            rendered = render_bar(root, home, target.rel, rendered)
             if target.rel.endswith(".tmpl"):
                 rendered = _expand_chezmoi_template(rendered, root, home)
             if corner_style == "square" and target.rel in corner_by_rel:
@@ -811,6 +832,7 @@ def _render_expected_home_file(
             if pal_target.render_root
             else pal_target.render(expected, palette)
         )
+    expected = render_bar(root, home_dir, rel, expected)
     if rel.endswith(".tmpl"):
         expected = _expand_chezmoi_template(expected, root, home_dir)
     if corner_style == "square" and rel in corner_by_rel:

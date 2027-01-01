@@ -11,24 +11,25 @@ if ($env:DOTFILES_SKIP_PALETTE -eq "1") {
 }
 
 $localPalettePath = Join-Path $env:USERPROFILE ".config\colors\palette.local.json"
-if (-not (Test-Path -LiteralPath $localPalettePath)) {
-    return
-}
-
 $repoRoot = {{ .chezmoi.workingTree | quote }}
 $syncScript = Join-Path $repoRoot "scripts\sync_palette.py"
 if (-not (Test-Path -LiteralPath $syncScript)) {
     return
 }
 
-$prevEap = $ErrorActionPreference
-$ErrorActionPreference = "Continue"
-try {
-    $out = & python $syncScript --root $repoRoot --apply-runtime --only-if-override 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        Write-Warning "zz98_apply-palette failed (exit $LASTEXITCODE): $(($out | Out-String).Trim())"
+if (Test-Path -LiteralPath $localPalettePath) {
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $out = & python $syncScript --root $repoRoot --apply-runtime --only-if-override 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "zz98_apply-palette failed (exit $LASTEXITCODE): $(($out | Out-String).Trim())"
+        }
+    } finally {
+        $ErrorActionPreference = $prevEap
     }
-} finally {
-    $ErrorActionPreference = $prevEap
+}
+if (Test-Path -LiteralPath "$env:USERPROFILE\.config\yasb\bar.local") {
+    & python "$repoRoot\scripts\yasb_bar.py" restore
 }
 {{- end }}

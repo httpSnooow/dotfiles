@@ -1,7 +1,3 @@
-# =============================================================================
-# YASB Reborn v2.0.2 — Paridade visual 1:1 com syszebar (Rose Pine x Nebula)
-# Source palette: ~/.config/colors/palette.yaml
-# =============================================================================
 watch_stylesheet: true
 watch_config: true
 debug: false
@@ -30,40 +26,71 @@ bars:
       hide_on_fullscreen: true
     dimensions:
       width: "100%"
-      height: 30
+      height: 24
     padding:
-      top: 10
+      top: 12
       left: 10
       bottom: 0
       right: 10
     widgets:
       left:
-        - "glazewm_workspaces"
-        - "glazewm_tiling_direction"
-        - "glazewm_binding_mode"
-        - "status_badges"
         - "media"
-        - "cava"
+        - "palette"
       center:
         - "clock"
+        - "compact_battery"
+        - "glazewm_workspaces"
       right:
-        - "systray"
-        - "notifications"
-        - "dnd"
-        - "wifi"
-        - "microphone"
         - "volume"
-        - "memory"
-        - "cpu"
         - "battery"
-        - "open_meteo"
+        - "bluetooth"
+        - "wifi"
 
 widgets:
+  palette:
+    type: "yasb.custom.CustomWidget"
+    options:
+      class_name: "palette-widget"
+      label: "<span class='icon'>\udb80\udfd8</span> palette"
+      exec_options:
+        run_once: true
+        use_shell: true
+      callbacks:
+        on_left: "exec %USERPROFILE%/.glzr/palette-switcher/glazewm-palette-switcher.exe"
+
+  bluetooth:
+    type: "yasb.bluetooth.BluetoothWidget"
+    options:
+      label: "<span class='icon'>{icon}</span> {device_count}"
+      icons:
+        bluetooth_on: "\uf294"
+        bluetooth_connected: "\uf293"
+        bluetooth_off: "\udb80\udcb2"
+
+  compact_battery:
+    type: "yasb.battery.BatteryWidget"
+    options:
+      class_name: "compact-battery"
+      label: "<span class='icon'>{icon}</span>"
+      hide_unsupported: true
+      charging_options:
+        icon_format: "{icon}"
+        blink_charging_icon: false
+      callbacks:
+        on_left: "exec pythonw %USERPROFILE%/.config/yasb/toggle_mode.py"
+        on_right: "do_nothing"
+
   glazewm_workspaces:
     type: "glazewm.workspaces.GlazewmWorkspacesWidget"
     options:
       offline_label: "GlazeWM"
       hide_if_offline: false
+      populated_label: "\u25cf"
+      empty_label: "\u2022"
+      active_populated_label: "\u25cf"
+      active_empty_label: "\u25cf"
+      focused_populated_label: "\u25c9"
+      focused_empty_label: "\u25c9"
       monitor_exclusive: true
       enable_scroll_switching: true
       app_icons:
@@ -111,14 +138,14 @@ widgets:
   media:
     type: "yasb.media.MediaWidget"
     options:
-      label: "\udb80\udf87 {title} - {artist}"
+      label: "<span class='icon'>\udb80\udf87</span> {artist} — {title}"
       label_alt: "\udb80\udf87 {title}"
       hide_empty: true
       controls_hide: true
-      show_thumbnail: true
+      show_thumbnail: false
       thumbnail_edge_fade: true
       max_field_size:
-        label: 36
+        label: 66
         label_alt: 46
         truncate_whole_label: true
       media_menu:
@@ -142,12 +169,6 @@ widgets:
       min_bar_height: 1
       gradient: 1
       reverse: 0
-      # @palette:start
-      foreground: "#bea3c7"
-      gradient_color_1: "#9ccfd8"
-      gradient_color_2: "#bea3c7"
-      gradient_color_3: "#c4a7e7"
-      # @palette:end
       bars_number: 10
       bar_spacing: 2
       bar_width: 3
@@ -250,10 +271,10 @@ widgets:
   wifi:
     type: "yasb.wifi.WifiWidget"
     options:
-      label: "<span class='icon'>{wifi_icon}</span>"
+      label: "<span class='icon'>{wifi_icon}</span> {wifi_name}"
       label_alt: "<span class='icon'>{wifi_icon}</span> {wifi_name}"
       ethernet_icon: "\udb80\ude00"
-      ethernet_label: "<span class='icon'>{wifi_icon}</span>"
+      ethernet_label: "<span class='icon'>{wifi_icon}</span> Ethernet"
       ethernet_label_alt: "<span class='icon'>{wifi_icon}</span> {ip_addr}"
       hide_if_ethernet: false
       update_interval: 5000
@@ -301,7 +322,7 @@ widgets:
   clock:
     type: "yasb.clock.ClockWidget"
     options:
-      label: "<span class='icon'>\udb80\udced</span> {%a %d %b %H:%M}"
+      label: "<span class='icon'>\uf017</span> {%H:%M}"
       label_alt: "<span class='icon'>\udb80\udced</span> {%A %d %B %H:%M:%S}"
       locale: "en_US"
       update_interval: 5000
@@ -314,7 +335,7 @@ widgets:
         alignment: "center"
         direction: "down"
       callbacks:
-        on_left: "toggle_label"
+        on_left: "exec pythonw %USERPROFILE%/.config/yasb/toggle_mode.py"
         on_middle: "exec %USERPROFILE%/.glzr/control-center/glazewm-control-center.exe"
         on_right: "toggle_calendar"
 

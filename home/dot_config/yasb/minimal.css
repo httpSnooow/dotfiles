@@ -1,0 +1,35 @@
+.classic-clock, .glazewm-tiling-direction, .glazewm-binding-mode,
+.status-badges-widget, .cava-widget, .systray, .notification-widget,
+.dnd-widget, .microphone-widget, .memory-widget, .cpu-widget,
+.open-meteo-widget, .weather-widget, .media-widget, .palette-widget, .glazewm-workspaces, .volume-widget,
+.battery-widget, .bluetooth-widget, .wifi-widget, .clock-widget .icon {
+  min-width: 0px;
+  max-width: 0px;
+  margin: 0;
+  padding: 0;
+}
+.battery-widget.compact-battery {
+  min-width: 30px;
+  max-width: 30px;
+}
+.clock-widget .widget-container {
+  border-top-right-radius: 0px;
+  border-bottom-right-radius: 0px;
+  padding: 0 2px 0 16px;
+  margin: 0;
+}
+.compact-battery .widget-container {
+  border-top-left-radius: 0px;
+  border-bottom-left-radius: 0px;
+  margin: 0;
+  padding: 0 12px 0 0;
+}
+.compact-battery .icon {
+  padding: 0;
+  font-size: 12px;
+}
+
+.clock-widget.compact-clock {
+  min-width: 64px;
+  max-width: 64px;
+}

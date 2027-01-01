@@ -241,6 +241,9 @@ def test_pure_theme_swap_leaves_no_old_core_hex(rel, tmp_path):
     target = next(t for t in pt.TARGETS if t.rel == rel)
     text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
     out = target.render(text, swapped)
+    if rel.endswith("yasb/styles.css"):
+        out = out.split(":root {", 1)[1]
+        assert len(re.findall(r"--icon-[a-z]+:", out)) == 5
     old = pl.flat_hexes(cur, ("base", "accent"))
     assert not {h for h in re.findall(r"#[0-9a-fA-F]{6}", out.lower()) if h in old}
 
@@ -348,8 +351,7 @@ def test_generated_eza_cava_and_yasb_config_targets():
     yasb_t = next(t for t in pt.TARGETS if t.rel == "home/dot_config/yasb/config.yaml")
     yasb_src = (REPO_ROOT / yasb_t.rel).read_text(encoding="utf-8")
     yasb_out = yasb_t.render(yasb_src, p_mono)
-    assert f'foreground: "{p_mono["accent"]["rose"]}"' in yasb_out
-    assert f'gradient_color_1: "{p_mono["accent"]["rose"]}"' in yasb_out
+    assert yasb_out == yasb_src
 
 
 def test_oklch_wallpaper_palette_extractor_wcag_aa(tmp_path):
@@ -619,6 +621,12 @@ def test_css_targets_registered_and_swap_cleanly(rel, tmp_path):
     target = next(t for t in pt.TARGETS if t.rel == rel)
     text, _, _ = pt.read_text_preserve(REPO_ROOT / rel)
     out = target.render(text, swapped)
+    if rel.endswith("yasb/styles.css"):
+        assert out != text
+        pattern = r"(?m)^  --icon-[a-z]+: #[0-9a-fA-F]{6};$"
+        assert re.sub(pattern, "", out) == re.sub(pattern, "", text)
+        assert swapped["accent"]["rose"] in out
+        return
     old = pl.flat_hexes(cur, ("base", "accent"))
     assert not {h for h in re.findall(r"#[0-9a-fA-F]{6}", out.lower()) if h in old}
 
@@ -758,6 +766,8 @@ def test_theme_swap_in_tmp_repo(tmp_path):
         check_text = text
         if t.rel == "extras/windows-terminal/settings.json":
             check_text = pt.extract_windows_terminal_scheme(text)
+        if t.rel.endswith("yasb/styles.css"):
+            check_text = text.split(":root {", 1)[1]
         forbidden = old_core - dawn_hexes if t.rel.endswith("-light.svg") else old_core
         leftovers = {h for h in re.findall(r"#[0-9a-fA-F]{6}", check_text.lower()) if h in forbidden}
         assert not leftovers, f"Old core hexes left in {t.rel}: {leftovers}"
@@ -986,7 +996,6 @@ def test_theme_swap_checks_non_hex_color_formats(tmp_path):
         "home/dot_config/vscode/custom.css",
         "home/dot_config/zen/startpage/index.html.tmpl",
         "home/dot_config/zen/vimium-options.json",
-        "home/dot_config/yasb/styles.css",
         "home/dot_config/mousemaster/mousemaster.properties",
         "home/dot_config/vscode/executable_smear-cursor.js",
     ):
@@ -1093,7 +1102,7 @@ def test_paper_minimal_light_solid_roundtrip_restores_dark_byte_for_byte(tmp_pat
     assert "rgba(246, 246, 246, 0.98)" in vsc_css
 
     yasb_css = (tmp_path / "home/dot_config/yasb/styles.css").read_text(encoding="utf-8")
-    assert "rgba(246, 246, 246, 0.98)" in yasb_css
+    assert "rgba(9, 13, 16, 0.94)" in yasb_css
 
     starship = (tmp_path / "home/dot_config/starship.toml").read_text(encoding="utf-8")
     assert 'format = """$directory$git_branch$git_status$cmd_duration$character"""' in starship

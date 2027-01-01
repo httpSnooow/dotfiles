@@ -1,12 +1,6 @@
-/* =============================================================================
- * YASB Reborn — Paridade visual Hyprland/Waybar (modular pills)
- * Paleta sincronizada por scripts/sync_palette.py (~/.config/colors/palette.yaml)
- *   surface (0.68) | focused ws: rose pill + base text | clock: subtle | memory: iris | cpu: foam | battery: pine/gold/love | weather: gold
- * ============================================================================= */
-
 * {
   font-family: "JetBrainsMono NFP", "JetBrainsMono NF", "JetBrains Mono", monospace;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   color: #f8f2f5;
   margin: 0;
@@ -27,8 +21,8 @@
 }
 
 .widget .widget-container {
-  background-color: rgba(26, 23, 32, 0.78);
-  border: 1px solid rgba(38, 34, 47, 0.65);
+  background-color: rgba(9, 13, 16, 0.94);
+  border: none;
   border-radius: 10px;
   padding: 0 8px;
   margin: 0;
@@ -45,72 +39,42 @@
   padding-right: 5px;
 }
 
-/* Espaçamento modular de 8px entre pílulas da direita */
-.notification-widget .widget-container,
-.dnd-widget .widget-container,
-.wifi-widget .widget-container,
-.microphone-widget .widget-container,
-.volume-widget .widget-container,
-.memory-widget .widget-container,
-.cpu-widget .widget-container,
+.palette-widget .widget-container,
+.glazewm-workspaces .widget-container,
 .battery-widget .widget-container,
-.open-meteo-widget .widget-container,
-.weather-widget .widget-container {
-  margin-left: 8px;
+.bluetooth-widget .widget-container,
+.wifi-widget .widget-container {
+  margin-left: 6px;
 }
 
-/* Workspaces GlazeWM — pílulas individuais estilo Waybar/Hyprland */
-.glazewm-workspaces .widget-container {
-  background-color: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 0;
-  margin: 0;
+.compact-battery {
+  min-width: 0px;
+  max-width: 0px;
 }
 
 .glazewm-workspaces .ws-btn {
-  background-color: rgba(26, 23, 32, 0.78);
-  color: #6e6a86;
-  border: 1px solid rgba(38, 34, 47, 0.55);
+  background-color: transparent;
+  color: #475355;
+  border: none;
   border-radius: 10px;
-  min-width: 28px;
-  max-width: 28px;
-  min-height: 28px;
+  min-width: 19px;
+  max-width: 19px;
   padding: 0;
-  margin-right: 4px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
 }
 
-.glazewm-workspaces .ws-btn.populated {
-  color: #908caa;
-}
+.glazewm-workspaces .ws-btn.populated { color: #ebe3d5; }
 
-.glazewm-workspaces .ws-btn:hover {
-  color: #f8f2f5;
-  background-color: rgba(38, 34, 47, 0.88);
-}
-
-/* Workspace ativo em monitor secundário (não focado) */
+.glazewm-workspaces .ws-btn:hover,
 .glazewm-workspaces .ws-btn.active_populated,
-.glazewm-workspaces .ws-btn.active_empty {
-  color: #f8f2f5;
-  background-color: rgba(38, 34, 47, 0.90);
-  border: 1px solid rgba(190, 163, 199, 0.45);
-  font-weight: 600;
-}
+.glazewm-workspaces .ws-btn.active_empty { color: #ffffff; }
 
-/* Workspace focado — destaque principal com acento primário (60-30-10) */
 .glazewm-workspaces .ws-btn.focused_populated,
-.glazewm-workspaces .ws-btn.focused_empty,
-.glazewm-workspaces .ws-btn.active {
-  color: #0c0b0f;
-  background-color: #bea3c7;
-  border: 1px solid #bea3c7;
-  font-weight: 700;
+.glazewm-workspaces .ws-btn.focused_empty {
+  color: #40d6be;
+  font-size: 17px;
 }
 
-/* Ícones semânticos (sem roubar o acento primário do workspace focado) */
 .clock-widget .icon {
   color: #908caa;
   font-size: 14px;
@@ -238,9 +202,7 @@
 }
 
 /* Media, Notifications/DND (swaync), Wi-Fi, Microphone, Systray & Volume */
-.media-widget .widget-container {
-  margin-left: 8px;
-}
+
 
 .media-widget .icon,
 .volume-widget .icon,
@@ -250,7 +212,6 @@
   font-size: 14px;
 }
 
-.wifi-widget .icon,
 .dnd-widget .icon,
 .microphone-widget .icon {
   padding-right: 0;
@@ -365,3 +326,18 @@
 .cava-widget .widget-container {
   padding: 0 10px;
 }
+
+:root {
+  --icon-rose: #bea3c7;
+  --icon-foam: #9ccfd8;
+  --icon-gold: #f6c177;
+  --icon-love: #eb6f92;
+  --icon-iris: #c4a7e7;
+}
+.clock-widget .icon, .palette-widget .icon { color: var(--icon-rose); }
+.volume-widget .icon, .media-widget .icon { color: var(--icon-foam); }
+.bluetooth-widget .icon, .battery-widget .icon.status-low { color: var(--icon-gold); }
+.wifi-widget .icon, .battery-widget .icon.status-critical { color: var(--icon-love); }
+.battery-widget .icon { color: var(--icon-iris); }
+
+@import "mode.css";
