@@ -37,13 +37,23 @@ function Add-Check {
     })
 }
 
+$focusPath = Join-Path $HOME ".config/focus.local.json"
+$needsBorders = $false
+if (Test-Path -LiteralPath $focusPath) {
+    try {
+        $needsBorders = (Get-Content -LiteralPath $focusPath -Raw | ConvertFrom-Json -ErrorAction Stop).Marker -eq "borders"
+    } catch {
+        Write-Warning "Invalid focus preferences. Using Balanced."
+    }
+}
+
 # 1. Core runtime processes & RAM footprint
 $coreSpecs = @(
     @{ Label = "GlazeWM";             Pattern = "glazewm";             Required = $true  },
     @{ Label = "YASB Reborn";         Pattern = "yasb";                Required = $true  },
     @{ Label = "glazewm-daemon";      Pattern = "glazewm-daemon";      Required = $true  },
     @{ Label = "glazewm-watchdog";    Pattern = "glazewm-daemon-watch"; Required = $false },
-    @{ Label = "tacky-borders";       Pattern = "tacky-borders";       Required = $true  },
+    @{ Label = "tacky-borders";       Pattern = "tacky-borders";       Required = $needsBorders  },
     @{ Label = "Flow Launcher";       Pattern = "Flow.Launcher";       Required = $true  },
     @{ Label = "CopyQ";               Pattern = "copyq";               Required = $false },
     @{ Label = "Flameshot";           Pattern = "flameshot";           Required = $false },

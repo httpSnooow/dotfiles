@@ -306,7 +306,7 @@ namespace GlazePaletteSwitcher
                 char letter = char.ToLowerInvariant(e.KeyChar);
                 if (!_searching && CurrentQuery.Length == 0 && (letter == 'j' || letter == 'k'))
                     MenuKey(letter == 'j' ? Keys.Down : Keys.Up);
-                else if (_menu.Page == SettingsPage.EditPadding)
+                else if (_menu.Page == SettingsPage.EditPadding || _menu.Page == SettingsPage.EditFocus)
                 {
                     e.Handled = true;
                     return;
@@ -759,7 +759,7 @@ namespace GlazePaletteSwitcher
                 PalettePreset sel = _controller.SelectedPreset;
                 if (sel != null)
                 {
-                    if (!sel.IsActive || _borderClient.IsDirty)
+                    if (_focus.Marker == "borders" && (!sel.IsActive || _borderClient.IsDirty))
                         _borderClient.RequestPreview(sel);
                     EnsureSelectedThumbnailAsync(sel);
                 }
@@ -1712,8 +1712,10 @@ namespace GlazePaletteSwitcher
                 g.DrawString(_menu.Page == SettingsPage.Extract ? "Gerar e aplicar paleta OKLCH" : "Wallpaper Engine + Desktop + Tela de bloqueio", _fontMeta, hb, new RectangleF(frame.Left, metaY + S(50), frame.Width, S(18)), sf);
         }
 
-        private void DrawMiniDesktopMockup(Graphics g, Rectangle frame, PalettePreset p, bool? square = null)
+        private void DrawMiniDesktopMockup(Graphics g, Rectangle frame, PalettePreset p, bool? square = null,
+            GlazeInactiveDim.FocusOptions focus = null)
         {
+            focus = focus ?? _focus;
             // Subtle wallpaper gradient background
             using (LinearGradientBrush bgGrad = new LinearGradientBrush(frame, p.Background, p.Surface, 135f))
             {
@@ -1761,7 +1763,7 @@ namespace GlazePaletteSwitcher
             using (Pen lpen = new Pen(lgrad, Math.Max(1.8f, 2f * _scale)))
             {
                 g.FillPath(lbg, lw);
-                g.DrawPath(lpen, lw);
+                if (focus.Marker == "borders") g.DrawPath(lpen, lw);
             }
 
             // Mock terminal syntax lines inside left window
@@ -1786,7 +1788,7 @@ namespace GlazePaletteSwitcher
             using (Pen rpen = new Pen(Color.FromArgb(140, p.BorderInactive), 1.2f))
             {
                 g.FillPath(rbg, rw);
-                g.DrawPath(rpen, rw);
+                if (focus.Marker == "borders") g.DrawPath(rpen, rw);
             }
             // Mock code blocks in right window
             Color[] rColors = { p.Muted, p.Subtle, p.Love, p.Foam };
@@ -1803,6 +1805,7 @@ namespace GlazePaletteSwitcher
                     g.FillPath(lb, lp);
                 }
             }
+            DrawFocusSample(g, p, bar, leftWin, rightWin, square, focus);
         }
 
         private void DrawFooter(Graphics g, PalettePreset t)
@@ -1868,6 +1871,8 @@ namespace GlazePaletteSwitcher
                 hint = "↑↓  J/K   Navegar    ^W   Wallpapers    ^L   Claro/escuro    ^B   Cantos    Enter   Aplicar    Esc   Voltar";
             if (_menu.Page == SettingsPage.EditPadding)
                 hint = "↑↓   Lado     ←→   1 px     Shift + ←→   4 px     Enter   Salvar     Esc   Cancelar";
+            else if (_menu.Page == SettingsPage.EditFocus)
+                hint = "↑↓   Campo     ←→   Ajustar     Shift + ←→   Passo maior     Enter   Salvar     Esc   Cancelar";
             else if (InMenu) hint = "↑↓  J/K   Navegar     /   Pesquisar     Enter   Selecionar     Esc   " +
                 (_menu.Page == _options.Page ? "Fechar" : "Voltar");
             else if (_wallpaperMode && _menu.Page == SettingsPage.Extract)

@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace GlazePaletteSwitcher
 {
-    internal enum SettingsPage { Home, Palettes, Wallpapers, Extract, Variant, Corners, Bar, Prompt, Padding, EditPadding }
+    internal enum SettingsPage { Home, Palettes, Wallpapers, Extract, Variant, Corners, Bar, Prompt, Padding, EditPadding, Focus, EditFocus }
 
     internal sealed class SettingsItem
     {
@@ -28,6 +28,7 @@ namespace GlazePaletteSwitcher
             new SettingsItem(SettingsPage.Extract, "Paleta dinâmica", "Aparência", "extrair wallpaper OKLCH"),
             new SettingsItem(SettingsPage.Variant, "Modo de aparência", "Aparência", "dark light dawn claro escuro"),
             new SettingsItem(SettingsPage.Corners, "Cantos", "Aparência", "corners bordas"),
+            new SettingsItem(SettingsPage.Focus, "Indicador de foco", "Aparência", "focus pill dot pulse dim"),
             new SettingsItem(SettingsPage.Bar, "Status Bar", "Desktop", "YASB barra"),
             new SettingsItem(SettingsPage.Prompt, "Starprompt", "Terminal", "Starship prompt"),
             new SettingsItem(SettingsPage.Padding, "Espaçamento", "Terminal", "WezTerm padding margem margens")

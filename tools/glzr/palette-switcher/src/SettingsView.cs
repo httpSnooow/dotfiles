@@ -17,7 +17,12 @@ namespace GlazePaletteSwitcher
             Cursor = hit ? Cursors.Hand : Cursors.Default;
             if (!hit || !click) return;
             _menu.Move(index - _menu.Index);
-            if (e.Button == MouseButtons.Left) ChooseSetting();
+            if (e.Button == MouseButtons.Left)
+            {
+                if (_menu.Page == SettingsPage.EditFocus && e.X >= _listRect.Width * 0.56)
+                    FocusEditor.Adjust(_focusDraft, _menu.Selected.Key, e.X < _listRect.Width * 0.76 ? -1 : 1);
+                else ChooseSetting();
+            }
             Invalidate();
         }
 
@@ -25,6 +30,8 @@ namespace GlazePaletteSwitcher
         {
             switch (page)
             {
+                case SettingsPage.Focus: return "Indicador de foco";
+                case SettingsPage.EditFocus: return "Personalizar foco";
                 case SettingsPage.Padding: return "Espaçamento";
                 case SettingsPage.EditPadding: return "Personalizado";
                 case SettingsPage.Prompt: return "Starprompt";
@@ -39,6 +46,7 @@ namespace GlazePaletteSwitcher
         {
             switch (page)
             {
+                case SettingsPage.Focus: return FocusEditor.Presets[_focus.PresetKey];
                 case SettingsPage.Padding: return TerminalPadding.Choices[_padding.Key];
                 case SettingsPage.Palettes: return t.Name;
                 case SettingsPage.Corners: return _squareCorners ? "Quadrados" : "Arredondados";
@@ -68,6 +76,7 @@ namespace GlazePaletteSwitcher
             if (_menu.Page != SettingsPage.Home) title = "Settings   /   " + title;
             LabelText(g, title, new Rectangle(pad, 0, _listRect.Width - pad, _searchRect.Height), _fontTitle, t.Text);
             string search = _menu.Query.Length > 0 || _searching ? "/  " + _menu.Query + (_caretVisible ? "│" : "") : "/   Pesquisar";
+            if (_menu.Page == SettingsPage.EditFocus) search = "←   Ajustar   →";
             if (_menu.Page == SettingsPage.EditPadding) search = "0 – 96 px";
             LabelText(g, search, new Rectangle(_previewRect.Left, 0, _previewRect.Width - pad, _searchRect.Height), _fontRowRegular, t.Subtle, true);
             using (var line = new Pen(t.Overlay))
@@ -101,10 +110,12 @@ namespace GlazePaletteSwitcher
             }
             bool home = _menu.Page == SettingsPage.Home;
             string value = home ? CurrentValue(item.Page, t) : item.Key == ActiveKey(item.Page) ? "Ativo" : "";
+            if (_menu.Page == SettingsPage.EditFocus)
+                value = "‹  " + FocusEditor.Label(_focusDraft, item.Key) + "  ›";
             if (_menu.Page == SettingsPage.EditPadding)
                 value = _draft[_menu.Items.IndexOf(item)] + " px";
             var box = Rectangle.Inflate(row, -S(12), 0);
-            int split = home ? box.Width * 56 / 100 : box.Width - S(52);
+            int split = home || _menu.Page == SettingsPage.EditFocus ? box.Width * 56 / 100 : box.Width - S(52);
             LabelText(g, item.Label, new Rectangle(box.X, box.Y, split, box.Height),
                 selected ? _fontRowBold : _fontRowRegular, selected ? t.Iris : t.Text);
             LabelText(g, value, new Rectangle(box.Left + split, box.Y, box.Width - split, box.Height),
@@ -120,7 +131,14 @@ namespace GlazePaletteSwitcher
             var frame = new Rectangle(area.Left, area.Top + S(72), area.Width, area.Height - S(128));
             string key = home ? ActiveKey(item.Page) : item.Key;
             string note = t.Name;
-            if (item.Page == SettingsPage.Padding || item.Page == SettingsPage.EditPadding)
+            if (item.Page == SettingsPage.Focus || item.Page == SettingsPage.EditFocus)
+            {
+                var sample = item.Page == SettingsPage.EditFocus ? _focusDraft :
+                    home || key == "custom" || key == "exceptions" ? _focus : GlazeInactiveDim.FocusOptions.Preset(key);
+                if (frame.Height > S(100)) DrawMiniDesktopMockup(g, frame, t, _squareCorners, sample);
+                note = key == "exceptions" ? "Editar config.json do inactive-dim (chezmoi)" : FocusEditor.Summary(sample);
+            }
+            else if (item.Page == SettingsPage.Padding || item.Page == SettingsPage.EditPadding)
             {
                 var padding = item.Page == SettingsPage.EditPadding ? _draft :
                     home || key == "custom" ? _padding : TerminalPadding.Preset(key);

@@ -55,6 +55,11 @@ namespace GlazePaletteSwitcher
             else ActiveBar = key;
         }
 
+        public static void ApplyFocusBar(string python, string repoRoot, bool enabled)
+        {
+            Run(python, repoRoot, enabled ? "focus_yasb.py on" : "focus_yasb.py off");
+        }
+
         private static string Run(string python, string repoRoot, string arguments)
         {
             ProcessStartInfo info = new ProcessStartInfo(python, "-X utf8 " + arguments)

@@ -5,7 +5,6 @@ general:
     - "shell-exec C:/Program Files/YASB/yasb.exe"
     # Unified C# daemon host supervised by pure-C watchdog (~1.5 MB, 0% idle CPU) hosting 9 continuous modules
     - "shell-exec {{ .chezmoi.homeDir }}/.glzr/daemon/glazewm-daemon-watch.exe"
-    - "shell-exec {{ .chezmoi.homeDir }}/.glzr/tacky-borders/tacky-borders.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flameshot/current/bin/flameshot.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/flow-launcher/current/Flow.Launcher.exe"
     - "shell-exec {{ .chezmoi.homeDir }}/scoop/apps/copyq/current/copyq.exe"

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using GlazeInactiveDim;
 
 internal static class RunTests
@@ -47,9 +48,63 @@ internal static class RunTests
         }
     }
 
+    private static void TestOverlay()
+    {
+        var monitor = new Rectangle(-1920, 0, 1920, 1080);
+        var work = new Rectangle(-1920, 36, 1920, 1044);
+        var window = new Rectangle(-1910, 46, 900, 500);
+        AssertEq(false, FocusOverlayLayout.Eligible("WorkerW", monitor, window), "ignore desktop");
+        AssertEq(false, FocusOverlayLayout.Eligible("Chrome_WidgetWin_1", monitor, monitor), "ignore fullscreen");
+        AssertEq(true, FocusOverlayLayout.Eligible("Chrome_WidgetWin_1", monitor, window), "visible monitor");
+        AssertEq(new Rectangle(-1480, 39, 40, 4),
+            FocusOverlayLayout.Marker(window, work, 96, false, false, 40, 4), "center upper gap");
+        AssertEq(new Rectangle(-1466, 550, 12, 12),
+            FocusOverlayLayout.Marker(window, monitor, 192, true, true, 40, 4), "dot lower gap high DPI");
+        AssertEq(true, work.Contains(FocusOverlayLayout.Marker(work, work, 96, false, false, 40, 4)),
+            "maximized marker avoids status bar");
+        AssertEq(1.0, FocusOverlayLayout.Progress(0, 0), "instant motion");
+        AssertEq(1.0, FocusOverlayLayout.Progress(201, 200), "finished motion");
+        AssertEq(true, FocusOverlayLayout.Progress(100, 200) > 0.5, "ease out");
+        string palette = "base:\n  rose:\n    hex: \"#000000\"\naccent:\n  rose:\n    hex: \"#456789\"\n";
+        AssertEq(Color.FromArgb(0x45, 0x67, 0x89), FocusOverlayLayout.Accent(palette, "auto"), "palette primary");
+        AssertEq(SystemColors.Highlight, FocusOverlayLayout.Accent(palette, "iris"), "missing accent");
+        AssertEq(Color.FromArgb(0x45, 0x67, 0x89), FocusOverlayLayout.Accent(palette.TrimEnd(), "rose"), "final entry");
+        AssertEq(SystemColors.Highlight, FocusOverlayLayout.Accent("accent:\n  rose:\n  iris:\n    hex: \"#345678\"\n", "rose"), "no accent bleed");
+    }
+
     public static int Main()
     {
+        TestOverlay();
+        foreach (string key in new[] { "balanced", "minimal", "ambient", "dynamic", "clean", "classic", "off" })
+            AssertEq(key, FocusOptions.Preset(key).PresetKey, "preset " + key);
+        AssertEq(6, FocusOptions.Preset("balanced").Dim, "balanced opacity");
+        string path = System.IO.Path.GetTempFileName();
+        try
+        {
+            AssertEq("balanced", FocusOptions.Load(path).PresetKey, "bad settings fallback");
+            System.IO.File.WriteAllText(path, @"{""Trail"":false,""Marker"":""none"",""Dim"":0}");
+            var legacy = FocusOptions.Load(path);
+            AssertEq("off", legacy.PresetKey, "legacy off preset");
+            legacy.Save(path);
+            AssertEq(false, System.IO.File.ReadAllText(path).Contains("Trail"), "trail independent of presets");
+            var options = FocusOptions.Preset("minimal");
+            options.Marker = "dot";
+            options.Width = 1000;
+            options.Dim = -2;
+            options.Save(path);
+            var saved = FocusOptions.Load(path);
+            AssertEq("custom", saved.PresetKey, "custom dot");
+            AssertEq(80, saved.Width, "bounded width");
+            AssertEq(0, saved.Dim, "bounded dim");
+            saved.Save(path);
+            AssertEq("dot", FocusOptions.Load(path).Marker, "atomic update");
+        }
+        finally { System.IO.File.Delete(path); }
+
         InactiveDimConfig cfg = InactiveDimConfig.CreateDefault();
+        var balanced = cfg.WithFocus(FocusOptions.Preset("balanced"));
+        AssertEq((byte)240, balanced.TargetAlphaByte, "balanced inactive alpha");
+        AssertEq(false, cfg.WithFocus(FocusOptions.Preset("off")).Enabled, "disable inactive alpha");
         AssertEq(true, cfg.Enabled, "default enabled");
         AssertEq((byte)230, cfg.TargetAlphaByte, "0.90 -> 230");
 

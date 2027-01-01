@@ -1,0 +1,9 @@
+#Requires -Version 5.1
+{{- $enabled := includeTemplate "selected-components" . | fromJson }}
+{{- if has "glazewm" $enabled }}
+if ($env:DOTFILES_SKIP_PALETTE -ne "1" -and (Test-Path -LiteralPath "$env:USERPROFILE\.config\focus.local.json")) {
+    $focusScript = Join-Path {{ .chezmoi.workingTree | quote }} "scripts\desktop\focus_yasb.py"
+    & python $focusScript restore
+    if ($LASTEXITCODE -ne 0) { Write-Warning "Unable to restore the YASB focus indicator." }
+}
+{{- end }}

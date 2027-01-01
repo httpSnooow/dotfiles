@@ -19,6 +19,7 @@ $Refs = @(
     "/r:System.Web.Extensions.dll"
 )
 
+$FocusSource = Join-Path $Root "..\inactive-dim\src\FocusOptions.cs"
 $SrcDir = Join-Path $Root "src"
 if (-not (Test-Path $SrcDir)) {
     throw "src directory not found at $SrcDir"
@@ -30,7 +31,7 @@ if ($Test) {
     $TestFile = Join-Path $Root "tests\RunTests.cs"
     $TestExe = Join-Path $env:TEMP "glazewm-palette-switcher-tests.exe"
 
-    $ArgsList = @("/nologo", "/target:exe", "/main:GlazePaletteSwitcher.Tests.RunTests", "/debug+", "/out:$TestExe") + $Refs + $LogicFiles + @($TestFile)
+    $ArgsList = @("/nologo", "/target:exe", "/main:GlazePaletteSwitcher.Tests.RunTests", "/debug+", "/out:$TestExe") + $Refs + $FocusSource + $LogicFiles + @($TestFile)
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
@@ -49,7 +50,7 @@ if ($Test) {
     $TargetDir = if ($OutDir) { $OutDir } else { Join-Path $env:USERPROFILE ".glzr\palette-switcher" }
     New-Item -ItemType Directory -Force $TargetDir | Out-Null
     $OutExe = Join-Path $TargetDir "glazewm-palette-switcher.exe"
-    $ArgsList = @("/nologo", "/target:winexe", "/optimize+", "/out:$OutExe") + $Refs + $SrcFiles
+    $ArgsList = @("/nologo", "/target:winexe", "/optimize+", "/out:$OutExe") + $Refs + $FocusSource + $SrcFiles
     & $Csc @ArgsList
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE

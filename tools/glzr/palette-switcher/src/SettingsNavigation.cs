@@ -49,6 +49,13 @@ namespace GlazePaletteSwitcher
                 _lightVariant = _activeLight;
                 _menu.Home();
             }
+            else if (page == SettingsPage.Focus)
+                _menu.Open(page, FocusEditor.Choices(), _focus.PresetKey);
+            else if (page == SettingsPage.EditFocus)
+            {
+                _focusDraft = _focus.Copy();
+                _menu.Open(page, FocusEditor.Fields, "marker");
+            }
             else if (page == SettingsPage.Padding)
                 _menu.Open(page, TerminalPadding.Choices, _padding.Key);
             else if (page == SettingsPage.EditPadding)
@@ -89,6 +96,7 @@ namespace GlazePaletteSwitcher
 
         private string ActiveKey(SettingsPage page)
         {
+            if (page == SettingsPage.Focus) return _focus.PresetKey;
             if (page == SettingsPage.Padding) return _padding.Key;
             if (page == SettingsPage.Corners) return _squareCorners ? "square" : "rounded";
             if (page == SettingsPage.Variant) return _activeLight ? "light" : "dark";
@@ -178,6 +186,13 @@ namespace GlazePaletteSwitcher
                 return;
             }
             if (_menu.Page == SettingsPage.Home) OpenPage(item.Page);
+            else if (item.Page == SettingsPage.Focus)
+            {
+                if (item.Key == "exceptions") OpenFocusExceptions();
+                else if (item.Key == "custom") OpenPage(SettingsPage.EditFocus);
+                else ApplyFocus(GlazeInactiveDim.FocusOptions.Preset(item.Key));
+            }
+            else if (item.Page == SettingsPage.EditFocus) ApplyFocus(_focusDraft);
             else if (item.Page == SettingsPage.EditPadding) ApplyPadding(_draft);
             else if (item.Page == SettingsPage.Padding)
             {
@@ -203,7 +218,9 @@ namespace GlazePaletteSwitcher
 
         private void GoBack()
         {
-            if (_menu.Page == SettingsPage.EditPadding)
+            if (_menu.Page == SettingsPage.EditFocus)
+                OpenPage(SettingsPage.Focus);
+            else if (_menu.Page == SettingsPage.EditPadding)
                 OpenPage(SettingsPage.Padding);
             else if (_wallpaperMode && _menu.Page == SettingsPage.Palettes)
                 ToggleWallpaperMode();
@@ -220,13 +237,16 @@ namespace GlazePaletteSwitcher
         private bool MenuKey(Keys key)
         {
             if (Busy) return true;
-            if (_menu.Page == SettingsPage.EditPadding)
+            if (_menu.Page == SettingsPage.EditFocus || _menu.Page == SettingsPage.EditPadding)
             {
                 Keys direction = key & Keys.KeyCode;
                 if (direction == Keys.Left || direction == Keys.Right)
                 {
                     int step = (key & Keys.Shift) != 0 ? 4 : 1;
-                    _draft = _draft.Adjust(_menu.Index, direction == Keys.Left ? -step : step);
+                    if (direction == Keys.Left) step = -step;
+                    if (_menu.Page == SettingsPage.EditFocus)
+                        FocusEditor.Adjust(_focusDraft, _menu.Selected.Key, step);
+                    else _draft = _draft.Adjust(_menu.Index, step);
                     Invalidate();
                     return true;
                 }

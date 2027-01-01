@@ -525,6 +525,49 @@ namespace GlazePaletteSwitcher.Tests
             AssertEqual(SettingsPage.Prompt, menu.Selected.Page, "restore selection");
         }
 
+        private static void TestFocusSettings()
+        {
+            SettingsMenu menu = new SettingsMenu();
+            menu.Filter("foco");
+            AssertEqual(SettingsPage.Focus, menu.Selected.Page, "focus search");
+            AssertEqual(SettingsPage.Focus, SwitcherOptions.ParseArgs(new[] { "--focus" }).Page, "direct focus menu");
+            AssertFalse(FocusEditor.Fields.ContainsKey("trail"), "trail independent of indicators");
+            foreach (var key in FocusEditor.Presets.Keys)
+            {
+                if (key == "custom") continue;
+                var option = GlazeInactiveDim.FocusOptions.Preset(key);
+                AssertEqual(key, option.PresetKey, "focus preset");
+                menu.Open(SettingsPage.Focus, FocusEditor.Presets, option.PresetKey);
+                AssertEqual(key, menu.Selected.Key, "focus selection");
+            }
+            var current = GlazeInactiveDim.FocusOptions.Preset("balanced");
+            var draft = current.Copy();
+            foreach (var key in FocusEditor.Fields.Keys)
+            {
+                var before = FocusEditor.Label(draft, key);
+                FocusEditor.Adjust(draft, key, 1);
+                AssertFalse(before == FocusEditor.Label(draft, key), "editable " + key);
+                FocusEditor.Adjust(draft, key, -1);
+                AssertEqual(before, FocusEditor.Label(draft, key), "reversible " + key);
+            }
+            for (int i = 0; i < 100; i++)
+                foreach (var key in new[] { "width", "thickness", "dim", "duration" })
+                    FocusEditor.Adjust(draft, key, 4);
+            AssertEqual(80, draft.Width, "maximum width");
+            AssertEqual(8, draft.Thickness, "maximum thickness");
+            AssertEqual(25, draft.Dim, "maximum dim");
+            AssertEqual(400, draft.Duration, "maximum duration");
+            for (int i = 0; i < 100; i++)
+                foreach (var key in new[] { "width", "thickness", "dim", "duration" })
+                    FocusEditor.Adjust(draft, key, -4);
+            AssertEqual(16, draft.Width, "minimum width");
+            AssertEqual(2, draft.Thickness, "minimum thickness");
+            AssertEqual(0, draft.Dim, "minimum dim");
+            AssertEqual(0, draft.Duration, "minimum duration");
+            AssertEqual("custom", draft.PresetKey, "custom after adjustment");
+            AssertEqual("balanced", current.PresetKey, "does not change saved settings");
+        }
+
         private static void TestTerminalPadding()
         {
             string file = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".local");
@@ -551,6 +594,7 @@ namespace GlazePaletteSwitcher.Tests
 
         public static int Main(string[] args)
         {
+            Run("TestFocusSettings", TestFocusSettings);
             Run("TestTerminalPadding", TestTerminalPadding);
             Run("TestSettingsNavigation", TestSettingsNavigation);
             Run("Test_WallpaperThumbnail_CropsCenterAndReleasesSource", Test_WallpaperThumbnail_CropsCenterAndReleasesSource);

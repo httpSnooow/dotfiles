@@ -16,6 +16,14 @@ namespace GlazeInactiveDim
         public HashSet<string> SkipProcesses { get; set; }
         public List<string> SkipTitleKeywords { get; set; }
 
+        internal InactiveDimConfig WithFocus(FocusOptions focus)
+        {
+            var result = (InactiveDimConfig)MemberwiseClone();
+            result.Enabled = Enabled && focus.Dim > 0;
+            result.InactiveOpacity = 1.0 - focus.Dim / 100.0;
+            return result;
+        }
+
         public byte TargetAlphaByte
         {
             get

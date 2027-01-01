@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Reflection;
 using System.Text;
@@ -53,38 +54,83 @@ namespace GlazeInactiveDim
             return 0;
         }
 
+        private static void SyncBorders(string configPath, bool enabled)
+        {
+            string exe = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(configPath), "..", "tacky-borders", "tacky-borders.exe"));
+            try
+            {
+                bool running = false;
+                foreach (var process in Process.GetProcessesByName("tacky-borders"))
+                {
+                    using (process)
+                    {
+                        if (process.SessionId != Process.GetCurrentProcess().SessionId ||
+                            !string.Equals(process.MainModule.FileName, exe, StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        running = true;
+                        if (!enabled) process.Kill();
+                    }
+                }
+                if (enabled && !running && File.Exists(exe))
+                    using (Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true })) { }
+            }
+            catch (System.ComponentModel.Win32Exception) { Log("Unable to switch borders."); }
+            catch (InvalidOperationException) { Log("Border process exited during update."); }
+        }
+
         private static void RunLoop(string configPath, CancellationToken stopToken)
         {
-            InactiveDimConfig config = InactiveDimConfig.LoadFromFile(configPath);
+            FocusOptions focus = FocusOptions.Load();
+            InactiveDimConfig config = InactiveDimConfig.LoadFromFile(configPath).WithFocus(focus);
+            SyncBorders(configPath, focus.Marker == "borders");
+            object reloadLock = new object();
+            using (var overlay = FocusOverlay.Start(stopToken))
             using (WindowDimmer dimmer = new WindowDimmer(new Win32WindowOpacityBackend()))
             using (AutoResetEvent trigger = new AutoResetEvent(true))
-            using (FileSystemWatcher watcher = TryWatchConfig(configPath, delegate
             {
-                Thread.Sleep(40);
-                Volatile.Write(ref config, InactiveDimConfig.LoadFromFile(configPath));
-                try { trigger.Set(); } catch { }
-            }))
+                Action reload = delegate
+                {
+                    lock (reloadLock)
+                    {
+                        if (stopToken.IsCancellationRequested) return;
+                        var updated = FocusOptions.Load();
+                        if (updated.Marker != focus.Marker)
+                            SyncBorders(configPath, updated.Marker == "borders");
+                        focus = updated;
+                        Volatile.Write(ref config, InactiveDimConfig.LoadFromFile(configPath).WithFocus(updated));
+                        try { trigger.Set(); } catch (ObjectDisposedException) { }
+                    }
+                };
+                using (var watcher = TryWatchConfig(configPath, reload))
+                using (var local = TryWatchConfig(FocusOptions.LocalPath, reload))
+                    RunSubscriber(() => Volatile.Read(ref config), dimmer, trigger, stopToken);
+            }
+        }
+
+        private static void RunSubscriber(Func<InactiveDimConfig> getConfig, WindowDimmer dimmer,
+            AutoResetEvent trigger, CancellationToken stopToken)
+        {
+            EventHandler restore = delegate { dimmer.RestoreAll(); };
+            AppDomain.CurrentDomain.ProcessExit += restore;
+
+            Task subTask = Task.Run(() => EventSubscriberLoopAsync(() => getConfig().IpcUri, trigger, stopToken));
+
+            try
             {
-                AppDomain.CurrentDomain.ProcessExit += delegate { try { dimmer.RestoreAll(); } catch { } };
-
-                Task subTask = Task.Run(() => EventSubscriberLoopAsync(() => Volatile.Read(ref config).IpcUri, trigger, stopToken));
-
-                try
-                {
-                    ReconcileLoopAsync(() => Volatile.Read(ref config), dimmer, trigger, stopToken).GetAwaiter().GetResult();
-                }
-                catch (OperationCanceledException)
-                {
-                }
-                catch (Exception ex)
-                {
-                    Log("RunLoop error: " + ex.Message);
-                }
-                finally
-                {
-                    dimmer.RestoreAll();
-                    try { subTask.Wait(1000); } catch { }
-                }
+                ReconcileLoopAsync(getConfig, dimmer, trigger, stopToken).GetAwaiter().GetResult();
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                Log("RunLoop error: " + ex.Message);
+            }
+            finally
+            {
+                AppDomain.CurrentDomain.ProcessExit -= restore;
+                dimmer.RestoreAll();
+                try { subTask.Wait(1000); } catch { }
             }
         }
 
@@ -234,6 +280,7 @@ namespace GlazeInactiveDim
                 FileSystemWatcher w = new FileSystemWatcher(dir, file);
                 w.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.CreationTime;
                 w.Changed += delegate { ThreadPool.QueueUserWorkItem(delegate { onChanged(); }); };
+                w.Deleted += delegate { ThreadPool.QueueUserWorkItem(delegate { onChanged(); }); };
                 w.Created += delegate { ThreadPool.QueueUserWorkItem(delegate { onChanged(); }); };
                 w.Renamed += delegate { ThreadPool.QueueUserWorkItem(delegate { onChanged(); }); };
                 w.EnableRaisingEvents = true;

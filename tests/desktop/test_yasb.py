@@ -239,3 +239,68 @@ def test_bar_menu_tracks_local_palette_variant_and_corners(tmp_path, monkeypatch
                 rose = palette["accent"]["rose"]
                 if min(pl.contrast_ratio(rose, bg) for bg in (theme.background, theme.surface)) >= 4.5:
                     assert theme.accent == rose
+
+
+def test_focus_widget_round_trip_preserves_existing_config(tmp_path):
+    from desktop import focus_yasb
+
+    config = tmp_path / ".config/yasb/config.yaml"
+    config.parent.mkdir(parents=True)
+    original = b"\xef\xbb\xbf" + CONFIG_PATH.read_text(encoding="utf-8").replace("\n", "\r\n").encode() + b"# local\r\n"
+    config.write_bytes(original)
+    for _ in range(2):
+        focus_yasb.apply(tmp_path, True)
+    content = config.read_text(encoding="utf-8")
+    assert content.count('        - "focus_window"') == 1
+    assert content.count("yasb.active_window.ActiveWindowWidget") == 1
+    assert 'label: "{win[app_name]' in content
+    assert 'label_alt: "{win[title]}"' in content
+    assert "monitor_exclusive: true" in content
+    assert "label_icon: true" in content
+    assert "max_length: " in content
+    assert 'on_left: "toggle_label"' in content.split("  focus_window:\n")[1].split("\n\n")[0]
+    assert not config.with_name("bar.local").exists()
+    focus_yasb.apply(tmp_path, False)
+    assert config.read_bytes() == original
+
+
+def test_focus_widget_tracks_local_preference_and_drift_across_presets(tmp_path):
+    import palette_runtime as pr
+    import yasb_bar as bar
+
+    config = tmp_path / ".config/yasb/config.yaml"
+    config.parent.mkdir(parents=True)
+    state = tmp_path / ".config/focus.local.json"
+    state.write_text('{"Yasb":true}', encoding="utf-8-sig")
+    targets = [t for t in pr.pt.TARGETS if t.rel.startswith("home/dot_config/yasb/")]
+    for style in bar.PRESETS:
+        bar.switch(style, tmp_path)
+        assert '"focus_window"' in config.read_text(encoding="utf-8")
+        assert pr.apply_runtime(REPO_ROOT, "gruvbox-dark", home_dir=tmp_path, targets=targets, files_only=True, write_state=True) == 0
+        assert config.read_text(encoding="utf-8").count('"focus_window"') == 1
+        assert pr.filter_non_local_drift(REPO_ROOT, tmp_path, [".config/yasb/config.yaml"]) == []
+    for malformed in ('{"Yasb":false}', '{"Yasb":"false"}', "[]", "{", '{"Yasb":true}' + " " * 4096):
+        state.write_text(malformed, encoding="utf-8")
+        bar.switch("restore", tmp_path)
+        assert "focus_window" not in config.read_text(encoding="utf-8")
+
+
+def test_focus_widget_rejects_conflicting_edits(tmp_path):
+    import pytest
+
+    from desktop import focus_yasb
+
+    config = tmp_path / ".config/yasb/config.yaml"
+    config.parent.mkdir(parents=True)
+    original = CONFIG_PATH.read_bytes() + b"\n  focus_window: {}\n"
+    config.write_bytes(original)
+    with pytest.raises(ValueError):
+        focus_yasb.apply(tmp_path, True)
+    assert config.read_bytes() == original
+
+
+def test_focus_widget_ignores_missing_config_when_disabled(tmp_path):
+    from desktop import focus_yasb
+
+    focus_yasb.apply(tmp_path, False)
+    assert not (tmp_path / ".config/yasb/config.yaml").exists()

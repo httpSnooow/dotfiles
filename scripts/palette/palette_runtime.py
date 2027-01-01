@@ -21,6 +21,7 @@ from typing import Any
 
 import palette_lib as pl
 import palette_targets as pt
+from desktop import focus_yasb
 from palette import prompt_styles
 
 LOCAL_STATE_REL = Path(".config") / "colors" / "palette.local.json"
@@ -347,13 +348,15 @@ def active_bar(home: Path) -> str:
 def render_bar(root: Path, home: Path, rel: str, text: str, preset: str | None = None) -> str:
     if rel not in ("home/dot_config/yasb/config.yaml", "home/dot_config/yasb/styles.css"):
         return text
-    if (preset or active_bar(home)) != "classic":
-        return text
-    source = root / "extras/yasb/classic" / Path(rel).name
-    classic = source.read_text(encoding="utf-8")
-    if rel.endswith(".css"):
-        classic += text[text.index(":root {"):]
-    return classic
+    if (preset or active_bar(home)) == "classic":
+        source = root / "extras/yasb/classic" / Path(rel).name
+        classic = source.read_text(encoding="utf-8")
+        if rel.endswith(".css"):
+            classic += text[text.index(":root {"):]
+        text = classic
+    if rel.endswith(".yaml") and focus_yasb.enabled(home):
+        return focus_yasb.render(text, True)
+    return text
 
 
 def render_active_palette_source(
@@ -977,6 +980,7 @@ def classify_chezmoi_status(root: Path, home_dir: Path, status_lines: list[str])
         norm_low = norm.lower()
 
         if col1 == "R" and norm_low in {
+            ".chezmoiscripts/zz96_restore-focus.ps1",
             ".chezmoiscripts/zz97_restore-starprompt.ps1",
             ".chezmoiscripts/zz98_apply-palette.ps1",
             ".chezmoiscripts/zz99_apply-corners.ps1",

@@ -14,6 +14,8 @@ if (-not (Test-Path $Csc)) {
 $Refs = @(
     "/r:System.dll",
     "/r:System.Core.dll",
+    "/r:System.Drawing.dll",
+    "/r:System.Windows.Forms.dll",
     "/r:System.Web.Extensions.dll"
 )
 
