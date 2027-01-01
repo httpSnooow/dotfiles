@@ -40,7 +40,7 @@ config.cell_width = 1.0
 -- config.font = wezterm.font("M+ 1m")
 -- config.font = wezterm.font("Hack Regular")
 -- config.cell_width = 0.9
-config.window_background_opacity = 0.62
+config.window_background_opacity = 0.8
 config.win32_system_backdrop = "Acrylic"
 -- Manter 1.0: valores < 1.0 escurecem o fundo das células enquanto os glifos Powerline (caps /) ficam em 100%, criando costura nas pills
 config.text_background_opacity = 1.0
@@ -147,7 +147,7 @@ end)
 --
 
 -- background backdrop / post-it toggle (Ctrl+Shift+Alt+E / Meh+E):
--- - temas glass/dark: vidro fosco Hyprland (Acrylic + 0.62 em base.background, text_bg 1.0) <-> transparente limpo (0.75 em base.background, sem Acrylic)
+-- - temas glass/dark: vidro fosco Hyprland (Acrylic + 0.8, text_bg 1.0) <-> transparente limpo (0.75, sem Acrylic)
 -- - temas com fundo secundário (ex: Paper Minimal): base.background sólido (branco minimal) <-> terminal.background (amarelo Post-it)
 wezterm.on("toggle-colorscheme", function(window, _pane)
   local overrides = window:get_config_overrides() or {}
@@ -713,7 +713,7 @@ config.keys = {
   {
     key = "o",
     mods = "CTRL|ALT",
-    -- toggling opacity: 1.0 (opaco focado, sem Acrylic) <-> padrão da config (Acrylic + 0.62)
+    -- toggling opacity: 1.0 (opaco focado, sem Acrylic) <-> padrão da config (Acrylic + 0.8)
     action = wezterm.action_callback(function(window, _)
       local overrides = window:get_config_overrides() or {}
       if overrides.window_background_opacity == 1.0 then
@@ -738,7 +738,7 @@ config.colors = {
   -- background = '#3b224c',
   -- background = "#181616", -- vague.nvim bg
   -- background = "#080808", -- almost black
-  background = "#0c0b0f", -- base.background
+  background = "#080f14",
   foreground = "#f8f2f5", -- base.text
   cursor_border = "#bea3c7", -- accent.rose
   cursor_bg = "#bea3c7", -- accent.rose

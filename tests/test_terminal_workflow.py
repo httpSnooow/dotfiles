@@ -62,7 +62,7 @@ def test_wezterm_config_syntax_and_nebula_frosted_upgrades():
     assert "config.use_fancy_tab_bar = false" in text
     assert 'wezterm.on("format-tab-title"' in text
     assert 'config.win32_system_backdrop = "Acrylic"' in text
-    assert "config.window_background_opacity = 0.62" in text
+    assert "config.window_background_opacity = 0.8" in text
     assert "config.text_background_opacity = 1.0" in text
     assert 'overrides.win32_system_backdrop = "Disable"' in text
     assert "config.quick_select_patterns" in text
@@ -246,9 +246,9 @@ end
 do
   local cfg, handlers, get_ov, win = run_file([[__GRUV__]])
   assert(cfg.win32_system_backdrop == "Acrylic", "gruvbox default Acrylic")
-  assert(cfg.window_background_opacity == 0.88, "gruvbox default opacity 0.88")
+  assert(cfg.window_background_opacity == 0.8, "gruvbox default opacity 0.8")
   assert(cfg.text_background_opacity == 1.0, "gruvbox default keeps text_background_opacity 1.0 for Powerline pills")
-  assert(cfg.colors.background == "#080808", "gruvbox bg")
+  assert(cfg.colors.background == "#080f14", "gruvbox bg")
 
   local tab_active = { tab_title = "pwsh", tab_index = 0, is_active = true }
   local r_act_def = handlers["format-tab-title"](tab_active, {}, {}, cfg, false, 28)
@@ -268,7 +268,7 @@ do
   handlers["toggle-colorscheme"](win, nil)
   ov = get_ov()
   assert(ov.win32_system_backdrop == nil, "gruvbox 2nd Meh+E resets backdrop to Acrylic default")
-  assert(ov.window_background_opacity == nil, "gruvbox 2nd Meh+E resets opacity to 0.88 default")
+  assert(ov.window_background_opacity == nil, "gruvbox 2nd Meh+E resets opacity to 0.8 default")
   assert(ov.text_background_opacity == nil, "gruvbox 2nd Meh+E resets text opacity")
   assert(ov.colors == nil, "gruvbox 2nd Meh+E resets colors")
 end

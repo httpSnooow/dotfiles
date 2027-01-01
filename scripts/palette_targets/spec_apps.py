@@ -86,7 +86,7 @@ def render_wezterm(text: str, p: dict[str, Any]) -> str:
     text = _recolor_with_key(text, WEZTERM_REL, p)
     vis = p.get("visual") or {}
     is_solid = p.get("surface_style", "glass") == "solid"
-    opacity = vis.get("wezterm_opacity", 1.0 if is_solid else 0.62)
+    opacity = vis.get("wezterm_opacity", 1.0 if is_solid else 0.8)
     if background := vis.get("wezterm_background"):
         text = re.sub(
             r'(?m)^(  background = ")#[0-9a-fA-F]{6}"',

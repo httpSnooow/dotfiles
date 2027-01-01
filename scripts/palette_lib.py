@@ -325,7 +325,7 @@ def _resolve_visual(raw: Any, appearance: str, surface_style: str) -> dict[str, 
 
     raw_wez = vis.get("wezterm_opacity")
     try:
-        wezterm_opacity = float(raw_wez) if raw_wez is not None else (1.0 if is_solid else 0.62)
+        wezterm_opacity = float(raw_wez) if raw_wez is not None else (1.0 if is_solid else 0.8)
     except ValueError as exc:
         raise PaletteError(f"invalid visual.wezterm_opacity: {raw_wez!r}") from exc
     if not (0.2 <= wezterm_opacity <= 1.0):
@@ -368,6 +368,8 @@ def _resolve_visual(raw: Any, appearance: str, surface_style: str) -> dict[str, 
     wezterm_background = _clean_opt_str(vis.get("wezterm_background"))
     if wezterm_background:
         parse_hex(wezterm_background)
+    elif not is_light and not is_solid:
+        wezterm_background = "#080f14"
 
     return {
         **({"wezterm_background": wezterm_background} if wezterm_background else {}),
