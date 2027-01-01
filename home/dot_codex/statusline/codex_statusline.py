@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Custom Codex CLI MCP statusline — Hyprland / Zebar / Coastal Meadow Pills.
+"""Custom Codex CLI MCP statusline with palette-synced pills.
 
 Reads ~/.config/colors/palette.yaml dynamically (with mtime caching) so
 switching palettes via sync_palette.py updates the Codex footer live without
@@ -26,7 +26,7 @@ TOOL = {
     "description": (
         "Hyprland/Zebar-style rounded pill footer synced live with "
         "~/.config/colors/palette.yaml (state, model, gradient context bar, "
-        "5h/7d quotas, git branch/status, workspace)."
+        "remaining 5h/7d quotas, git branch/status, workspace)."
     ),
     "inputSchema": {"type": "object", "properties": {}},
     "_meta": {
@@ -103,6 +103,7 @@ def load_palette() -> dict[str, str]:
     except OSError:
         pass
 
+    colors["muted"] = _lerp_hex(colors["muted"], colors["text"], 0.55)
     _PALETTE_CACHE["path"] = path
     _PALETTE_CACHE["mtime"] = mtime
     _PALETTE_CACHE["colors"] = colors
@@ -305,7 +306,7 @@ def _model_segment(thread: dict[str, Any], config: dict[str, Any], pal: dict[str
     reasoning = (model.get("reasoning_level") or "").strip().lower()
     effort_short = {"medium": "med", "minimal": "min"}.get(reasoning, reasoning)
 
-    parts = [_txt(name, pal["text"], bold=True)]
+    parts = [_txt(" ", pal["iris"], preserve=True), _txt(name, pal["text"], bold=True)]
     if effort_short and effort_short not in name.lower():
         parts.append(_txt(" ", preserve=True))
         parts.append(_txt(effort_short, pal["subtle"]))
@@ -334,7 +335,7 @@ def _context_segment(thread: dict[str, Any], pal: dict[str, str], bar_width: int
     full = int(exact)
     has_half = (exact - full) >= 0.4 and full < bar_width
 
-    nodes: list[dict[str, Any]] = []
+    nodes = [_txt("ctx ", pal["muted"], preserve=True)]
     for i in range(full):
         pos = i / (bar_width - 1) if bar_width > 1 else pct / 100.0
         nodes.append(_txt("━", _gradient_hex(pos, pal)))
@@ -385,11 +386,16 @@ def _format_limit(label: str, window: dict[str, Any] | None, pal: dict[str, str]
     used = window.get("used_percent")
     if not isinstance(used, (int, float)):
         return []
-    used_val = max(0.0, float(used))
-    nodes = [
-        _txt(f"{label} ", pal["muted"], preserve=True),
-        _txt(f"{round(used_val)}%", _quota_color(used_val, pal), bold=used_val >= 85),
-    ]
+    used_val = min(100.0, max(0.0, float(used)))
+    remaining = 100 - round(used_val)
+    color = _quota_color(used_val, pal)
+    filled = round(remaining / 25)
+    nodes = [_txt(f"{label} ", pal["muted"], preserve=True)]
+    if filled:
+        nodes.append(_txt("━" * filled, color))
+    if filled < 4:
+        nodes.append(_txt("─" * (4 - filled), pal["muted"]))
+    nodes.append(_txt(f" {remaining}%", color, bold=used_val >= 85, preserve=True))
     if show_reset:
         cd = _format_countdown(window.get("resets_at"))
         if cd:
@@ -449,7 +455,7 @@ def _workspace_git_segments(thread: dict[str, Any], pal: dict[str, str]) -> list
 
     if cwd:
         folder = Path(cwd).name or cwd
-        segs.append([_txt(folder, pal["subtle"])])
+        segs.append([_txt(f" {folder}", pal["subtle"])])
 
     return segs
 
@@ -481,13 +487,12 @@ def render(state: dict[str, Any]) -> dict[str, Any]:
 
     right_children: list[dict[str, Any]] = []
 
-    usage_segments: list[list[dict[str, Any]]] = []
-    ctx_seg = _context_segment(thread, pal, bar_width=6)
-    if ctx_seg:
-        usage_segments.append(ctx_seg)
-    usage_segments.extend(_rate_limits_segments(account, pal))
+    context_pill = _make_pill([_context_segment(thread, pal)], pal["surface"], pal)
+    if context_pill:
+        right_children.append(context_pill)
 
-    usage_pill = _make_pill(usage_segments, pal["surface"], pal)
+    limits = _rate_limits_segments(account, pal)
+    usage_pill = _make_pill(limits, pal["surface"], pal)
     if usage_pill:
         right_children.append(usage_pill)
 
