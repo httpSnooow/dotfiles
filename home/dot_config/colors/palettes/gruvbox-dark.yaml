@@ -24,6 +24,8 @@ wallpaper:
   profile: "gruvbox-dark"
 
 visual:
+  wezterm_opacity: 0.88
+  wezterm_background: "#080808"
   icon_theme: "Gruvbox|themes/icons/niivu/Gruvbox.zip"
 
 chrome_style: mono

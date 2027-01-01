@@ -14,6 +14,14 @@ import pytest
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
+def test_starship_default_prompt_accents():
+    config = tomllib.loads((REPO_ROOT / "home/dot_config/starship.toml").read_text(encoding="utf-8"))
+    assert config["format"].count("(bold iris)") == 4
+    assert config["directory"]["style"] == "foam"
+    assert config["character"]["success_symbol"] == " [λ](bold rose)"
+    assert config["character"]["error_symbol"] == " [λ](bold love)"
+
+
 def test_scoop_packages_pruned_legacy_and_added_tui_tools():
     pkg_path = REPO_ROOT / "home" / "dot_config" / "scoop" / "packages.json"
     data = json.loads(pkg_path.read_text(encoding="utf-8"))
@@ -151,7 +159,7 @@ do
   flush()
   assert(#changes == 1, "schedule opacity restoration separately")
   assert(changes[1].win32_system_backdrop == nil, "keep Acrylic enabled")
-  assert(math.abs(changes[1].window_background_opacity - 0.621) < 0.000001)
+  assert(math.abs(changes[1].window_background_opacity - 0.881) < 0.000001)
   get().font_size = 17
   flush()
   assert(#changes == 2, "refresh Acrylic once on refocus")
@@ -223,9 +231,9 @@ end
 do
   local cfg, handlers, get_ov, win = run_file([[__GRUV__]])
   assert(cfg.win32_system_backdrop == "Acrylic", "gruvbox default Acrylic")
-  assert(cfg.window_background_opacity == 0.62, "gruvbox default opacity 0.62")
+  assert(cfg.window_background_opacity == 0.88, "gruvbox default opacity 0.88")
   assert(cfg.text_background_opacity == 1.0, "gruvbox default keeps text_background_opacity 1.0 for Powerline pills")
-  assert(cfg.colors.background == "#1d2021", "gruvbox bg")
+  assert(cfg.colors.background == "#080808", "gruvbox bg")
 
   local tab_active = { tab_title = "pwsh", tab_index = 0, is_active = true }
   local r_act_def = handlers["format-tab-title"](tab_active, {}, {}, cfg, false, 28)
@@ -236,7 +244,7 @@ do
   assert(ov.win32_system_backdrop == "Disable", "gruvbox Meh+E disables Acrylic")
   assert(ov.window_background_opacity == 0.75, "gruvbox Meh+E opacity 0.75")
   assert(ov.text_background_opacity == nil, "gruvbox Meh+E clears text_background_opacity override")
-  assert(ov.colors == nil, "gruvbox Meh+E inherits base.background from config.colors")
+  assert(ov.colors == nil, "gruvbox Meh+E inherits background from config.colors")
 
   local eff_clean = { win32_system_backdrop = ov.win32_system_backdrop, colors = cfg.colors }
   local r_act_clean = handlers["format-tab-title"](tab_active, {}, {}, eff_clean, false, 28)
@@ -245,7 +253,7 @@ do
   handlers["toggle-colorscheme"](win, nil)
   ov = get_ov()
   assert(ov.win32_system_backdrop == nil, "gruvbox 2nd Meh+E resets backdrop to Acrylic default")
-  assert(ov.window_background_opacity == nil, "gruvbox 2nd Meh+E resets opacity to 0.62 default")
+  assert(ov.window_background_opacity == nil, "gruvbox 2nd Meh+E resets opacity to 0.88 default")
   assert(ov.text_background_opacity == nil, "gruvbox 2nd Meh+E resets text opacity")
   assert(ov.colors == nil, "gruvbox 2nd Meh+E resets colors")
 end

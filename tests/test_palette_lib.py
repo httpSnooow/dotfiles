@@ -412,7 +412,7 @@ def test_paper_minimal_light_solid_preset_and_dark_defaults():
             "overlay": p["base"]["overlay"],
         }, preset.name
         vis_no_icon = {k: v for k, v in p["visual"].items() if k != "icon_theme"}
-        assert vis_no_icon == {
+        expected = {
             "wezterm_opacity": 0.62,
             "wt_opacity": 70,
             "wt_acrylic": True,
@@ -420,7 +420,12 @@ def test_paper_minimal_light_solid_preset_and_dark_defaults():
             "ide_icon_theme": "material-icon-theme",
             "ide_glassit_alpha": 200,
             "prompt_style": "default",
-        }, preset.name
+        }
+        opacity = {"gruvbox-dark": 0.88, "kanagawa-wave": 0.70}.get(preset.stem)
+        if opacity is not None:
+            expected.update(wezterm_opacity=opacity, wezterm_background="#080808")
+            assert "wezterm_background" not in pl.synthesize_light_variant(p)["visual"]
+        assert vis_no_icon == expected, preset.name
         assert isinstance(p["visual"]["icon_theme"], str) and "|themes/icons/" in p["visual"]["icon_theme"], preset.name
 
 
@@ -435,6 +440,7 @@ def test_invalid_appearance_surface_and_visual_raise(tmp_path):
         "surface_style: neon\n",
         "visual:\n  prompt_style: fancy\n",
         "visual:\n  wezterm_opacity: 1.5\n",
+        "visual:\n  wezterm_background: invalid\n",
         "visual:\n  ide_glassit_alpha: 999\n",
     ):
         f = tmp_path / "bad.yaml"

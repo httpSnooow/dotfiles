@@ -28,13 +28,13 @@ YASB_CSS_REL = "home/dot_config/yasb/styles.css"
 
 STARSHIP_DEFAULT_FORMAT = (
     'format = """\n'
-    '[┌\\\\[](bold frame)$username[\\\\]](bold frame)$git_branch$git_status$cmd_duration\n'
-    '[└\\\\[](bold frame)$directory[\\\\]](bold frame)$character"""'
+    '[┌\\\\[](bold iris)$username[\\\\]](bold iris)$git_branch$git_status$cmd_duration\n'
+    '[└\\\\[](bold iris)$directory[\\\\]](bold iris)$character"""'
 )
 STARSHIP_MINIMAL_FORMAT = 'format = """$directory$git_branch$git_status$cmd_duration$character"""'
 STARSHIP_DEFAULT_CHARACTER = (
     "[character]\n"
-    'success_symbol = " [λ](bold pine)"\n'
+    'success_symbol = " [λ](bold rose)"\n'
     'error_symbol = " [λ](bold love)"\n'
     'vimcmd_symbol = " [❮](bold rose)"'
 )
@@ -87,6 +87,13 @@ def render_wezterm(text: str, p: dict[str, Any]) -> str:
     vis = p.get("visual") or {}
     is_solid = p.get("surface_style", "glass") == "solid"
     opacity = vis.get("wezterm_opacity", 1.0 if is_solid else 0.62)
+    if background := vis.get("wezterm_background"):
+        text = re.sub(
+            r'(?m)^(  background = ")#[0-9a-fA-F]{6}"',
+            rf'\g<1>{background}"',
+            text,
+            count=1,
+        )
     opacity_str = f"{opacity:g}" if "." in f"{opacity:g}" else f"{opacity:.1f}"
     backdrop = "Disable" if is_solid else "Acrylic"
     text = re.sub(

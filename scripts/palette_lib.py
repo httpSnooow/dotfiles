@@ -365,8 +365,12 @@ def _resolve_visual(raw: Any, appearance: str, surface_style: str) -> dict[str, 
         raise PaletteError(f"visual.prompt_style must be one of {PROMPT_STYLES}, got {prompt_style!r}")
 
     icon_theme = _clean_opt_str(vis.get("icon_theme"))
+    wezterm_background = _clean_opt_str(vis.get("wezterm_background"))
+    if wezterm_background:
+        parse_hex(wezterm_background)
 
     return {
+        **({"wezterm_background": wezterm_background} if wezterm_background else {}),
         "wezterm_opacity": wezterm_opacity,
         "wt_opacity": wt_opacity,
         "wt_acrylic": wt_acrylic,
@@ -447,6 +451,7 @@ def synthesize_light_variant(p: dict[str, Any]) -> dict[str, Any]:
     is_solid = surface_style == "solid"
     orig_vis = p.get("visual") if isinstance(p.get("visual"), dict) else {}
     vis_light = dict(orig_vis)
+    vis_light.pop("wezterm_background", None)
     vis_light["ide_color_theme"] = "Default Light Modern"
     vis_light["icon_theme"] = None
     if not is_solid:

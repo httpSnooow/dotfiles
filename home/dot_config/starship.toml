@@ -6,8 +6,8 @@ palette = "rose_pine_nebula"
 add_newline = false
 
 format = """
-[┌\\[](bold frame)$username[\\]](bold frame)$git_branch$git_status$cmd_duration
-[└\\[](bold frame)$directory[\\]](bold frame)$character"""
+[┌\\[](bold iris)$username[\\]](bold iris)$git_branch$git_status$cmd_duration
+[└\\[](bold iris)$directory[\\]](bold iris)$character"""
 
 [palettes.rose_pine_nebula]
 base    = "#0c0b0f"
@@ -31,7 +31,7 @@ style_root = "bold love"
 format = "[gui]($style)"
 
 [directory]
-style = "subtle"
+style = "foam"
 read_only = " 󰌾"
 read_only_style = "love"
 format = "[$path]($style)[$read_only]($read_only_style)"
@@ -95,6 +95,6 @@ format = " [󱦟 $duration]($style)"
 # format = " [$symbol$context]($style)"
 
 [character]
-success_symbol = " [λ](bold pine)"
+success_symbol = " [λ](bold rose)"
 error_symbol = " [λ](bold love)"
 vimcmd_symbol = " [❮](bold rose)"
