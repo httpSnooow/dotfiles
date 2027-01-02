@@ -94,8 +94,8 @@
 .glazewm-workspaces .ws-btn.focused_populated,
 .glazewm-workspaces .ws-btn.focused_empty,
 .glazewm-workspaces .ws-btn.active {
-  color: var(--text);
-  background-color: var(--pill-hover);
+  color: var(--ink-rose);
+  background-color: var(--rose);
   font-weight: 700;
 }
 

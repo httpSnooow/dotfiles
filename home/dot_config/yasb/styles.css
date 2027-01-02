@@ -71,7 +71,7 @@
 
 .glazewm-workspaces .ws-btn.focused_populated,
 .glazewm-workspaces .ws-btn.focused_empty {
-  color: #40d6be;
+  color: var(--icon-rose);
   font-size: 17px;
 }
 

@@ -99,7 +99,7 @@
 .glazewm-workspaces .ws-btn.focused_empty,
 .glazewm-workspaces .ws-btn.active {
   color: #0c0b0f;
-  background-color: #bea3c7;
+  background-color: var(--icon-rose);
   border: none;
   font-weight: 700;
 }

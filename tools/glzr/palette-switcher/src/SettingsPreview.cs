@@ -125,7 +125,8 @@ namespace GlazePaletteSwitcher
                 using (SolidBrush fgSub = new SolidBrush(t.Subtle))
                 {
                     g.DrawString("◈", font, fgAccent, new Rectangle(8, 0, 22, 26), format);
-                    g.DrawString("1  2  3", font, fgText, new Rectangle(30, 0, 62, 26), format);
+                    chip(32, 4, 20, 18, 5, t.Rose, PreviewInk(t.Rose), "1");
+                    g.DrawString("2  3", font, fgText, new Rectangle(54, 0, 42, 26), format);
                     g.DrawString("♪ Now Playing", font, fgSub, new Rectangle(136, 0, 128, 26), format);
                     g.DrawString("Wi-Fi 82% 21:56", font, fgText, new Rectangle(266, 0, 128, 26), format);
                 }

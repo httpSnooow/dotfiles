@@ -371,6 +371,8 @@ def test_all_bar_presets_render_valid_palette_corners_and_zero_drift(tmp_path, m
         assert "/* @palette-vars */" not in css_text
         assert '@import "mode.css";' in css_text
         assert gruvbox["accent"]["rose"].lower() in css_text.lower()
+        focused_blocks = re.findall(r"\.glazewm-workspaces \.ws-btn\.focused[^{]*\{[^}]*\}", css_text)
+        assert focused_blocks and any("var(--rose)" in b or "var(--icon-rose)" in b for b in focused_blocks)
 
         # Lossless rounded <-> square corner round-trip on both files
         for name, renderer in (("config.yaml", sc.render_yasb_config), ("styles.css", sc.render_yasb_styles)):
