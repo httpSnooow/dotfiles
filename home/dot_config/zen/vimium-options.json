@@ -43,7 +43,7 @@
     }
   ],
   "filterLinkHints": true,
-  "waitForEnterForFilteredHints": false,
+  "waitForEnterForFilteredHints": true,
   "hideHud": false,
   "keyMappings": "# Rosé Pine × Nebula — Keyboard-First (Neovim-aligned)\nmap <c-d> scrollPageDown\nmap <c-u> scrollPageUp\nmap J previousTab\nmap K nextTab\nmap H goBack\nmap L goForward\nmap x removeTab\nmap X restoreTab\nmap , visitPreviousTab\nmap af LinkHints.activateModeToOpenInNewForegroundTab\nmap yf LinkHints.activateModeToCopyLinkUrl\nunmap '",
   "linkHintCharacters": "fjdkslagh",

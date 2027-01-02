@@ -177,7 +177,7 @@ def test_zen_custom_keys_and_vimium_stack_engines():
     for prefix in ("ghs:", "lc:", "cf:", "kt:", "sb:", "pg:", "n4j:", "cve:", "htb:", "dd:"):
         assert prefix in engines, f"Missing Vimium search engine prefix: {prefix}"
     assert vimium["filterLinkHints"] is True
-    assert vimium["waitForEnterForFilteredHints"] is False
+    assert vimium["waitForEnterForFilteredHints"] is True
     assert "unmap '" in vimium["keyMappings"]
     assert "map , visitPreviousTab" in vimium["keyMappings"]
     assert "background: var(--rpn-gold);" in vimium["userDefinedLinkHintCss"]
