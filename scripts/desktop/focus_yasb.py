@@ -37,7 +37,7 @@ def render(text: str, show: bool) -> str:
         raise ValueError("Custom focus widget found")
     if not show:
         return base
-    left, widgets = "      left:\n", "\nwidgets:\n"
+    left, widgets = "    widgets:\n      left:\n", "\nwidgets:\n"
     if base.count(left) != 1 or base.count(widgets) != 1:
         raise ValueError("Unknown YASB layout")
     return base.replace(left, left + SLOT).replace(widgets, widgets + WIDGET)

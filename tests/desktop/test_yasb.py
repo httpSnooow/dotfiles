@@ -92,6 +92,31 @@ def test_yasb_waybar_lean_widgets_and_styles():
         assert selector in css, f"Missing CSS selector: {selector}"
 
 
+def test_yasb_nebula_classic_layout_and_borderless_workspaces():
+    classic_dir = REPO_ROOT / "extras" / "yasb" / "classic"
+    cfg = (classic_dir / "config.yaml").read_text(encoding="utf-8")
+    css = (classic_dir / "styles.css").read_text(encoding="utf-8")
+
+    left_match = re.search(r"      left:\n((?:        - .+\n)+)", cfg)
+    center_match = re.search(r"      center:\n((?:        - .+\n)+)", cfg)
+    right_match = re.search(r"      right:\n((?:        - .+\n)+)", cfg)
+    assert left_match and center_match and right_match
+
+    left_widgets = re.findall(r'- "([^"]+)"', left_match.group(1))
+    center_widgets = re.findall(r'- "([^"]+)"', center_match.group(1))
+    right_widgets = re.findall(r'- "([^"]+)"', right_match.group(1))
+
+    assert left_widgets == ["glazewm_workspaces", "glazewm_tiling_direction", "glazewm_binding_mode", "media", "cava"]
+    assert center_widgets == ["clock", "compact_clock", "compact_battery"]
+    assert right_widgets == ["systray", "wifi", "volume", "memory", "cpu", "battery", "open_meteo"]
+    assert "    layouts:\n" in cfg
+    assert '      center:\n        alignment: "center"\n        stretch: false\n' in cfg
+
+    ws_section = css.split("/* Workspaces GlazeWM", 1)[1].split("/* Ícones semânticos", 1)[0]
+    assert "border: 1px" not in ws_section
+    assert ws_section.count("border: none;") >= 4
+
+
 def test_yasb_accelerator_layout():
     cfg = CONFIG_PATH.read_text(encoding="utf-8")
 

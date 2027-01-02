@@ -32,12 +32,21 @@ bars:
       left: 10
       bottom: 0
       right: 10
+    layouts:
+      left:
+        alignment: "left"
+        stretch: true
+      center:
+        alignment: "center"
+        stretch: false
+      right:
+        alignment: "right"
+        stretch: true
     widgets:
       left:
         - "glazewm_workspaces"
         - "glazewm_tiling_direction"
         - "glazewm_binding_mode"
-        - "status_badges"
         - "media"
         - "cava"
       center:
@@ -46,10 +55,7 @@ bars:
         - "compact_battery"
       right:
         - "systray"
-        - "notifications"
-        - "dnd"
         - "wifi"
-        - "microphone"
         - "volume"
         - "memory"
         - "cpu"

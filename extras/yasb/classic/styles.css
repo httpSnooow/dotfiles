@@ -65,7 +65,7 @@
 .glazewm-workspaces .ws-btn {
   background-color: rgba(26, 23, 32, 0.78);
   color: #6e6a86;
-  border: 1px solid rgba(38, 34, 47, 0.55);
+  border: none;
   border-radius: 10px;
   min-width: 28px;
   max-width: 28px;
@@ -90,7 +90,7 @@
 .glazewm-workspaces .ws-btn.active_empty {
   color: #f8f2f5;
   background-color: rgba(38, 34, 47, 0.90);
-  border: 1px solid rgba(190, 163, 199, 0.45);
+  border: none;
   font-weight: 600;
 }
 
@@ -100,7 +100,7 @@
 .glazewm-workspaces .ws-btn.active {
   color: #0c0b0f;
   background-color: #bea3c7;
-  border: 1px solid #bea3c7;
+  border: none;
   font-weight: 700;
 }
 
@@ -363,6 +363,8 @@
 .compact-clock, .compact-battery {
   min-width: 0px;
   max-width: 0px;
+  margin: 0;
+  padding: 0;
 }
 .cpu-widget .icon, .microphone-widget .icon { color: var(--icon-foam); }
 .memory-widget .icon, .dnd-widget .icon { color: var(--icon-iris); }
