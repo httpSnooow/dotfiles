@@ -131,12 +131,16 @@ window_rules:
     match:
       - window_process: {equals: "wezterm-gui"}
 
-  # Declarative App -> Workspace routing (Monitor 1: 2 Code/IDE; Monitor 2: 7 Chat, 9 PDF/Sioyek).
+  # Declarative App -> Workspace routing (Monitor 1: 2 Code/IDE; Monitor 2: 6 Browser/Zen, 7 Chat, 9 PDF/Sioyek).
   - commands: ["move --workspace 2"]
     match:
       - window_process: {equals: "Code"}
       - window_process: {equals: "Antigravity"}
       - window_process: {equals: "Cursor"}
+  - commands: ["move --workspace 6"]
+    match:
+      - window_process: {equals: "zen"}
+        window_class: {equals: "MozillaWindowClass"}
   - commands: ["move --workspace 7"]
     match:
       - window_process: {equals: "Discord"}

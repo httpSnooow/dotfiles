@@ -93,6 +93,9 @@ def test_glazewm_hyprland_parity_config():
     assert 'bindings: ["alt+shift+g"]' in glaze_text
     assert 'commands: ["move --workspace 2"]' in glaze_text
     assert 'window_process: {equals: "Code"}' in glaze_text
+    assert 'commands: ["move --workspace 6"]' in glaze_text
+    assert 'window_process: {equals: "zen"}' in glaze_text
+    assert 'window_class: {equals: "MozillaWindowClass"}' in glaze_text
     assert 'commands: ["move --workspace 7"]' in glaze_text
     assert 'commands: ["move --workspace 9"]' in glaze_text
     assert 'window_process: {equals: "obs64"}' not in glaze_text
