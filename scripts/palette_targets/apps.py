@@ -475,7 +475,11 @@ def _ide_token_color_customizations(p: dict[str, Any]) -> dict[str, Any]:
                 "settings": {"foreground": b["text"]},
             },
             {
-                "scope": ["variable.parameter", "variable.other.property", "meta.object-literal.key", "entity.other.attribute-name", "support.type.property-name"],
+                "scope": ["variable.parameter"],
+                "settings": {"foreground": a["iris"]},
+            },
+            {
+                "scope": ["variable.other.property", "meta.object-literal.key", "entity.other.attribute-name", "support.type.property-name"],
                 "settings": {"foreground": a["foam"]},
             },
             {
@@ -555,6 +559,18 @@ def render_ide_settings(text: str, p: dict[str, Any]) -> str:
         text,
         ["editor.semanticTokenColorCustomizations"],
         _format_indented_json(_ide_semantic_token_customizations(p)),
+    )
+    electron_cfg = {
+        "frame": False,
+        "thickFrame": is_solid,
+        "transparent": not is_solid,
+        "backgroundMaterial": "none" if is_solid else "acrylic",
+        "backgroundColor": p["base"]["background"] if is_solid else "#00000000",
+    }
+    text = replace_jsonc_value(
+        text,
+        ["custom-ui-style.electron"],
+        _format_indented_json(electron_cfg),
     )
     ws = _recolor_with_key(extract_jsonc_value(text, ["custom-ui-style.webview.stylesheet"]), "ide.webviewStylesheet", p)
     return replace_jsonc_value(text, ["custom-ui-style.webview.stylesheet"], ws)

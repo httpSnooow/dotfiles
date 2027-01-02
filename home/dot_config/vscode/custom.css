@@ -6,9 +6,10 @@
 
 :root {
   --rp-base: #0c0b0f;
+  --rp-base-glass: rgba(12, 11, 15, 0.52);
   --rp-surface: #1a1720;
-  --rp-surface-glass: rgba(26, 23, 32, 0.88);
-  --rp-surface-solid: rgba(26, 23, 32, 0.95);
+  --rp-surface-glass: rgba(26, 23, 32, 0.74);
+  --rp-surface-solid: rgba(26, 23, 32, 0.84);
   --rp-overlay: #26222f;
   --rp-muted: #6e6a86;
   --rp-subtle: #908caa;
@@ -30,93 +31,109 @@
 }
 
 /* ============================================================================
- * TITLEBAR & TRAFFIC LIGHTS (preservado do setup anterior)
+ * ACRYLIC GLASS BACKDROP (paridade com WezTerm: Acrylic + 0.52 + texto 100% opaco)
  * ============================================================================ */
 
-.monaco-workbench .part.titlebar {
-  box-shadow: none !important;
+html,
+body {
+  background-color: transparent !important;
 }
 
-.monaco-workbench .part.titlebar > .titlebar-container {
-  position: relative !important;
+html body .monaco-workbench {
+  background-color: var(--rp-base-glass) !important;
+  --vscode-panel-background: transparent !important;
+  --vscode-sideBar-background: transparent !important;
+  --vscode-terminal-background: transparent !important;
 }
 
-.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .window-appicon {
-  display: none !important;
+.monaco-workbench .monaco-grid-view,
+.monaco-workbench .monaco-grid-branch-node,
+.monaco-workbench .monaco-split-view2,
+.monaco-workbench .split-view-container,
+.monaco-workbench .split-view-view,
+.monaco-workbench .part.editor,
+.monaco-workbench .part.editor > .content,
+.monaco-workbench .part.editor > .content .grid-view-container,
+.monaco-workbench .part.editor > .content .editor-group-container,
+.monaco-workbench .part.editor > .content .editor-group-container > .editor-container,
+.monaco-workbench .part.editor > .content .editor-group-container > .editor-container .editor-instance,
+.monaco-workbench .part.sidebar,
+.monaco-workbench .part.sidebar > .title,
+.monaco-workbench .part.sidebar > .content,
+.monaco-workbench .part.auxiliarybar,
+.monaco-workbench .part.auxiliarybar > .content,
+.monaco-workbench .part.panel,
+.monaco-workbench .part.panel > .content,
+.monaco-workbench .composite,
+.monaco-workbench .pane-composite-part,
+.monaco-workbench .monaco-pane-view,
+.monaco-workbench .pane,
+.monaco-workbench .pane-body,
+.monaco-workbench .pane-header,
+.monaco-workbench .monaco-list,
+.monaco-workbench .monaco-list .monaco-list-rows,
+.monaco-workbench .monaco-editor,
+.monaco-workbench .monaco-editor-background,
+.monaco-workbench .monaco-editor .margin,
+.monaco-workbench .monaco-editor .decorationsOverviewRuler,
+.monaco-workbench .monaco-editor .scrollbar,
+.monaco-workbench .monaco-editor .inputarea.ime-input,
+.monaco-workbench .part.panel > .content .monaco-editor .margin,
+.monaco-workbench .part.panel > .content .monaco-editor .monaco-editor-background,
+.monaco-workbench .terminal-groups-container,
+.monaco-workbench .terminal-group,
+.monaco-workbench .terminal-outer-container,
+.monaco-workbench .terminal-wrapper,
+.monaco-workbench .terminal-editor .terminal-wrapper,
+.monaco-workbench .xterm,
+.monaco-workbench .xterm-screen,
+.monaco-workbench .xterm-viewport,
+.monaco-workbench .xterm-rows,
+.monaco-workbench [class*="xterm-dom-renderer"],
+#workbench\.parts\.editor,
+#workbench\.parts\.panel,
+#workbench\.parts\.panel > .content,
+#workbench\.parts\.panel .monaco-pane-view,
+#workbench\.parts\.panel .monaco-pane-view .pane,
+#workbench\.parts\.panel .monaco-pane-view .pane > .pane-header,
+#workbench\.parts\.panel .pane-body,
+#workbench\.parts\.panel .terminal-outer-container,
+#workbench\.parts\.panel .tabs-list-container:not(.drop-target),
+#workbench\.parts\.panel .xterm,
+#workbench\.parts\.panel .xterm-screen,
+#workbench\.parts\.panel .xterm-viewport,
+#workbench\.parts\.panel .xterm-rows,
+#workbench\.parts\.sidebar,
+#workbench\.parts\.sidebar > .content,
+#workbench\.parts\.auxiliarybar,
+#workbench\.parts\.auxiliarybar > .content,
+.monaco-workbench .part.editor iframe.webview {
+  background-color: transparent !important;
 }
 
-.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-right > .action-toolbar-container,
-.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-right > .center-adjacent-toolbar-container {
-  display: none !important;
+.monaco-workbench .peekview-widget .monaco-editor,
+.monaco-workbench .peekview-widget .monaco-editor-background,
+.monaco-workbench .peekview-widget .monaco-editor .margin {
+  background-color: var(--rp-surface-solid) !important;
 }
 
-.monaco-workbench .part.titlebar .window-controls-container {
-  position: absolute !important;
-  left: 12px !important;
-  top: 0 !important;
-  height: 100% !important;
-  width: auto !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  z-index: 3000 !important;
-  -webkit-app-region: no-drag !important;
+.monaco-workbench .monaco-modal-editor-block .modal-editor-part {
+  background-color: var(--rp-surface-solid) !important;
+  backdrop-filter: blur(18px) saturate(120%) !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: calc(12px * var(--rp-radius-scale, 1)) !important;
+  box-shadow: var(--rp-shadow-lg) !important;
+  overflow: hidden !important;
 }
 
-.monaco-workbench .part.titlebar .window-controls-container > .window-icon {
-  width: 12px !important;
-  height: 12px !important;
-  min-width: 12px !important;
-  border-radius: 50% !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  font-size: 0 !important;
-  cursor: pointer !important;
-  transition: background-color 0.15s ease, transform 0.15s ease, filter 0.15s ease !important;
-}
-
-.monaco-workbench .part.titlebar .window-controls-container > .window-icon::before {
-  display: none !important;
-}
-
-.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-close {
-  order: 1 !important;
-  background-color: #82878f !important;
-}
-
-.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-minimize {
-  order: 2 !important;
-  background-color: #82878f !important;
-}
-
-.monaco-workbench .part.titlebar .window-controls-container > .window-icon.window-max-restore {
-  order: 3 !important;
-  background-color: #82878f !important;
-}
-
-.monaco-workbench .part.titlebar .window-controls-container > .window-icon:hover {
-  background-color: #aab0b8 !important;
-  transform: scale(1.08) !important;
-}
-
-.monaco-workbench .part.titlebar .window-controls-container > .window-icon:active {
-  background-color: #787d84 !important;
-}
-
-.monaco-workbench .part.titlebar.inactive .window-controls-container > .window-icon {
-  background-color: var(--rp-overlay) !important;
-}
-
-.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon {
-  background-color: #82878f !important;
-}
-
-.monaco-workbench .part.titlebar.inactive .window-controls-container:hover > .window-icon:hover {
-  background-color: #aab0b8 !important;
+.monaco-workbench .monaco-modal-editor-block .modal-editor-header,
+.monaco-workbench .monaco-modal-editor-block .modal-editor-sidebar {
+  background-color: transparent !important;
 }
 
 /* ============================================================================
  * QUICK INPUT (Ctrl+P / Ctrl+Shift+P) — Estilo Raycast / Telescope
+ * Sem backdrop-filter no scrim ::after para preservar o DWM Acrylic da janela
  * ============================================================================ */
 
 .monaco-workbench::after {
@@ -124,7 +141,7 @@
   position: fixed !important;
   inset: 0 !important;
   z-index: 2540 !important;
-  background: rgba(12, 11, 15, 0.52) !important;
+  background: rgba(12, 11, 15, 0.18) !important;
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -134,7 +151,6 @@
 .monaco-workbench:has(.quick-input-widget:not([style*="display: none"]):not([style*="display:none"]):not(.quick-input-widget-closing))::after {
   opacity: 1 !important;
   visibility: visible !important;
-  backdrop-filter: blur(4px) !important;
 }
 
 .quick-input-widget {

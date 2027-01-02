@@ -251,8 +251,9 @@
           r.top >= screenRect.top - 2 &&
           r.top <= screenRect.bottom + 2;
         if (insideScreen) {
-          const w = r.width > 1 ? r.width : 9;
-          const h = r.height > 1 ? r.height : 18;
+          const fontSize = parseFloat(window.getComputedStyle(screen).fontSize) || 14;
+          const w = r.width > 2 ? r.width : Math.round(fontSize * 0.6);
+          const h = r.height > 2 ? r.height : Math.round(fontSize * 1.25);
           cursorRect = {
             left: r.left,
             top: r.top,
@@ -717,6 +718,9 @@
 
   function wakeUp() {
     idleFrames = 0;
+    if (!observedTarget || !observedTarget.isConnected) {
+      attachCursorObserver();
+    }
     if (animating) return;
     if (!ensureCanvas()) return;
     animating = true;
@@ -758,6 +762,16 @@
     ensureCanvas();
     attachCursorObserver();
 
+    // Observa mudancas de foco sem subtree MutationObserver global no .monaco-workbench
+    let delayedAttachTimer = null;
+    const scheduleAttach = (delayMs = 80) => {
+      if (delayedAttachTimer) clearTimeout(delayedAttachTimer);
+      delayedAttachTimer = setTimeout(() => {
+        delayedAttachTimer = null;
+        attachCursorObserver();
+      }, delayMs);
+    };
+
     window.addEventListener("resize", resizeCanvas, { passive: true });
     window.addEventListener("keydown", wakeUp, { capture: true, passive: true });
     window.addEventListener("mousedown", wakeUp, { capture: true, passive: true });
@@ -767,41 +781,27 @@
       "focusin",
       () => {
         attachCursorObserver();
+        if (!observedTarget || !observedTarget.isConnected) {
+          scheduleAttach(120);
+        }
         wakeUp();
       },
       { capture: true, passive: true }
     );
-
-    // Observa abertura/troca de editores, splits e painel do terminal (com debounce leve)
-    let attachScheduled = false;
-    const workbenchObserver = new MutationObserver(() => {
-      if (observedTarget && observedTarget.isConnected) {
-        const activeTerm = document.activeElement?.closest(".xterm");
-        if (activeTerm) {
-          if (observedTarget.closest(".xterm") === activeTerm) return;
-        } else if (observedTarget.closest(".monaco-editor.focused")) {
-          return;
-        }
-      }
-      if (attachScheduled) return;
-      attachScheduled = true;
-      setTimeout(() => {
-        attachScheduled = false;
-        attachCursorObserver();
-      }, 80);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) scheduleAttach(80);
     });
 
-    const startObservingWorkbench = () => {
-      const target = document.querySelector(".monaco-workbench") || document.body;
-      if (!target) {
-        setTimeout(startObservingWorkbench, 300);
-        return;
-      }
-      workbenchObserver.observe(target, { childList: true, subtree: true });
+    // Fallback leve no boot ate o primeiro editor montar
+    const waitInitialEditor = (attempts = 0) => {
       attachCursorObserver();
+      if (observedTarget && observedTarget.isConnected) return;
+      if (attempts < 20) {
+        setTimeout(() => waitInitialEditor(attempts + 1), 250);
+      }
     };
 
-    startObservingWorkbench();
+    waitInitialEditor();
   }
 
   if (document.readyState === "loading") {

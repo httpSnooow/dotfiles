@@ -122,13 +122,13 @@
  "ide.colorCustomizations": [
   [
    "rgba",
-   "base.background base.text base.background base.background = base.overlay base.overlay accent.rose accent.iris base.overlay base.muted accent.rose base.surface base.overlay accent.rose accent.foam accent.iris accent.gold accent.love base.surface accent.rose base.surface accent.rose base.surface accent.rose base.overlay accent.rose base.background base.overlay base.text base.muted base.surface accent.rose base.text accent.rose base.background accent.rose base.background accent.iris base.overlay base.text = = base.overlay base.overlay base.background base.surface base.background base.subtle base.background base.surface accent.rose base.text base.muted base.background base.text base.overlay accent.rose ansi.black ansi.red ansi.green ansi.yellow ansi.blue ansi.magenta ansi.cyan ansi.white ansi.bright_black ansi.bright_red ansi.bright_green ansi.bright_yellow ansi.bright_blue ansi.bright_magenta ansi.bright_cyan ansi.bright_white base.background base.background = base.overlay base.overlay accent.rose base.surface base.overlay base.text accent.rose base.overlay base.text base.surface base.surface accent.rose base.surface accent.rose accent.pine accent.love accent.pine accent.love accent.pine accent.gold accent.love accent.iris base.muted accent.love accent.love accent.gold accent.gold"
+   "base.background base.text base.background base.background = base.overlay base.overlay accent.rose accent.iris base.overlay base.muted accent.rose base.surface base.overlay accent.rose accent.foam accent.iris accent.gold accent.love base.surface accent.rose base.surface accent.rose base.surface accent.rose base.overlay accent.rose base.background base.overlay base.text base.muted base.surface accent.rose base.text accent.rose base.background accent.rose base.background accent.iris base.overlay base.text = = base.overlay base.overlay base.background base.surface base.background base.subtle base.background base.surface accent.rose base.text base.muted base.background base.text base.overlay accent.rose ansi.black ansi.red ansi.green ansi.yellow ansi.blue ansi.magenta ansi.cyan ansi.white ansi.bright_black ansi.bright_red ansi.bright_green ansi.bright_yellow ansi.bright_blue ansi.bright_magenta ansi.bright_cyan ansi.bright_white base.background base.background = base.overlay base.overlay accent.rose base.surface base.overlay base.text accent.rose base.overlay base.text base.overlay base.overlay accent.rose base.surface accent.rose accent.pine accent.love accent.pine accent.love accent.pine accent.gold accent.love accent.iris base.muted accent.love accent.love accent.gold accent.gold"
   ]
  ],
  "ide.webviewStylesheet": [
   [
    "hex6",
-   "base.background base.text base.text accent.rose accent.foam accent.rose accent.rose base.surface accent.iris base.surface base.surface accent.rose base.subtle base.surface accent.rose"
+   "base.text base.text accent.rose accent.foam accent.rose accent.rose base.surface accent.iris base.surface base.surface accent.rose base.subtle base.surface accent.rose"
   ],
   [
    "css_rgba",
@@ -154,11 +154,11 @@
  "home/dot_config/vscode/custom.css": [
   [
    "hex6",
-   "base.background base.surface base.overlay base.muted base.subtle base.text accent.love accent.gold accent.rose accent.pine accent.foam accent.iris = = = = = = ="
+   "base.background base.surface base.overlay base.muted base.subtle base.text accent.love accent.gold accent.rose accent.pine accent.foam accent.iris"
   ],
   [
    "css_rgba",
-   "base.surface base.surface accent.rose accent.rose accent.rose = = base.background base.background base.background base.background base.background base.background accent.rose accent.foam accent.love"
+   "base.background base.surface base.surface accent.rose accent.rose accent.rose = = base.background base.background base.background base.background base.background base.background accent.rose accent.foam accent.love"
   ]
  ],
  "home/AppData/Roaming/Vencord/themes/rose-pine-nebula.theme.css": [

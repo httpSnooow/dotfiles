@@ -86,7 +86,7 @@ def render_wezterm(text: str, p: dict[str, Any]) -> str:
     text = _recolor_with_key(text, WEZTERM_REL, p)
     vis = p.get("visual") or {}
     is_solid = p.get("surface_style", "glass") == "solid"
-    opacity = vis.get("wezterm_opacity", 1.0 if is_solid else 0.8)
+    opacity = vis.get("wezterm_opacity", 1.0 if is_solid else 0.52)
     if background := vis.get("wezterm_background"):
         text = re.sub(
             r'(?m)^(  background = ")#[0-9a-fA-F]{6}"',
@@ -225,13 +225,17 @@ def render_zen_nebula_css(text: str, p: dict[str, Any]) -> str:
 
 def render_vscode_custom_css(text: str, p: dict[str, Any]) -> str:
     text = _recolor_with_key(text, VSCODE_CSS_REL, p)
+    vis = p.get("visual") or {}
     is_light = p.get("appearance", "dark") == "light"
     is_solid = p.get("surface_style", "glass") == "solid"
-    text = _sub_css_var_rgba_alpha(text, "--rp-surface-glass", "0.98" if is_solid else "0.88")
-    text = _sub_css_var_rgba_alpha(text, "--rp-surface-solid", "1" if is_solid else "0.95")
+    wez_opacity = vis.get("wezterm_opacity", 1.0 if is_solid else 0.52)
+    base_glass_alpha = "1" if is_solid else (f"{wez_opacity:g}" if "." in f"{wez_opacity:g}" else f"{wez_opacity:.1f}")
+    text = _sub_css_var_rgba_alpha(text, "--rp-base-glass", base_glass_alpha)
+    text = _sub_css_var_rgba_alpha(text, "--rp-surface-glass", "0.98" if is_solid else "0.74")
+    text = _sub_css_var_rgba_alpha(text, "--rp-surface-solid", "1" if is_solid else "0.84")
     text = _sub_css_var_rgba_alpha(text, "--rp-shadow-lg", "0.14" if is_light else "0.72")
     text = _sub_css_var_rgba_alpha(text, "--rp-shadow-md", "0.09" if is_light else "0.62")
-    text = _sub_rgba_alpha_in_block(text, r"\.monaco-workbench::after", r"background:", "0.14" if is_light else "0.52")
+    text = _sub_rgba_alpha_in_block(text, r"\.monaco-workbench::after", r"background:", "0.14" if is_light else "0.18")
     text = _sub_rgba_alpha_in_block(text, r"\.quick-input-widget \.quick-input-filter \.monaco-inputbox", r"background-color:", "0.98" if is_solid else "0.7")
     text = _sub_rgba_alpha_in_block(text, r"\.monaco-editor \.find-widget \.monaco-inputbox", r"background-color:", "0.98" if is_solid else "0.7")
     text = _sub_rgba_alpha_in_block(text, r"\.monaco-editor \.suggest-widget \.suggest-status-bar", r"background-color:", "0.95" if is_solid else "0.55")

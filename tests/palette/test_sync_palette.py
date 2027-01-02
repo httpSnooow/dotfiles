@@ -1096,9 +1096,13 @@ def test_paper_minimal_light_solid_roundtrip_restores_dark_byte_for_byte(tmp_pat
     assert ide_cfg["workbench.colorTheme"] == "Light Modern"
     assert ide_cfg["workbench.iconTheme"] is None
     assert ide_cfg["glassit.alpha"] == 255
+    assert ide_cfg["custom-ui-style.electron"]["transparent"] is False
+    assert ide_cfg["custom-ui-style.electron"]["backgroundMaterial"] == "none"
+    assert ide_cfg["custom-ui-style.electron"]["backgroundColor"] == "#ffffff"
     assert ide_cfg["workbench.colorCustomizations"]["editor.background"] == "#ffffff"
 
     vsc_css = (tmp_path / "home/dot_config/vscode/custom.css").read_text(encoding="utf-8")
+    assert "--rp-base-glass: rgba(255, 255, 255, 1);" in vsc_css
     assert "rgba(0, 0, 0, 0.14)" in vsc_css
     assert "rgba(246, 246, 246, 0.98)" in vsc_css
 

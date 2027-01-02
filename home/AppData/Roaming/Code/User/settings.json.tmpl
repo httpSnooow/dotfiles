@@ -55,7 +55,22 @@
         "**/.next": true,
         "**/coverage": true,
         "**/package-lock.json": true,
-        "**/pnpm-lock.yaml": true
+        "**/pnpm-lock.yaml": true,
+        "**/.dart_tool": true,
+        "**/build": true,
+        "**/target": true,
+        "**/.git": true
+    },
+    "files.watcherExclude": {
+        "**/node_modules/**": true,
+        "**/dist/**": true,
+        "**/.next/**": true,
+        "**/coverage/**": true,
+        "**/.dart_tool/**": true,
+        "**/build/**": true,
+        "**/target/**": true,
+        "**/.git/objects/**": true,
+        "**/.git/subtree-cache/**": true
     },
     "editor.inlayHints.enabled": "onUnlessPressed",
     "editor.bracketPairColorization.enabled": true,
@@ -83,7 +98,7 @@
             "args": ["-NoLogo"]
         }
     },
-    "terminal.integrated.gpuAcceleration": "auto",
+    "terminal.integrated.gpuAcceleration": "off",
     "terminal.integrated.commandsToSkipShell": [
         "workbench.action.terminal.focusNextPane",
         "workbench.action.terminal.focusPreviousPane"

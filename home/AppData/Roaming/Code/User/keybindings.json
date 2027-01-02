@@ -1,5 +1,6 @@
 // Place your key bindings in this file to override the defaults
 [
+    // Terminal integrado — navegar entre splits do terminal
     {
         "key": "ctrl+shift+right",
         "command": "workbench.action.terminal.focusNextPane",
@@ -10,6 +11,8 @@
         "command": "workbench.action.terminal.focusPreviousPane",
         "when": "terminalFocus"
     },
+
+    // Navegação entre splits / sidebar (paridade com Ctrl+HJKL do Neovim)
     {
         "key": "ctrl+h",
         "command": "workbench.action.navigateLeft",
@@ -23,12 +26,83 @@
     {
         "key": "ctrl+j",
         "command": "workbench.action.navigateDown",
-        "when": "!terminalFocus && neovim.mode != 'insert'"
+        "when": "!terminalFocus && !inQuickOpen && !suggestWidgetVisible && neovim.mode != 'insert'"
     },
     {
         "key": "ctrl+k",
         "command": "workbench.action.navigateUp",
-        "when": "!terminalFocus && neovim.mode != 'insert'"
+        "when": "!terminalFocus && !inQuickOpen && !suggestWidgetVisible && neovim.mode != 'insert'"
+    },
+
+    // Quick Open (Ctrl+P / <leader>jk / <leader>hl) — navegação estilo Telescope/fzf
+    {
+        "key": "ctrl+j",
+        "command": "workbench.action.quickOpenSelectNext",
+        "when": "inQuickOpen"
+    },
+    {
+        "key": "ctrl+k",
+        "command": "workbench.action.quickOpenSelectPrevious",
+        "when": "inQuickOpen"
+    },
+    {
+        "key": "ctrl+n",
+        "command": "workbench.action.quickOpenSelectNext",
+        "when": "inQuickOpen"
+    },
+    {
+        "key": "ctrl+p",
+        "command": "workbench.action.quickOpenSelectPrevious",
+        "when": "inQuickOpen"
+    },
+
+    // Autocomplete Suggest — paridade com blink.cmp (Ctrl+J/K/N/P + Ctrl+E fechar)
+    {
+        "key": "ctrl+j",
+        "command": "selectNextSuggestion",
+        "when": "suggestWidgetVisible"
+    },
+    {
+        "key": "ctrl+k",
+        "command": "selectPrevSuggestion",
+        "when": "suggestWidgetVisible"
+    },
+    {
+        "key": "ctrl+n",
+        "command": "selectNextSuggestion",
+        "when": "suggestWidgetVisible"
+    },
+    {
+        "key": "ctrl+p",
+        "command": "selectPrevSuggestion",
+        "when": "suggestWidgetVisible"
+    },
+    {
+        "key": "ctrl+e",
+        "command": "hideSuggestWidget",
+        "when": "suggestWidgetVisible"
+    },
+
+    // Explorer — navegação e CRUD 100% teclado (paridade com Yazi / Neovim)
+    {
+        "key": "j",
+        "command": "list.focusDown",
+        "when": "filesExplorerFocus && !inputFocus"
+    },
+    {
+        "key": "k",
+        "command": "list.focusUp",
+        "when": "filesExplorerFocus && !inputFocus"
+    },
+    {
+        "key": "l",
+        "command": "list.select",
+        "when": "filesExplorerFocus && !inputFocus"
+    },
+    {
+        "key": "h",
+        "command": "list.collapse",
+        "when": "filesExplorerFocus && !inputFocus"
     },
     {
         "key": "a",
@@ -49,5 +123,47 @@
         "key": "d",
         "command": "deleteFile",
         "when": "filesExplorerFocus && !inputFocus"
+    },
+    {
+        "key": "y",
+        "command": "filesExplorer.copy",
+        "when": "filesExplorerFocus && !inputFocus"
+    },
+    {
+        "key": "x",
+        "command": "filesExplorer.cut",
+        "when": "filesExplorerFocus && !inputFocus"
+    },
+    {
+        "key": "p",
+        "command": "filesExplorer.paste",
+        "when": "filesExplorerFocus && !inputFocus"
+    },
+    {
+        "key": "q",
+        "command": "workbench.action.toggleSidebarVisibility",
+        "when": "filesExplorerFocus && !inputFocus"
+    },
+
+    // Listas (Problems, Search, SCM, Outline) — navegação HJKL estilo Trouble/Quickfix
+    {
+        "key": "j",
+        "command": "list.focusDown",
+        "when": "listFocus && !inputFocus && !filesExplorerFocus && !inQuickOpen"
+    },
+    {
+        "key": "k",
+        "command": "list.focusUp",
+        "when": "listFocus && !inputFocus && !filesExplorerFocus && !inQuickOpen"
+    },
+    {
+        "key": "l",
+        "command": "list.select",
+        "when": "listFocus && !inputFocus && !filesExplorerFocus && !inQuickOpen"
+    },
+    {
+        "key": "h",
+        "command": "list.collapse",
+        "when": "listFocus && !inputFocus && !filesExplorerFocus && !inQuickOpen"
     }
 ]

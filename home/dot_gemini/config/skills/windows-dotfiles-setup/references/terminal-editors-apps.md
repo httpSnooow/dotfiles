@@ -60,12 +60,12 @@ Referência de caminhos, decisões de performance e integrações da camada de t
 
 ### VS Code, Antigravity IDE e Cursor
 - **Fontes:** `home/AppData/Roaming/{Code,Antigravity IDE,Cursor}/User/`:
-  - `settings.json.tmpl` — sincronizado via `render_ide_settings` (`workbench.colorCustomizations` + `custom-ui-style.webview.stylesheet`), preserva comentários JSONC. Auto-save ativado em `onWindowChange` (`5ab5de9`).
+  - `settings.json.tmpl` — sincronizado via `render_ide_settings` (`workbench.colorCustomizations` + `custom-ui-style.electron` + `custom-ui-style.webview.stylesheet`), preserva comentários JSONC. Auto-save ativado em `onWindowChange` (`5ab5de9`), sidebar à direita (`workbench.sideBar.location: "right"`), `workbench.editor.limit: 8`, `workbench.tree.indent: 16`, `diffEditor.hideUnchangedRegions.enabled: true`, `editor.hover.delay: 600`, fonte sans-serif `Inter` na UI e transparência nativa DWM **Acrylic** (paridade com WezTerm: `backgroundMaterial: "acrylic"`, `backgroundColor: "#00000000"`, `--rp-base-glass` com `wezterm_opacity` e texto 100% opaco; `glassit` desinstalado no VS Code).
   - `keybindings.json` — inclui atalhos CRUD keyboard-driven no Explorer (`2bd90ec`).
-  - `extensions.json` — referência para `bootstrap.ps1` (ignorado no `chezmoi apply` via `.chezmoiignore`).
+  - `extensions.json` — referência para `bootstrap.ps1` (ignorado no `chezmoi apply` via `.chezmoiignore`; sem `vscode-docker` legado, `glassit` ou `sonarlint-vscode`).
 - **UI customizada compartilhada (`home/dot_config/vscode/`):**
-  - `custom.css` (palette-synced)
-  - `executable_smear-cursor.js` (cursor trail estilo Neovide, palette-synced)
+  - `custom.css` (palette-synced; backdrop `--rp-base-glass` + containers transparentes sobre Acrylic + modais Raycast/Telescope)
+  - `executable_smear-cursor.js` (cursor trail estilo Neovide, palette-synced, sem subtree `MutationObserver` global)
 
 ### Neovim
 - **Fonte:** `home/AppData/Local/nvim/` → `%LOCALAPPDATA%\nvim\`
@@ -74,7 +74,7 @@ Referência de caminhos, decisões de performance e integrações da camada de t
   - `lua/palette.lua` — **gerado automaticamente** por `sync_palette.py` (nunca editar à mão).
   - Plugins de produtividade integrados à paleta: `gitsigns.nvim` (`]h`/`[h`, `<leader>gs/gr/gS/gu/gp/gb/gB`, `ih`), `diffview.nvim` (`<leader>gd/gD/gh/gH`, `diff3_mixed`), `trouble.nvim` (`<leader>xx/xX/xs/xr/xq/xl`), `grapple.nvim` (`scope = "git_branch"`, `<leader>ha/hl/hn/hp`, `<leader>1..5` + badge `󰛢 N` na lualine) e `grug-far.nvim` (`<leader>sr/sw/sf`).
   - `lua/plugins/cursor.lua` — `smear-cursor.nvim` ajustado para WezTerm transparente 60Hz (`legacy_computing_symbols_support = true`, `stiffness = 0.8`, `trailing_stiffness = 0.4`, `damping = 0.85`, `anticipation = 0`, `distance_stop_animating = 0.4`, `gamma = 1`, `volume_reduction_exponent = 0.15`, `minimum_volume_factor = 0.85`), cores de `lua/palette.lua`.
-  - `init_vscode.lua` — camada Neovim dentro do VS Code (`<leader> = Space`, `Ctrl+HJKL` splits, `<leader>ff/fg/fs/rn/ca/fm/b/tt`).
+  - `init_vscode.lua` — camada Neovim dentro do VS Code alinhada 1:1 com o Neovim standalone (`<leader> = Space`, `Ctrl+HJKL` splits, `=`/`-`/`+`/`^` resize, `<leader>zz` ZenMode, `gcc`/`gc` comentários, `<leader><leader>` ping-pong, `grapple.nvim` compartilhando o store `git_branch` com QuickPick nativo `<leader>ha/hl/hn/hp` + `<leader>1..5`, `mini.surround`, `flash.nvim`, Telescope `<leader>jk/fg/fd/ds/ws/fp/fb` + `<C-n>` tema, Yazi `<leader>n`/`cw`, GrugFar `<leader>sr/sw/sf`, Trouble `<leader>xx/xX/xs/xr`, Git hunks/Diffview `]h`/`[h` + `<leader>gs/gr/gS/gu/gp/gd/gD/gh/gH/gg`, LSP `K`/`<leader>e`/`gd`/`gD`/`gi`/`gt`/`gr`/`[e`/`]e`/`<leader>ca`/`rn`/`fm`, Markdown `<leader>mdn/mds`, `<leader>td` todo, `<leader>?` keybindings).
 - **Ignorados no chezmoi:** `Session.vim`, `spell/*.spl`, `assets/*.png`.
 
 ## 4. Ecossistema de AI CLIs
