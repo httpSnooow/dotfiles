@@ -162,7 +162,7 @@ def test_apply_runtime_zero_repo_dirt_and_deploys_home_extras_codex(tmp_path: pa
 
     # Every home/ target deployed (excluding .chezmoitemplates/ partials which expand into IDEs & PowerShell profiles)
     home_targets = [t for t in pt.TARGETS if t.rel.startswith("home/")]
-    assert len(home_targets) == 40
+    assert len(home_targets) == 41
     for t in home_targets:
         if t.rel == pr.IDE_SHARED_TEMPLATE_REL:
             for ide_rel in pr.IDE_SETTINGS_TMPL_RELS:
