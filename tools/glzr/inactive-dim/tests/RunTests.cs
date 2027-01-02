@@ -149,10 +149,218 @@ internal static class RunTests
         AssertEq(SystemColors.Highlight, FocusOverlayLayout.Accent("accent:\n  rose:\n  iris:\n    hex: \"#345678\"\n", "rose"), "no accent bleed");
     }
 
+    private sealed class FakeAcrylicBackend : IAcrylicBackdropBackend
+    {
+        public sealed class WinState
+        {
+            public bool Visible = true;
+            public bool Cloaked;
+            public string ClassName = AcrylicBackdropRestorer.WezTermClassName;
+            public bool HasBackdrop = true;
+            public int Backdrop = AcrylicBackdropRestorer.BackdropAcrylic;
+            public bool FailDisable;
+        }
+
+        public Dictionary<IntPtr, WinState> Windows = new Dictionary<IntPtr, WinState>();
+        public IntPtr Foreground = IntPtr.Zero;
+        public List<string> Trace = new List<string>();
+
+        public void Add(IntPtr h, WinState state) { Windows[h] = state; }
+        public bool IsWindow(IntPtr hwnd) { return Windows.ContainsKey(hwnd); }
+        public bool IsWindowVisible(IntPtr hwnd) { return Windows.ContainsKey(hwnd) && Windows[hwnd].Visible; }
+        public bool IsWindowCloaked(IntPtr hwnd) { return Windows.ContainsKey(hwnd) && Windows[hwnd].Cloaked; }
+        public string GetClassName(IntPtr hwnd) { return Windows.ContainsKey(hwnd) ? Windows[hwnd].ClassName : string.Empty; }
+        public bool TryGetSystemBackdropType(IntPtr hwnd, out int backdropType)
+        {
+            backdropType = 0;
+            WinState s;
+            if (!Windows.TryGetValue(hwnd, out s) || !s.HasBackdrop) return false;
+            backdropType = s.Backdrop;
+            return true;
+        }
+        public bool SetSystemBackdropType(IntPtr hwnd, int backdropType)
+        {
+            WinState s;
+            if (!Windows.TryGetValue(hwnd, out s)) return false;
+            Trace.Add("bd:" + hwnd.ToInt64() + ":" + backdropType);
+            if (backdropType == AcrylicBackdropRestorer.BackdropNone && s.FailDisable)
+                return false;
+            s.Backdrop = backdropType;
+            return true;
+        }
+        public bool IsForegroundWindow(IntPtr hwnd) { return hwnd != IntPtr.Zero && Foreground == hwnd; }
+        public void SendNcActivate(IntPtr hwnd, bool active)
+        {
+            Trace.Add("nc:" + hwnd.ToInt64() + ":" + (active ? "1" : "0"));
+        }
+    }
+
+    private static void TestAcrylicRestorer()
+    {
+        FakeAcrylicBackend fake = new FakeAcrylicBackend();
+        IntPtr hFocusedWez = new IntPtr(301);
+        IntPtr hUnfocusedWez = new IntPtr(302);
+        IntPtr hManualClean = new IntPtr(303);
+        IntPtr hCloakedWez = new IntPtr(304);
+        IntPtr hHiddenWez = new IntPtr(305);
+        IntPtr hZen = new IntPtr(306);
+        IntPtr hFailDisable = new IntPtr(307);
+
+        fake.Add(hFocusedWez, new FakeAcrylicBackend.WinState());
+        fake.Add(hUnfocusedWez, new FakeAcrylicBackend.WinState());
+        fake.Add(hManualClean, new FakeAcrylicBackend.WinState { Backdrop = AcrylicBackdropRestorer.BackdropNone });
+        fake.Add(hCloakedWez, new FakeAcrylicBackend.WinState { Cloaked = true });
+        fake.Add(hHiddenWez, new FakeAcrylicBackend.WinState { Visible = false });
+        fake.Add(hZen, new FakeAcrylicBackend.WinState { ClassName = "MozillaWindowClass" });
+        fake.Add(hFailDisable, new FakeAcrylicBackend.WinState { FailDisable = true });
+        fake.Foreground = hFocusedWez;
+
+        AcrylicBackdropRestorer restorer = new AcrylicBackdropRestorer(fake);
+
+        // 1. Focused WezTerm cycles backdrop 1 -> 3 without touching WM_NCACTIVATE
+        AssertEq(true, restorer.TryRestore(hFocusedWez), "focused WezTerm restored");
+        AssertEq("bd:301:1,bd:301:3", string.Join(",", fake.Trace.ToArray()), "focused WezTerm exact sequence");
+        AssertEq(AcrylicBackdropRestorer.BackdropAcrylic, fake.Windows[hFocusedWez].Backdrop, "focused backdrop stays Acrylic");
+
+        // 2. Unfocused WezTerm brackets backdrop cycle with WM_NCACTIVATE(1) ... WM_NCACTIVATE(0)
+        fake.Trace.Clear();
+        AssertEq(true, restorer.TryRestore(hUnfocusedWez), "unfocused WezTerm restored");
+        AssertEq("nc:302:1,bd:302:1,bd:302:3,nc:302:0", string.Join(",", fake.Trace.ToArray()), "unfocused WezTerm exact sequence");
+        AssertEq(AcrylicBackdropRestorer.BackdropAcrylic, fake.Windows[hUnfocusedWez].Backdrop, "unfocused backdrop stays Acrylic");
+
+        // 3. Manual Disable / cloaked / hidden / non-WezTerm windows are ignored
+        fake.Trace.Clear();
+        AssertEq(false, restorer.TryRestore(hManualClean), "manual Disable preserved");
+        AssertEq(false, restorer.TryRestore(hCloakedWez), "cloaked WezTerm skipped");
+        AssertEq(false, restorer.TryRestore(hHiddenWez), "hidden WezTerm skipped");
+        AssertEq(false, restorer.TryRestore(hZen), "non-WezTerm window skipped");
+        AssertEq(false, restorer.TryRestore(IntPtr.Zero), "zero hwnd skipped");
+        AssertEq(0, fake.Trace.Count, "no calls on skipped windows");
+
+        // 4. Failed disable on unfocused window still resets WM_NCACTIVATE(0)
+        fake.Trace.Clear();
+        AssertEq(false, restorer.TryRestore(hFailDisable), "failed disable returns false");
+        AssertEq("nc:307:1,bd:307:1,nc:307:0", string.Join(",", fake.Trace.ToArray()), "failed disable resets WM_NCACTIVATE");
+
+        // 5. RestoreAll counts only eligible WezTerm Acrylic windows
+        fake.Trace.Clear();
+        int count = restorer.RestoreAll(new[] { hFocusedWez, hUnfocusedWez, hManualClean, hCloakedWez, hHiddenWez, hZen });
+        AssertEq(2, count, "RestoreAll restores both visible Acrylic WezTerm windows");
+    }
+
+    private sealed class FakeStartupShieldBackend : IStartupShieldBackend
+    {
+        public sealed class WinState
+        {
+            public bool Visible;
+            public string ClassName = AcrylicBackdropRestorer.WezTermClassName;
+            public WindowRect Rect;
+            public long ExStyle = 0x10;
+            public byte Alpha = 255;
+        }
+
+        public Dictionary<IntPtr, WinState> Windows = new Dictionary<IntPtr, WinState>();
+        public void Add(IntPtr h, WinState s) { Windows[h] = s; }
+        public void Remove(IntPtr h) { Windows.Remove(h); }
+        public bool IsWindow(IntPtr hwnd) { return Windows.ContainsKey(hwnd); }
+        public bool IsWindowVisible(IntPtr hwnd) { return Windows.ContainsKey(hwnd) && Windows[hwnd].Visible; }
+        public string GetClassName(IntPtr hwnd) { return Windows.ContainsKey(hwnd) ? Windows[hwnd].ClassName : string.Empty; }
+        public bool TryGetWindowRect(IntPtr hwnd, out WindowRect rect)
+        {
+            WinState s;
+            if (!Windows.TryGetValue(hwnd, out s)) { rect = new WindowRect(); return false; }
+            rect = s.Rect;
+            return true;
+        }
+        public long GetExStyle(IntPtr hwnd) { return Windows.ContainsKey(hwnd) ? Windows[hwnd].ExStyle : 0; }
+        public bool SetExStyle(IntPtr hwnd, long exStyle) { if (!Windows.ContainsKey(hwnd)) return false; Windows[hwnd].ExStyle = exStyle; return true; }
+        public bool TrySetLayeredAlpha(IntPtr hwnd, byte alpha) { if (!Windows.ContainsKey(hwnd)) return false; Windows[hwnd].Alpha = alpha; return true; }
+    }
+
+    private static void TestStartupShield()
+    {
+        FakeStartupShieldBackend fake = new FakeStartupShieldBackend();
+        IntPtr hWez = new IntPtr(401);
+        IntPtr hOther = new IntPtr(402);
+        IntPtr hAlreadyLayered = new IntPtr(403);
+        IntPtr hFailsafe = new IntPtr(404);
+
+        fake.Add(hWez, new FakeStartupShieldBackend.WinState
+        {
+            Visible = false,
+            ExStyle = 0x0,
+            Rect = new WindowRect { Left = -32000, Top = -32000, Right = -31136, Bottom = -31416 }
+        });
+        fake.Add(hOther, new FakeStartupShieldBackend.WinState
+        {
+            Visible = true,
+            ClassName = "Notepad",
+            Rect = new WindowRect { Left = 100, Top = 100, Right = 800, Bottom = 600 }
+        });
+        fake.Add(hAlreadyLayered, new FakeStartupShieldBackend.WinState
+        {
+            Visible = false,
+            ExStyle = 0x10 | WezTermStartupShield.WS_EX_LAYERED
+        });
+        fake.Add(hFailsafe, new FakeStartupShieldBackend.WinState
+        {
+            Visible = false,
+            ExStyle = 0x10,
+            Rect = new WindowRect { Left = -32000, Top = -32000, Right = -31136, Bottom = -31416 }
+        });
+
+        using (WezTermStartupShield shield = new WezTermStartupShield(fake, 110, 600))
+        {
+            AssertEq(false, shield.OnWindowCreated(hOther, 0), "non-WezTerm ignored");
+            AssertEq(false, shield.OnWindowCreated(hAlreadyLayered, 0), "already layered deferred check");
+            AssertEq(false, shield.OnWindowShown(hAlreadyLayered, 10), "already layered skipped on show");
+
+            // CREATE records window without mutating ExStyle yet (preserves DragAcceptFiles 0x10 set before SHOW)
+            AssertEq(false, shield.OnWindowCreated(hWez, 100), "hidden CREATE defers shielding until SHOW");
+            AssertEq(0, shield.ActiveCount, "not armed until SHOW");
+            fake.Windows[hWez].ExStyle = 0x10; // DragAcceptFiles runs between CREATE and SHOW
+
+            // Shown off-screen: armed with WS_EX_LAYERED | WS_EX_ACCEPTFILES and alpha=0
+            fake.Windows[hWez].Visible = true;
+            AssertEq(true, shield.OnWindowShown(hWez, 300), "shield armed on SHOW");
+            AssertEq(1, shield.ActiveCount, "1 active shield");
+            AssertEq((byte)0, fake.Windows[hWez].Alpha, "shielded alpha=0");
+            AssertEq(0x10L | WezTermStartupShield.WS_EX_LAYERED, fake.Windows[hWez].ExStyle, "WS_EX_ACCEPTFILES preserved while shielded");
+            AssertEq(0, shield.Tick(350), "stays hidden while off-screen");
+
+            // GlazeWM tiles it on-screen at t=380 -> arms settle timer (380 + 110 = 490)
+            fake.Windows[hWez].Rect = new WindowRect { Left = 966, Top = 57, Right = 1908, Bottom = 1188 };
+            AssertEq(0, shield.Tick(380), "armed on first on-screen frame");
+            AssertEq(0, shield.Tick(480), "still shielded before settle completes");
+            AssertEq((byte)0, fake.Windows[hWez].Alpha, "still alpha=0 during settle");
+
+            // At t=490 -> revealed cleanly & WS_EX_LAYERED stripped while keeping WS_EX_ACCEPTFILES (0x10)
+            AssertEq(1, shield.Tick(490), "revealed after settle");
+            AssertEq(0, shield.ActiveCount, "shield cleared");
+            AssertEq((byte)255, fake.Windows[hWez].Alpha, "alpha restored 255");
+            AssertEq(0x10L, fake.Windows[hWez].ExStyle, "WS_EX_LAYERED stripped and WS_EX_ACCEPTFILES preserved");
+
+            // Unrelated SHOW on existing WezTerm window (no prior CREATE) is ignored
+            AssertEq(false, shield.OnWindowShown(hWez, 550), "existing window SHOW ignored");
+            AssertEq(0, shield.ActiveCount, "no re-shield on existing window");
+
+            // Failsafe: a window that never moves on-screen still reveals at hard deadline
+            shield.OnWindowCreated(hFailsafe, 1000);
+            fake.Windows[hFailsafe].Visible = true;
+            AssertEq(true, shield.OnWindowShown(hFailsafe, 1000), "failsafe window shielded on SHOW");
+            AssertEq(0, shield.Tick(1500), "still shielded before deadline");
+            AssertEq(1, shield.Tick(1600), "hard failsafe reveals window");
+            AssertEq((byte)255, fake.Windows[hFailsafe].Alpha, "failsafe alpha restored");
+            AssertEq(0x10L, fake.Windows[hFailsafe].ExStyle, "failsafe strips layered and preserves 0x10");
+        }
+    }
+
     public static int Main()
     {
         TestOverlay();
         TestBorderSuppressor();
+        TestAcrylicRestorer();
+        TestStartupShield();
         foreach (string key in new[] { "balanced", "minimal", "ambient", "dynamic", "clean", "classic", "off" })
             AssertEq(key, FocusOptions.Preset(key).PresetKey, "preset " + key);
         AssertEq(6, FocusOptions.Preset("balanced").Dim, "balanced opacity");

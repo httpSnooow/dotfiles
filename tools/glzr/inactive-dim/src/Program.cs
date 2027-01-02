@@ -85,6 +85,7 @@ namespace GlazeInactiveDim
             SyncBorders(configPath, focus.Marker == "borders");
             object reloadLock = new object();
             using (var overlay = FocusOverlay.Start(stopToken))
+            using (var acrylic = AcrylicUncloakWatcher.Start(stopToken))
             using (WindowDimmer dimmer = new WindowDimmer(new Win32WindowOpacityBackend()))
             using (WindowBorderSuppressor borders = new WindowBorderSuppressor(new Win32WindowBorderBackend()))
             using (AutoResetEvent trigger = new AutoResetEvent(true))

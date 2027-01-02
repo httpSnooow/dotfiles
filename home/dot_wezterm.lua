@@ -905,93 +905,7 @@ config.mouse_bindings = {
   },
 }
 
-local function restore_acrylic(window)
-  local current = window:get_config_overrides() or {}
-  if current.win32_system_backdrop == "Disable" and current.window_background_opacity == 0.75 then
-    current.win32_system_backdrop = nil
-    current.window_background_opacity = nil
-    window:set_config_overrides(current)
-  end
-end
-
-local function window_animation_active()
-  local temp = os.getenv("TEMP") or os.getenv("TMP")
-  local journal = temp and io.open(temp .. "/glazewm-window-animations-active.txt", "r")
-  if not journal then
-    return false
-  end
-  journal:close()
-  return true
-end
-
-local function focused_scratchpad()
-  local file = io.open(wezterm.home_dir .. "/.glzr/scratchpad/scratchpad-state.json", "r")
-  if not file then
-    return false
-  end
-  local raw = file:read("*a")
-  file:close()
-  local parsed, state = pcall(wezterm.json_parse, raw)
-  if not parsed or type(state) ~= "table" then
-    return false
-  end
-  local term = type(state.namedSlots) == "table" and state.namedSlots.term
-  if type(state.activeWindowId) ~= "string" and type(term) ~= "string" then
-    return false
-  end
-  local ok, success, output = pcall(wezterm.run_child_process, { "glazewm.exe", "query", "focused" })
-  if not ok or not success then
-    return false
-  end
-  local valid, response = pcall(wezterm.json_parse, output)
-  local focused = valid and response and response.data and response.data.focused
-  return focused and focused.state and focused.state.type == "floating" and type(focused.id) == "string"
-    and (focused.id == state.activeWindowId or focused.id == term)
-end
-
-local acrylic_focus = {}
-local function refresh_acrylic_on_focus(window)
-  if config.win32_system_backdrop ~= "Acrylic" or config.window_background_opacity >= 1 then
-    return
-  end
-  local id = window:window_id()
-  local token = {}
-  acrylic_focus[id] = window:is_focused() and token or nil
-  if not acrylic_focus[id] then
-    return
-  end
-  wezterm.time.call_after(0.07, function()
-    if acrylic_focus[id] ~= token then
-      return
-    end
-    acrylic_focus[id] = nil
-    if not window:is_focused() then
-      return
-    end
-    local overrides = window:get_config_overrides() or {}
-    if overrides.win32_system_backdrop or overrides.window_background_opacity then
-      return
-    end
-    if not window_animation_active() and not focused_scratchpad() then
-      return
-    end
-    if not window:is_focused() then
-      return
-    end
-    overrides.win32_system_backdrop = "Disable"
-    overrides.window_background_opacity = 0.75
-    window:set_config_overrides(overrides)
-    wezterm.time.call_after(0, function()
-      restore_acrylic(window)
-    end)
-  end)
-end
-
--- Focus Trail: publica a posicao exata do cursor de texto ao focar/desfocar a janela
--- (usado por ~/.glzr/focus-trail/glazewm-focus-trail.exe no modo "action").
--- Para desativar, basta comentar este bloco.
-wezterm.on("window-focus-changed", function(window, pane)
-  refresh_acrylic_on_focus(window)
+local function publish_focus_trail_cursor(window, pane, filename)
   pcall(function()
     local pos = compute_cursor_rel_pos(window, pane)
     if not pos then
@@ -1000,7 +914,6 @@ wezterm.on("window-focus-changed", function(window, pane)
 
     _focus_trail_seq = _focus_trail_seq + 1
     local seq = (os.time() * 1000) + (_focus_trail_seq % 1000)
-    local filename = window:is_focused() and "wezterm-focus.json" or "wezterm-blur.json"
     write_focus_trail_json(
       filename,
       pos.win_id,
@@ -1010,6 +923,14 @@ wezterm.on("window-focus-changed", function(window, pane)
       )
     )
   end)
+end
+
+-- Focus Trail: publica a posicao exata do cursor de texto ao focar/desfocar a janela
+-- (usado por ~/.glzr/focus-trail/glazewm-focus-trail.exe no modo "action").
+-- Para desativar, basta comentar este bloco.
+wezterm.on("window-focus-changed", function(window, pane)
+  local filename = window:is_focused() and "wezterm-focus.json" or "wezterm-blur.json"
+  publish_focus_trail_cursor(window, pane, filename)
 end)
 
 -- ANGLE/EGL (Windows D3D11) 1-frame swapchain resize lag workaround:
@@ -1018,12 +939,20 @@ end)
 -- Alternar brevemente o right_status com U+200B (invisível, sem reload de config) força um
 -- 2º NeedRepaint imediato (~65ms) em vez de ficar congelado ~470ms até o prompt do pwsh.
 local _angle_resize_seq = {}
-wezterm.on("window-resized", function(window, _pane)
+wezterm.on("window-resized", function(window, pane)
   local ok_id, win_id = pcall(function()
     return window:window_id()
   end)
   if not ok_id or not win_id then
     return
+  end
+  local ok_focused, is_focused = pcall(function()
+    return window:is_focused()
+  end)
+  if ok_focused and is_focused then
+    -- Atualiza wezterm-focus.json com as dimensões reais do tile para o focus-trail
+    -- mirar o cursor (canto superior esquerdo) em vez do centro ao abrir nova janela.
+    publish_focus_trail_cursor(window, pane, "wezterm-focus.json")
   end
   local seq = (_angle_resize_seq[win_id] or 0) + 1
   _angle_resize_seq[win_id] = seq

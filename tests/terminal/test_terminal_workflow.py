@@ -176,89 +176,22 @@ do
   vim.fn.delete(handlers.watched)
 end
 local journal = vim.env.TEMP .. "/glazewm-window-animations-active.txt"
-do
-  local _, _, _, _, focus, flush, changes = run_file([[__KANAGAWA__]])
-  focus(true)
-  flush()
-  assert(#changes == 0, "do not flash Acrylic on ordinary focus")
-end
-do
-  local _, _, get, _, focus, flush, changes, api = run_file([[__KANAGAWA__]])
-  local dir = vim.env.TEMP .. "/.glzr/scratchpad"
-  vim.fn.mkdir(dir, "p")
-  local state = dir .. "/scratchpad-state.json"
-  vim.fn.writefile({'{"activeWindowId":"generic","namedSlots":{"term":"named"}}'}, state)
-  local target = "regular"
-  api.run_child_process = function(args)
-    assert(args[2] == "query" and args[3] == "focused")
-    return true, vim.json.encode({data={focused={id=target, state={type="floating"}}}})
-  end
-  local function refocus()
-    focus(false)
-    focus(true)
-    flush()
-    flush()
-  end
-  refocus()
-  assert(#changes == 0, "ignore unrelated floating windows")
-  target = "generic"
-  refocus()
-  assert(#changes == 2 and changes[1].win32_system_backdrop == "Disable", "generic scratchpad")
-  assert(get().win32_system_backdrop == nil and get().window_background_opacity == nil)
-  target = "named"
-  refocus()
-  assert(#changes == 4, "named terminal")
-  get().win32_system_backdrop = "Disable"
-  refocus()
-  assert(#changes == 4, "preserve manual mode on scratchpad")
-  get().win32_system_backdrop = nil
-  api.run_child_process = function() return false, "" end
-  refocus()
-  vim.fn.writefile({"invalid"}, state)
-  refocus()
-  assert(#changes == 4, "skip unavailable IPC or invalid state")
-  vim.fn.delete(state)
-end
 assert(io.open(journal, "w")):close()
-for _, path in ipairs({[[__GRUV__]], [[__KANAGAWA__]]}) do
-  local _, _, get, _, focus, flush, changes = run_file(path)
-  get().font_size = 16
+for _, path in ipairs({[[__GRUV__]], [[__KANAGAWA__]], [[__PAPER__]]}) do
+  local _, _, get, _, focus, flush, changes, api = run_file(path)
+  local spawned = 0
+  api.run_child_process = function()
+    spawned = spawned + 1
+    return true, ""
+  end
   focus(false)
   focus(true)
-  focus(false)
   flush()
-  assert(#changes == 0, "cancel stale focus")
-  focus(true)
-  assert(flush() == 0.07, "recover inside the workspace animation")
-  assert(#changes == 1, "schedule restoration separately")
-  assert(changes[1].win32_system_backdrop == "Disable", "cycle Acrylic")
-  assert(changes[1].window_background_opacity == 0.75)
-  get().font_size = 17
-  assert(flush() == 0, "restore on next timer")
-  assert(#changes == 2, "refresh Acrylic once on refocus")
+  assert(#changes == 0, "focus changes must not mutate backdrop overrides (handled natively by glazewm-daemon on uncloak)")
+  assert(spawned == 0, "focus changes must not spawn external processes")
   assert(get().win32_system_backdrop == nil and get().window_background_opacity == nil)
-  assert(get().font_size == 17)
-  focus(false)
-  focus(true)
-  get().win32_system_backdrop = "Disable"
-  flush()
-  assert(#changes == 2, "respect manual mode")
-  get().win32_system_backdrop = nil
-  focus(false)
-  focus(true)
-  flush()
-  get().window_background_opacity = 1
-  flush()
-  assert(get().window_background_opacity == 1, "preserve manual opaque mode during recovery")
 end
-
-do
-  local _, _, _, _, focus, flush, changes = run_file([[__PAPER__]])
-  focus(false)
-  focus(true)
-  flush()
-  assert(#changes == 0, "skip solid palette")
-end
+vim.fn.delete(journal)
 
 -- 1. Paper Minimal: default solid white (#ffffff) <-> Meh+E Post-it yellow (#fff49a)
 do
@@ -494,7 +427,8 @@ def test_wezterm_angle_resize_repaint_workaround(tmp_path):
 local handlers = {}
 local scheduled = {}
 local mock_wezterm = {
-  home_dir = "C:/Users/test",
+  home_dir = [[__TMP__]],
+  add_to_config_reload_watch_list = function() end,
   font = function(x) return x end,
   truncate_right = function(s, n) return s:sub(1, n) end,
   on = function(ev, fn) handlers[ev] = fn end,
@@ -508,20 +442,41 @@ local mock_wezterm = {
 package.loaded["wezterm"] = mock_wezterm
 assert(loadfile([[__WEZ__]]))()
 
+vim.fn.mkdir([[__TMP__]] .. "/.glzr/focus-trail", "p")
 local status_calls = {}
 local override_calls = 0
+local fake_pane = {
+  pane_id = function() return 7 end,
+  get_cursor_position = function() return { x = 0, y = 0 } end,
+  get_dimensions = function() return { physical_top = 0, viewport_rows = 40 } end,
+}
+local fake_tab = {
+  get_size = function() return { cols = 100, rows = 40, pixel_width = 922, pixel_height = 1115 } end,
+  panes_with_info = function() return { { pane = fake_pane, left = 0, top = 0, is_active = true, is_zoomed = false } } end,
+}
 local win = {
   window_id = function() return 42 end,
+  is_focused = function() return true end,
+  active_tab = function() return fake_tab end,
+  get_dimensions = function() return { pixel_width = 942, pixel_height = 1131 } end,
+  effective_config = function() return { window_padding = { left = 10, top = 8 }, hide_tab_bar_if_only_one_tab = true } end,
+  mux_window = function() return { tabs = function() return { fake_tab } end } end,
   set_right_status = function(_, s) table.insert(status_calls, s) end,
   set_config_overrides = function() override_calls = override_calls + 1 end,
 }
 
 assert(type(handlers["window-resized"]) == "function", "window-resized handler missing")
 -- Two rapid resizes: first timer must be superseded (debounced), second clears to ""
-handlers["window-resized"](win, nil)
-handlers["window-resized"](win, nil)
+handlers["window-resized"](win, fake_pane)
+handlers["window-resized"](win, fake_pane)
 assert(#scheduled == 2, "expected 2 scheduled callbacks")
 assert(scheduled[2].delay <= 0.02, "repaint delay should stay <= 20ms")
+
+local focus_file = io.open([[__TMP__]] .. "/.glzr/focus-trail/wezterm-focus.json", "r")
+assert(focus_file, "window-resized on focused window must update wezterm-focus.json")
+local focus_json = focus_file:read("*a")
+focus_file:close()
+assert(focus_json:find('"pixelW":942', 1, true) and focus_json:find('"pixelH":1131', 1, true), "focus json must carry tiled dimensions: " .. focus_json)
 
 scheduled[1].fn()
 assert(#status_calls == 2, "stale callback must not clear right_status early")
@@ -529,7 +484,7 @@ scheduled[2].fn()
 assert(#status_calls == 3, "latest callback must clear right_status")
 assert(status_calls[1] == "\\226\\128\\139" and status_calls[2] == "\\226\\128\\139" and status_calls[3] == "")
 assert(override_calls == 0, "must not call set_config_overrides (avoids 300ms reload lag)")
-""".replace("__WEZ__", str(wt_path)),
+""".replace("__WEZ__", str(wt_path)).replace("__TMP__", str(tmp_path)),
         encoding="utf-8",
     )
 
