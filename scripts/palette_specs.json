@@ -224,7 +224,7 @@
   ],
   [
    "css_rgba",
-   "base.text base.text accent.rose base.surface accent.iris accent.foam = = = = accent.rose accent.rose"
+   "base.background"
   ]
  ],
  "home/dot_config/copyq/rose-pine-nebula.ini": [
