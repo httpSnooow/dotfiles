@@ -1,0 +1,369 @@
+# @bar-preset: macos
+watch_stylesheet: true
+watch_config: true
+debug: false
+update_check: false
+
+bars:
+  syszebar-bar:
+    enabled: true
+    screens: ["*"]
+    class_name: "yasb-bar"
+    alignment:
+      position: "top"
+      align: "center"
+    animation:
+      enabled: true
+      type: "fade"
+      duration: 150
+    blur_effect:
+      enabled: true
+      dark_mode: {{DARK_MODE}}
+      round_corners: false
+      border_color: "None"
+    window_flags:
+      always_on_top: false
+      windows_app_bar: true
+      hide_on_fullscreen: true
+    dimensions:
+      width: "100%"
+      height: 28
+    padding:
+      top: 0
+      left: 8
+      bottom: 0
+      right: 8
+    widgets:
+      left:
+        - "palette"
+        - "glazewm_workspaces"
+        - "glazewm_tiling_direction"
+        - "glazewm_binding_mode"
+      center:
+        - "media"
+        - "status_badges"
+        - "compact_clock"
+        - "compact_battery"
+      right:
+        - "systray"
+        - "wifi"
+        - "bluetooth"
+        - "volume"
+        - "battery"
+        - "open_meteo"
+        - "clock"
+
+widgets:
+  palette:
+    type: "yasb.custom.CustomWidget"
+    options:
+      class_name: "palette-widget"
+      label: "<span class='icon'>\udb80\udfd8</span>"
+      exec_options:
+        run_once: true
+        use_shell: true
+      callbacks:
+        on_left: "exec %USERPROFILE%/.glzr/palette-switcher/glazewm-palette-switcher.exe --settings"
+
+  bluetooth:
+    type: "yasb.bluetooth.BluetoothWidget"
+    options:
+      label: "<span class='icon'>{icon}</span>"
+      icons:
+        bluetooth_on: "\uf294"
+        bluetooth_connected: "\uf293"
+        bluetooth_off: "\udb80\udcb2"
+
+  compact_battery:
+    type: "yasb.battery.BatteryWidget"
+    options:
+      class_name: "compact-battery"
+      label: "<span class='icon'>{icon}</span>"
+      hide_unsupported: true
+      charging_options:
+        icon_format: "{icon}"
+        blink_charging_icon: false
+      callbacks:
+        on_left: "exec pythonw %USERPROFILE%/.config/yasb/toggle_mode.py"
+        on_right: "do_nothing"
+
+  compact_clock:
+    type: "yasb.clock.ClockWidget"
+    options:
+      class_name: "compact-clock"
+      label: "{%H:%M}"
+      callbacks:
+        on_left: "exec pythonw %USERPROFILE%/.config/yasb/toggle_mode.py"
+        on_right: "toggle_calendar"
+
+  glazewm_workspaces:
+    type: "glazewm.workspaces.GlazewmWorkspacesWidget"
+    options:
+      offline_label: "GlazeWM"
+      hide_if_offline: false
+      monitor_exclusive: true
+      enable_scroll_switching: true
+      app_icons:
+        enabled_populated: false
+        enabled_active: false
+
+  glazewm_tiling_direction:
+    type: "glazewm.tiling_direction.GlazewmTilingDirectionWidget"
+    options:
+      horizontal_label: "\udb81\udce1"
+      vertical_label: "\udb81\udce2"
+
+  glazewm_binding_mode:
+    type: "glazewm.binding_mode.GlazewmBindingModeWidget"
+    options:
+      hide_if_no_active: true
+      label: "<span class='icon'>{icon}</span> {binding_mode}"
+      label_if_no_active: ""
+      default_icon: "\udb81\udc0b"
+      icons:
+        none: ""
+        resize: "\udb81\udc0b"
+        pause: "\uf28b"
+      callbacks:
+        on_left: "disable_binding_mode"
+        on_middle: "do_nothing"
+        on_right: "do_nothing"
+
+  status_badges:
+    type: "yasb.custom.CustomWidget"
+    options:
+      label: "{data}"
+      label_alt: "{data}"
+      class_name: "status-badges-widget"
+      exec_options:
+        run_cmd: "python %USERPROFILE%/.config/yasb/status_badges.py"
+        run_interval: 3000
+        return_format: "string"
+        hide_empty: true
+      callbacks:
+        on_left: "exec python %USERPROFILE%/.config/yasb/status_badges.py --toggle-caffeine"
+        on_middle: "exec %USERPROFILE%/.glzr/flow/glazewm-flow.exe pomo stop"
+        on_right: "exec %USERPROFILE%/.glzr/flow/glazewm-flow.exe deep-work"
+
+  media:
+    type: "yasb.media.MediaWidget"
+    options:
+      label: "<span class='icon'>\udb80\udf87</span> {artist} — {title}"
+      label_alt: "<span class='icon'>\udb80\udf87</span> {title}"
+      hide_empty: true
+      controls_hide: true
+      show_thumbnail: false
+      max_field_size:
+        label: 42
+        label_alt: 54
+        truncate_whole_label: true
+      media_menu:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "center"
+        direction: "down"
+        show_source: true
+        show_volume_slider: true
+      callbacks:
+        on_left: "toggle_media_menu"
+        on_middle: "do_nothing"
+        on_right: "toggle_label"
+
+  notifications:
+    type: "yasb.notifications.NotificationsWidget"
+    options:
+      label: "<span class='icon'>\uf0f3</span>"
+      label_alt: "<span class='icon'>\uf0f3</span> {count}"
+      hide_empty: false
+      tooltip: true
+      icons:
+        new: "\uf0f3"
+        dnd_on: "\uf1f6"
+        dnd_off: "\uf0f3"
+        dismiss: "\uf00d"
+      menu:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+        offset_top: 6
+        offset_left: 0
+      keybindings:
+        - keys: "alt+n"
+          action: "toggle_menu"
+      callbacks:
+        on_left: "toggle_menu"
+        on_middle: "clear_notifications"
+        on_right: "toggle_notification"
+
+  microphone:
+    type: "yasb.microphone.MicrophoneWidget"
+    options:
+      label: "<span class='icon'>{icon}</span>"
+      label_alt: "<span class='icon'>{icon}</span> {level}"
+      mute_text: "muted"
+      tooltip: true
+      scroll_step: 2
+      icons:
+        normal: "\uf130"
+        muted: "\uf131"
+      mic_menu:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+      callbacks:
+        on_left: "toggle_mic_menu"
+        on_middle: "toggle_label"
+        on_right: "toggle_mute"
+
+  systray:
+    type: "yasb.systray.SystrayWidget"
+    options:
+      class_name: "systray"
+      label_collapsed: "\uf47b"
+      label_expanded: "\uf47c"
+      label_position: "left"
+      icon_size: 14
+      pin_click_modifier: "alt"
+      show_unpinned: false
+      show_unpinned_button: true
+      show_in_popup: true
+      icons_per_row: 5
+      popup:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+        offset_top: 6
+        offset_left: 0
+
+  wifi:
+    type: "yasb.wifi.WifiWidget"
+    options:
+      label: "<span class='icon'>{wifi_icon}</span>"
+      label_alt: "<span class='icon'>{wifi_icon}</span> {wifi_name}"
+      ethernet_icon: "\udb80\ude00"
+      ethernet_label: "<span class='icon'>{wifi_icon}</span>"
+      ethernet_label_alt: "<span class='icon'>{wifi_icon}</span> {ip_addr}"
+      hide_if_ethernet: false
+      update_interval: 5000
+      wifi_icons:
+        - "\udb82\udd2e"
+        - "\udb82\udd1f"
+        - "\udb82\udd22"
+        - "\udb82\udd25"
+        - "\udb82\udd28"
+      menu_config:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+      callbacks:
+        on_left: "toggle_menu"
+        on_middle: "exec cmd.exe /c start ms-settings:network"
+        on_right: "toggle_label"
+
+  volume:
+    type: "yasb.volume.VolumeWidget"
+    options:
+      label: "<span class='icon'>{icon}</span>"
+      label_alt: "<span class='icon'>{icon}</span> {level}"
+      tooltip: true
+      scroll_step: 2
+      audio_menu:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+        show_apps: true
+        show_app_labels: true
+        show_app_icons: true
+        show_apps_expanded: false
+      callbacks:
+        on_left: "toggle_volume_menu"
+        on_middle: "do_nothing"
+        on_right: "toggle_mute"
+
+  clock:
+    type: "yasb.clock.ClockWidget"
+    options:
+      class_name: "classic-clock"
+      label: "{%a %b %d  %H:%M}"
+      label_alt: "{%A %d %B %H:%M:%S}"
+      locale: "en_US"
+      update_interval: 5000
+      timezones: []
+      calendar:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+      callbacks:
+        on_left: "exec pythonw %USERPROFILE%/.config/yasb/toggle_mode.py"
+        on_middle: "exec %USERPROFILE%/.glzr/control-center/glazewm-control-center.exe"
+        on_right: "toggle_calendar"
+
+  battery:
+    type: "yasb.battery.BatteryWidget"
+    options:
+      label: "<span class='icon'>{icon}</span> {percent}%"
+      label_alt: "<span class='icon'>{icon}</span> {percent}% ({time_remaining})"
+      update_interval: 10000
+      time_remaining_natural: true
+      hide_unsupported: true
+      charging_options:
+        icon_format: "{charging_icon}"
+        blink_charging_icon: false
+      status_thresholds:
+        critical: 10
+        low: 25
+        medium: 60
+        high: 90
+        full: 100
+      status_icons:
+        icon_charging: "\uf240"
+        icon_critical: "\uf244"
+        icon_low: "\uf243"
+        icon_medium: "\uf242"
+        icon_high: "\uf241"
+        icon_full: "\uf240"
+      callbacks:
+        on_left: "toggle_label"
+        on_middle: "do_nothing"
+        on_right: "do_nothing"
+
+  open_meteo:
+    type: "yasb.open_meteo.OpenMeteoWidget"
+    options:
+      label: "<span class='icon'>{icon}</span> {temp}"
+      label_alt: "<span class='icon'>{icon}</span> {location} {temp}"
+      tooltip: true
+      update_interval: 600
+      hide_decimal: true
+      units: "metric"
+      weather_card:
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "None"
+        alignment: "right"
+        direction: "down"
+      callbacks:
+        on_left: "toggle_card"
+        on_middle: "do_nothing"
+        on_right: "toggle_label"

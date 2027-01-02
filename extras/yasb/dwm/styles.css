@@ -1,0 +1,226 @@
+/* @bar-preset: dwm */
+/* @palette-vars */
+
+* {
+  font-family: "JetBrainsMono NFP", "JetBrainsMono NF", "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+  padding: 0;
+}
+
+.yasb-bar {
+  background-color: var(--bar-solid);
+  border-bottom: 1px solid var(--pill-border);
+  margin: 0;
+  padding: 0;
+}
+
+.widget {
+  background-color: transparent;
+  padding: 0;
+  margin: 0;
+}
+
+.widget .widget-container {
+  background-color: transparent;
+  border-left: 1px solid var(--hairline);
+  border-radius: 0px;
+  padding: 0 9px;
+  margin: 0;
+}
+
+.widget .label {
+  color: var(--subtle);
+  padding: 0;
+  margin: 0;
+}
+
+.widget .icon {
+  font-size: 12px;
+  padding-right: 4px;
+}
+
+.glazewm-workspaces .widget-container,
+.glazewm-tiling-direction .widget-container,
+.status-badges-widget .widget-container {
+  border-left: none;
+  padding: 0;
+}
+
+.glazewm-workspaces .ws-btn {
+  background-color: transparent;
+  color: var(--muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0px;
+  min-width: 24px;
+  max-width: 24px;
+  min-height: 22px;
+  padding: 0;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.glazewm-workspaces .ws-btn.populated {
+  color: var(--subtle);
+}
+
+.glazewm-workspaces .ws-btn:hover {
+  color: var(--text);
+  background-color: var(--pill-alt);
+}
+
+.glazewm-workspaces .ws-btn.active_populated,
+.glazewm-workspaces .ws-btn.active_empty {
+  color: var(--text);
+  background-color: var(--pill-alt);
+  border-bottom: 2px solid var(--subtle);
+}
+
+/* Classic i3 / dwm / polybar focused tab underline */
+.glazewm-workspaces .ws-btn.focused_populated,
+.glazewm-workspaces .ws-btn.focused_empty,
+.glazewm-workspaces .ws-btn.active {
+  color: var(--text);
+  background-color: var(--pill-hover);
+  border-bottom: 2px solid var(--rose);
+  font-weight: 700;
+}
+
+.glazewm-tiling-direction .btn {
+  background-color: transparent;
+  color: var(--rose);
+  border: none;
+  border-right: 1px solid var(--hairline);
+  border-radius: 0px;
+  min-width: 34px;
+  min-height: 22px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+.glazewm-binding-mode .widget-container {
+  background-color: var(--rose);
+  border-left: none;
+}
+
+.glazewm-binding-mode .label {
+  color: var(--ink-rose);
+  font-weight: 700;
+}
+
+.status-badges-widget .label {
+  color: var(--rose);
+  font-weight: 700;
+}
+
+.clock-widget .widget-container {
+  background-color: var(--pill-alt);
+}
+
+.clock-widget .label {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.media-widget .label { color: var(--foam); }
+.cpu-widget .label { color: var(--subtle); }
+.memory-widget .label { color: var(--subtle); }
+.volume-widget .label { color: var(--text); }
+.volume-widget .label.muted { color: var(--muted); }
+.wifi-widget .label { color: var(--iris); }
+.battery-widget .label { color: var(--pine); }
+.battery-widget .label.status-low { color: var(--gold); }
+.battery-widget .label.status-critical { color: var(--love); font-weight: 700; }
+
+.systray .button {
+  padding: 0 3px;
+  border-radius: 2px;
+  background-color: transparent;
+}
+
+.tooltip {
+  background-color: var(--popup-bg);
+  border: 1px solid var(--popup-border);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.calendar,
+.weather-card {
+  background-color: var(--popup-bg);
+  border: 1px solid var(--popup-border);
+  border-radius: 4px;
+}
+
+.calendar .calendar-table,
+.calendar .calendar-table::item {
+  background-color: transparent;
+  color: var(--subtle);
+  border: none;
+  outline: none;
+}
+
+.calendar .calendar-table::item:selected {
+  color: var(--ink-rose);
+  background-color: var(--rose);
+  border-radius: 2px;
+}
+
+.calendar .day-label,
+.calendar .month-label,
+.calendar .date-label,
+.weather-card-today .label,
+.weather-card-day .label {
+  color: var(--text);
+}
+
+.audio-menu,
+.microphone-menu,
+.media-menu,
+.wifi-menu,
+.notification-menu,
+.systray-popup {
+  background-color: var(--popup-bg);
+  border: 1px solid var(--popup-border);
+  border-radius: 4px;
+  color: var(--text);
+}
+
+.notification-menu .header,
+.notification-menu .footer,
+.notification-menu .card {
+  background-color: var(--popup-card);
+  color: var(--text);
+}
+
+.notification-menu .empty,
+.media-menu .source {
+  color: var(--subtle);
+}
+
+.audio-menu .device,
+.microphone-menu .device,
+.media-menu .title,
+.media-menu .artist {
+  color: var(--text);
+}
+
+.audio-menu .device.selected,
+.microphone-menu .device.selected {
+  color: var(--rose);
+  font-weight: 700;
+}
+
+.compact-clock,
+.compact-battery {
+  min-width: 0px;
+  max-width: 0px;
+}
+
+@import "mode.css";

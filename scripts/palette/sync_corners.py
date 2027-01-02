@@ -184,7 +184,24 @@ YASB_RADIUS_RULES: tuple[tuple[str, str], ...] = (
 
 
 def render_yasb_styles(text: str, style: str) -> str:
+    from palette import bar_styles
+
     is_square = style == "square"
+    preset = bar_styles.detect_css_preset(text)
+    if preset is not None:
+        for selector_re, rounded_val in bar_styles.PRESET_RADIUS_RULES[preset]:
+            val = "0px" if is_square else rounded_val
+            text = _sub_css_block_radius(text, selector_re, val, f"yasb {preset} styles.css ({selector_re})")
+        for qprop, rounded_val in bar_styles.PRESET_QPROP_RADIUS.get(preset, ()):
+            val = "0" if is_square else rounded_val
+            text = _sub_exact(
+                rf"(?m)^(\s*{re.escape(qprop)}\s*:\s*)\d+(\s*;)",
+                rf"\g<1>{val}\g<2>",
+                text,
+                expected=1,
+                label=f"yasb {preset} styles.css ({qprop})",
+            )
+        return text
     for selector_re, rounded_val in YASB_RADIUS_RULES:
         if selector_re == r"\.widget \.widget-container" and ".palette-widget .widget-container" in text:
             rounded_val = "14px"
@@ -194,8 +211,19 @@ def render_yasb_styles(text: str, style: str) -> str:
 
 
 def render_yasb_config(text: str, style: str) -> str:
+    from palette import bar_styles
+
     val = "false" if style == "square" else "true"
-    # Only the 8 popup menus (8-space indent); keeps bars.syszebar-bar.blur_effect.round_corners (6-space) untouched.
+    preset = bar_styles.detect_yaml_preset(text)
+    if preset in bar_styles.BAR_BLUR_ROUNDED_PRESETS:
+        text = _sub_exact(
+            r"(?m)^(      round_corners:\s*)(?:true|false)$",
+            rf"\g<1>{val}",
+            text,
+            expected=1,
+            label=f"yasb {preset} config.yaml bar blur round_corners",
+        )
+    # Only the 8 popup menus (8-space indent); keeps non-rounded bar blur_effect.round_corners (6-space) untouched.
     return _sub_exact(
         r"(?m)^(        round_corners:\s*)(?:true|false)$",
         rf"\g<1>{val}",

@@ -22,3 +22,7 @@ def test_catalog_follows_palette_defaults_and_local_choices(tmp_path, capsys):
     settings_styles.catalog(tmp_path)
     selected = [line for line in capsys.readouterr().out.splitlines() if line.endswith("\t1")]
     assert selected == ["prompt\tislands\tRounded Islands\t1", "bar\tclassic\tNebula Classic\t1"]
+    yasb_bar.switch("macos", tmp_path)
+    settings_styles.catalog(tmp_path)
+    selected = [line for line in capsys.readouterr().out.splitlines() if line.endswith("\t1")]
+    assert selected == ["prompt\tislands\tRounded Islands\t1", "bar\tmacos\tmacOS Menu Bar\t1"]

@@ -22,8 +22,7 @@ from typing import Any
 
 import palette_lib as pl
 import palette_targets as pt
-from desktop import focus_yasb
-from palette import prompt_styles
+from palette import bar_styles, prompt_styles
 
 LOCAL_STATE_REL = Path(".config") / "colors" / "palette.local.json"
 PRESET_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -342,22 +341,18 @@ def _targets_by_rel(targets: list[pt.Target] | None = None) -> dict[str, pt.Targ
 
 
 def active_bar(home: Path) -> str:
-    state = home / ".config/yasb/bar.local"
-    return "classic" if state.is_file() and state.read_text(encoding="utf-8").strip() == "classic" else "accelerator"
+    return bar_styles.active_bar(home)
 
 
-def render_bar(root: Path, home: Path, rel: str, text: str, preset: str | None = None) -> str:
-    if rel not in ("home/dot_config/yasb/config.yaml", "home/dot_config/yasb/styles.css"):
-        return text
-    if (preset or active_bar(home)) == "classic":
-        source = root / "extras/yasb/classic" / Path(rel).name
-        classic = source.read_text(encoding="utf-8")
-        if rel.endswith(".css"):
-            classic += text[text.index(":root {"):]
-        text = classic
-    if rel.endswith(".yaml") and focus_yasb.enabled(home):
-        return focus_yasb.render(text, True)
-    return text
+def render_bar(
+    root: Path,
+    home: Path,
+    rel: str,
+    text: str,
+    preset: str | None = None,
+    palette: dict[str, Any] | None = None,
+) -> str:
+    return bar_styles.render(root, home, rel, text, preset=preset, palette=palette)
 
 
 def render_active_palette_source(
@@ -378,7 +373,7 @@ def render_active_palette_source(
     variant = load_local_variant(home_dir)
     palette = pl.load_palette(active_path, variant=variant)
     rendered = target.render_root(root, text, palette) if target.render_root else target.render(text, palette)
-    rendered = render_bar(root, home_dir or Path.home(), rel, rendered, bar)
+    rendered = render_bar(root, home_dir or Path.home(), rel, rendered, bar, palette=palette)
     rendered = prompt_styles.render(home_dir or Path.home(), rel, rendered, prompt)
     return rendered, eol, bom
 
@@ -673,7 +668,7 @@ def apply_runtime(
                 if target.render_root
                 else target.render(src_text, palette)
             )
-            rendered = render_bar(root, home, target.rel, rendered)
+            rendered = render_bar(root, home, target.rel, rendered, palette=palette)
             rendered = prompt_styles.render(home, target.rel, rendered)
             if target.rel.endswith(".tmpl"):
                 # Fast inline expansion first; defer remaining `{{` chezmoi subprocesses to parallel pool
@@ -879,7 +874,7 @@ def _render_expected_home_file(
             if pal_target.render_root
             else pal_target.render(expected, palette)
         )
-    expected = render_bar(root, home_dir, rel, expected)
+    expected = render_bar(root, home_dir, rel, expected, palette=palette)
     expected = prompt_styles.render(home_dir, rel, expected)
     if rel.endswith(".tmpl"):
         expected = _expand_chezmoi_template(expected, root, home_dir)

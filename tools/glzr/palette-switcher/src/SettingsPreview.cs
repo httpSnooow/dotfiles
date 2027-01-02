@@ -62,23 +62,138 @@ namespace GlazePaletteSwitcher
             DrawMiniDesktopMockup(g, new Rectangle(0, -S(30), S(400), S(172)), t);
             g.Restore(desktop);
 
+            bool square = _squareCorners;
+            Color accent = PreviewAccent(t.Rose, t.Surface, t.Text);
             format.Alignment = StringAlignment.Center;
-            Action<int, int, string> pill = delegate(int x, int width, string label)
+            Action<int, int, int, int, int, Color, Color, string> chip = delegate(int x, int y, int width, int height, int radius, Color bgColor, Color fgColor, string label)
             {
-                Rectangle bounds = new Rectangle(x, 10, width, 28);
-                using (GraphicsPath path = CreateRoundedRect(bounds, 14))
-                using (SolidBrush bg = new SolidBrush(t.Surface))
-                using (SolidBrush fg = new SolidBrush(PreviewAccent(t.Rose, t.Surface, t.Text)))
+                Rectangle bounds = new Rectangle(x, y, width, height);
+                int r = square ? 0 : radius;
+                using (GraphicsPath path = CreateRoundedRect(bounds, r))
+                using (SolidBrush bg = new SolidBrush(bgColor))
+                using (SolidBrush fg = new SolidBrush(fgColor))
                 {
                     g.FillPath(bg, path);
                     g.DrawString(label, font, fg, bounds, format);
                 }
+            };
+            Action<int, int, string> pill = delegate(int x, int width, string label)
+            {
+                chip(x, 10, width, 28, 14, t.Surface, accent, label);
             };
             if (key == "classic")
             {
                 pill(10, 88, "1  2  3  ♪");
                 pill(125, 150, "Fri Dec 31  21:56");
                 pill(302, 88, "Wi-Fi  82%");
+            }
+            else if (key == "islands")
+            {
+                using (SolidBrush rail = new SolidBrush(t.Surface))
+                    g.FillRectangle(rail, 0, 0, 400, 4);
+                chip(6, 2, 106, 30, 12, t.Surface, t.Text, "1  2  3  ⊞");
+                chip(14, 7, 22, 20, 7, t.Rose, PreviewInk(t.Rose), "1");
+                chip(142, 2, 116, 30, 12, t.Surface, t.Text, "21:56   ♪");
+                chip(286, 2, 108, 30, 12, t.Surface, accent, "▁▃▅  82%");
+            }
+            else if (key == "glass")
+            {
+                Rectangle bar = new Rectangle(10, 8, 380, 30);
+                using (GraphicsPath path = CreateRoundedRect(bar, square ? 0 : 14))
+                using (SolidBrush bg = new SolidBrush(Color.FromArgb(205, t.Surface)))
+                using (Pen border = new Pen(Color.FromArgb(90, t.Text), 1))
+                {
+                    g.FillPath(bg, path);
+                    g.DrawPath(border, path);
+                }
+                chip(18, 13, 22, 20, 8, t.Rose, PreviewInk(t.Rose), "1");
+                using (SolidBrush fg = new SolidBrush(t.Subtle))
+                    g.DrawString("2  3  ♪", font, fg, new Rectangle(42, 8, 60, 30), format);
+                using (SolidBrush fg = new SolidBrush(t.Text))
+                    g.DrawString("Fri 31  21:56", font, fg, new Rectangle(134, 8, 132, 30), format);
+                using (SolidBrush fg = new SolidBrush(accent))
+                    g.DrawString("CPU  82%", font, fg, new Rectangle(294, 8, 88, 30), format);
+            }
+            else if (key == "macos")
+            {
+                using (SolidBrush bg = new SolidBrush(Color.FromArgb(220, t.Surface)))
+                    g.FillRectangle(bg, 0, 0, 400, 26);
+                using (Pen border = new Pen(Color.FromArgb(75, t.Text), 1))
+                    g.DrawLine(border, 0, 26, 400, 26);
+                using (SolidBrush fgAccent = new SolidBrush(accent))
+                using (SolidBrush fgText = new SolidBrush(t.Text))
+                using (SolidBrush fgSub = new SolidBrush(t.Subtle))
+                {
+                    g.DrawString("◈", font, fgAccent, new Rectangle(8, 0, 22, 26), format);
+                    g.DrawString("1  2  3", font, fgText, new Rectangle(30, 0, 62, 26), format);
+                    g.DrawString("♪ Now Playing", font, fgSub, new Rectangle(136, 0, 128, 26), format);
+                    g.DrawString("Wi-Fi 82% 21:56", font, fgText, new Rectangle(266, 0, 128, 26), format);
+                }
+            }
+            else if (key == "catelier")
+            {
+                Rectangle bar = new Rectangle(8, 7, 384, 32);
+                using (GraphicsPath path = CreateRoundedRect(bar, square ? 0 : 12))
+                using (SolidBrush bg = new SolidBrush(t.Surface))
+                using (Pen border = new Pen(t.Overlay, 1))
+                {
+                    g.FillPath(bg, path);
+                    g.DrawPath(border, path);
+                }
+                chip(15, 11, 76, 24, 8, t.Overlay, t.Text, "1  2  3");
+                chip(19, 14, 20, 18, 6, t.Rose, PreviewInk(t.Rose), "1");
+                using (SolidBrush fg = new SolidBrush(t.Text))
+                    g.DrawString("21:56  Fri", font, fg, new Rectangle(148, 7, 104, 32), format);
+                chip(252, 11, 64, 24, 8, t.Overlay, t.Subtle, "CPU 82%");
+                chip(322, 11, 62, 24, 8, t.Overlay, accent, "Wi-Fi");
+            }
+            else if (key == "tonal")
+            {
+                chip(10, 10, 82, 28, 14, t.Surface, t.Subtle, "");
+                chip(20, 20, 24, 8, 4, t.Rose, t.Rose, "");
+                chip(50, 20, 9, 8, 4, t.Subtle, t.Subtle, "");
+                chip(65, 20, 9, 8, 4, t.Overlay, t.Overlay, "");
+                chip(140, 10, 120, 28, 14, t.Rose, PreviewInk(t.Rose), "21:56 · Fri");
+                chip(298, 10, 92, 28, 14, t.Surface, accent, "Wi-Fi  82%");
+            }
+            else if (key == "dwm")
+            {
+                using (SolidBrush bg = new SolidBrush(t.Background))
+                    g.FillRectangle(bg, 0, 0, 400, 24);
+                using (SolidBrush active = new SolidBrush(t.Overlay))
+                    g.FillRectangle(active, 0, 0, 28, 22);
+                using (SolidBrush underline = new SolidBrush(t.Rose))
+                    g.FillRectangle(underline, 0, 22, 28, 2);
+                using (Pen line = new Pen(t.Overlay, 1))
+                {
+                    g.DrawLine(line, 0, 24, 400, 24);
+                    g.DrawLine(line, 232, 0, 232, 24);
+                    g.DrawLine(line, 294, 0, 294, 24);
+                    g.DrawLine(line, 344, 0, 344, 24);
+                }
+                using (SolidBrush fg = new SolidBrush(t.Text))
+                using (SolidBrush sub = new SolidBrush(t.Subtle))
+                using (SolidBrush acc = new SolidBrush(accent))
+                {
+                    g.DrawString("1", font, fg, new Rectangle(0, 0, 28, 24), format);
+                    g.DrawString("2   3", font, sub, new Rectangle(28, 0, 52, 24), format);
+                    g.DrawString("[]=", font, acc, new Rectangle(82, 0, 34, 24), format);
+                    g.DrawString("CPU", font, sub, new Rectangle(234, 0, 58, 24), format);
+                    g.DrawString("VOL", font, fg, new Rectangle(296, 0, 46, 24), format);
+                    g.DrawString("21:56", font, fg, new Rectangle(346, 0, 52, 24), format);
+                }
+            }
+            else if (key == "fluent")
+            {
+                using (SolidBrush bg = new SolidBrush(Color.FromArgb(218, t.Surface)))
+                    g.FillRectangle(bg, 0, 0, 400, 30);
+                using (Pen border = new Pen(Color.FromArgb(75, t.Text), 1))
+                    g.DrawLine(border, 0, 30, 400, 30);
+                chip(8, 5, 76, 20, 5, Color.FromArgb(90, t.Overlay), accent, "◈ Settings");
+                chip(132, 5, 22, 20, 5, t.Rose, PreviewInk(t.Rose), "1");
+                using (SolidBrush fg = new SolidBrush(t.Text))
+                    g.DrawString("2 3   21:56", font, fg, new Rectangle(156, 0, 100, 30), format);
+                chip(298, 5, 94, 20, 5, Color.FromArgb(90, t.Overlay), t.Text, "Wi-Fi  82%");
             }
             else
             {

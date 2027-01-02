@@ -329,3 +329,90 @@ def test_focus_widget_ignores_missing_config_when_disabled(tmp_path):
 
     focus_yasb.apply(tmp_path, False)
     assert not (tmp_path / ".config/yasb/config.yaml").exists()
+
+
+def test_all_bar_presets_render_valid_palette_corners_and_zero_drift(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO_ROOT / "scripts"))
+    import palette_lib as pl
+    import palette_runtime as pr
+    import sync_corners as sc
+    import yasb_bar as bar
+    import yaml
+
+    assert len(bar.PRESETS) >= 9
+    expected_new = {"islands", "glass", "macos", "catelier", "tonal", "dwm", "fluent"}
+    assert expected_new.issubset(bar.PRESETS)
+
+    dst = tmp_path / ".config/yasb"
+    dst.mkdir(parents=True)
+    (tmp_path / ".config/colors").mkdir(parents=True)
+    pr.write_local_preset("gruvbox-dark", tmp_path)
+    gruvbox = pl.load_palette(pr.resolve_preset_path(REPO_ROOT, "gruvbox-dark"))
+
+    for key in bar.PRESETS:
+        bar.switch(key, tmp_path)
+        assert pr.active_bar(tmp_path) == key
+
+        cfg_text = (dst / "config.yaml").read_text(encoding="utf-8")
+        css_text = (dst / "styles.css").read_text(encoding="utf-8")
+
+        # Valid YAML with no unresolved placeholders and required callbacks
+        parsed = yaml.safe_load(cfg_text)
+        assert isinstance(parsed, dict) and "bars" in parsed and "widgets" in parsed
+        assert "syszebar-bar" in parsed["bars"]
+        assert "{{" not in cfg_text and "}}" not in cfg_text
+        assert "glazewm_workspaces" in parsed["widgets"]
+        assert "glazewm-control-center.exe" in cfg_text
+        assert "toggle_mode.py" in cfg_text
+
+        # Valid balanced CSS with active palette colors and mode.css import
+        stripped = re.sub(r"/\*.*?\*/", "", css_text, flags=re.S)
+        assert stripped.count("{") == stripped.count("}") and stripped.count("{") > 10
+        assert "/* @palette-vars */" not in css_text
+        assert '@import "mode.css";' in css_text
+        assert gruvbox["accent"]["rose"].lower() in css_text.lower()
+
+        # Lossless rounded <-> square corner round-trip on both files
+        for name, renderer in (("config.yaml", sc.render_yasb_config), ("styles.css", sc.render_yasb_styles)):
+            rel = f"home/dot_config/yasb/{name}"
+            source = pr.render_active_palette_source(REPO_ROOT, rel, tmp_path)[0]
+            assert source == (dst / name).read_text(encoding="utf-8")
+            squared = renderer(source, "square")
+            assert renderer(squared, "rounded") == source
+
+        # Zero false drift in rounded mode
+        assert pr.filter_non_local_drift(REPO_ROOT, tmp_path, [".config/yasb/config.yaml", ".config/yasb/styles.css"]) == []
+
+        # Zero false drift in square mode as well
+        sc.write_corner_style("square", tmp_path)
+        bar.switch("restore", tmp_path)
+        assert pr.filter_non_local_drift(REPO_ROOT, tmp_path, [".config/yasb/config.yaml", ".config/yasb/styles.css"]) == []
+        sc.write_corner_style("rounded", tmp_path)
+
+    # Full `next` cycle visits every preset in order and wraps cleanly
+    keys = list(bar.PRESETS)
+    bar.switch(keys[0], tmp_path)
+    visited = [pr.active_bar(tmp_path)]
+    for _ in range(len(keys) - 1):
+        visited.append(bar.switch("next", tmp_path))
+    assert visited == keys
+    assert bar.switch("next", tmp_path) == keys[0]
+
+    # Invalid bar.local falls back cleanly to default ("accelerator")
+    (dst / "bar.local").write_text("nonexistent-bar\n", encoding="utf-8")
+    assert pr.active_bar(tmp_path) == "accelerator"
+
+
+def test_new_bar_presets_adapt_to_light_variant(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO_ROOT / "scripts"))
+    import palette_runtime as pr
+    import yasb_bar as bar
+
+    (tmp_path / ".config/yasb").mkdir(parents=True)
+    (tmp_path / ".config/colors").mkdir(parents=True)
+    pr.write_local_preset("rose-pine-nebula", tmp_path, variant="light")
+
+    bar.switch("glass", tmp_path)
+    cfg = (tmp_path / ".config/yasb/config.yaml").read_text(encoding="utf-8")
+    assert "dark_mode: false" in cfg
+
