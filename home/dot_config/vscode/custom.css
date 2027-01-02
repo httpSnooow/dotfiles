@@ -351,6 +351,10 @@
   display: none !important;
 }
 
+.monaco-workbench .part.panel > .composite.title {
+  display: none !important;
+}
+
 .part.sidebar .monaco-list-row {
   border-radius: calc(6px * var(--rp-radius-scale, 1)) !important;
   transition: background-color 0.1s ease !important;
