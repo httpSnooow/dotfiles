@@ -10,6 +10,7 @@ namespace GlazeInactiveDim
     public sealed class InactiveDimConfig
     {
         public bool Enabled { get; set; }
+        public bool HideNativeBorders { get; set; }
         public double InactiveOpacity { get; set; }
         public string IpcUri { get; set; }
         public bool SkipFullscreen { get; set; }
@@ -20,6 +21,7 @@ namespace GlazeInactiveDim
         {
             var result = (InactiveDimConfig)MemberwiseClone();
             result.Enabled = Enabled && focus.Dim > 0;
+            result.HideNativeBorders = focus.Marker != "borders";
             result.InactiveOpacity = 1.0 - focus.Dim / 100.0;
             return result;
         }

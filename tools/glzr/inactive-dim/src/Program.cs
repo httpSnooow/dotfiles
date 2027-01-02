@@ -86,6 +86,7 @@ namespace GlazeInactiveDim
             object reloadLock = new object();
             using (var overlay = FocusOverlay.Start(stopToken))
             using (WindowDimmer dimmer = new WindowDimmer(new Win32WindowOpacityBackend()))
+            using (WindowBorderSuppressor borders = new WindowBorderSuppressor(new Win32WindowBorderBackend()))
             using (AutoResetEvent trigger = new AutoResetEvent(true))
             {
                 Action reload = delegate
@@ -103,21 +104,25 @@ namespace GlazeInactiveDim
                 };
                 using (var watcher = TryWatchConfig(configPath, reload))
                 using (var local = TryWatchConfig(FocusOptions.LocalPath, reload))
-                    RunSubscriber(() => Volatile.Read(ref config), dimmer, trigger, stopToken);
+                    RunSubscriber(() => Volatile.Read(ref config), dimmer, borders, trigger, stopToken);
             }
         }
 
         private static void RunSubscriber(Func<InactiveDimConfig> getConfig, WindowDimmer dimmer,
-            AutoResetEvent trigger, CancellationToken stopToken)
+            WindowBorderSuppressor borders, AutoResetEvent trigger, CancellationToken stopToken)
         {
-            EventHandler restore = delegate { dimmer.RestoreAll(); };
+            EventHandler restore = delegate
+            {
+                dimmer.RestoreAll();
+                borders.RestoreAll();
+            };
             AppDomain.CurrentDomain.ProcessExit += restore;
 
             Task subTask = Task.Run(() => EventSubscriberLoopAsync(() => getConfig().IpcUri, trigger, stopToken));
 
             try
             {
-                ReconcileLoopAsync(getConfig, dimmer, trigger, stopToken).GetAwaiter().GetResult();
+                ReconcileLoopAsync(getConfig, dimmer, borders, trigger, stopToken).GetAwaiter().GetResult();
             }
             catch (OperationCanceledException)
             {
@@ -130,6 +135,7 @@ namespace GlazeInactiveDim
             {
                 AppDomain.CurrentDomain.ProcessExit -= restore;
                 dimmer.RestoreAll();
+                borders.RestoreAll();
                 try { subTask.Wait(1000); } catch { }
             }
         }
@@ -186,6 +192,7 @@ namespace GlazeInactiveDim
         private static async Task ReconcileLoopAsync(
             Func<InactiveDimConfig> getConfig,
             WindowDimmer dimmer,
+            WindowBorderSuppressor borders,
             AutoResetEvent trigger,
             CancellationToken ct)
         {
@@ -210,10 +217,11 @@ namespace GlazeInactiveDim
 
                     InactiveDimConfig cfg = getConfig();
                     if (!cfg.Enabled)
-                    {
                         dimmer.RestoreAll();
+                    if (!cfg.HideNativeBorders)
+                        borders.RestoreAll();
+                    if (!cfg.Enabled && !cfg.HideNativeBorders)
                         continue;
-                    }
 
                     try
                     {
@@ -231,7 +239,10 @@ namespace GlazeInactiveDim
                         if (!string.IsNullOrEmpty(json))
                         {
                             List<DimWindowNode> visible = GlazeDimParser.ParseVisibleWindows(json);
-                            dimmer.Reconcile(visible, cfg);
+                            if (cfg.Enabled)
+                                dimmer.Reconcile(visible, cfg);
+                            if (cfg.HideNativeBorders)
+                                borders.Reconcile(visible, true);
                         }
                     }
                     catch (OperationCanceledException)

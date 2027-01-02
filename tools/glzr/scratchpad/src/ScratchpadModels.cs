@@ -29,14 +29,25 @@ namespace GlazeScratchpad
             SpawnCommand = spawnCommand;
         }
 
+        public static string ResolveWezTermExe()
+        {
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).Replace("\\", "/");
+            string path = home + "/AppData/Local/Programs/WezTerm/wezterm-gui.exe";
+            return path.IndexOf(' ') >= 0 ? "wezterm-gui" : path;
+        }
+
+        public static string BuildDefaultSpawnCommand()
+        {
+            return string.Format("{0} start --always-new-process --position=-32000,-32000", ResolveWezTermExe());
+        }
+
         public static NamedSlotSpec Resolve(string slotName)
         {
             if (string.IsNullOrWhiteSpace(slotName))
                 return null;
 
             string key = slotName.Trim().ToLowerInvariant();
-            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).Replace("\\", "/");
-            string wez = home + "/AppData/Local/Programs/WezTerm/wezterm-gui.exe";
+            string wez = ResolveWezTermExe();
 
             if (key == "term")
             {
@@ -45,7 +56,7 @@ namespace GlazeScratchpad
                     "[scratch:term]",
                     "74%",
                     "76%",
-                    string.Format("\"{0}\" start --always-new-process --position=-32000,-32000 -- pwsh.exe -NoLogo -NoExit -Command \"$Host.UI.RawUI.WindowTitle='[scratch:term]'\"", wez));
+                    string.Format("{0} start --always-new-process --position=-32000,-32000 -- pwsh.exe -NoLogo -NoExit -Command \"$Host.UI.RawUI.WindowTitle='[scratch:term]'\"", wez));
             }
             if (key == "pad")
             {
@@ -54,7 +65,7 @@ namespace GlazeScratchpad
                     "[scratch:pad]",
                     "64%",
                     "74%",
-                    string.Format("\"{0}\" start --always-new-process --position=-32000,-32000 -- pwsh.exe -NoLogo -Command \"$Host.UI.RawUI.WindowTitle='[scratch:pad]'; pad\"", wez));
+                    string.Format("{0} start --always-new-process --position=-32000,-32000 -- pwsh.exe -NoLogo -Command \"$Host.UI.RawUI.WindowTitle='[scratch:pad]'; pad\"", wez));
             }
             if (key == "btop")
             {
@@ -63,7 +74,7 @@ namespace GlazeScratchpad
                     "[scratch:btop]",
                     "82%",
                     "80%",
-                    string.Format("\"{0}\" start --always-new-process --position=-32000,-32000 -- pwsh.exe -NoLogo -Command \"$Host.UI.RawUI.WindowTitle='[scratch:btop]'; btop\"", wez));
+                    string.Format("{0} start --always-new-process --position=-32000,-32000 -- pwsh.exe -NoLogo -Command \"$Host.UI.RawUI.WindowTitle='[scratch:btop]'; btop\"", wez));
             }
             return null;
         }
@@ -91,7 +102,7 @@ namespace GlazeScratchpad
                 ScratchWorkspace = "S",
                 Width = "72%",
                 Height = "75%",
-                SpawnCommand = "wezterm-gui",
+                SpawnCommand = NamedSlotSpec.BuildDefaultSpawnCommand(),
                 IpcUri = "ws://127.0.0.1:6123",
                 StatePath = null,
                 SpawnTimeoutMs = 3000

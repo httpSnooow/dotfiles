@@ -48,6 +48,83 @@ internal static class RunTests
         }
     }
 
+    private sealed class FakeBorderBackend : IWindowBorderBackend
+    {
+        public HashSet<IntPtr> Alive = new HashSet<IntPtr>();
+        public Dictionary<IntPtr, uint> Colors = new Dictionary<IntPtr, uint>();
+        public int SetCalls;
+
+        public void Add(IntPtr h) { Alive.Add(h); }
+        public void Remove(IntPtr h) { Alive.Remove(h); }
+        public bool IsWindow(IntPtr hwnd) { return Alive.Contains(hwnd); }
+        public bool SetBorderColor(IntPtr hwnd, uint color)
+        {
+            if (!Alive.Contains(hwnd)) return false;
+            SetCalls++;
+            Colors[hwnd] = color;
+            return true;
+        }
+    }
+
+    private static void TestBorderSuppressor()
+    {
+        InactiveDimConfig baseCfg = InactiveDimConfig.CreateDefault();
+        AssertEq(true, baseCfg.WithFocus(FocusOptions.Preset("balanced")).HideNativeBorders, "pill hides native borders");
+        AssertEq(true, baseCfg.WithFocus(FocusOptions.Preset("off")).HideNativeBorders, "off hides native borders");
+        AssertEq(false, baseCfg.WithFocus(FocusOptions.Preset("classic")).HideNativeBorders, "borders preset keeps native borders");
+
+        FakeBorderBackend fake = new FakeBorderBackend();
+        IntPtr hWez = new IntPtr(201);
+        IntPtr hCode = new IntPtr(202);
+        IntPtr hFull = new IntPtr(203);
+        IntPtr hMin = new IntPtr(204);
+        IntPtr hHidden = new IntPtr(205);
+        fake.Add(hWez);
+        fake.Add(hCode);
+        fake.Add(hFull);
+        fake.Add(hMin);
+        fake.Add(hHidden);
+
+        using (WindowBorderSuppressor borders = new WindowBorderSuppressor(fake))
+        {
+            var snap = new List<DimWindowNode>
+            {
+                new DimWindowNode(hWez, "wezterm-gui", "scratchpad", "floating", "shown", true),
+                new DimWindowNode(hCode, "Code", "main.cs", "tiling", "shown", false),
+                new DimWindowNode(hFull, "cs2", "CS2", "fullscreen", "shown", true),
+                new DimWindowNode(hMin, "zen", "Zen", "minimized", "shown", false),
+                new DimWindowNode(hHidden, "wezterm-gui", "S", "floating", "hidden", false),
+            };
+            borders.Reconcile(snap, true);
+            AssertEq(2, borders.SuppressedCount, "suppresses visible floating/tiling only");
+            AssertEq(WindowBorderSuppressor.ColorNone, fake.Colors[hWez], "wezterm scratchpad border none");
+            AssertEq(WindowBorderSuppressor.ColorNone, fake.Colors[hCode], "tiled Code border none");
+            AssertEq(false, fake.Colors.ContainsKey(hFull), "fullscreen untouched");
+            AssertEq(false, fake.Colors.ContainsKey(hMin), "minimized untouched");
+            AssertEq(false, fake.Colors.ContainsKey(hHidden), "hidden untouched");
+
+            // Re-applies on subsequent reconcile (recovers if DWM/WM resets attribute)
+            int callsBefore = fake.SetCalls;
+            borders.Reconcile(snap, true);
+            AssertEq(callsBefore + 2, fake.SetCalls, "re-applies DWMWA_COLOR_NONE on reconcile");
+
+            // Prunes dead window handles
+            fake.Remove(hCode);
+            borders.Reconcile(new List<DimWindowNode> { snap[0] }, true);
+            AssertEq(1, borders.SuppressedCount, "dead handle pruned");
+
+            // Restores DWMWA_COLOR_DEFAULT when switching back to borders mode
+            borders.Reconcile(new List<DimWindowNode> { snap[0] }, false);
+            AssertEq(0, borders.SuppressedCount, "cleared when disabled");
+            AssertEq(WindowBorderSuppressor.ColorDefault, fake.Colors[hWez], "border color restored to default");
+
+            // Dispose also restores
+            borders.Reconcile(new List<DimWindowNode> { snap[0] }, true);
+            AssertEq(WindowBorderSuppressor.ColorNone, fake.Colors[hWez], "re-suppressed before dispose");
+        }
+        AssertEq(WindowBorderSuppressor.ColorDefault, fake.Colors[hWez], "border color restored on dispose");
+    }
+
     private static void TestOverlay()
     {
         var monitor = new Rectangle(-1920, 0, 1920, 1080);
@@ -75,6 +152,7 @@ internal static class RunTests
     public static int Main()
     {
         TestOverlay();
+        TestBorderSuppressor();
         foreach (string key in new[] { "balanced", "minimal", "ambient", "dynamic", "clean", "classic", "off" })
             AssertEq(key, FocusOptions.Preset(key).PresetKey, "preset " + key);
         AssertEq(6, FocusOptions.Preset("balanced").Dim, "balanced opacity");

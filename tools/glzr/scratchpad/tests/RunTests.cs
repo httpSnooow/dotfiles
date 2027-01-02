@@ -281,7 +281,15 @@ namespace GlazeScratchpad.Tests
             ScratchpadOptions defaultOpts = ScratchpadOptions.CreateDefault();
             ScratchpadPlan spawnPlan = ScratchpadEngine.PlanToggle(tree, new ScratchpadState(), defaultOpts);
             AssertTrue(spawnPlan.ShouldSpawn, "Requests spawn when scratchpad is empty");
-            AssertEqual("wezterm-gui", spawnPlan.SpawnCommand, "Default spawn command");
+            AssertEqual(NamedSlotSpec.BuildDefaultSpawnCommand(), spawnPlan.SpawnCommand, "Default spawn command");
+            AssertFalse(spawnPlan.SpawnCommand.StartsWith("\""), "GlazeWM shell-exec rejects leading quote on exe");
+            AssertTrue(spawnPlan.SpawnCommand.Contains("--always-new-process"), "Default spawn isolates process");
+            AssertTrue(spawnPlan.SpawnCommand.Contains("--position=-32000,-32000"), "Default spawn avoids flash");
+            foreach (string slot in new[] { "term", "pad", "btop" })
+            {
+                NamedSlotSpec spec = NamedSlotSpec.Resolve(slot);
+                AssertFalse(spec.SpawnCommand.StartsWith("\""), "Slot " + slot + " shell-exec must not lead with quote");
+            }
             AssertEqual("w-editor", spawnPlan.NextState.PreviousFocusId, "Saves previous focus before spawn");
             AssertEqual(0, spawnPlan.Commands.Count, "No premature IPC commands before spawn");
 
@@ -367,7 +375,7 @@ namespace GlazeScratchpad.Tests
             AssertEqual("S", def.ScratchWorkspace, "Default workspace S");
             AssertEqual("72%", def.Width, "Default width");
             AssertEqual("75%", def.Height, "Default height");
-            AssertEqual("wezterm-gui", def.SpawnCommand, "Default spawn");
+            AssertEqual(NamedSlotSpec.BuildDefaultSpawnCommand(), def.SpawnCommand, "Default spawn");
             AssertEqual("ws://127.0.0.1:6123", def.IpcUri, "Default IPC URI");
 
             ScratchpadOptions custom = ScratchpadOptions.ParseArgs(new[]
