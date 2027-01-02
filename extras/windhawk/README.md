@@ -46,7 +46,7 @@ Como ambos ficam fora do `%USERPROFILE%`, são mantidos aqui como backup manual.
 - `taskbar-thumbnails` *(desativa previews de hover na taskbar)*
 - `taskbar-tray-system-icon-tweaks` *(enxuto: oculta volume/bateria/idioma/recall/studio/geo)*
 - `taskbar-vertical` *(desativado)*
-- `translucent-taskmgr`
+- `translucent-taskmgr` *(desativado)*
 - `translucent-windows` *(palette-synced)*
 - `uxtheme-hook` *(Admin-only)*
 - `volu-macos-volume-hud` *(desativado)*

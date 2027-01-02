@@ -177,6 +177,7 @@
       "version": "1.4.2"
     },
     "translucent-taskmgr": {
+      "disabled": true,
       "latestVersion": "1.1",
       "version": "1.0"
     },
