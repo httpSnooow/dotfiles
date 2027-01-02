@@ -246,6 +246,24 @@ internal static class RunTests
         fake.Trace.Clear();
         int count = restorer.RestoreAll(new[] { hFocusedWez, hUnfocusedWez, hManualClean, hCloakedWez, hHiddenWez, hZen });
         AssertEq(2, count, "RestoreAll restores both visible Acrylic WezTerm windows");
+        // 6. Theme broadcast debounce policy coalesces burst into single restore pass
+        AcrylicThemeRefreshPolicy policy = new AcrylicThemeRefreshPolicy(180);
+        AssertEq(false, policy.IsPending, "policy starts idle");
+        AssertEq(false, policy.OnBroadcast(0x000F, 100), "WM_PAINT ignored");
+        AssertEq(true, policy.OnBroadcast(AcrylicThemeRefreshPolicy.WM_THEMECHANGED, 100), "WM_THEMECHANGED arms refresh");
+        AssertEq(true, policy.IsPending, "pending after WM_THEMECHANGED");
+        AssertEq(false, policy.ShouldFlush(250), "does not flush before debounce");
+        // Second broadcast in burst extends debounce window
+        AssertEq(true, policy.OnBroadcast(AcrylicThemeRefreshPolicy.WM_DWMCOLORIZATIONCOLORCHANGED, 250), "colorization extends debounce");
+        AssertEq(false, policy.ShouldFlush(350), "still debouncing after extension");
+        AssertEq(true, policy.ShouldFlush(430), "flushes once debounce expires");
+        AssertEq(false, policy.IsPending, "idle after flush");
+        AssertEq(false, policy.ShouldFlush(500), "does not double-flush");
+        AssertEq(true, policy.OnBroadcast(AcrylicThemeRefreshPolicy.WM_SETTINGCHANGE, 600), "WM_SETTINGCHANGE arms refresh");
+        AssertEq(true, policy.OnBroadcast(AcrylicThemeRefreshPolicy.WM_DWMCOMPOSITIONCHANGED, 620), "WM_DWMCOMPOSITIONCHANGED arms refresh");
+        AssertEq(true, policy.OnBroadcast(AcrylicThemeRefreshPolicy.WM_SYSCOLORCHANGE, 650), "WM_SYSCOLORCHANGE arms refresh");
+        AssertEq(false, policy.ShouldFlush(800), "debounce extended by WM_SYSCOLORCHANGE");
+        AssertEq(true, policy.ShouldFlush(830), "flushes after setting+dwm+syscolor burst");
     }
 
     private sealed class FakeStartupShieldBackend : IStartupShieldBackend
