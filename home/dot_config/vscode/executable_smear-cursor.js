@@ -74,13 +74,12 @@
     stopVelocityPxPerSec: 6,
     // Suporte a multi-cursor (Ctrl+D / Alt+Click / Visual Block)
     maxCursors: 16,
-    // Cores por modo Neovim + Terminal (Rose Pine x Nebula, brilho suave)
+    // Cores por modo Neovim + Terminal (bloco nitido sem glow estilo WezTerm)
     colors: {
-      block: { rgb: [190, 163, 199], glow: "rgba(190, 163, 199, 0.24)" },      // --rp-rose
-      line: { rgb: [156, 207, 216], glow: "rgba(156, 207, 216, 0.26)" },     // --rp-foam
-      underline: { rgb: [235, 111, 146], glow: "rgba(235, 111, 146, 0.24)" } // --rp-love
+      block: { rgb: [190, 163, 199], glow: null, glowBlur: 0 },                                  // --rp-rose
+      line: { rgb: [156, 207, 216], glow: "rgba(156, 207, 216, 0.26)", glowBlur: 4 },            // --rp-foam
+      underline: { rgb: [235, 111, 146], glow: "rgba(235, 111, 146, 0.24)", glowBlur: 4 }        // --rp-love
     },
-    glowBlur: 4,
     // Pausa visual quando Quick Open / Command Palette esta aberto
     hideOnQuickInput: true,
   };
@@ -279,6 +278,7 @@
       mode,
       rgb: paletteColor.rgb,
       glow: paletteColor.glow,
+      glowBlur: paletteColor.glowBlur,
       scrollOffsetX: 0,
       scrollOffsetY: 0,
       clipRect: screenRect,
@@ -322,7 +322,8 @@
 
     const paletteColor = CONFIG.colors[mode] || CONFIG.colors.block;
     const rgb = paletteColor.rgb || computedFallbackRgb || [190, 163, 199];
-    const glow = paletteColor.glow || `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.24)`;
+    const glow = paletteColor.glow ?? null;
+    const glowBlur = paletteColor.glowBlur ?? 0;
 
     // Offset de scroll em buffer-space (equivalente a scroll_buffer_space = true)
     const linesContent = editor.querySelector(".lines-content");
@@ -346,6 +347,7 @@
       mode,
       rgb,
       glow,
+      glowBlur,
       scrollOffsetX,
       scrollOffsetY,
       clipRect,
@@ -468,7 +470,7 @@
       return { valid: false, changed: false };
     }
 
-    activeColor = { rgb: snap.rgb, glow: snap.glow };
+    activeColor = { rgb: snap.rgb, glow: snap.glow, glowBlur: snap.glowBlur };
 
     if (!cursorStates.length) {
       cursorStates = snap.cursors.map(createCursorState);
@@ -574,8 +576,13 @@
       ctx.clip();
     }
 
-    ctx.shadowColor = activeColor.glow;
-    ctx.shadowBlur = CONFIG.glowBlur;
+    if (activeColor.glow && activeColor.glowBlur > 0) {
+      ctx.shadowColor = activeColor.glow;
+      ctx.shadowBlur = activeColor.glowBlur;
+    } else {
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+    }
 
     for (const st of cursorStates) {
       if (st.maxDist <= CONFIG.stopDistancePx) continue;

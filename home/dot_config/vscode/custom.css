@@ -377,20 +377,22 @@ html body .monaco-workbench {
 }
 
 /* ============================================================================
- * CURSORES COM GLOW SUTIL (cores por modo Neovim)
+ * CURSORES (bloco nitido estilo WezTerm sem glow; cores por modo Neovim)
  * ============================================================================ */
 
 .editor-instance .monaco-editor .cursors-layer > .cursor {
-  border-radius: calc(1px * var(--rp-radius-scale, 1)) !important;
-  box-shadow: 0 0 4px rgba(190, 163, 199, 0.22) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 
 .editor-instance .monaco-editor .cursors-layer.cursor-line-style > .cursor {
   background-color: var(--rp-foam) !important;
+  border-radius: calc(1px * var(--rp-radius-scale, 1)) !important;
   box-shadow: 0 0 4px rgba(156, 207, 216, 0.26) !important;
 }
 
 .editor-instance .monaco-editor .cursors-layer.cursor-underline-style > .cursor {
   border-bottom-color: var(--rp-love) !important;
+  border-radius: 0 !important;
   box-shadow: 0 1px 4px rgba(235, 111, 146, 0.24) !important;
 }
