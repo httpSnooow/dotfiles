@@ -25,11 +25,14 @@ param(
     [switch]$SkipFont,
     [switch]$SkipMetrics,
     [switch]$SkipWallpaper,
+    [switch]$SkipLockScreen,
     [switch]$SkipLockHygiene,
     [switch]$KeepWindowsSounds
 )
 
 $ErrorActionPreference = "Stop"
+$nativeThemeHelper = Join-Path $env:USERPROFILE ".glzr\wallpaper-transition\glazewm-wallpaper-transition.exe"
+$useNativeHelper = (Test-Path -LiteralPath $nativeThemeHelper)
 
 if (-not $ConfigPath) {
     $ConfigPath = Join-Path $PSScriptRoot "windows-theme.json"
@@ -171,8 +174,8 @@ public static class WinThemeNative {
         const uint WM_DWMCOLORIZATIONCOLORCHANGED = 0x0320;
         const uint SMTO_ABORTIFHUNG = 0x0002;
         UIntPtr res;
-        SendMessageTimeout(HWND_BROADCAST, WM_SETTINGCHANGE, UIntPtr.Zero, "ImmersiveColorSet", SMTO_ABORTIFHUNG, 2000, out res);
-        SendMessageTimeoutDwm(HWND_BROADCAST, WM_DWMCOLORIZATIONCOLORCHANGED, new UIntPtr(colorizationArgb), new IntPtr(1), SMTO_ABORTIFHUNG, 2000, out res);
+        SendMessageTimeout(HWND_BROADCAST, WM_SETTINGCHANGE, UIntPtr.Zero, "ImmersiveColorSet", SMTO_ABORTIFHUNG, 250, out res);
+        SendMessageTimeoutDwm(HWND_BROADCAST, WM_DWMCOLORIZATIONCOLORCHANGED, new UIntPtr(colorizationArgb), new IntPtr(1), SMTO_ABORTIFHUNG, 250, out res);
     }
 }
 "@
@@ -248,16 +251,28 @@ if (-not $SkipVisualStyle -and $cfg.msstyles_active) {
     } elseif ($DryRun) {
         Write-Output "DRY-RUN VISUALSTYLE: $targetMsstyles"
     } else {
-        Ensure-WinThemeNative
-        try {
-            # dwReserved MUST be 0 on Windows 11 25H2: non-zero flags (e.g. 65 / 0x41) cause the
-            # Theme Service to asynchronously overwrite HKCU:\Control Panel\Colors with the .msstyles SYSMETRICS.
-            $hrStyle = [WinThemeNative]::SetSystemVisualStyle($targetMsstyles, "NormalColor", "NormalSize", 0)
-            if ($hrStyle -ne 0) {
-                Write-Output ("WARN: SetSystemVisualStyle returned 0x{0:X8} for {1}" -f $hrStyle, $targetMsstyles)
+        if ($useNativeHelper) {
+            try {
+                $vsOut = & $nativeThemeHelper --mode wintheme-native --visual-style $targetMsstyles --skip-wallpaper 2>&1
+                foreach ($line in @($vsOut)) {
+                    $s = "$line"
+                    if ($s -like "WARN:*") { Write-Output $s }
+                }
+            } catch {
+                Write-Output "WARN: SetSystemVisualStyle helper failed: $($_.Exception.Message)"
             }
-        } catch {
-            Write-Output "WARN: SetSystemVisualStyle failed: $($_.Exception.Message)"
+        } else {
+            Ensure-WinThemeNative
+            try {
+                # dwReserved MUST be 0 on Windows 11 25H2: non-zero flags (e.g. 65 / 0x41) cause the
+                # Theme Service to asynchronously overwrite HKCU:\Control Panel\Colors with the .msstyles SYSMETRICS.
+                $hrStyle = [WinThemeNative]::SetSystemVisualStyle($targetMsstyles, "NormalColor", "NormalSize", 0)
+                if ($hrStyle -ne 0) {
+                    Write-Output ("WARN: SetSystemVisualStyle returned 0x{0:X8} for {1}" -f $hrStyle, $targetMsstyles)
+                }
+            } catch {
+                Write-Output "WARN: SetSystemVisualStyle failed: $($_.Exception.Message)"
+            }
         }
     }
 }
@@ -309,26 +324,45 @@ if ($DryRun) {
     Set-ItemProperty -Path $accentPath -Name "AccentColorMenu" -Value (ConvertTo-RegDword $accentMenuAbgr) -Type DWord
     Set-ItemProperty -Path $accentPath -Name "StartColorMenu" -Value (ConvertTo-RegDword $startMenuAbgr) -Type DWord
 
-    Ensure-WinThemeNative
-    try {
-        $pref = New-Object WinThemeNative+IMMERSIVE_COLOR_PREFERENCE
-        $pref.dwColor1 = [uint32]$startMenuAbgr
-        $pref.dwColor2 = [uint32]$accentAbgr
-        $hrPref = [WinThemeNative]::SetUserColorPreference([ref]$pref, $true)
-        if ($hrPref -ne 0) {
-            Write-Output ("WARN: SetUserColorPreference returned 0x{0:X8}" -f $hrPref)
+    if ($useNativeHelper) {
+        try {
+            $prefOut = & $nativeThemeHelper --mode wintheme-native --skip-visual-style --skip-wallpaper --config $ConfigPath --broadcast-timeout 250 2>&1
+            foreach ($line in @($prefOut)) {
+                $s = "$line"
+                if ($s -like "WARN:*") { Write-Output $s }
+            }
+            # Re-assert unconstrained AccentPalette & DWM values in case SetUserColorPreference quantized them
+            Set-ItemProperty -Path $accentPath -Name "AccentPalette" -Value $paletteBytes -Type Binary
+            Set-ItemProperty -Path $accentPath -Name "AccentColorMenu" -Value (ConvertTo-RegDword $accentMenuAbgr) -Type DWord
+            Set-ItemProperty -Path $accentPath -Name "StartColorMenu" -Value (ConvertTo-RegDword $startMenuAbgr) -Type DWord
+            Set-ItemProperty -Path $dwmPath -Name "AccentColor" -Value (ConvertTo-RegDword $accentAbgr) -Type DWord
+            Set-ItemProperty -Path $dwmPath -Name "ColorizationColor" -Value (ConvertTo-RegDword $colorizationArgb) -Type DWord
+            Set-ItemProperty -Path $dwmPath -Name "ColorizationAfterglow" -Value (ConvertTo-RegDword $colorizationArgb) -Type DWord
+        } catch {
+            Write-Output "WARN: Native color preference apply failed: $($_.Exception.Message)"
         }
-        # Re-assert unconstrained AccentPalette & DWM values in case SetUserColorPreference quantized them
-        Set-ItemProperty -Path $accentPath -Name "AccentPalette" -Value $paletteBytes -Type Binary
-        Set-ItemProperty -Path $accentPath -Name "AccentColorMenu" -Value (ConvertTo-RegDword $accentMenuAbgr) -Type DWord
-        Set-ItemProperty -Path $accentPath -Name "StartColorMenu" -Value (ConvertTo-RegDword $startMenuAbgr) -Type DWord
-        Set-ItemProperty -Path $dwmPath -Name "AccentColor" -Value (ConvertTo-RegDword $accentAbgr) -Type DWord
-        Set-ItemProperty -Path $dwmPath -Name "ColorizationColor" -Value (ConvertTo-RegDword $colorizationArgb) -Type DWord
-        Set-ItemProperty -Path $dwmPath -Name "ColorizationAfterglow" -Value (ConvertTo-RegDword $colorizationArgb) -Type DWord
-    } catch {
-        Write-Output "WARN: SetUserColorPreference failed: $($_.Exception.Message)"
+    } else {
+        Ensure-WinThemeNative
+        try {
+            $pref = New-Object WinThemeNative+IMMERSIVE_COLOR_PREFERENCE
+            $pref.dwColor1 = [uint32]$startMenuAbgr
+            $pref.dwColor2 = [uint32]$accentAbgr
+            $hrPref = [WinThemeNative]::SetUserColorPreference([ref]$pref, $true)
+            if ($hrPref -ne 0) {
+                Write-Output ("WARN: SetUserColorPreference returned 0x{0:X8}" -f $hrPref)
+            }
+            # Re-assert unconstrained AccentPalette & DWM values in case SetUserColorPreference quantized them
+            Set-ItemProperty -Path $accentPath -Name "AccentPalette" -Value $paletteBytes -Type Binary
+            Set-ItemProperty -Path $accentPath -Name "AccentColorMenu" -Value (ConvertTo-RegDword $accentMenuAbgr) -Type DWord
+            Set-ItemProperty -Path $accentPath -Name "StartColorMenu" -Value (ConvertTo-RegDword $startMenuAbgr) -Type DWord
+            Set-ItemProperty -Path $dwmPath -Name "AccentColor" -Value (ConvertTo-RegDword $accentAbgr) -Type DWord
+            Set-ItemProperty -Path $dwmPath -Name "ColorizationColor" -Value (ConvertTo-RegDword $colorizationArgb) -Type DWord
+            Set-ItemProperty -Path $dwmPath -Name "ColorizationAfterglow" -Value (ConvertTo-RegDword $colorizationArgb) -Type DWord
+        } catch {
+            Write-Output "WARN: SetUserColorPreference failed: $($_.Exception.Message)"
+        }
+        [WinThemeNative]::BroadcastThemeChange([uint32]$colorizationArgb)
     }
-    [WinThemeNative]::BroadcastThemeChange([uint32]$colorizationArgb)
 }
 
 # 3. Win32 Control Panel\Colors + SetSysColors
@@ -384,7 +418,7 @@ if ($DryRun) {
             $rgbVals.Add((ConvertTo-ColorRef ([string]$val)))
         }
     }
-    if ($indices.Count -gt 0) {
+    if ($indices.Count -gt 0 -and -not $useNativeHelper) {
         Ensure-WinThemeNative
         try {
             $okColors = [WinThemeNative]::SetSysColors($indices.Count, $indices.ToArray(), $rgbVals.ToArray())
@@ -495,14 +529,26 @@ if (-not $SkipWallpaper -and $cfg.wallpaper_static) {
     } elseif (-not ($curWp -and $curWp.Equals($wpTarget, [System.StringComparison]::OrdinalIgnoreCase))) {
         Set-ItemProperty -Path $desktopPath -Name "WallpaperStyle" -Value "10"
         Set-ItemProperty -Path $desktopPath -Name "TileWallpaper" -Value "0"
-        Ensure-WinThemeNative
-        try {
-            $okWp = [WinThemeNative]::SetStaticWallpaper($wpTarget)
-            if (-not $okWp) {
-                Write-Output "WARN: SetStaticWallpaper returned false for $wpTarget"
+        if ($useNativeHelper) {
+            try {
+                $wpOut = & $nativeThemeHelper --mode wintheme-native --skip-visual-style --wallpaper $wpTarget 2>&1
+                foreach ($line in @($wpOut)) {
+                    $s = "$line"
+                    if ($s -like "WARN:*") { Write-Output $s }
+                }
+            } catch {
+                Write-Output "WARN: SetStaticWallpaper helper failed: $($_.Exception.Message)"
             }
-        } catch {
-            Write-Output "WARN: SetStaticWallpaper failed: $($_.Exception.Message)"
+        } else {
+            Ensure-WinThemeNative
+            try {
+                $okWp = [WinThemeNative]::SetStaticWallpaper($wpTarget)
+                if (-not $okWp) {
+                    Write-Output "WARN: SetStaticWallpaper returned false for $wpTarget"
+                }
+            } catch {
+                Write-Output "WARN: SetStaticWallpaper failed: $($_.Exception.Message)"
+            }
         }
     }
 }
@@ -541,7 +587,7 @@ if (-not $SkipLockHygiene -and $cfg.lock_screen_hygiene) {
 }
 
 # 11. Lock Screen Wallpaper sync (zero-UAC after setup-phase3-admin.ps1; graceful skip otherwise)
-if (-not $SkipWallpaper -and $cfg.lock_screen) {
+if (-not $SkipWallpaper -and -not $SkipLockScreen -and $cfg.lock_screen) {
     $lsScript = Join-Path $PSScriptRoot "apply-lockscreen-theme.ps1"
     if (Test-Path -LiteralPath $lsScript) {
         if ($DryRun) {

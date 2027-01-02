@@ -86,6 +86,9 @@ namespace GlazePaletteSwitcher
         private float _progressPhase;
         private bool _shown;
         private bool _closing;
+        private bool _fadingOut;
+        private bool _hiddenForApply;
+        private readonly Stopwatch _fadeWatch = new Stopwatch();
 
         // Cached layout rects (computed on resize / paint)
         private Rectangle _searchRect;
@@ -225,6 +228,8 @@ namespace GlazePaletteSwitcher
             try { SetForegroundWindow(Handle); } catch { }
             _shown = true;
             OpenPage(_options.Page);
+            _fadingOut = false;
+            _fadeWatch.Restart();
             _fadeTimer.Start();
             _signalTimer.Start();
             _caretTimer.Start();
@@ -923,8 +928,23 @@ namespace GlazePaletteSwitcher
         {
             _borderClient.CancelPending();
             _controller.BeginApply(preset);
-            _caretTimer.Interval = 60;
-            Invalidate();
+            int originX = Left + Width / 2;
+            int originY = Top + Height / 2;
+            bool hideDuringApply = !_options.DryRun;
+            if (hideDuringApply)
+            {
+                // Hide modal immediately before switch_palette.ps1 captures the screen so
+                // the switcher window is never baked into the frozen GPU transition frame.
+                _hiddenForApply = true;
+                _fadeTimer.Stop();
+                Opacity = 0.0;
+                Hide();
+            }
+            else
+            {
+                _caretTimer.Interval = 60;
+                Invalidate();
+            }
 
             ThreadPool.QueueUserWorkItem(delegate
             {
@@ -943,6 +963,10 @@ namespace GlazePaletteSwitcher
                     sb.Append(_lightVariant ? "light" : "dark");
                     sb.Append("\" -RepoRoot \"");
                     sb.Append(_repoRoot);
+                    sb.Append("\" -OriginXY \"");
+                    sb.Append(originX);
+                    sb.Append(",");
+                    sb.Append(originY);
                     sb.Append("\"");
                     if (_options.DryRun) sb.Append(" -DryRun");
                     if (_options.SkipWallpaper) sb.Append(" -SkipWallpaper");
@@ -993,7 +1017,7 @@ namespace GlazePaletteSwitcher
                             bool exited = proc.WaitForExit(60000);
                             if (exited)
                             {
-                                Thread.Sleep(120);
+                                Thread.Sleep(30);
                             }
                             else
                             {
@@ -1046,11 +1070,18 @@ namespace GlazePaletteSwitcher
                             {
                                 _borderClient.MarkConfirmed();
                                 _controller.CompleteApplySuccess();
-                                CloseSafely();
+                                CloseImmediately();
                             }
                             else
                             {
                                 _controller.CompleteApplyFailure(errorText);
+                                if (_hiddenForApply)
+                                {
+                                    _hiddenForApply = false;
+                                    Show();
+                                    Opacity = 0.96;
+                                    try { Activate(); SetForegroundWindow(Handle); } catch { }
+                                }
                                 Invalidate();
                             }
                         });
@@ -2189,8 +2220,28 @@ namespace GlazePaletteSwitcher
 
         private void OnFadeTick(object sender, EventArgs e)
         {
-            double next = Opacity + 0.18;
-            if (next >= 0.96)
+            if (_fadingOut)
+            {
+                double tOut = Math.Min(1.0, _fadeWatch.Elapsed.TotalMilliseconds / 75.0);
+                double easedOut = 1.0 - Math.Pow(1.0 - tOut, 3.0);
+                double nextOut = 0.96 * (1.0 - easedOut);
+                if (tOut >= 1.0 || nextOut <= 0.02)
+                {
+                    Opacity = 0.0;
+                    _fadeTimer.Stop();
+                    CloseImmediately();
+                }
+                else
+                {
+                    Opacity = nextOut;
+                }
+                return;
+            }
+
+            double tIn = Math.Min(1.0, _fadeWatch.Elapsed.TotalMilliseconds / 120.0);
+            double easedIn = 1.0 - Math.Pow(1.0 - tIn, 3.0);
+            double next = 0.96 * easedIn;
+            if (tIn >= 1.0 || next >= 0.955)
             {
                 Opacity = 0.96;
                 _fadeTimer.Stop();
@@ -2214,7 +2265,24 @@ namespace GlazePaletteSwitcher
         {
             if (_closing)
                 return;
+            if (!Visible || Opacity <= 0.05)
+            {
+                CloseImmediately();
+                return;
+            }
             _closing = true;
+            _fadingOut = true;
+            if (_signalTimer != null) _signalTimer.Stop();
+            if (_caretTimer != null) _caretTimer.Stop();
+            if (_autoCloseTimer != null) _autoCloseTimer.Stop();
+            _fadeWatch.Restart();
+            if (_fadeTimer != null) _fadeTimer.Start();
+        }
+
+        private void CloseImmediately()
+        {
+            _closing = true;
+            _fadingOut = false;
             if (_fadeTimer != null) _fadeTimer.Stop();
             if (_signalTimer != null) _signalTimer.Stop();
             if (_caretTimer != null) _caretTimer.Stop();

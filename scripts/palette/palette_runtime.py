@@ -8,6 +8,7 @@ baseline palette (including ``README.md`` and the 14 showcase SVGs).
 
 from __future__ import annotations
 
+import concurrent.futures
 import hashlib
 import json
 import os
@@ -644,6 +645,11 @@ def apply_runtime(
     scoop = _scoop_dir(home_dir)
 
     include_vencord = allows_vencord(home)
+    # Pre-expand any templates that require `chezmoi execute-template` in parallel
+    # so serial subprocess startup does not stall the palette transition.
+    rendered_items: list[tuple[pt.Target, str, str, bool]] = []
+    pending_chezmoi_indices: list[int] = []
+
     for target in pt.TARGETS if targets is None else targets:
         if not include_vencord and target.rel.startswith("home/AppData/Roaming/Vencord/"):
             continue
@@ -670,7 +676,41 @@ def apply_runtime(
             rendered = render_bar(root, home, target.rel, rendered)
             rendered = prompt_styles.render(home, target.rel, rendered)
             if target.rel.endswith(".tmpl"):
-                rendered = _expand_chezmoi_template(rendered, root, home)
+                # Fast inline expansion first; defer remaining `{{` chezmoi subprocesses to parallel pool
+                home_fwd = str(home).replace("\\", "/")
+                home_esc = home_fwd.replace("/", "\\\\")
+                repo_fwd = str(root).replace("\\", "/")
+                pre = (
+                    rendered.replace(_TMPL_HOMEDIR_ESC, home_esc)
+                    .replace(_TMPL_HOMEDIR, home_fwd)
+                    .replace(_TMPL_WORKING_TREE, repo_fwd)
+                )
+                rendered = pre
+                if "{{" in rendered:
+                    pending_chezmoi_indices.append(len(rendered_items))
+            rendered_items.append((target, rendered, eol, bom))
+        except (pl.PaletteError, sc.CornerSyncError, ValueError, json.JSONDecodeError) as exc:
+            print(f"ERROR    {target.rel}: {exc}", file=sys.stderr)
+            errors += 1
+            continue
+
+    if pending_chezmoi_indices:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(pending_chezmoi_indices))) as pool:
+            futs = {
+                pool.submit(_expand_chezmoi_template, rendered_items[idx][1], root, home): idx
+                for idx in pending_chezmoi_indices
+            }
+            for fut, idx in futs.items():
+                t_obj, _, eol_i, bom_i = rendered_items[idx]
+                try:
+                    expanded = fut.result()
+                    rendered_items[idx] = (t_obj, expanded, eol_i, bom_i)
+                except (pl.PaletteError, OSError, ValueError) as exc:
+                    print(f"ERROR    {t_obj.rel}: {exc}", file=sys.stderr)
+                    errors += 1
+
+    for target, rendered, eol, bom in rendered_items:
+        try:
             if corner_style == "square" and target.rel in corner_by_rel:
                 rendered = corner_by_rel[target.rel].render(rendered, "square")
         except (pl.PaletteError, sc.CornerSyncError, ValueError, json.JSONDecodeError) as exc:
@@ -909,6 +949,12 @@ def filter_non_local_drift(
             genuine.append(raw.strip())
             continue
 
+        # Fast-path: if $HOME still matches the exact SHA-256 written by our last runtime overlay,
+        # skip expensive template rendering — the diff came from a repo edit, not a manual $HOME edit.
+        recorded_digest = recorded_hashes.get(norm_low)
+        if recorded_digest is not None and _hash_normalized_text(disk_text) == recorded_digest:
+            continue
+
         try:
             expected = _render_expected_home_file(
                 root, home_dir, norm_low, preset_path, palette, corner_style,
@@ -925,15 +971,83 @@ def filter_non_local_drift(
         if disk_text == expected:
             continue
 
-        # If $HOME still matches the exact SHA-256 written by our last runtime overlay,
-        # the diff came from a repo edit (pending apply), NOT a manual $HOME edit.
-        recorded_digest = recorded_hashes.get(norm_low)
-        if recorded_digest is not None and _hash_normalized_text(disk_text) == recorded_digest:
-            continue
-
         genuine.append(raw.strip())
 
     return genuine
+
+
+def prepare_switch(
+    root: Path,
+    home_dir: Path,
+    target_preset: str,
+    *,
+    variant: str | None = None,
+    local_overrides_path: Path | None = None,
+    check_drift: bool = True,
+) -> dict[str, Any]:
+    """Single-process fast pre-flight + metadata resolver for live palette switches (~30-60ms).
+
+    Avoids scanning the entire $HOME via `chezmoi status` when runtime-hashes.json is present,
+    while still verifying every palette-managed file against its recorded SHA-256 (falling back
+    to exact expected render only if a file's hash differs).
+    """
+    target_path = resolve_preset_path(root, target_preset, home_dir=home_dir)
+    effective_variant = variant.strip().lower() if isinstance(variant, str) and variant.strip() else load_local_variant(home_dir)
+    if effective_variant not in pl.APPEARANCES:
+        raise pl.PaletteError(f"invalid variant: {variant!r}")
+    target_palette = pl.load_palette(target_path, variant=effective_variant)
+    wp_meta = pl.load_preset_metadata(
+        target_path,
+        local_overrides_path=str(local_overrides_path) if local_overrides_path else None,
+    )["wallpaper"]
+
+    conflicts: list[str] = []
+    if check_drift:
+        # Validate current local state (raises PaletteError if palette.local.json is corrupt)
+        active_preset_path, _ = resolve_active_preset_path(root, home_dir)
+        active_variant = load_local_variant(home_dir)
+        recorded_hashes = load_runtime_hashes(home_dir)
+
+        managed_rels: list[str] = [".config/colors/palette.yaml"]
+        include_vencord = allows_vencord(home_dir)
+        for t in pt.TARGETS:
+            if not include_vencord and t.rel.startswith("home/AppData/Roaming/Vencord/"):
+                continue
+            hr = _home_relative_path(t.rel)
+            if hr is not None:
+                managed_rels.append(hr)
+        for ide_rel in IDE_SETTINGS_TMPL_RELS:
+            hr = _home_relative_path(ide_rel)
+            if hr is not None:
+                managed_rels.append(hr)
+
+        suspect: list[str] = []
+        for rel in dict.fromkeys(managed_rels):
+            norm_low = rel.lower()
+            disk_path = home_dir.joinpath(*rel.split("/"))
+            if not disk_path.is_file():
+                continue
+            rec = recorded_hashes.get(norm_low)
+            if rec is not None:
+                try:
+                    disk_text, _, _ = pt.read_text_preserve(disk_path)
+                    if _hash_normalized_text(disk_text) == rec:
+                        continue
+                except OSError:
+                    pass
+            suspect.append(rel)
+
+        if suspect:
+            # Verify only suspect files via full expected render
+            _ = (active_preset_path, active_variant)
+            conflicts = filter_non_local_drift(root, home_dir, suspect, palette_only=True)
+
+    return {
+        "conflicts": conflicts,
+        "accent_rose": target_palette["accent"]["rose"],
+        "appearance": target_palette.get("appearance", "dark"),
+        "wallpaper": wp_meta,
+    }
 
 
 def classify_chezmoi_status(root: Path, home_dir: Path, status_lines: list[str]) -> dict[str, list[str]]:

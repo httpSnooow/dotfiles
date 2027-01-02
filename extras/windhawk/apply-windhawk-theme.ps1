@@ -356,7 +356,47 @@ if ($DryRun) {
 $appliedCount = 0
 $skippedCount = 0
 $warnCount = 0
+$promptApproverLaunched = $false
 $canaryHistory = New-Object System.Collections.Generic.List[object]
+
+function Start-WindhawkPromptApprover {
+    if ($script:promptApproverLaunched -or -not $rootInfo.IsHklm -or $NoAutoApprovePrompts) { return }
+    $script:promptApproverLaunched = $true
+    $nativeExe = Join-Path $env:USERPROFILE ".glzr\wallpaper-transition\glazewm-wallpaper-transition.exe"
+    if (Test-Path -LiteralPath $nativeExe) {
+        try {
+            $nativeArgs = @(
+                "--mode", "approve-windhawk",
+                "--timeout", "$PromptWatchSeconds",
+                "--poll", "20"
+            )
+            Start-Process -FilePath $nativeExe -ArgumentList $nativeArgs -WindowStyle Hidden
+            Write-Output "OK: Windhawk native prompt auto-approver launched (timeout=${PromptWatchSeconds}s)"
+            return
+        } catch {
+            Write-Output "WARN: Native Windhawk prompt auto-approver failed, falling back to PS1: $($_.Exception.Message)"
+        }
+    }
+    $approverScript = Join-Path $PSScriptRoot "approve-windhawk-prompts.ps1"
+    if (Test-Path -LiteralPath $approverScript) {
+        try {
+            $psExe = (Get-Command powershell.exe -ErrorAction SilentlyContinue).Source
+            if (-not $psExe) { $psExe = "powershell.exe" }
+            $approverArgs = @(
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy", "Bypass",
+                "-WindowStyle", "Hidden",
+                "-File", "`"$approverScript`"",
+                "-TimeoutSeconds", "$PromptWatchSeconds"
+            )
+            Start-Process -FilePath $psExe -ArgumentList ($approverArgs -join " ") -WindowStyle Hidden
+            Write-Output "OK: Windhawk prompt auto-approver launched (timeout=${PromptWatchSeconds}s)"
+        } catch {
+            Write-Output "WARN: Could not launch Windhawk prompt auto-approver: $($_.Exception.Message)"
+        }
+    }
+}
 
 $rwValueRights = [System.Security.AccessControl.RegistryRights]::QueryValues `
     -bor [System.Security.AccessControl.RegistryRights]::SetValue
@@ -477,6 +517,12 @@ foreach ($m in $targetMods) {
             $expBefore = Get-ProcessPidSet "explorer"
         }
 
+        # Launch prompt auto-approver BEFORE mutating HKLM so the watcher is already active
+        # and polling before Windhawk opens any confirmation TaskDialog.
+        if (-not $promptApproverLaunched) {
+            Start-WindhawkPromptApprover
+        }
+
         # Write values + prune stale indexed entries + bump SettingsChangeTime
         foreach ($entry in $desired.GetEnumerator()) {
             $settingsKey.SetValue($entry.Key, $entry.Value.Value, $entry.Value.Kind)
@@ -545,28 +591,8 @@ foreach ($m in $targetMods) {
     }
 }
 
-if ($appliedCount -gt 0 -and $rootInfo.IsHklm -and -not $NoAutoApprovePrompts) {
-    $approverScript = Join-Path $PSScriptRoot "approve-windhawk-prompts.ps1"
-    if (Test-Path -LiteralPath $approverScript) {
-        try {
-            $psExe = (Get-Command powershell.exe -ErrorAction SilentlyContinue).Source
-            if (-not $psExe) { $psExe = "powershell.exe" }
-            $approverArgs = @(
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy", "Bypass",
-                "-WindowStyle", "Hidden",
-                "-File", "`"$approverScript`"",
-                "-TimeoutSeconds", "$PromptWatchSeconds"
-            )
-            # ShellExecuteEx (default UseShellExecute=$true) avoids inheriting stdout/stderr
-            # pipes so switch_palette.ps1 and palette-switcher never block waiting for the watcher.
-            Start-Process -FilePath $psExe -ArgumentList ($approverArgs -join " ") -WindowStyle Hidden
-            Write-Output "OK: Windhawk prompt auto-approver launched (timeout=${PromptWatchSeconds}s)"
-        } catch {
-            Write-Output "WARN: Could not launch Windhawk prompt auto-approver: $($_.Exception.Message)"
-        }
-    }
+if ($appliedCount -gt 0 -and -not $promptApproverLaunched) {
+    Start-WindhawkPromptApprover
 }
 
 Write-Output "OK: Windhawk theme sync finished (applied=$appliedCount skipped=$skippedCount warnings=$warnCount)"

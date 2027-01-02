@@ -2,7 +2,8 @@
 <#
 .SYNOPSIS
     Out-of-git safe-mode palette switcher orchestrator:
-    pre-flight drift check -> sync_palette.py --set --apply-runtime -> surgical hot-reload -> Wallpaper Engine.
+    fast pre-flight -> multi-monitor Hyprland GPU reveal freeze -> parallel Wallpaper Engine + sync_palette.py
+    -> fast visual reloads -> atomic GPU circular reveal -> detached OS/Windhawk/Flow/bat background sync.
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Preset,
@@ -12,6 +13,7 @@ param(
     [string]$LocalWallpapersPath = "",
     [string]$WallpaperEngineExe = "",
     [string]$WorkshopDir = "",
+    [string]$OriginXY = "",
     [switch]$Force,
     [switch]$SkipWallpaper,
     [switch]$SkipFlowRestart,
@@ -204,11 +206,134 @@ print(json.dumps(meta["wallpaper"], ensure_ascii=True))
     }
 }
 
+function Invoke-WallpaperEngineDispatch {
+    param(
+        $WpConfig,
+        [string]$ExplicitWeExe,
+        [string]$ExplicitWsDir,
+        [switch]$IsDryRun
+    )
+    if (-not $WpConfig) { return }
+    $hasMonitors = $false
+    $monProps = @()
+    if ($WpConfig.monitors) {
+        $monProps = @($WpConfig.monitors.PSObject.Properties)
+        $hasMonitors = $monProps.Count -gt 0
+    }
+    $hasBinding = ($WpConfig.profile -or $WpConfig.playlist -or $hasMonitors -or $WpConfig.file)
+    if (-not $hasBinding) { return }
+
+    $weExe = Resolve-WallpaperEngineExe $ExplicitWeExe
+    $wsDir = Resolve-WorkshopDir $ExplicitWsDir
+    if (-not (Test-Path -LiteralPath $weExe)) {
+        Write-Output "WARN: Wallpaper Engine executable not found at $weExe; skipping wallpaper switch."
+        return
+    }
+
+    $weCalls = New-Object System.Collections.Generic.List[object]
+    if ($WpConfig.profile) {
+        $weCalls.Add(@("-control", "openProfile", "-profile", [string]$WpConfig.profile))
+    } elseif ($WpConfig.playlist) {
+        $weCalls.Add(@("-control", "openPlaylist", "-playlist", [string]$WpConfig.playlist))
+    } elseif ($hasMonitors) {
+        foreach ($prop in $monProps) {
+            $resolved = Resolve-WallpaperTarget ([string]$prop.Value) $wsDir
+            if (-not (Test-Path -LiteralPath $resolved)) {
+                Write-Output "WARN: Wallpaper target not found for monitor $($prop.Name): $resolved"
+                continue
+            }
+            $weCalls.Add(@("-control", "openWallpaper", "-file", $resolved, "-monitor", [string]$prop.Name))
+        }
+    } elseif ($WpConfig.file) {
+        $resolved = Resolve-WallpaperTarget ([string]$WpConfig.file) $wsDir
+        if (-not (Test-Path -LiteralPath $resolved)) {
+            Write-Output "WARN: Wallpaper target not found: $resolved"
+        } else {
+            $weCalls.Add(@("-control", "openWallpaper", "-file", $resolved))
+        }
+    }
+
+    $weDir = Split-Path -Parent $weExe
+    if (-not $IsDryRun -and $weCalls.Count -gt 0) {
+        # Ensure Wallpaper Engine daemon is running cleanly before sending -control IPC
+        if (@(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue).Count -eq 0) {
+            try {
+                Start-Process -FilePath $weExe -WorkingDirectory $weDir -WindowStyle Hidden
+                Start-Sleep -Milliseconds 1000
+            } catch {
+            }
+        }
+    }
+    foreach ($callArgs in $weCalls) {
+        $formatted = ($callArgs | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join " "
+        if ($IsDryRun) {
+            Write-Output "DRY-RUN WALLPAPER: `"$weExe`" $formatted"
+        } else {
+            # Use Start-Process (ShellExecuteEx, no inherited stdout/stderr pipe handles) so
+            # launching wallpaper64.exe never holds switch_palette.ps1 pipes open.
+            try {
+                Start-Process -FilePath $weExe -ArgumentList $formatted -WorkingDirectory $weDir -WindowStyle Hidden
+                if ($weCalls.Count -gt 1) {
+                    Start-Sleep -Milliseconds 120
+                }
+            } catch {
+                Write-Output "WARN: Wallpaper Engine command failed: $($_.Exception.Message)"
+            }
+        }
+    }
+}
+
 $syncScript = Join-Path $RepoRoot "scripts\sync_palette.py"
 $runtimeSyncDir = Join-Path $effectiveLocalApp "chezmoi-theme-sync"
+$isSandbox = [bool]$HomeDir
+$defaultRepo = Join-Path $effectiveHome ".local\share\chezmoi"
+$isLiveRepo = $false
+if (-not $isSandbox -and (Test-Path -LiteralPath $defaultRepo)) {
+    try {
+        $normRepo = [System.IO.Path]::GetFullPath($RepoRoot).TrimEnd('\')
+        $normDef = [System.IO.Path]::GetFullPath($defaultRepo).TrimEnd('\')
+        $isLiveRepo = $normRepo.Equals($normDef, [System.StringComparison]::OrdinalIgnoreCase)
+    } catch {
+        $isLiveRepo = $false
+    }
+}
+$runtimeHashesFile = Join-Path $runtimeSyncDir "runtime-hashes.json"
+$useFastLivePath = (-not $DryRun) -and $isLiveRepo -and (Test-Path -LiteralPath $runtimeHashesFile) -and (Test-Path -LiteralPath $syncScript)
+$transitionExe = Join-Path $effectiveHome ".glzr\wallpaper-transition\glazewm-wallpaper-transition.exe"
+$wantTransition = (-not $DryRun) -and (-not $isSandbox) -and (-not $NoTransition) -and (Test-Path -LiteralPath $transitionExe)
+$useAsyncBackgroundPhase = $useFastLivePath -and $wantTransition -and (-not $SkipWallpaper)
 
 $mutex = New-Object System.Threading.Mutex($false, "Local\GlazeWMPaletteSwitch_ApplyLock")
 $hasLock = $false
+$transitionStarted = $false
+$transitionSignaled = $false
+$readyEv = $null
+$revealEv = $null
+
+function Signal-TransitionReveal {
+    if (-not $script:transitionStarted -or $script:transitionSignaled) { return }
+    $script:transitionSignaled = $true
+    if ($null -ne $script:revealEv) {
+        try {
+            [void]$script:revealEv.Set()
+            return
+        } catch {
+        }
+    }
+    try {
+        $ev = [System.Threading.EventWaitHandle]::OpenExisting("Local\GlazeWMWallpaperTransition_Reveal")
+        try { [void]$ev.Set() } finally { $ev.Dispose() }
+        return
+    } catch {
+    }
+    if ($transitionExe -and (Test-Path -LiteralPath $transitionExe)) {
+        try {
+            Start-Process -FilePath $transitionExe -ArgumentList @("--signal-reveal") -WindowStyle Hidden
+        } catch {
+        }
+    }
+}
+
 try {
     try {
         $hasLock = $mutex.WaitOne(15000)
@@ -220,8 +345,33 @@ try {
         exit 1
     }
 
-    # Step 2: Safe-mode pre-flight drift check (ignores pure local palette/corner overlays)
-    if (-not $Force) {
+    $targetAccentRose = ""
+    $preloadedWp = $null
+    $wallpaperDispatchedEarly = $false
+
+    # Step 2: Safe-mode pre-flight drift check
+    if ($useFastLivePath) {
+        # Ultra-fast single-process Python pre-flight (~40-150ms vs 1.7s chezmoi status + re-render)
+        $prepArgs = @($syncScript, "--root", $RepoRoot, "--prepare-switch", $presetStem, "--overrides", $LocalWallpapersPath)
+        if ($Variant) { $prepArgs += @("--variant", $Variant) }
+        if ($Force) { $prepArgs += "--skip-drift" }
+        $prepRes = Invoke-NativeSeparate -Exe "python" -Arguments $prepArgs
+        if ($prepRes.ExitCode -ne 0) {
+            $pErr = if ($prepRes.Stderr.Trim()) { $prepRes.Stderr.Trim() } else { $prepRes.Stdout.Trim() }
+            [Console]::Error.WriteLine("sync_palette.py --prepare-switch failed: $pErr")
+            exit 1
+        }
+        $prepObj = $prepRes.Stdout.Trim() | ConvertFrom-Json
+        $conflicts = @($prepObj.conflicts)
+        if (-not $Force -and $conflicts.Count -gt 0) {
+            $sample = ($conflicts | Select-Object -First 5) -join ", "
+            $extra = if ($conflicts.Count -gt 5) { " (+$($conflicts.Count - 5) more)" } else { "" }
+            [Console]::Error.WriteLine("Conflito local no `$HOME (rode 'chezmoi diff' ou use -Force): $sample$extra")
+            exit 2
+        }
+        if ($prepObj.accent_rose) { $targetAccentRose = [string]$prepObj.accent_rose }
+        if ($prepObj.wallpaper) { $preloadedWp = $prepObj.wallpaper }
+    } elseif (-not $Force) {
         if ($DryRun) {
             Write-Output "DRY-RUN PREFLIGHT: chezmoi status --exclude scripts"
         }
@@ -268,6 +418,37 @@ try {
         }
     }
 
+    # Step 2.5: Freeze ALL monitors with Hyprland GPU circular-reveal overlay BEFORE mutating any config file
+    if ($wantTransition) {
+        try {
+            $readyEv = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::ManualReset, "Local\GlazeWMWallpaperTransition_Ready")
+            $revealEv = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::ManualReset, "Local\GlazeWMWallpaperTransition_Reveal")
+            [void]$readyEv.Reset()
+            [void]$revealEv.Reset()
+
+            $trArgs = @("--mode", "screen-reveal", "--duration", "540", "--hold-timeout", "6000", "--feather", "56")
+            if ($OriginXY) {
+                $trArgs += @("--origin-xy", $OriginXY)
+            } else {
+                $trArgs += @("--origin", "center")
+            }
+            if ($targetAccentRose) {
+                $trArgs += @("--accent", $targetAccentRose)
+            }
+            Start-Process -FilePath $transitionExe -ArgumentList $trArgs -WindowStyle Hidden
+            $transitionStarted = $true
+            # Wait deterministically until BOTH monitors are captured and committed on GPU
+            [void]$readyEv.WaitOne(1500)
+        } catch {
+        }
+    }
+
+    # Early Wallpaper Engine dispatch (runs in parallel with sync_palette.py under the frozen GPU overlay!)
+    if (-not $DryRun -and -not $SkipWallpaper -and $preloadedWp) {
+        Invoke-WallpaperEngineDispatch -WpConfig $preloadedWp -ExplicitWeExe $WallpaperEngineExe -ExplicitWsDir $WorkshopDir
+        $wallpaperDispatchedEarly = $true
+    }
+
     # Step 3: Out-of-git runtime palette apply (single-pass composed with corners.local.json; zero repo writes)
     $syncArgs = @($syncScript, "--root", $RepoRoot)
     if ($HomeDir) {
@@ -278,6 +459,10 @@ try {
         $syncArgs += @("--variant", $Variant)
     }
     $syncArgs += @("--apply-runtime")
+    if ($useAsyncBackgroundPhase) {
+        # Skip blocking `bat cache --build` (590ms); rebuilt in detached Phase 2
+        $syncArgs += "--files-only"
+    }
     $variantFlag = if ($Variant) { " --variant $Variant" } else { "" }
     if ($DryRun) {
         Write-Output "DRY-RUN SYNC: python `"$syncScript`" --root `"$RepoRoot`" --set $presetStem$variantFlag --apply-runtime"
@@ -289,29 +474,18 @@ try {
         }
     }
 
-    # Skip live desktop process reloads when running in an isolated -HomeDir sandbox
-    $isSandbox = [bool]$HomeDir
-
-    # Step 4b: Start DirectComposition screen-fade overlay (swww-style smooth crossfade masking theme reloads)
-    $transitionExe = Join-Path $effectiveHome ".glzr\wallpaper-transition\glazewm-wallpaper-transition.exe"
-    $transitionStarted = $false
-    if (-not $DryRun -and -not $isSandbox -and -not $NoTransition -and (Test-Path -LiteralPath $transitionExe)) {
-        try {
-            Start-Process -FilePath $transitionExe -ArgumentList @("--mode", "screen-fade", "--duration", "260", "--hold-timeout", "2400") -WindowStyle Hidden
-            $transitionStarted = $true
-            Start-Sleep -Milliseconds 120
-        } catch {
-        }
-    }
-
     # Step 5: tacky-borders IPC reload
     $tbExe = Join-Path $effectiveHome ".glzr\tacky-borders\tacky-borders.exe"
     if ($DryRun) {
         Write-Output "DRY-RUN RELOAD: tacky-borders.exe reload"
     } elseif (-not $isSandbox -and (Test-Path -LiteralPath $tbExe) -and (Get-Process -Name "tacky-borders" -ErrorAction SilentlyContinue)) {
-        $tbRes = Invoke-Native -Exe $tbExe -Arguments @("reload")
-        if ($tbRes.ExitCode -ne 0) {
-            Write-Output "WARN: tacky-borders reload failed: $($tbRes.Output)"
+        if ($useAsyncBackgroundPhase) {
+            try { Start-Process -FilePath $tbExe -ArgumentList @("reload") -WindowStyle Hidden } catch {}
+        } else {
+            $tbRes = Invoke-Native -Exe $tbExe -Arguments @("reload")
+            if ($tbRes.ExitCode -ne 0) {
+                Write-Output "WARN: tacky-borders reload failed: $($tbRes.Output)"
+            }
         }
     }
 
@@ -321,9 +495,13 @@ try {
     } elseif (-not $isSandbox -and (Get-Process -Name "glazewm" -ErrorAction SilentlyContinue)) {
         $glazeCmd = Get-Command glazewm -ErrorAction SilentlyContinue
         if ($glazeCmd) {
-            $gRes = Invoke-Native -Exe $glazeCmd.Source -Arguments @("command", "wm-reload-config")
-            if ($gRes.ExitCode -ne 0) {
-                Write-Output "WARN: glazewm wm-reload-config failed: $($gRes.Output)"
+            if ($useAsyncBackgroundPhase) {
+                try { Start-Process -FilePath $glazeCmd.Source -ArgumentList @("command", "wm-reload-config") -WindowStyle Hidden } catch {}
+            } else {
+                $gRes = Invoke-Native -Exe $glazeCmd.Source -Arguments @("command", "wm-reload-config")
+                if ($gRes.ExitCode -ne 0) {
+                    Write-Output "WARN: glazewm wm-reload-config failed: $($gRes.Output)"
+                }
             }
         }
     }
@@ -347,7 +525,6 @@ try {
                     if (Get-Process -Name "glazewm-window-animations" -ErrorAction SilentlyContinue) {
                         Stop-Process -Name "glazewm-window-animations" -Force -ErrorAction SilentlyContinue
                     }
-                    # Allow OS to release single-instance kernel mutex before respawning
                     Start-Sleep -Milliseconds 150
                 }
                 Start-Process -FilePath $winAnimExe -WindowStyle Hidden
@@ -356,6 +533,79 @@ try {
             }
         }
     }
+
+    # Fast CopyQ reload before reveal when interactive
+    if ($useAsyncBackgroundPhase) {
+        if (-not (Test-IsElevated) -and (Get-Process -Name "copyq" -ErrorAction SilentlyContinue)) {
+            try {
+                $scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $effectiveHome "scoop" }
+                $copyqExe = Join-Path $scoopRoot "apps\copyq\current\copyq.exe"
+                $copyqIni = Join-Path $effectiveHome ".config\copyq\rose-pine-nebula.ini"
+                if ((Test-Path -LiteralPath $copyqExe) -and (Test-Path -LiteralPath $copyqIni)) {
+                    Start-Process -FilePath $copyqExe -ArgumentList @("eval", "loadTheme(arguments[1])", "--", $copyqIni) -WindowStyle Hidden
+                }
+            } catch {}
+        }
+
+        # Allow WezTerm, YASB, Antigravity CLI, and Wallpaper Engine to finish painting the new frame behind the frozen overlay
+        Start-Sleep -Milliseconds 260
+
+        # Atomic Hyprland GPU circular reveal across ALL monitors!
+        Signal-TransitionReveal
+
+        # Phase 2 (Detached background post-reveal): Windows Theme, Windhawk (with native pre-launched auto-approver), Flow Launcher, CopyQ geom, bat cache
+        $postScript = Join-Path $runtimeSyncDir "post-switch-phase2.ps1"
+        $wtScript = Join-Path $RepoRoot "extras\windows-themes\apply-windows-theme.ps1"
+        $wtCfg = Join-Path $runtimeSyncDir "windows-theme.runtime.json"
+        $wtTheme = Join-Path $runtimeSyncDir "Custom.runtime.theme"
+        $whScript = Join-Path $RepoRoot "extras\windhawk\apply-windhawk-theme.ps1"
+        $whCfg = Join-Path $runtimeSyncDir "windhawk-theme.runtime.json"
+        $flowExe = Join-Path $effectiveHome "scoop\apps\flow-launcher\current\Flow.Launcher.exe"
+        $geomExe = Join-Path $effectiveLocalApp "copyq-nebula\copyq-geom.exe"
+
+        $bgLines = New-Object System.Collections.Generic.List[string]
+        $bgLines.Add('$ErrorActionPreference = "Continue"')
+        $bgLines.Add('$m = New-Object System.Threading.Mutex($false, "Local\GlazeWMPaletteSwitch_Phase2Lock")')
+        $bgLines.Add('$got = $false; try { $got = $m.WaitOne(15000) } catch [System.Threading.AbandonedMutexException] { $got = $true }')
+        $bgLines.Add('try {')
+        $bgLines.Add('  if (-not $got) { exit 0 }')
+        if (-not $SkipWindowsTheme -and (Test-Path -LiteralPath $wtScript) -and (Test-Path -LiteralPath $wtCfg)) {
+            $ub = if ($UseBaseVisualStyle) { " -UseBaseVisualStyle" } else { "" }
+            $bgLines.Add("  & `"$wtScript`" -ConfigPath `"$wtCfg`" -ThemePath `"$wtTheme`" -RepoRoot `"$RepoRoot`"$ub *>&1 | Out-Null")
+        }
+        if (-not $SkipWindhawkTheme -and (Test-Path -LiteralPath $whScript) -and (Test-Path -LiteralPath $whCfg)) {
+            $na = if ($NoAutoApproveWindhawkPrompts) { " -NoAutoApprovePrompts" } else { "" }
+            $bgLines.Add("  & `"$whScript`" -ConfigPath `"$whCfg`"$na *>&1 | Out-Null")
+        }
+        if (-not $SkipFlowRestart -and (Test-Path -LiteralPath $flowExe)) {
+            $bgLines.Add('  if (Get-Process -Name "Flow.Launcher" -ErrorAction SilentlyContinue) {')
+            $bgLines.Add('    Stop-Process -Name "Flow.Launcher" -Force -ErrorAction SilentlyContinue')
+            $bgLines.Add('    Start-Sleep -Milliseconds 180')
+            $bgLines.Add("    Start-Process -FilePath `"$flowExe`" -WindowStyle Minimized")
+            $bgLines.Add('  }')
+        }
+        if (Test-Path -LiteralPath $geomExe) {
+            $bgLines.Add("  if (Get-Process -Name 'copyq' -ErrorAction SilentlyContinue) { & `"$geomExe`" 640 460 *>&1 | Out-Null }")
+        }
+        $bgLines.Add("  `$bat = Get-Command bat -ErrorAction SilentlyContinue; if (`$bat) { `$env:BAT_CONFIG_DIR = `"$effectiveHome\.config\bat`"; & `$bat.Source cache --build *>&1 | Out-Null }")
+        $bgLines.Add('} finally { if ($got) { try { $m.ReleaseMutex() } catch {} }; $m.Dispose() }')
+
+        try {
+            New-Item -ItemType Directory -Force -Path $runtimeSyncDir | Out-Null
+            Set-Content -LiteralPath $postScript -Value ($bgLines -join "`r`n") -Encoding UTF8
+            $psExe = (Get-Command pwsh.exe -ErrorAction SilentlyContinue).Source
+            if (-not $psExe) { $psExe = (Get-Command powershell.exe -ErrorAction SilentlyContinue).Source }
+            if (-not $psExe) { $psExe = "powershell.exe" }
+            Start-Process -FilePath $psExe -ArgumentList @("-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", "`"$postScript`"") -WindowStyle Hidden
+        } catch {
+            Write-Output "WARN: Phase 2 background sync dispatch failed: $($_.Exception.Message)"
+        }
+
+        Write-Output "OK: switched palette to $presetStem"
+        exit 0
+    }
+
+    # --- Synchronous path (DryRun, Sandbox, -NoTransition, -SkipWallpaper, or custom RepoRoot tests) ---
 
     # Step 8: Flow Launcher background restart (reloads XAML theme without stealing focus)
     if (-not $SkipFlowRestart) {
@@ -478,8 +728,8 @@ try {
     }
 
     # Step 9: Wallpaper Engine CLI dispatch
-    if (-not $SkipWallpaper) {
-        $wp = Get-EffectiveWallpaperConfig -repo $RepoRoot -presetFile $presetPath -overridesFile $LocalWallpapersPath
+    if (-not $SkipWallpaper -and -not $wallpaperDispatchedEarly) {
+        $wp = if ($preloadedWp) { $preloadedWp } else { Get-EffectiveWallpaperConfig -repo $RepoRoot -presetFile $presetPath -overridesFile $LocalWallpapersPath }
         $hasMonitors = $false
         $monProps = @()
         if ($wp -and $wp.monitors) {
@@ -487,7 +737,6 @@ try {
             $hasMonitors = $monProps.Count -gt 0
         }
         $hasBinding = ($wp -and ($wp.profile -or $wp.playlist -or $hasMonitors -or $wp.file))
-
         if ($hasBinding) {
             $weExe = Resolve-WallpaperEngineExe $WallpaperEngineExe
             $wsDir = Resolve-WorkshopDir $WorkshopDir
@@ -516,17 +765,12 @@ try {
                         $weCalls.Add(@("-control", "openWallpaper", "-file", $resolved))
                     }
                 }
-
                 $weDir = Split-Path -Parent $weExe
-                if (-not $DryRun -and $weCalls.Count -gt 0) {
-                    # Ensure Wallpaper Engine daemon is running cleanly before sending -control IPC
-                    # (invoking -control when WE is stopped spawns a broken daemon process).
-                    if (@(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue).Count -eq 0) {
-                        try {
-                            Start-Process -FilePath $weExe -WorkingDirectory $weDir -WindowStyle Hidden
-                            Start-Sleep -Milliseconds 1000
-                        } catch {
-                        }
+                if (-not $DryRun -and $weCalls.Count -gt 0 -and @(Get-Process -Name "wallpaper64", "wallpaper32" -ErrorAction SilentlyContinue).Count -eq 0) {
+                    try {
+                        Start-Process -FilePath $weExe -WorkingDirectory $weDir -WindowStyle Hidden
+                        Start-Sleep -Milliseconds 1000
+                    } catch {
                     }
                 }
                 foreach ($callArgs in $weCalls) {
@@ -534,13 +778,9 @@ try {
                     if ($DryRun) {
                         Write-Output "DRY-RUN WALLPAPER: `"$weExe`" $formatted"
                     } else {
-                        # Use Start-Process (ShellExecuteEx, no inherited stdout/stderr pipe handles) so
-                        # launching wallpaper64.exe never holds switch_palette.ps1 pipes open.
                         try {
                             Start-Process -FilePath $weExe -ArgumentList $formatted -WorkingDirectory $weDir -WindowStyle Hidden
-                            if ($weCalls.Count -gt 1) {
-                                Start-Sleep -Milliseconds 150
-                            }
+                            if ($weCalls.Count -gt 1) { Start-Sleep -Milliseconds 120 }
                         } catch {
                             Write-Output "WARN: Wallpaper Engine command failed: $($_.Exception.Message)"
                         }
@@ -550,22 +790,14 @@ try {
         }
     }
 
-    if ($transitionStarted -and (Test-Path -LiteralPath $transitionExe)) {
-        try {
-            Start-Process -FilePath $transitionExe -ArgumentList @("--signal-reveal") -WindowStyle Hidden
-        } catch {
-        }
-    }
+    Signal-TransitionReveal
 
     Write-Output "OK: switched palette to $presetStem"
     exit 0
 } finally {
-    if ($transitionStarted -and $transitionExe -and (Test-Path -LiteralPath $transitionExe)) {
-        try {
-            Start-Process -FilePath $transitionExe -ArgumentList @("--signal-reveal") -WindowStyle Hidden
-        } catch {
-        }
-    }
+    Signal-TransitionReveal
+    if ($null -ne $readyEv) { try { $readyEv.Dispose() } catch {} }
+    if ($null -ne $revealEv) { try { $revealEv.Dispose() } catch {} }
     if ($hasLock) {
         try { $mutex.ReleaseMutex() } catch {}
     }

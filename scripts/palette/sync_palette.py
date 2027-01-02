@@ -73,6 +73,13 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
         action="store_true",
         help="read `chezmoi status` lines from stdin and output JSON {conflicts, pending}",
     )
+    mode.add_argument(
+        "--prepare-switch",
+        metavar="PRESET",
+        help="fast single-process pre-flight drift check + accent/wallpaper metadata JSON",
+    )
+    ap.add_argument("--overrides", type=Path, default=None, help="optional wallpapers.local.json path for --prepare-switch")
+    ap.add_argument("--skip-drift", action="store_true", help="skip local drift check in --prepare-switch")
     ap.add_argument("--auto-derived", action="store_true", help="preview with derived_mode=auto (only with --diff)")
     ap.add_argument("--respec", metavar="REL", help="regenerate the color spec of a target after a color was added/removed")
     ap.add_argument("--list-presets", action="store_true", help="list available presets under home/dot_config/colors/palettes/")
@@ -125,6 +132,22 @@ def main(argv: list[str] | None = None, targets: list[pt.Target] | None = None) 
             print(f"palette error: {exc}", file=sys.stderr)
             return 1
         print(json.dumps(classified, ensure_ascii=True))
+        return 0
+
+    if args.prepare_switch:
+        try:
+            info = pr.prepare_switch(
+                root,
+                home_override or Path.home(),
+                args.prepare_switch,
+                variant=args.variant,
+                local_overrides_path=args.overrides,
+                check_drift=not args.skip_drift,
+            )
+        except pl.PaletteError as exc:
+            print(f"palette error: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(info, ensure_ascii=True))
         return 0
 
     if args.list_presets:

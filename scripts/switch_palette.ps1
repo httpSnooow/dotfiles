@@ -7,6 +7,7 @@ param(
     [string]$LocalWallpapersPath = "",
     [string]$WallpaperEngineExe = "",
     [string]$WorkshopDir = "",
+    [string]$OriginXY = "",
     [switch]$Force,
     [switch]$SkipWallpaper,
     [switch]$SkipFlowRestart,
