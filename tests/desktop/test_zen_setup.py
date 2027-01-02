@@ -192,9 +192,9 @@ def test_zen_custom_keys_and_vimium_stack_engines():
     assert vimium_c["waitForEnter"] is False
     assert vimium_c["mouseReachable"] is False
     assert vimium_c["linkHintCharacters"] == "fjdkslagh"
-    assert "map f LinkHints.activate useFilter=true" in vimium_c["keyMappings"]
+    assert "map f LinkHints.activate useFilter=true evenIf=17" in vimium_c["keyMappings"]
     assert "excludeOnHost=" in vimium_c["keyMappings"]
-    assert "map s LinkHints.activate useFilter=false" in vimium_c["keyMappings"]
+    assert "map s LinkHints.activate useFilter=false evenIf=17" in vimium_c["keyMappings"]
     assert "map , visitPreviousTab" in vimium_c["keyMappings"]
     assert "unmap '" in vimium_c["keyMappings"]
     assert "/* #omni */" in vimium_c["userDefinedCss"]
