@@ -50,7 +50,7 @@ namespace GlazeInactiveDim
             get { lock (_lock) { return _suppressed.Count; } }
         }
 
-        public void Reconcile(List<DimWindowNode> visibleWindows, bool hideNativeBorders)
+        public void Reconcile(List<DimWindowNode> managedWindows, bool hideNativeBorders)
         {
             lock (_lock)
             {
@@ -64,13 +64,13 @@ namespace GlazeInactiveDim
                 }
 
                 PruneDeadUnlocked();
-                if (visibleWindows == null)
+                if (managedWindows == null)
                     return;
 
-                for (int i = 0; i < visibleWindows.Count; i++)
+                for (int i = 0; i < managedWindows.Count; i++)
                 {
-                    DimWindowNode w = visibleWindows[i];
-                    if (w == null || w.Handle == IntPtr.Zero || !w.IsShown || w.IsMinimized || w.IsFullscreen)
+                    DimWindowNode w = managedWindows[i];
+                    if (w == null || w.Handle == IntPtr.Zero || w.IsMinimized || w.IsFullscreen)
                         continue;
                     if (!_backend.IsWindow(w.Handle))
                         continue;

@@ -114,6 +114,66 @@ namespace GlazeWindowAnimations
             };
         }
 
+        public static string DefaultFocusOptionsPath
+        {
+            get
+            {
+                return Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    ".config",
+                    "focus.local.json");
+            }
+        }
+
+        public AnimationConfig WithFocusBorders(bool focusBordersEnabled)
+        {
+            AnimationConfig copy = (AnimationConfig)MemberwiseClone();
+            copy.BorderEnabled = BorderEnabled && focusBordersEnabled;
+            return copy;
+        }
+
+        public static bool IsFocusBordersEnabled(string focusOptionsPath)
+        {
+            if (string.IsNullOrWhiteSpace(focusOptionsPath))
+                return false;
+
+            try
+            {
+                FileInfo file = new FileInfo(focusOptionsPath);
+                if (!file.Exists || file.Length > 4096)
+                    return false;
+                return IsFocusBordersEnabledFromJson(File.ReadAllText(focusOptionsPath));
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool IsFocusBordersEnabledFromJson(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+                return false;
+
+            try
+            {
+                JavaScriptSerializer serializer = new JavaScriptSerializer();
+                Dictionary<string, object> root = serializer.DeserializeObject(json) as Dictionary<string, object>;
+                if (root == null)
+                    return false;
+
+                string marker;
+                if (TryGetString(root, "Marker", out marker) && !string.IsNullOrWhiteSpace(marker))
+                    return string.Equals(marker.Trim(), "borders", StringComparison.OrdinalIgnoreCase);
+
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public static AnimationConfig LoadFromFile(string path)
         {
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))

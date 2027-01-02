@@ -239,11 +239,10 @@ namespace GlazeInactiveDim
                         string json = await ReceiveTextAsync(queryWs, recvBuf, ct).ConfigureAwait(false);
                         if (!string.IsNullOrEmpty(json))
                         {
-                            List<DimWindowNode> visible = GlazeDimParser.ParseVisibleWindows(json);
                             if (cfg.Enabled)
-                                dimmer.Reconcile(visible, cfg);
+                                dimmer.Reconcile(GlazeDimParser.ParseVisibleWindows(json), cfg);
                             if (cfg.HideNativeBorders)
-                                borders.Reconcile(visible, true);
+                                borders.Reconcile(GlazeDimParser.ParseAllWindows(json), true);
                         }
                     }
                     catch (OperationCanceledException)

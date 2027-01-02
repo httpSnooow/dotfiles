@@ -243,6 +243,16 @@ namespace GlazeInactiveDim
     {
         public static List<DimWindowNode> ParseVisibleWindows(string monitorsJson)
         {
+            return ParseWindows(monitorsJson, true);
+        }
+
+        public static List<DimWindowNode> ParseAllWindows(string monitorsJson)
+        {
+            return ParseWindows(monitorsJson, false);
+        }
+
+        private static List<DimWindowNode> ParseWindows(string monitorsJson, bool onlyDisplayed)
+        {
             List<DimWindowNode> result = new List<DimWindowNode>();
             if (string.IsNullOrWhiteSpace(monitorsJson))
                 return result;
@@ -266,7 +276,7 @@ namespace GlazeInactiveDim
                     foreach (object wsObj in workspaces)
                     {
                         Dictionary<string, object> ws = wsObj as Dictionary<string, object>;
-                        if (ws == null || !GetBool(ws, "isDisplayed")) continue;
+                        if (ws == null || (onlyDisplayed && !GetBool(ws, "isDisplayed"))) continue;
                         CollectWindows(ws, result);
                     }
                 }

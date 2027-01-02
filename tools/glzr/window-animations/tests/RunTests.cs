@@ -881,6 +881,41 @@ namespace GlazeWindowAnimations.Tests
                 AssertTrue(EventAbortWatcher.WM_ABORT_ANIMATION != 0x8002, "WM_ABORT_ANIMATION must not collide with WM_WS_ANIM (0x8002)");
             });
 
+            Run("Config_FocusBorders_RespectsFocusLocalJsonAndDoesNotMutateBase", delegate
+            {
+                AssertEqual(false, AnimationConfig.IsFocusBordersEnabledFromJson(null), "null json");
+                AssertEqual(false, AnimationConfig.IsFocusBordersEnabledFromJson(""), "empty json");
+                AssertEqual(false, AnimationConfig.IsFocusBordersEnabledFromJson("{bad json"), "malformed json");
+                AssertEqual(false, AnimationConfig.IsFocusBordersEnabledFromJson("{\"Marker\":\"pill\"}"), "pill disables borders");
+                AssertEqual(false, AnimationConfig.IsFocusBordersEnabledFromJson("{\"Marker\":\"dot\"}"), "dot disables borders");
+                AssertEqual(false, AnimationConfig.IsFocusBordersEnabledFromJson("{\"Marker\":\"none\"}"), "none disables borders");
+                AssertEqual(true, AnimationConfig.IsFocusBordersEnabledFromJson("{\"Marker\":\"borders\"}"), "borders enables borders");
+                AssertEqual(true, AnimationConfig.IsFocusBordersEnabledFromJson("{\"marker\":\"BORDERS\"}"), "case-insensitive borders");
+
+                AnimationConfig baseEnabled = AnimationConfig.CreateDefault();
+                AnimationConfig suppressed = baseEnabled.WithFocusBorders(false);
+                AssertEqual(true, baseEnabled.BorderEnabled, "base config not mutated");
+                AssertEqual(false, suppressed.BorderEnabled, "focus off disables sprite borders");
+                AssertEqual(true, baseEnabled.WithFocusBorders(true).BorderEnabled, "focus on keeps enabled sprite borders");
+
+                AnimationConfig baseDisabled = AnimationConfig.LoadFromJson("{\"border\":{\"enabled\":false}}");
+                AssertEqual(false, baseDisabled.WithFocusBorders(true).BorderEnabled, "explicit config false stays false");
+
+                string tmpPath = Path.Combine(Path.GetTempPath(), "test-focus-local-" + Guid.NewGuid().ToString("N") + ".json");
+                try
+                {
+                    AssertEqual(false, AnimationConfig.IsFocusBordersEnabled(tmpPath), "missing file defaults to borders off");
+                    File.WriteAllText(tmpPath, "{\"Marker\":\"pill\",\"Dim\":0}");
+                    AssertEqual(false, AnimationConfig.IsFocusBordersEnabled(tmpPath), "file with pill disables borders");
+                    File.WriteAllText(tmpPath, "{\"Marker\":\"borders\",\"Dim\":10}");
+                    AssertEqual(true, AnimationConfig.IsFocusBordersEnabled(tmpPath), "file with borders enables borders");
+                }
+                finally
+                {
+                    if (File.Exists(tmpPath)) File.Delete(tmpPath);
+                }
+            });
+
             Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "\nSummary: {0} passed, {1} failed.", _passed, _failed));
             return _failed == 0 ? 0 : 1;
         }

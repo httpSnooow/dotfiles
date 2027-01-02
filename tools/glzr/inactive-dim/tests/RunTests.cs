@@ -96,33 +96,46 @@ internal static class RunTests
                 new DimWindowNode(hHidden, "wezterm-gui", "S", "floating", "hidden", false),
             };
             borders.Reconcile(snap, true);
-            AssertEq(2, borders.SuppressedCount, "suppresses visible floating/tiling only");
+            AssertEq(3, borders.SuppressedCount, "suppresses visible and cloaked floating/tiling windows");
             AssertEq(WindowBorderSuppressor.ColorNone, fake.Colors[hWez], "wezterm scratchpad border none");
             AssertEq(WindowBorderSuppressor.ColorNone, fake.Colors[hCode], "tiled Code border none");
+            AssertEq(WindowBorderSuppressor.ColorNone, fake.Colors[hHidden], "cloaked/hidden workspace window border none");
             AssertEq(false, fake.Colors.ContainsKey(hFull), "fullscreen untouched");
             AssertEq(false, fake.Colors.ContainsKey(hMin), "minimized untouched");
-            AssertEq(false, fake.Colors.ContainsKey(hHidden), "hidden untouched");
 
             // Re-applies on subsequent reconcile (recovers if DWM/WM resets attribute)
             int callsBefore = fake.SetCalls;
             borders.Reconcile(snap, true);
-            AssertEq(callsBefore + 2, fake.SetCalls, "re-applies DWMWA_COLOR_NONE on reconcile");
+            AssertEq(callsBefore + 3, fake.SetCalls, "re-applies DWMWA_COLOR_NONE on reconcile");
 
             // Prunes dead window handles
             fake.Remove(hCode);
             borders.Reconcile(new List<DimWindowNode> { snap[0] }, true);
-            AssertEq(1, borders.SuppressedCount, "dead handle pruned");
+            AssertEq(2, borders.SuppressedCount, "dead handle pruned");
 
             // Restores DWMWA_COLOR_DEFAULT when switching back to borders mode
             borders.Reconcile(new List<DimWindowNode> { snap[0] }, false);
             AssertEq(0, borders.SuppressedCount, "cleared when disabled");
             AssertEq(WindowBorderSuppressor.ColorDefault, fake.Colors[hWez], "border color restored to default");
+            AssertEq(WindowBorderSuppressor.ColorDefault, fake.Colors[hHidden], "hidden window border color restored to default");
 
             // Dispose also restores
             borders.Reconcile(new List<DimWindowNode> { snap[0] }, true);
             AssertEq(WindowBorderSuppressor.ColorNone, fake.Colors[hWez], "re-suppressed before dispose");
         }
         AssertEq(WindowBorderSuppressor.ColorDefault, fake.Colors[hWez], "border color restored on dispose");
+
+        string monitorsJson =
+            "{\"data\":{\"monitors\":[{\"children\":[" +
+            "{\"type\":\"workspace\",\"name\":\"1\",\"isDisplayed\":true,\"children\":[" +
+            "{\"type\":\"window\",\"handle\":501,\"processName\":\"wezterm-gui\",\"title\":\"term\",\"displayState\":\"shown\",\"hasFocus\":true,\"state\":{\"type\":\"tiling\"}}" +
+            "]}," +
+            "{\"type\":\"workspace\",\"name\":\"2\",\"isDisplayed\":false,\"children\":[" +
+            "{\"type\":\"window\",\"handle\":502,\"processName\":\"Code\",\"title\":\"app\",\"displayState\":\"hidden\",\"hasFocus\":false,\"state\":{\"type\":\"tiling\"}}" +
+            "]}" +
+            "]}]}}";
+        AssertEq(1, GlazeDimParser.ParseVisibleWindows(monitorsJson).Count, "ParseVisibleWindows keeps displayed workspaces only");
+        AssertEq(2, GlazeDimParser.ParseAllWindows(monitorsJson).Count, "ParseAllWindows includes hidden workspaces for border suppression");
     }
 
     private static void TestOverlay()

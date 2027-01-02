@@ -52,10 +52,12 @@ namespace GlazeWindowAnimations
                     return;
 
                 using (FileSystemWatcher watcher = TryWatchConfig(configPath))
+                using (FileSystemWatcher focusWatcher = TryWatchConfig(AnimationConfig.DefaultFocusOptionsPath))
                 {
                     while (!stopToken.IsCancellationRequested)
                     {
-                        AnimationConfig config = AnimationConfig.LoadFromFile(configPath);
+                        AnimationConfig config = AnimationConfig.LoadFromFile(configPath)
+                            .WithFocusBorders(AnimationConfig.IsFocusBordersEnabled(AnimationConfig.DefaultFocusOptionsPath));
                         RunDaemon(config, stopToken);
                         if (!stopToken.IsCancellationRequested)
                             Thread.Sleep(60);
@@ -82,6 +84,7 @@ namespace GlazeWindowAnimations
                 };
                 w.Changed += onChange;
                 w.Created += onChange;
+                w.Deleted += onChange;
                 w.Renamed += delegate
                 {
                     IntPtr h = FindWindowExW(HWND_MESSAGE, IntPtr.Zero, null, IpcWindowTitle);
@@ -193,7 +196,9 @@ namespace GlazeWindowAnimations
                 if (!createdNew)
                     return 0;
 
-                RunDaemon(config, CancellationToken.None);
+                RunDaemon(
+                    config.WithFocusBorders(AnimationConfig.IsFocusBordersEnabled(AnimationConfig.DefaultFocusOptionsPath)),
+                    CancellationToken.None);
                 return 0;
             }
         }
