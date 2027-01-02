@@ -143,6 +143,7 @@ def test_zen_user_js_fixes_bugs_and_sets_floating_urlbar(palette):
         'user_pref("browser.link.open_newwindow", 3);',
         'user_pref("browser.link.open_newwindow.override.external", 3);',
         'user_pref("widget.prefer_windows_on_current_virtual_desktop", false);',
+        'user_pref("findbar.entireword", false);',
         'user_pref("browser.startup.homepage", "file:///{{ .chezmoi.homeDir }}/.config/zen/startpage/index.html");',
     ):
         assert expected in text, f"Missing expected pref in user.js.tmpl: {expected}"
@@ -160,11 +161,22 @@ def test_zen_custom_keys_and_vimium_stack_engines():
     for idx in range(1, 6):
         binding = keys[f"zen-workspace-switch-{idx}"]
         assert binding == {"modifiers": "accel,alt", "key": str(idx)}
+    assert keys["focusURLBar"] == {"modifiers": "accel", "key": "L"}
+    assert "goForwardKb" not in keys and "goBackKb" not in keys
 
     vimium = json.loads((ZEN_CONFIG / "vimium-options.json").read_text(encoding="utf-8"))
     engines = vimium["searchEngines"]
     for prefix in ("ghs:", "lc:", "cf:", "kt:", "sb:", "pg:", "n4j:", "cve:", "htb:", "dd:"):
         assert prefix in engines, f"Missing Vimium search engine prefix: {prefix}"
+    assert vimium["filterLinkHints"] is True
+    assert vimium["waitForEnterForFilteredHints"] is False
+    assert "unmap '" in vimium["keyMappings"]
+    assert "map , visitPreviousTab" in vimium["keyMappings"]
+    assert "background: var(--rpn-gold);" in vimium["userDefinedLinkHintCss"]
+    assert "vimiumActiveHintMarker" in vimium["userDefinedLinkHintCss"]
+    patterns = {r["pattern"] for r in vimium["exclusionRules"]}
+    assert "https?://www.youtube.com/watch*" in patterns
+    assert "https?://github.com/*" in patterns
 
 
 def test_zen_startpage_offline_palette_and_no_emojis(palette, allowed_hexes):

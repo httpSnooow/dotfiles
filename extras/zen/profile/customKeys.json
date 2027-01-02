@@ -1,11 +1,9 @@
 {
   "key_gotoHistory": { "modifiers": "accel,shift", "key": "?" },
   "showAllHistoryKb": {},
-  "goForwardKb": { "modifiers": "accel", "key": "L" },
-  "goBackKb": { "modifiers": "accel", "key": "H" },
   "key_openAddons": { "modifiers": "accel,shift", "key": "A" },
   "key_search2": { "modifiers": "accel", "key": "Q" },
-  "focusURLBar": { "modifiers": "accel,shift", "key": "=" },
+  "focusURLBar": { "modifiers": "accel", "key": "L" },
   "zen-workspace-switch-1": { "modifiers": "accel,alt", "key": "1" },
   "zen-workspace-switch-2": { "modifiers": "accel,alt", "key": "2" },
   "zen-workspace-switch-3": { "modifiers": "accel,alt", "key": "3" },

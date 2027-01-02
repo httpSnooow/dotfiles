@@ -12,7 +12,7 @@ Setup completo do **Zen Browser (`1.26b`)** sincronizado com [`palette.yaml`](..
 | `chrome/rose-pine-devtools.css` | DevTools (Inspector, Console, Network, Debugger), JSON Viewer e `view-source:` em Rosé Pine × Nebula |
 | `chrome/rose-pine-web.css` | Overrides leves por CSS vars para GitHub, LeetCode, Google, YouTube, Twitch, MDN e ChatGPT/Claude (comente o `@import` em `userContent.css` para desligar) |
 | `user.js` | Betterfox (Fast/Smooth 144Hz/Clean), tema padrão `default-theme@mozilla.org`, fontes corrigidas, scrollbars overlay, `zen.urlbar.behavior = "float"` e Startpage como Homepage |
-| `customKeys.json` | Navegação Vim (`Ctrl+H`/`Ctrl+L`) + troca de Spaces (`Ctrl+Alt+1..5`, zero conflito com GlazeWM) |
+| `customKeys.json` | `Ctrl+L` preservado para a URL bar flutuante + troca de Spaces (`Ctrl+Alt+1..5`, zero conflito com GlazeWM) |
 | `containers.json` | 5 containers com cores Rosé Pine (`Dev` Iris, `Work` Foam, `Study` Gold, `Personal` Rose, `Finance` Love) |
 | `.config/zen/vimium-options.json` | Vimium estilizado em Rosé Pine × Nebula + prefixos de busca da stack (`ghs`, `lc`, `cf`, `kt`, `sb`, `pg`, `n4j`, `cve`, `htb`, `dd`) |
 | `.config/zen/startpage/index.html` | Startpage local offline "Terminal Dossier" (zero CDNs, zero emojis, prompt Starship `λ` + barra de prefixos) |
