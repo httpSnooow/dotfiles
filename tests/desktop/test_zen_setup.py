@@ -73,8 +73,16 @@ def test_zen_chrome_traffic_lights_right_and_ctrl_p_urlbar(palette):
         ".zen-glance-background",
         '.browserSidebarContainer.deck-selected[zen-split="true"]',
         "#zen-media-controls-toolbar",
+        "findbar[hidden]",
     ):
         assert marker in rpn, f"Missing marker in rose-pine-nebula.css: {marker}"
+
+    # Regression: Gecko uses boolean hidden="" on <findbar>; Nebula must match [hidden], not only [hidden="true"]
+    sidebar_css = _assert_balanced_css(ZEN_CHROME / "Nebula" / "modules" / "Sidebar.css")
+    assert 'findbar[hidden="true"]' not in sidebar_css
+    assert 'findbar:not([hidden="true"])' not in sidebar_css
+    assert "findbar[hidden]" in sidebar_css
+    assert "display: none !important;" in sidebar_css
 
 
 def test_zen_user_content_devtools_and_web_modules(palette):

@@ -303,27 +303,29 @@ findbar {
     height: 43px !important;
     bottom: auto !important;
     border-radius: 13px;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: opacity 0.2s ease, width 0.5s ease, visibility 0s linear 0.2s !important;
+}
+
+:has(.browserSidebarContainer.deck-selected > .browserContainer > findbar:not([hidden])) #zen-tabbox-wrapper::before {
+    opacity: 1 !important;
+    width: 90.05%;
     visibility: visible !important;
     transition: opacity 0.2s ease, width 0.5s ease !important;
 }
 
-:has(.browserSidebarContainer.deck-selected > .browserContainer > findbar:not([hidden="true"])) #zen-tabbox-wrapper::before {
-    opacity: 1 !important;
-    width: 90.05%;
-}
-          
-findbar:not([hidden="true"]) {
+findbar:not([hidden]) {
     visibility: visible !important;
-    animation: findbar-show-animation 0.3s ease-out forwards !important;
+    animation: findbar-show-animation 0.2s ease-out forwards !important;
 }
 
-
-findbar[hidden="true"] {
+findbar[hidden] {
+    display: none !important;
     opacity: 0 !important;
-    transform: scale(0.95) !important;
     pointer-events: none !important;
     visibility: hidden !important;
-    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s !important;
+    animation: none !important;
 }
 
 .findbar-textbox {

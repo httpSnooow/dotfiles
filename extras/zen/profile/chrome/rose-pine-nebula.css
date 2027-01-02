@@ -538,6 +538,13 @@ findbar {
   margin: 0 12px 10px 12px !important;
 }
 
+findbar[hidden] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 .findbar-textbox {
   font-family: var(--rpn-font-mono) !important;
   font-size: 12.5px !important;
