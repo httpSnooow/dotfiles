@@ -210,7 +210,7 @@ namespace GlazeWindowAnimations
                 using (GlazeIpcClient ipc = new GlazeIpcClient(config.IpcUri, Log))
                 using (AnimationEngine engine = new AnimationEngine(config, ipc, hider, sprites, Log))
                 using (IpcMessageWindow ipcWindow = new IpcMessageWindow(IpcWindowTitle, engine))
-                using (EventAbortWatcher abortWatcher = new EventAbortWatcher(config.IpcUri, ipcWindow.Handle, Log))
+                using (EventAbortWatcher abortWatcher = new EventAbortWatcher(config.IpcUri, ipcWindow.Handle, engine.FocusHistory, Log))
                 using (stopToken.Register(delegate
                 {
                     IntPtr h = ipcWindow.Handle;

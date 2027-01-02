@@ -342,7 +342,11 @@ def test_espanso_and_kanata_nav_layer_configured():
     kanata_path = REPO_ROOT / "home" / "AppData" / "Roaming" / "kanata" / "kanata.kbd"
     kanata_text = kanata_path.read_text(encoding="utf-8")
     assert "process-unmapped-keys no" in kanata_text
-    assert "windows-sync-keystates yes" in kanata_text
+    # Regression guard: Kanata LLHOOK keystate sync clears PRESSED_KEYS without clearing
+    # self.prev_keys whenever GlazeWM swallows a defsrc keydown (e.g. Alt+D/P/,), deadlocking
+    # that key even for normal typing until another defsrc key is pressed (fixed in v1.13.0 via `none`).
+    assert "windows-sync-keystates none" in kanata_text
+    assert "windows-sync-keystates yes" not in kanata_text
     assert "(layer-while-held nav)" in kanata_text
     assert "(layer-while-held meh)" in kanata_text
     assert "(layer-while-held sym)" in kanata_text

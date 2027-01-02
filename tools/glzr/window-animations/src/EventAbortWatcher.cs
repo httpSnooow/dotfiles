@@ -10,11 +10,14 @@ namespace GlazeWindowAnimations
 {
     public sealed class EventAbortWatcher : IDisposable
     {
-        public const int WM_ABORT_ANIMATION = 0x8002; // WM_APP + 2
+        public const int WM_ABORT_ANIMATION = 0x8003; // WM_APP + 3 (distinct from WM_WS_ANIM = WM_APP + 2)
         private const int MaxMessageBytes = 4 * 1024 * 1024;
+        private static readonly byte[] SubscribeBytes = Encoding.UTF8.GetBytes("sub -e workspace_activated window_unmanaged focus_changed");
+        private static readonly byte[] QueryWorkspacesBytes = Encoding.UTF8.GetBytes("query workspaces");
 
         private readonly string _ipcUri;
         private readonly IntPtr _targetHwnd;
+        private readonly WorkspaceFocusHistory _focusHistory;
         private readonly Action<string> _onLog;
         private readonly CancellationTokenSource _cts = new CancellationTokenSource();
         private Task _worker;
@@ -25,9 +28,15 @@ namespace GlazeWindowAnimations
         private static extern bool PostMessageW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
         public EventAbortWatcher(string ipcUri, IntPtr targetHwnd, Action<string> onLog)
+            : this(ipcUri, targetHwnd, null, onLog)
+        {
+        }
+
+        public EventAbortWatcher(string ipcUri, IntPtr targetHwnd, WorkspaceFocusHistory focusHistory, Action<string> onLog)
         {
             _ipcUri = string.IsNullOrWhiteSpace(ipcUri) ? "ws://127.0.0.1:6123" : ipcUri;
             _targetHwnd = targetHwnd;
+            _focusHistory = focusHistory;
             _onLog = onLog;
         }
 
@@ -56,14 +65,62 @@ namespace GlazeWindowAnimations
                     await ws.ConnectAsync(new Uri(_ipcUri), ct).ConfigureAwait(false);
                     backoffMs = 500;
 
-                    byte[] subBytes = Encoding.UTF8.GetBytes("sub -e workspace_activated window_unmanaged");
-                    await ws.SendAsync(new ArraySegment<byte>(subBytes), WebSocketMessageType.Text, true, ct).ConfigureAwait(false);
+                    await ws.SendAsync(new ArraySegment<byte>(SubscribeBytes), WebSocketMessageType.Text, true, ct).ConfigureAwait(false);
+
+                    bool queryInFlight = false;
+                    bool queryPending = false;
+                    if (_focusHistory != null)
+                    {
+                        queryInFlight = true;
+                        await ws.SendAsync(new ArraySegment<byte>(QueryWorkspacesBytes), WebSocketMessageType.Text, true, ct).ConfigureAwait(false);
+                    }
 
                     while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
                     {
                         string payload = await ReceiveTextAsync(ws, buffer, ct).ConfigureAwait(false);
                         if (payload == null)
                             break;
+
+                        if (_focusHistory != null)
+                        {
+                            if (IsQueryWorkspacesResponse(payload))
+                            {
+                                queryInFlight = false;
+                                string queriedWs;
+                                if (WorkspaceFocusHistory.TryParseFocusedWorkspaceFromQueryWorkspaces(payload, out queriedWs))
+                                    _focusHistory.RecordFocusedWorkspace(queriedWs);
+
+                                if (queryPending)
+                                {
+                                    queryPending = false;
+                                    queryInFlight = true;
+                                    await ws.SendAsync(new ArraySegment<byte>(QueryWorkspacesBytes), WebSocketMessageType.Text, true, ct).ConfigureAwait(false);
+                                }
+                                continue;
+                            }
+
+                            string eventWs;
+                            bool needsQuery;
+                            if (WorkspaceFocusHistory.TryParseFocusedWorkspaceFromFocusChangedEvent(payload, out eventWs, out needsQuery))
+                            {
+                                if (!string.IsNullOrEmpty(eventWs))
+                                {
+                                    _focusHistory.RecordFocusedWorkspace(eventWs);
+                                }
+                                else if (needsQuery)
+                                {
+                                    if (!queryInFlight)
+                                    {
+                                        queryInFlight = true;
+                                        await ws.SendAsync(new ArraySegment<byte>(QueryWorkspacesBytes), WebSocketMessageType.Text, true, ct).ConfigureAwait(false);
+                                    }
+                                    else
+                                    {
+                                        queryPending = true;
+                                    }
+                                }
+                            }
+                        }
 
                         if (Volatile.Read(ref _armed) == 1 && IsAbortEvent(payload))
                         {
@@ -101,6 +158,12 @@ namespace GlazeWindowAnimations
 
                 backoffMs = Math.Min(backoffMs * 2, 5000);
             }
+        }
+
+        private static bool IsQueryWorkspacesResponse(string payload)
+        {
+            return payload.IndexOf("\"client_response\"", StringComparison.Ordinal) >= 0 &&
+                   payload.IndexOf("\"query workspaces\"", StringComparison.Ordinal) >= 0;
         }
 
         private static bool IsAbortEvent(string payload)

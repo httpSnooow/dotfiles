@@ -1,4 +1,4 @@
-;; Configuração do Kanata (v1.12+, compatível com ABNT2 00010416 e US-Intl via unicode)
+;; Configuração do Kanata (v1.13+, compatível com ABNT2 00010416 e US-Intl via unicode)
 ;; Caps Lock (tap < 200ms)             -> Esc
 ;; Caps Lock (hold >= 200ms)           -> Layer Nav (HJKL setas globais, U/O Home/End, I/P PgDn/PgUp, Bspc palavra, D Del, Tab CapsLock)
 ;; Caps Lock + Space (hold)            -> Layer Numpad sob a mão direita (UIO=789, JKL=456, M,.=123, N=0, H=., P=+, ;=-, Y=*)
@@ -11,9 +11,11 @@
   ;; Mantém desativado para o Kanata interceptar APENAS as teclas declaradas em defsrc
   ;; e não conflitar com hooks globais do GlazeWM / PowerToys / Flow Launcher / Espanso
   process-unmapped-keys no
-  ;; Reabilitado: layers dedicadas nunca mantêm LAlt segurado, evitando o bug 0b10000 do
-  ;; mousemaster v96 e mantendo os keystates sincronizados ao alternar para janelas elevadas.
-  windows-sync-keystates yes
+  ;; Desabilitado (Kanata v1.13+, PR #2122): quando outro hook WH_KEYBOARD_LL (ex.: GlazeWM
+  ;; em Alt+D/P/,) engole o keydown re-injetado de uma tecla em defsrc, GetAsyncKeyState()
+  ;; permanece 0; win_synchronize_keystates() limpa layout.states e PRESSED_KEYS mas deixa
+  ;; a tecla presa em self.prev_keys, matando a tecla até outra tecla de defsrc ser pressionada.
+  windows-sync-keystates none
 )
 
 (defsrc

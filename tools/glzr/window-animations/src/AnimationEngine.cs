@@ -37,7 +37,13 @@ namespace GlazeWindowAnimations
         private readonly Dictionary<IntPtr, ActiveWindowAnimation> _activeAnims = new Dictionary<IntPtr, ActiveWindowAnimation>();
         private readonly Queue<MoveDirection> _queuedRetargets = new Queue<MoveDirection>();
         private readonly Dictionary<string, CachedWorkspaceSnapshot> _wsCache = new Dictionary<string, CachedWorkspaceSnapshot>(StringComparer.OrdinalIgnoreCase);
+        private readonly WorkspaceFocusHistory _wsHistory = new WorkspaceFocusHistory();
         private readonly System.Windows.Forms.Timer _idleTrimTimer;
+
+        public WorkspaceFocusHistory FocusHistory
+        {
+            get { return _wsHistory; }
+        }
 
         private bool _inLoop;
         private bool _inWorkspaceLoop;
@@ -137,6 +143,58 @@ namespace GlazeWindowAnimations
             return cmp >= 0 ? 1 : -1;
         }
 
+        private string ResolveWorkspaceCommand(int targetCode, string fromWsName, out string resolvedTargetName)
+        {
+            resolvedTargetName = null;
+            if (targetCode >= 1 && targetCode <= 9)
+            {
+                resolvedTargetName = targetCode.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return CliOptions.WorkspaceTargetToGlazeCommand(targetCode);
+            }
+
+            if (targetCode == CliOptions.WsTargetRecent)
+            {
+                string recentTarget = _wsHistory.ResolveRecentTarget(fromWsName);
+                if (!string.IsNullOrEmpty(recentTarget))
+                {
+                    resolvedTargetName = recentTarget;
+                    return WorkspaceFocusHistory.BuildFocusWorkspaceCommand(recentTarget);
+                }
+            }
+
+            return CliOptions.WorkspaceTargetToGlazeCommand(targetCode);
+        }
+
+        private static bool IsWorkspaceOnOtherMonitor(GlazeTree tree, MonitorNode preMon, string targetWsName)
+        {
+            if (tree == null || preMon == null || string.IsNullOrEmpty(targetWsName))
+                return false;
+
+            for (int m = 0; m < tree.Monitors.Count; m++)
+            {
+                MonitorNode mon = tree.Monitors[m];
+                if (string.Equals(mon.Id, preMon.Id, StringComparison.Ordinal))
+                    continue;
+                for (int w = 0; w < mon.Workspaces.Count; w++)
+                {
+                    if (string.Equals(mon.Workspaces[w].Name, targetWsName, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void SendWorkspaceFallbackCommand(int targetCode, string defaultCmd)
+        {
+            string targetWsName;
+            string cmd = ResolveWorkspaceCommand(targetCode, null, out targetWsName);
+            if (string.IsNullOrEmpty(cmd))
+                cmd = defaultCmd;
+            if (_ipc.SendCommandSync(cmd, IpcTimeoutMs) && !string.IsNullOrEmpty(targetWsName))
+                _wsHistory.RecordFocusedWorkspace(targetWsName);
+        }
+
         public void HandleWorkspaceTrigger(int targetCode)
         {
             if (_disposed)
@@ -148,7 +206,7 @@ namespace GlazeWindowAnimations
 
             if (!_config.WorkspaceAnimEnabled)
             {
-                _ipc.SendCommandSync(initialCmd, IpcTimeoutMs);
+                SendWorkspaceFallbackCommand(targetCode, initialCmd);
                 return;
             }
 
@@ -162,13 +220,13 @@ namespace GlazeWindowAnimations
 
             if (_inLoop)
             {
-                _ipc.SendCommandSync(initialCmd, IpcTimeoutMs);
+                SendWorkspaceFallbackCommand(targetCode, initialCmd);
                 return;
             }
 
             if (!_wsStage.EnsureInitialized())
             {
-                _ipc.SendCommandSync(initialCmd, IpcTimeoutMs);
+                SendWorkspaceFallbackCommand(targetCode, initialCmd);
                 return;
             }
 
@@ -194,23 +252,25 @@ namespace GlazeWindowAnimations
                     nextTarget = null;
                     _abortRequested = false;
 
-                    string cmd = CliOptions.WorkspaceTargetToGlazeCommand(currentCode);
-                    if (string.IsNullOrEmpty(cmd))
-                        break;
-
                     GlazeTree preTree = _ipc.QueryMonitorsSync(IpcTimeoutMs);
                     MonitorNode preMon = preTree != null ? preTree.FindFocusedMonitor() : null;
                     WorkspaceNode fromWs = preMon != null ? preMon.FindDisplayedWorkspace() : null;
                     if (preMon == null || fromWs == null)
                     {
-                        _ipc.SendCommandSync(cmd, IpcTimeoutMs);
+                        SendWorkspaceFallbackCommand(currentCode, CliOptions.WorkspaceTargetToGlazeCommand(currentCode));
                         break;
                     }
 
+                    _wsHistory.RecordFocusedWorkspace(fromWs.Name);
+
+                    string targetStr;
+                    string cmd = ResolveWorkspaceCommand(currentCode, fromWs.Name, out targetStr);
+                    if (string.IsNullOrEmpty(cmd))
+                        break;
+
                     // Direct switch to same workspace or another monitor -> no same-monitor slide.
-                    if (currentCode >= 1 && currentCode <= 9)
+                    if (!string.IsNullOrEmpty(targetStr))
                     {
-                        string targetStr = currentCode.ToString();
                         if (string.Equals(fromWs.Name, targetStr, StringComparison.OrdinalIgnoreCase))
                         {
                             if (!stageActive)
@@ -218,27 +278,10 @@ namespace GlazeWindowAnimations
                             continue;
                         }
 
-                        bool onOtherMonitor = false;
-                        for (int m = 0; m < preTree.Monitors.Count; m++)
+                        if (IsWorkspaceOnOtherMonitor(preTree, preMon, targetStr))
                         {
-                            MonitorNode mon = preTree.Monitors[m];
-                            if (string.Equals(mon.Id, preMon.Id, StringComparison.Ordinal))
-                                continue;
-                            for (int w = 0; w < mon.Workspaces.Count; w++)
-                            {
-                                if (string.Equals(mon.Workspaces[w].Name, targetStr, StringComparison.OrdinalIgnoreCase))
-                                {
-                                    onOtherMonitor = true;
-                                    break;
-                                }
-                            }
-                            if (onOtherMonitor)
-                                break;
-                        }
-
-                        if (onOtherMonitor)
-                        {
-                            _ipc.SendCommandSync(cmd, IpcTimeoutMs);
+                            if (_ipc.SendCommandSync(cmd, IpcTimeoutMs))
+                                _wsHistory.RecordFocusedWorkspace(targetStr);
                             break;
                         }
                     }
@@ -351,6 +394,8 @@ namespace GlazeWindowAnimations
                     GlazeTree postTree = _ipc.QueryMonitorsSync(IpcTimeoutMs);
                     MonitorNode postMon = postTree != null ? postTree.FindFocusedMonitor() : null;
                     WorkspaceNode toWs = postMon != null ? postMon.FindDisplayedWorkspace() : null;
+                    if (toWs != null)
+                        _wsHistory.RecordFocusedWorkspace(toWs.Name);
                     if (postMon == null || toWs == null ||
                         !string.Equals(postMon.Id, preMon.Id, StringComparison.Ordinal) ||
                         string.Equals(toWs.Name, fromWs.Name, StringComparison.OrdinalIgnoreCase))

@@ -88,7 +88,7 @@ The [Scoop](../home/dot_config/scoop/packages.json) and [WinGet](../home/dot_con
 | `extras/glazewm` | Scoop | `3.10.1` | `glazewm` |
 | `AmN.yasb` | WinGet | `2.1.0` | `glazewm` |
 | `karlstav.cava` | WinGet | `1.0.0` | `glazewm` |
-| `jtroo.kanata_gui` | WinGet | `1.12.0` | `glazewm` |
+| `jtroo.kanata_gui` | WinGet | `1.13.0` | `glazewm` |
 | `main/espanso` | Scoop | `2.4.1` | `desktop-tools` |
 | `extras/everything` | Scoop | `1.4.1.1032` | `desktop-tools` |
 | `extras/flow-launcher` | Scoop | `2.1.4` | `desktop-tools` |

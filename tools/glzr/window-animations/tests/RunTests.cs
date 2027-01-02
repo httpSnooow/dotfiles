@@ -829,6 +829,58 @@ namespace GlazeWindowAnimations.Tests
                 AssertEqual(new IntRect(0, 50, 1920, 1150), tree.Monitors[0].WorkingBounds, "workingRect parsed accurately");
             });
 
+            Run("WorkspaceFocusHistory_TracksSwitchesIgnoresScratchpadAndResolvesRecent", delegate
+            {
+                WorkspaceFocusHistory history = new WorkspaceFocusHistory();
+                AssertEqual((string)null, history.ResolveRecentTarget("1"), "no previous before first switch");
+                AssertEqual("1", history.CurrentWorkspace, "current seeded to 1");
+
+                // Duplicate recording and scratchpad 'S' must not clobber history
+                history.RecordFocusedWorkspace("1");
+                history.RecordFocusedWorkspace("S");
+                history.RecordFocusedWorkspace("s");
+                AssertEqual((string)null, history.PreviousWorkspace, "scratchpad ignored");
+
+                // Switching monitor/workspace via click or Alt+H/L updates previous -> 1, current -> 6
+                history.RecordFocusedWorkspace("6");
+                AssertEqual("1", history.PreviousWorkspace, "previous is 1");
+                AssertEqual("6", history.CurrentWorkspace, "current is 6");
+                AssertEqual("1", history.ResolveRecentTarget("6"), "Alt+D resolves 1");
+                AssertEqual("command focus --workspace 1", WorkspaceFocusHistory.BuildFocusWorkspaceCommand("1"), "command format");
+
+                // Rapid back-and-forth toggling
+                history.RecordFocusedWorkspace("1");
+                AssertEqual("6", history.ResolveRecentTarget("1"), "2nd Alt+D resolves 6");
+
+                // Live workspace mismatch auto-syncs before returning previous
+                AssertEqual("1", history.ResolveRecentTarget("3"), "live ws 3 updates previous to 1");
+                AssertEqual("3", history.CurrentWorkspace, "current synced to 3");
+            });
+
+            Run("WorkspaceFocusHistory_ParsesFocusChangedAndQueryWorkspaces", delegate
+            {
+                string wsEvt = "{\"messageType\":\"event_subscription\",\"data\":{\"eventType\":\"focus_changed\",\"focusedContainer\":{\"type\":\"workspace\",\"id\":\"ws6\",\"name\":\"6\"}}}";
+                string wsName;
+                bool needsQuery;
+                AssertTrue(WorkspaceFocusHistory.TryParseFocusedWorkspaceFromFocusChangedEvent(wsEvt, out wsName, out needsQuery), "workspace focus_changed parsed");
+                AssertEqual("6", wsName, "workspace name 6");
+                AssertEqual(false, needsQuery, "no extra query needed for workspace container");
+
+                string winEvt = "{\"messageType\":\"event_subscription\",\"data\":{\"eventType\":\"focus_changed\",\"focusedContainer\":{\"type\":\"window\",\"id\":\"w1\",\"parentId\":\"sp1\"}}}";
+                AssertTrue(WorkspaceFocusHistory.TryParseFocusedWorkspaceFromFocusChangedEvent(winEvt, out wsName, out needsQuery), "window focus_changed parsed");
+                AssertEqual((string)null, wsName, "window event defers name to query");
+                AssertEqual(true, needsQuery, "window focus_changed requests workspace query");
+
+                string scratchEvt = "{\"messageType\":\"event_subscription\",\"data\":{\"eventType\":\"focus_changed\",\"focusedContainer\":{\"type\":\"workspace\",\"id\":\"wsS\",\"name\":\"S\"}}}";
+                AssertTrue(!WorkspaceFocusHistory.TryParseFocusedWorkspaceFromFocusChangedEvent(scratchEvt, out wsName, out needsQuery), "scratchpad workspace ignored");
+
+                string queryResp = "{\"messageType\":\"client_response\",\"clientMessage\":\"query workspaces\",\"data\":{\"workspaces\":[{\"name\":\"1\",\"hasFocus\":false,\"isDisplayed\":true},{\"name\":\"6\",\"hasFocus\":true,\"isDisplayed\":true}]}}";
+                AssertTrue(WorkspaceFocusHistory.TryParseFocusedWorkspaceFromQueryWorkspaces(queryResp, out wsName), "query workspaces parsed");
+                AssertEqual("6", wsName, "focused workspace from query is 6");
+
+                AssertTrue(EventAbortWatcher.WM_ABORT_ANIMATION != 0x8002, "WM_ABORT_ANIMATION must not collide with WM_WS_ANIM (0x8002)");
+            });
+
             Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "\nSummary: {0} passed, {1} failed.", _passed, _failed));
             return _failed == 0 ? 0 : 1;
         }
