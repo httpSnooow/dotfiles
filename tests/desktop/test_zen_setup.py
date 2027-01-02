@@ -235,6 +235,10 @@ def test_zen_startpage_offline_palette_and_no_emojis(palette, allowed_hexes):
         'data-surface="',
         'data-appearance="',
         "focusSpaceLink",
+        'id="ac-menu"',
+        "FRECENCY_KEY",
+        "buildSuggestions",
+        "renderTopSitesOutput",
     ):
         assert marker in html, f"Missing Startpage marker: {marker}"
 
