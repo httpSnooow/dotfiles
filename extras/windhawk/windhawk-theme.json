@@ -45,15 +45,15 @@
     },
     "windows-11-file-explorer-styler": {
       "strings": {
-        "theme": "TintedGlass",
-        "backgroundTranslucentEffect": "acrylicblur",
+        "theme": "Translucent Explorer11",
+        "backgroundTranslucentEffect": "none",
         "backgroundTranslucentEffectRegion": ""
       },
       "dwords": {
         "explorerFrameContainerHeight": 87
       },
       "styleConstants": [
-        "CommonBgBrush=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#CC0C0B0F\"/>"
+        "CommonBgBrush=<SolidColorBrush Color=\"#000C0B0F\"/>"
       ],
       "controlStyles": [
         {

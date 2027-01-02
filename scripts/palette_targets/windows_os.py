@@ -419,6 +419,11 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
         if is_solid
         else f'<WindhawkBlur BlurAmount="18" TintColor="#CC{bg}"/>'
     )
+    fe_bg_brush = (
+        f'<SolidColorBrush Color="#FF{bg}"/>'
+        if is_solid
+        else f'<SolidColorBrush Color="#00{bg}"/>'
+    )
     overlay_brush = (
         f'<SolidColorBrush Color="#FF{surface}"/>'
         if is_solid
@@ -475,15 +480,15 @@ def _windhawk_theme_data(p: dict[str, Any], corner_style: str = "rounded") -> di
         },
         "windows-11-file-explorer-styler": {
             "strings": {
-                "theme": "TintedGlass",
-                "backgroundTranslucentEffect": "none" if is_solid else "acrylicblur",
+                "theme": "TintedGlass" if is_solid else "Translucent Explorer11",
+                "backgroundTranslucentEffect": "none",
                 "backgroundTranslucentEffectRegion": "",
             },
             "dwords": {
                 "explorerFrameContainerHeight": 87,
             },
             "styleConstants": [
-                f"CommonBgBrush={common_bg_brush}",
+                f"CommonBgBrush={fe_bg_brush}",
             ],
             "controlStyles": [
                 {
