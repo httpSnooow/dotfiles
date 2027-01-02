@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Web.Script.Serialization;
 
 namespace GlazeFlow
@@ -383,6 +385,35 @@ namespace GlazeFlow
                 return string.Format("- [{0}] ({1}) {2}", ts, cleanCtx, cleanNote);
             }
             return string.Format("- [{0}] {1}", ts, cleanNote);
+        }
+
+        public static ProcessStartInfo BuildSpawnStartInfo(string targetKey, string fileName, string arguments)
+        {
+            ProcessStartInfo psi = new ProcessStartInfo
+            {
+                FileName = fileName,
+                Arguments = arguments ?? "",
+                UseShellExecute = true
+            };
+
+            // Gecko/Zen enters Troubleshoot (Safe) Mode whenever Shift is held during startup,
+            // which collides with Alt+Shift+Z Run-or-Raise. Launching directly with
+            // MOZ_DISABLE_SAFE_MODE_KEY=1 suppresses that startup hotkey check with zero delay.
+            if (string.Equals(targetKey, "zen", StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrWhiteSpace(fileName) &&
+                fileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                psi.UseShellExecute = false;
+                psi.EnvironmentVariables["MOZ_DISABLE_SAFE_MODE_KEY"] = "1";
+                if (Path.IsPathRooted(fileName))
+                {
+                    string dir = Path.GetDirectoryName(fileName);
+                    if (!string.IsNullOrEmpty(dir))
+                        psi.WorkingDirectory = dir;
+                }
+            }
+
+            return psi;
         }
 
         private static bool MatchesAnyProcess(string processName, IList<string> targets)

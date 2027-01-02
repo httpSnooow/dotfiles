@@ -221,12 +221,7 @@ namespace GlazeFlow
                     Tuple<string, string> spawn = target.ResolveSpawn();
                     if (spawn != null && !string.IsNullOrWhiteSpace(spawn.Item1))
                     {
-                        ProcessStartInfo psi = new ProcessStartInfo
-                        {
-                            FileName = spawn.Item1,
-                            Arguments = spawn.Item2 ?? "",
-                            UseShellExecute = true
-                        };
+                        ProcessStartInfo psi = FlowEngine.BuildSpawnStartInfo(targetKey, spawn.Item1, spawn.Item2);
                         Process.Start(psi);
                     }
                     return 0;
@@ -404,12 +399,7 @@ namespace GlazeFlow
                         {
                             try
                             {
-                                Process.Start(new ProcessStartInfo
-                                {
-                                    FileName = spawn.Item1,
-                                    Arguments = spawn.Item2 ?? "",
-                                    UseShellExecute = true
-                                });
+                                Process.Start(FlowEngine.BuildSpawnStartInfo(targetKey, spawn.Item1, spawn.Item2));
                             }
                             catch { }
                         }

@@ -16,6 +16,7 @@ internal static class RunTests
         TestDeepWorkToggle();
         TestPlanScene();
         TestQuickCaptureFormat();
+        TestBuildSpawnStartInfo();
         Console.WriteLine("All GlazeFlow C# unit tests passed!");
         return 0;
     }
@@ -141,5 +142,16 @@ internal static class RunTests
         string line = FlowEngine.FormatQuickCaptureEntry("  revisar PR #42\n", "wezterm-gui · dotfiles", dt);
         Assert(line == "- [2026-12-30 14:30] (wezterm-gui · dotfiles) revisar PR #42", "formatted capture with context");
         Assert(FlowEngine.FormatQuickCaptureEntry("   ", "ctx", dt) == string.Empty, "empty note rejected");
+    }
+
+    private static void TestBuildSpawnStartInfo()
+    {
+        var zenPsi = FlowEngine.BuildSpawnStartInfo("zen", @"C:\Program Files\Zen Browser\zen.exe", "");
+        Assert(!zenPsi.UseShellExecute, "zen spawns directly so env var is inherited");
+        Assert(zenPsi.EnvironmentVariables["MOZ_DISABLE_SAFE_MODE_KEY"] == "1", "zen disables Shift troubleshoot mode");
+        Assert(zenPsi.WorkingDirectory == @"C:\Program Files\Zen Browser", "zen working directory set");
+
+        var codePsi = FlowEngine.BuildSpawnStartInfo("code", "code.cmd", "");
+        Assert(codePsi.UseShellExecute, "non-zen target keeps UseShellExecute");
     }
 }
