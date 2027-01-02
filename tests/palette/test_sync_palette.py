@@ -867,9 +867,10 @@ def test_all_expected_targets_registered():
     assert "home/dot_glzr/osd/theme.json" in rels
     assert "home/dot_glzr/workspace-overview/theme.json" in rels
     assert "extras/nilesoft-shell/imports/theme.nss" in rels
-    # 32 spec files + 9 generated (palette.lua, power-menu, osd, overview, micro, eza, cava, atuin, agy cli) + 8 JSON/JSONC/fenced (shared IDE template + WT + CmdPal + focus-trail + win-anim + agy-powerline + vimium + yasb/config.yaml) + 3 Hyprland tools (flameshot, mpv, sioyek) + 2 Windows theme files + 1 Windhawk theme JSON + 1 Nilesoft theme.nss + 13 SVGs + 1 ghost-halfblock = 70
+    # 32 spec files + 9 generated (palette.lua, power-menu, osd, overview, micro, eza, cava, atuin, agy cli) + 9 JSON/JSONC/fenced (shared IDE template + WT + CmdPal + focus-trail + win-anim + agy-powerline + vimium + vimium-c + yasb/config.yaml) + 3 Hyprland tools (flameshot, mpv, sioyek) + 2 Windows theme files + 1 Windhawk theme JSON + 1 Nilesoft theme.nss + 13 SVGs + 1 ghost-halfblock = 71
     assert "home/.chezmoitemplates/ide-shared-settings.json.tmpl" in rels
-    assert len(rels) == 70
+    assert "home/dot_config/zen/vimium-c-options.json" in rels
+    assert len(rels) == 71
 
 
 def test_ghost_halfblock_swaps_offline_from_local_png(tmp_path):

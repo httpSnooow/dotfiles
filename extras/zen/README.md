@@ -14,7 +14,8 @@ Setup completo do **Zen Browser (`1.26b`)** sincronizado com [`palette.yaml`](..
 | `user.js` | Betterfox (Fast/Smooth 144Hz/Clean), tema padrão `default-theme@mozilla.org`, fontes corrigidas, scrollbars overlay, `zen.urlbar.behavior = "float"` e Startpage como Homepage |
 | `customKeys.json` | `Ctrl+L` preservado para a URL bar flutuante + troca de Spaces (`Ctrl+Alt+1..5`, zero conflito com GlazeWM) |
 | `containers.json` | 5 containers com cores Rosé Pine (`Dev` Iris, `Work` Foam, `Study` Gold, `Personal` Rose, `Finance` Love) |
-| `.config/zen/vimium-options.json` | Vimium estilizado em Rosé Pine × Nebula + prefixos de busca da stack (`ghs`, `lc`, `cf`, `kt`, `sb`, `pg`, `n4j`, `cve`, `htb`, `dd`) |
+| `.config/zen/vimium-c-options.json` | **Vimium C** estilizado pela paleta + auto-click filtrado (`f`), letras puras home-row para ícones (`s`), `passKeys` (YouTube/GitHub/Gmail/Twitch) e prefixos da stack (`ghs`, `lc`, `cf`, `kt`, `sb`, `pg`, `n4j`, `cve`, `htb`, `dd`) |
+| `.config/zen/vimium-options.json` | Fallback Vimium clássico estilizado pela paleta + prefixos de busca da stack |
 | `.config/zen/startpage/index.html` | Startpage local offline "Terminal Dossier" (zero CDNs, zero emojis, prompt Starship `λ` + barra de prefixos) |
 
 ## Passos rápidos após aplicar o `chezmoi`
@@ -29,8 +30,8 @@ Setup completo do **Zen Browser (`1.26b`)** sincronizado com [`palette.yaml`](..
 2. **Remover adblocker duplicado (ganho de RAM/CPU):**
    Abra `about:addons` (`Ctrl+Shift+A`) → remova ou desative **AdGuard AdBlocker** (mantenha apenas o **uBlock Origin**).
 
-3. **Importar o novo Vimium:**
-   Abra as opções do **Vimium** → *Backup and Restore* → importe `%USERPROFILE%\.config\zen\vimium-options.json`.
+3. **Importar o Vimium C:**
+   Abra as opções do **Vimium C** → *Import Settings* → importe `%USERPROFILE%\.config\zen\vimium-c-options.json` (e desative o Vimium clássico em `Ctrl+Shift+A` se estiver instalado).
 
 4. **Configurar Space Routing automático (opcional, 30s na UI do Zen):**
    Clique nos `...` do nome do Space → *Space Routing Settings*:

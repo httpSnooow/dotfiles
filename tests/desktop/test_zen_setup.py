@@ -186,6 +186,23 @@ def test_zen_custom_keys_and_vimium_stack_engines():
     assert "https?://www.youtube.com/watch*" in patterns
     assert "https?://github.com/*" in patterns
 
+    vimium_c = json.loads((ZEN_CONFIG / "vimium-c-options.json").read_text(encoding="utf-8"))
+    assert vimium_c["name"] == "Vimium C"
+    assert vimium_c["filterLinkHints"] is True
+    assert vimium_c["waitForEnter"] is False
+    assert vimium_c["linkHintCharacters"] == "fjdkslagh"
+    assert "map f LinkHints.activate useFilter=true" in vimium_c["keyMappings"]
+    assert "map s LinkHints.activate useFilter=false" in vimium_c["keyMappings"]
+    assert "map , visitPreviousTab" in vimium_c["keyMappings"]
+    assert "unmap '" in vimium_c["keyMappings"]
+    assert "/* #omni */" in vimium_c["userDefinedCss"]
+    assert "/* #find */" in vimium_c["userDefinedCss"]
+    for prefix in ("ghs:", "lc:", "cf:", "kt:", "sb:", "pg:", "n4j:", "cve:", "htb:", "dd:"):
+        assert prefix in vimium_c["searchEngines"], f"Missing Vimium C search engine prefix: {prefix}"
+    c_patterns = {r["pattern"] for r in vimium_c["exclusionRules"]}
+    assert ":https://www.youtube.com/watch" in c_patterns
+    assert ":https://github.com/" in c_patterns
+
 
 def test_zen_startpage_offline_palette_and_no_emojis(palette, allowed_hexes):
     html = (ZEN_CONFIG / "startpage" / "index.html.tmpl").read_text(encoding="utf-8")

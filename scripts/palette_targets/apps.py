@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import generate_assets as ga
-from palette_lib import PaletteError, contrast_ratio, delta_e, fmt_argb_obj, mix, shift_lightness
+from palette_lib import PaletteError, contrast_ratio, delta_e, fmt_argb_obj, fmt_rgb_triplet, mix, shift_lightness
 
 from .core import (
     REPO_ROOT,
@@ -706,6 +706,38 @@ def render_agy_powerline(text: str, p: dict[str, Any]) -> str:
 def render_vimium(text: str, p: dict[str, Any]) -> str:
     data = json.loads(text)
     data["userDefinedLinkHintCss"] = _recolor_with_key(data["userDefinedLinkHintCss"], "vimium.css", p)
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def render_vimium_c(text: str, p: dict[str, Any]) -> str:
+    data = json.loads(text)
+    css = data["userDefinedCss"]
+    replacements = {
+        "--rpn-base": p["base"]["background"],
+        "--rpn-surface": p["base"]["surface"],
+        "--rpn-overlay": p["base"]["overlay"],
+        "--rpn-muted": p["base"]["muted"],
+        "--rpn-subtle": p["base"]["subtle"],
+        "--rpn-text": p["base"]["text"],
+        "--rpn-love": p["accent"]["love"],
+        "--rpn-gold": p["accent"]["gold"],
+        "--rpn-rose": p["accent"]["rose"],
+        "--rpn-pine": p["accent"]["pine"],
+        "--rpn-foam": p["accent"]["foam"],
+        "--rpn-iris": p["accent"]["iris"],
+        "--rpn-glass": f"rgba({fmt_rgb_triplet(p['derived']['glass'])}, 0.94)",
+        "--rpn-border": f"rgba({fmt_rgb_triplet(p['base']['text'])}, 0.14)",
+        "--rpn-shadow": f"rgba({fmt_rgb_triplet(p['base']['background'])}, 0.72)",
+    }
+    for var_name, value in replacements.items():
+        css = re.sub(rf"({re.escape(var_name)}:\s*)[^;]+(;)", rf"\g<1>{value}\g<2>", css)
+    rose_rgb = fmt_rgb_triplet(p["accent"]["rose"])
+    css = re.sub(
+        r"(--rpn-rose-border:\s*rgba\()\d+,\s*\d+,\s*\d+(,\s*[0-9.]+\);)",
+        rf"\g<1>{rose_rgb}\g<2>",
+        css,
+    )
+    data["userDefinedCss"] = css
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 

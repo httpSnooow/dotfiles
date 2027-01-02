@@ -1,0 +1,63 @@
+{
+  "name": "Vimium C",
+  "autoDarkMode": 2,
+  "exclusionOnlyFirstMatch": false,
+  "exclusionRules": [
+    {
+      "passKeys": "",
+      "pattern": ":https://www.figma.com/"
+    },
+    {
+      "passKeys": "",
+      "pattern": ":https://excalidraw.com/"
+    },
+    {
+      "passKeys": "",
+      "pattern": ":https://vscode.dev/"
+    },
+    {
+      "passKeys": "",
+      "pattern": ":https://github.dev/"
+    },
+    {
+      "passKeys": "",
+      "pattern": ":https://docs.google.com/"
+    },
+    {
+      "passKeys": "j k x c / e # r ",
+      "pattern": ":https://mail.google.com/"
+    },
+    {
+      "passKeys": "k j l m f c < > 0 1 2 3 4 5 6 7 8 9 N ",
+      "pattern": ":https://www.youtube.com/watch"
+    },
+    {
+      "passKeys": "/ ",
+      "pattern": ":https://www.youtube.com/"
+    },
+    {
+      "passKeys": "/ t . ",
+      "pattern": ":https://github.com/"
+    },
+    {
+      "passKeys": "m f <space> ",
+      "pattern": ":https://www.twitch.tv/"
+    }
+  ],
+  "filterLinkHints": true,
+  "grabBackFocus": true,
+  "hideHud": false,
+  "keyMappings": "# Rosé Pine × Nebula — Keyboard-First (Vimium C, Neovim-aligned)\nmap <c-d> scrollPageDown\nmap <c-u> scrollPageUp\nmap J previousTab\nmap K nextTab\nmap H goBack\nmap L goForward\nmap x removeTab\nmap X restoreTab\nmap , visitPreviousTab\n# Modo texto (auto-click sem Enter ao sobrar 1 match)\nmap f LinkHints.activate useFilter=true\nmap F LinkHints.activateOpenInNewTab useFilter=true\nmap af LinkHints.activateOpenInNewForegroundTab useFilter=true\nmap yf LinkHints.activateCopyLinkUrl useFilter=true\n# Modo letras puras na home row (fjdkslagh) — para ícones sem texto (zero números)\nmap s LinkHints.activate useFilter=false\nmap S LinkHints.activateOpenInNewTab useFilter=false\n# Libera ' para Quick Find (Links Only) nativo do Zen (marks continuam em `)\nunmap '",
+  "linkHintCharacters": "fjdkslagh",
+  "linkHintNumbers": "0123456789",
+  "newTabUrl": "about:newtab",
+  "nextPatterns": "next,more,newer,>,›,→,»,≫,>>,próxima,proxima,avançar,avancar",
+  "previousPatterns": "prev,previous,back,older,<,‹,←,«,≪,<<,anterior,voltar",
+  "regexFindMode": false,
+  "scrollStepSize": 90,
+  "searchEngines": "g: https://www.google.com/search?q=%s Google\ngh: https://github.com/search?q=%s GitHub\nghs: https://github.com/httpSnooow?tab=repositories&q=%s My Repos\nghr: https://github.com/%s GitHub Repo\nlc: https://leetcode.com/problemset/?search=%s LeetCode\ncf: https://codeforces.com/problemset?tags=%s Codeforces\nkt: https://kotlinlang.org/docs/home.html?q=%s Kotlin Docs\nsb: https://docs.spring.io/spring-boot/index.html?q=%s Spring Boot\npg: https://www.postgresql.org/search/?q=%s PostgreSQL\nn4j: https://neo4j.com/docs/search/?q=%s Neo4j Docs\ncve: https://nvd.nist.gov/vuln/search/results?query=%s NVD CVE\nhtb: https://app.hackthebox.com/machines?search=%s Hack The Box\ndd: https://devdocs.io/#q=%s DevDocs\nmdn: https://developer.mozilla.org/en-US/search?q=%s MDN\nnpm: https://www.npmjs.com/search?q=%s npm\nsc: https://scoop.sh/#/apps?q=%s Scoop\nyt: https://www.youtube.com/results?search_query=%s YouTube\ntw: https://www.twitch.tv/%s Twitch\nr: https://www.reddit.com/search/?q=%s Reddit\nw: https://en.wikipedia.org/w/index.php?search=%s Wikipedia\npt: https://pt.wikipedia.org/w/index.php?search=%s Wikipedia PT\ntr: https://translate.google.com/?sl=auto&tl=pt&text=%s Translate\naw: https://wiki.archlinux.org/index.php?search=%s Arch Wiki",
+  "searchUrl": "https://www.google.com/search?q=%s Google",
+  "smoothScroll": true,
+  "userDefinedCss": "/* Vimium C Theme (source: ~/.config/colors/palette.yaml) */\n/* #ui */\n:host {\n  --rpn-base: #0c0b0f;\n  --rpn-surface: #1a1720;\n  --rpn-overlay: #26222f;\n  --rpn-muted: #6e6a86;\n  --rpn-subtle: #908caa;\n  --rpn-text: #f8f2f5;\n  --rpn-love: #eb6f92;\n  --rpn-gold: #f6c177;\n  --rpn-rose: #bea3c7;\n  --rpn-pine: #31748f;\n  --rpn-foam: #9ccfd8;\n  --rpn-iris: #c4a7e7;\n  --rpn-glass: rgba(20, 18, 25, 0.94);\n  --rpn-border: rgba(248, 242, 245, 0.14);\n  --rpn-rose-border: rgba(190, 163, 199, 0.55);\n  --rpn-shadow: rgba(12, 11, 15, 0.72);\n  --rpn-font-sans: \"Inter Variable\", \"Inter\", \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif;\n  --rpn-font-mono: \"JetBrainsMono NF\", \"JetBrainsMono Nerd Font\", monospace;\n}\n\n/* High-contrast pre-attentive Link Hints */\n.LH,\n.D > .LH {\n  padding: 2px 6px;\n  background: var(--rpn-gold);\n  border: 1px solid var(--rpn-rose-border);\n  border-radius: 5px;\n  box-shadow: 0 3px 12px var(--rpn-shadow);\n  color: var(--rpn-base);\n  font-family: var(--rpn-font-mono);\n  font-size: 12px;\n  font-weight: 800;\n  letter-spacing: 0.04em;\n  text-shadow: none;\n}\n\n.MC,\n.MH {\n  color: var(--rpn-base);\n  opacity: 0.38;\n}\n\n.One {\n  background: var(--rpn-foam);\n  border-color: var(--rpn-foam);\n}\n\n.Flash {\n  box-shadow: 0 0 0 2px var(--rpn-foam);\n  border-radius: 4px;\n}\n\n/* HUD */\n.HUD,\n.HUD.D {\n  color: var(--rpn-text);\n  font-family: var(--rpn-font-mono);\n  font-size: 12px;\n  line-height: 16px;\n  bottom: 12px;\n  right: 12px;\n  padding: 5px 10px;\n  height: auto;\n}\n\n.HUD:after,\n.HUD.D:after {\n  background: var(--rpn-glass);\n  border: 1px solid var(--rpn-border);\n  border-radius: 10px;\n  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);\n}\n\n/* #omni */\n:root {\n  --rpn-base: #0c0b0f;\n  --rpn-surface: #1a1720;\n  --rpn-overlay: #26222f;\n  --rpn-muted: #6e6a86;\n  --rpn-subtle: #908caa;\n  --rpn-text: #f8f2f5;\n  --rpn-love: #eb6f92;\n  --rpn-gold: #f6c177;\n  --rpn-rose: #bea3c7;\n  --rpn-pine: #31748f;\n  --rpn-foam: #9ccfd8;\n  --rpn-iris: #c4a7e7;\n  --rpn-glass: rgba(20, 18, 25, 0.94);\n  --rpn-border: rgba(248, 242, 245, 0.14);\n  --rpn-rose-border: rgba(190, 163, 199, 0.30);\n  --rpn-font-sans: \"Inter Variable\", \"Inter\", \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, sans-serif;\n  --rpn-font-mono: \"JetBrainsMono NF\", \"JetBrainsMono Nerd Font\", monospace;\n}\n\nbody {\n  background: var(--rpn-glass);\n  border-radius: 13px;\n  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);\n  font-family: var(--rpn-font-sans);\n}\n\nbody::after {\n  border: 1px solid var(--rpn-border);\n  border-radius: 13px;\n}\n\n#bar {\n  background: var(--rpn-surface);\n  border-bottom: 1px solid var(--rpn-border);\n  padding: 10px 14px;\n}\n\n#input {\n  background: transparent;\n  border: none;\n  box-shadow: none;\n  color: var(--rpn-text);\n  caret-color: var(--rpn-rose);\n  font-family: var(--rpn-font-mono);\n  font-size: 14px;\n}\n\n#list {\n  background: transparent;\n  padding: 6px;\n}\n\n.item {\n  background: transparent;\n  border: none;\n  border-radius: 8px;\n  padding: 6px 12px;\n  margin: 2px 0;\n  height: auto;\n}\n\n.item:hover,\n.item.s {\n  background: var(--rpn-overlay);\n  outline: 1px solid var(--rpn-rose-border);\n}\n\n.top {\n  color: var(--rpn-text);\n  font-family: var(--rpn-font-sans);\n  font-size: 14px;\n}\n\n.bottom a {\n  color: var(--rpn-foam);\n  font-family: var(--rpn-font-mono);\n  font-size: 12px;\n}\n\nmatch {\n  color: var(--rpn-rose);\n  font-weight: 700;\n}\n\n.label,\n.time {\n  color: var(--rpn-iris);\n  font-family: var(--rpn-font-mono);\n}\n\n/* #find */\n:root {\n  --rpn-text: #f8f2f5;\n  --rpn-rose: #bea3c7;\n  --rpn-glass: rgba(20, 18, 25, 0.94);\n  --rpn-border: rgba(248, 242, 245, 0.14);\n  --rpn-font-mono: \"JetBrainsMono NF\", \"JetBrainsMono Nerd Font\", monospace;\n}\n\n.r,\n.r.D {\n  background: var(--rpn-glass);\n  color: var(--rpn-text);\n  border: 1px solid var(--rpn-border);\n  border-radius: 10px;\n  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);\n  font-family: var(--rpn-font-mono);\n  padding: 4px 10px;\n}\n\n#s::after {\n  color: var(--rpn-rose);\n}",
+  "waitForEnter": false
+}
